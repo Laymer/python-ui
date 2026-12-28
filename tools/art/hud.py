@@ -1,4 +1,4 @@
-"""The whole interface in one picture: stat window, portrait with a dragon, chat, bars, bags,
+"""The whole interface in one picture: stat window, portrait with an optional dragon, chat, bars, bags,
 menu, experience bar and minimap. Bars, smoke and the text of the stat window come from the
 addon's own Lua files; the rest is placed with the same numbers as in PythonUI/Skins.
 
@@ -7,6 +7,7 @@ hud.py OUTDIR --pages THEME_ID ...       only the stat window, all of its pages
 """
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 import numpy as np
 from lupa import lua51
@@ -15,7 +16,7 @@ from build import ROOT, WORKERS, light
 from pyart.motifs import Mat, T, blob, circle, poly, taper, wing
 from pyart.render import Canvas, rgb
 from pyart.theme import Pen
-from scene import PITCH, STACK, STUB, art, button, ground, image, layout, minimap, paint, turn
+from scene import PITCH, STACK, STUB, art, button, ground, image, layout, minimap, paint, pulse, turn
 from themes import load
 
 Z = 1080 / 768            # pixels per unit at 1080p
@@ -25,6 +26,7 @@ FONTS = {'GameFontHighlight': 12, 'GameFontNormal': 12, 'GameFontNormalLarge': 1
 font = lambda name, z=1: ImageFont.load_default(FONTS[name] * z)
 
 
+@lru_cache
 def shared(name):
     a = np.asarray(Image.open(ROOT / 'Media/Shared' / f'{name}.tga').convert('RGBA'), np.float32) / 255
     return np.dstack([a[..., :3] * a[..., 3:], a[..., 3:]])
@@ -47,7 +49,7 @@ def nine(im, a, m, x, y, w, h, k):
                 paint(im, a, x + X[i], y + Y[j], X[i + 1] - X[i], Y[j + 1] - Y[j], (u0, v0, u0, v1, u1, v0, u1, v1))
 
 
-def smoke(im, a, x, y, w, h, scale, style, time=7):
+def smoke(im, a, x, y, w, h, scale, style, time=7, Z=Z):
     """x, y, w, h in pixels."""
     rt = lua51.LuaRuntime(unpack_returned_tuples=True)
     run, _, items, _, _ = rt.execute(STUB)
@@ -66,7 +68,7 @@ def smoke(im, a, x, y, w, h, scale, style, time=7):
     return out
 
 
-def edge(im, A, x, y, w, h, scale):
+def edge(im, A, x, y, w, h, scale, Z=Z):
     """The theme's edging of the main bar around any rectangle, cut by BarWrap.lua."""
     rt = lua51.LuaRuntime(unpack_returned_tuples=True)
     run = rt.execute(STUB)[0]
@@ -82,8 +84,8 @@ def edge(im, A, x, y, w, h, scale):
                     paint(im, A[key], x + q[1] * Z, y + r[1] * Z, q[2] * Z, r[2] * Z, (q[3], r[3], q[3], r[4], q[4], r[3], q[4], r[4]))
 
 
-def aura(im, A, c, x, y, w, h, scale, plate=False, border=None):
-    parts = smoke(im, A['barSmoke'], x, y, w, h, scale, A['style'])
+def aura(im, A, c, x, y, w, h, scale, plate=False, border=None, Z=Z):
+    parts = smoke(im, A['barSmoke'], x, y, w, h, scale, A['style'], Z=Z)
     for front, p in parts:
         if not front:
             paint(im, *p)
@@ -97,6 +99,7 @@ def aura(im, A, c, x, y, w, h, scale, plate=False, border=None):
         nine(im, A['frameBorder'], 48, x - o, y - o, w + 2 * o, h + 2 * o, border * Z)
 
 
+@lru_cache
 def dragon():
     """A plain stand-in for the dragon of other addons: gold, coiled around the portrait."""
     c = Canvas(256, 256, 2, 'dragon')
@@ -113,34 +116,47 @@ def dragon():
     return np.dstack([a[..., :3] * a[..., 3:], a[..., 3:]]).astype(np.float32)
 
 
-def portrait(im, A, c, x, y, time=9):
+def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z):
     """x, y: top left of PlayerFrame."""
     cx, cy = x + 54 * Z, y + 49 * Z
     put = lambda a, size, add=False, alpha=1: paint(im, a, cx - size * Z / 2, cy - size * Z / 2, size * Z, size * Z, add=add, alpha=alpha)
-    fit = 1.27  # with a dragon
+    fit = 1.27 if with_dragon else 1
     q = A['style']
     k = .62 * q['smoke']
-    put(tint(shared('Halo'), c, (q['low'] + q['high']) / 2), 170 * fit, True)
+    put(tint(shared('Halo'), c, pulse(q, time)), 170 * fit, True)
     put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 46), 116 * fit, q['add'], k)
     put(A['portraitRing'], 136 * fit)
     put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 29, True), 134 * fit, q['add'], .6 * k)
     if q['motes']:
-        put(tint(shared('Motes'), c), 150 * fit, True)
-    d = dragon()
-    for i in range(8):
-        o = 2 * Z
+        put(turn(tint(shared('Motes'), c), -360 * time / 38), 150 * fit, True)
+    if with_dragon:
+        d = dragon()
         lum = d[..., :3].mean(2, keepdims=True)
-        paint(im, np.dstack([lum * np.array(c, np.float32), d[..., 3:]]), cx - 62 * Z + np.cos(i * np.pi / 4) * o, cy - 64 * Z + np.sin(i * np.pi / 4) * o, 128 * Z, 128 * Z, add=True, alpha=.5)
+        light = np.dstack([lum * np.array(c, np.float32), d[..., 3:]])
+        alpha = .5 * pulse(dict(q, low=.4 + q['low'] / 2, high=1), time)
+        for angle in np.arange(8) * (np.pi / 4):
+            paint(im, light, cx + (2 * np.cos(angle) - 62) * Z, cy + (2 * np.sin(angle) - 64) * Z,
+                  128 * Z, 128 * Z, add=True, alpha=alpha)
     g = np.mgrid[-1:1:160j, -1:1:160j]
     r = np.hypot(*g)
-    face = np.dstack([np.full_like(r, .30) + .2 * g[0], .26 - .1 * g[1], .34 - .1 * g[0], np.ones_like(r)]) * (r < .98)[..., None]
-    put(face.astype(np.float32), 60)
+    # A helmet and shoulders stand in for the live player model.
+    head = Image.new('RGB', (160, 160), '#283352')
+    drawing = ImageDraw.Draw(head)
+    drawing.ellipse((14, 108, 146, 173), '#55141c', '#e7cc88', width=4)
+    drawing.ellipse((35, 18, 125, 139), '#23232c', '#9c773e', width=5)
+    drawing.pieslice((35, 18, 125, 137), 180, 360, '#7590a6', '#e7cc88', width=5)
+    drawing.polygon([(76, 19), (84, 19), (96, 130), (80, 146), (64, 130)], '#d8b15d')
+    for eye in (58, 102):
+        drawing.ellipse((eye - 7, 86, eye + 7, 91), '#ff6b22')
+    face = np.asarray(head.convert('RGBA'), np.float32) / 255
+    put(face * (r < .98)[..., None], 60)
     rim = np.dstack([np.full_like(r, .62), np.full_like(r, .5), np.full_like(r, .28), np.ones_like(r)]) * ((r > .84) & (r < .98))[..., None]
     put(rim.astype(np.float32), 70)
     for dy, h, col in ((46, 15, (.1, .55, .12)), (61, 10, (.1, .25, .7))):
         im[int(y + dy * Z):int(y + (dy + h) * Z), int(x + 87 * Z):int(x + 211 * Z)] = col
-    paint(im, d, cx - 62 * Z, cy - 64 * Z, 128 * Z, 128 * Z)
-    paint(im, A['minimapFlanks'][:, :256], cx - 32 * Z, cy + 17 * Z, 58 * Z, 58 * Z)
+    if with_dragon:
+        paint(im, d, cx - 62 * Z, cy - 64 * Z, 128 * Z, 128 * Z)
+        paint(im, A['minimapFlanks'][:, :256], cx - 32 * Z, cy + 17 * Z, 58 * Z, 58 * Z)
 
 
 STAT = '''
@@ -170,7 +186,7 @@ return list
 '''
 
 
-def wrap(text, name, width):
+def wrap(text, name, width, Z=Z):
     f, lines = font(name, Z), ['']  # measured at the size it is drawn
     for word in text.split(' '):
         q = (lines[-1] + ' ' + word).strip()
@@ -186,10 +202,10 @@ TABS = ('PvE', 'PvP', 'Gold')
 TAB_ROW = 24              # height of the tabs with their gap
 
 
-def stats(t, page=0):
+def stats(t, page=0, Z=Z):
     """What a page of the window shows for a level 60: a list of pieces and the height."""
     rt = lua51.LuaRuntime(unpack_returned_tuples=True)
-    items = rt.eval('function(s, m) return assert(loadstring(s))(m) end')(STAT, lambda s, f, w: len(wrap(s, f, w)) * (FONTS[f] + 2))
+    items = rt.eval('function(s, m) return assert(loadstring(s))(m) end')(STAT, lambda s, f, w: len(wrap(s, f, w, Z)) * (FONTS[f] + 2))
     ns = rt.table(Stats=rt.table(), slot=rt.table(override='AUTO', variants=rt.table()), state=rt.table(), Readable=lambda *a: True)
     ns.SpecWindow = rt.table(CONTENT=WINDOW - 2 * RIM, RegisterModule=lambda *a: None)
     load_ = rt.eval('function(s, n, ns) assert(loadstring(s, n))("PythonUI", ns) end')
@@ -208,19 +224,25 @@ def stats(t, page=0):
     return [q for q in items.values() if q.shown is True], s.y
 
 
-def window(im, A, t, x, y, limit=230, page=0):
+def window(im, A, t, x, y, limit=230, page=0, Z=Z, minimized=False):
     """The stat window at x, y (pixels). limit: height of the visible part in units."""
     c = [float(v) for v in light(t)]
-    pieces, total = stats(t, page)
+    pieces, total = ([], 0) if minimized else stats(t, page, Z)
     view = min(limit, total)
-    h = 37 + TAB_ROW + view + RIM + 3
-    aura(im, A, c, x + 14 * Z, y + 14 * Z, (WINDOW - 28) * Z, (h - 28) * Z, .45)
-    nine(im, A['windowPanel'], 48, x, y, WINDOW * Z, h * Z, .5 * Z)
+    h = 35 if minimized else 37 + TAB_ROW + view + RIM + 3
+    if not minimized:
+        aura(im, A, c, x + 14 * Z, y + 14 * Z, (WINDOW - 28) * Z, (h - 28) * Z, .45, Z=Z)
+        nine(im, A['windowPanel'], 48, x, y, WINDOW * Z, h * Z, .5 * Z)
     paint(im, A['windowHeader'], x, y + 2 * Z, WINDOW * Z, 31 * Z)
-    layer = im.copy()
+    # Limit temporary surfaces to the visible window, even at 4K.
+    a = slice(int(y), int(y + (35 if minimized else 37 + TAB_ROW + view) * Z))
+    b = slice(int(x), int(x + WINDOW * Z))
+    clip = a, b
+    layer = im[clip].copy()
+    x, y = x - b.start, y - a.start
     x0, y0 = x + RIM * Z, y + (37 + TAB_ROW) * Z
     width = (WINDOW - 2 * RIM + 3) / 3 - 3
-    for i in range(3):
+    for i in range(0 if minimized else 3):
         at, ty = x0 + i * (width + 3) * Z, y + 37 * Z
         for a, b, k in ((ty, ty + 20 * Z, .3 if i == page else .08), (ty + 18 * Z, ty + 20 * Z, 1 if i == page else .25)):
             q = slice(int(a), int(b)), slice(int(at), int(at + width * Z))
@@ -242,38 +264,42 @@ def window(im, A, t, x, y, limit=230, page=0):
             continue
         col = list(q.color.values())
         fill = tuple(int(255 * v * col[3]) for v in col[:3])
-        for i, line in enumerate(wrap(q.text, q.font, q.w)):
+        for i, line in enumerate(wrap(q.text, q.font, q.w, Z)):
             f = font(q.font, Z)
             assert f.getlength(line) <= q.w * Z * 1.04 or ' ' not in line, line
             px = x0 + (q.x + (q.w - f.getlength(line) / Z) / 2 * (q.align == 'CENTER')) * Z
             py = y0 + (q.y + i * (FONTS[q.font] + 2)) * Z
             d.text((px + 1, py + 1), line, fill=(0, 0, 0), font=f)
             d.text((px, py), line, fill=fill, font=f)
-    for i, tab in enumerate(TABS):
+    for i, tab in enumerate(() if minimized else TABS):
         col = c if i == page else rgb(t.colors['text'])
         d.text((x0 + (i * (width + 3) + width / 2) * Z, y + 47 * Z), tab, fill=tuple(int(255 * v) for v in col), font=font('GameFontNormal', Z), anchor='mm')
     name = ' '.join(t.name.split())
     d.text((x + WINDOW * Z / 2, y + 17.5 * Z), name, fill=tuple(int(255 * v) for v in rgb(t.colors['text'])), font=font('GameFontNormal', Z), anchor='mm')
     d.rectangle([x + 202 * Z, y + 9.5 * Z, x + 218 * Z, y + 25.5 * Z], fill=(60, 48, 20), outline=(220, 180, 70), width=2)
     d.line([x + 206 * Z, y + 17.5 * Z, x + 214 * Z, y + 17.5 * Z], fill=(255, 225, 110), width=3)
-    done = np.asarray(p, np.float32) / 255
-    a, b = slice(int(y), int(y0 + view * Z)), slice(int(x), int(x + WINDOW * Z))
-    im[a, b] = done[a, b]
+    if minimized:
+        d.line([x + 210 * Z, y + 13.5 * Z, x + 210 * Z, y + 21.5 * Z], fill=(255, 225, 110), width=3)
+    im[clip] = np.asarray(p, np.float32) / 255
     if total > view:
+        y0 += clip[0].start
+        x0 += clip[1].start
         s = view * view / total
         im[int(y0):int(y0 + s * Z), int(x0 + (WINDOW - 2 * RIM - 3) * Z):int(x0 + (WINDOW - 2 * RIM) * Z)] = c
     return h
 
 
-def hud(tid, opened=False):
+def hud(tid, opened=False, size=(W, H), ui_scale=1, with_dragon=True):
+    W, H = size
+    Z = H / 768 * ui_scale
     i = next(i for i, t in enumerate(load()) if t.id == tid)
     t, A = load()[i], art(i)
     c = [float(v) for v in light(t)]
     im = ground(W, H)
-    portrait(im, A, c, 60, 60)
-    window(im, A, t, 6, 230)
+    portrait(im, A, c, 43 * Z, 43 * Z, with_dragon=with_dragon, Z=Z)
+    window(im, A, t, 4 * Z, 164 * Z, Z=Z)
     # main bars
-    ox, oy = W / 2 - 281 * Z, H - 60
+    ox, oy = W / 2 - 281 * Z, H - 43 * Z
     _, (draw,) = layout([(x, y, (n * PITCH - 2) * k, (r * PITCH - 2) * k) for x, y, n, r, k in STACK], [2.0], 1, dict(hideGround=opened), A['style'])
     for _, key, x, y, w, h, coords, fade, add in draw:
         paint(im, A[key], ox + x * Z, oy - y * Z, w * Z, h * Z, coords, fade, key == 'barSmoke', add)
@@ -281,50 +307,47 @@ def hud(tid, opened=False):
         A = dict(A, buttonBackdrop=np.zeros((2, 2, 4), np.float32))
     for r in range(3):
         for n in range(12):
-            button(im, A, ox + (n * PITCH + 22.5) * Z, oy - (r * 51 + 22.5) * Z, n + r, Z)
+            button(im, A, ox + (n * PITCH + 22.5) * Z, oy - (r * 51 + 22.5) * Z, n + r, Z, binding=r == 0)
     # experience bar above them
-    x, y, w = W / 2 - 281 * Z, H - 60 - 200 * Z, 562 * Z
-    aura(im, A, c, x - Z, y - Z, w + 2 * Z, 13 * Z, .42)
-    edge(im, A, x - Z, y - Z, w + 2 * Z, 13 * Z, .36)
+    x, y, w = W / 2 - 281 * Z, H - 43 * Z - 200 * Z, 562 * Z
+    aura(im, A, c, x - Z, y - Z, w + 2 * Z, 13 * Z, .42, Z=Z)
+    edge(im, A, x - Z, y - Z, w + 2 * Z, 13 * Z, .36, Z=Z)
     im[int(y):int(y + 11 * Z), int(x):int(x + w)] = .03
     im[int(y):int(y + 11 * Z), int(x):int(x + w * .6)] = (.42, .1, .5)
-    # two side bars
-    x, y, h = W - 118 * Z, 385, (12 * PITCH - 2) * .8 * Z
-    k = .8
-    aura(im, A, c, x - 3 * Z, y - 3 * Z, (92 * k + 6) * Z, h + 6 * Z, .62)
+    # Fit the detached bars between the minimap and bags.
+    k = min(.8, (H / Z - 500) / (12 * PITCH - 2))
+    x, y, h = W - 118 * Z, 365 * Z, (12 * PITCH - 2) * k * Z
+    aura(im, A, c, x - 3 * Z, y - 3 * Z, (92 * k + 6) * Z, h + 6 * Z, .62, Z=Z)
     for b in range(2):
+        if not opened:
+            nine(im, A['barPlate'], 32, x + (b * PITCH - 8) * k * Z, y - 8 * k * Z, 61 * k * Z, h + 16 * k * Z, .5 * k * Z)
         for n in range(12):
             button(im, A, x + (b * PITCH + 22.5) * k * Z, y + (n * PITCH + 22.5) * k * Z, n + b, Z, None, k)
     # chat
-    x, y, w, h = 60, H - 215, 330 * Z, 120 * Z
-    aura(im, A, c, x - 2.5 * Z, y - 2.5 * Z, w + 5 * Z, h + 5 * Z, .5, border=.4)
+    x, y, w, h = 43 * Z, H - 153 * Z, 265 * Z, 120 * Z
+    aura(im, A, c, x - 2.5 * Z, y - 2.5 * Z, w + 5 * Z, h + 5 * Z, .5, border=.4, Z=Z)
     view = im[int(y):int(y + h), int(x):int(x + w)]
     view[:] = view * .45
-    p = image(im)
+    p = image(view)
     d = ImageDraw.Draw(p)
     for n, s in enumerate(('[1. General] Mira: LFM Uldaman, need a healer', '[Guild] Torben: gz on level 40!', '[Party] Sella: ready when you are', 'You receive loot: [Dragon Scale]x2')):
-        d.text((x + 12, y + 12 + n * 24), s, fill=((230, 180, 180), (70, 230, 90), (150, 160, 255), (60, 200, 60))[n], font=font('GameFontNormal', Z))
-    im[:] = np.asarray(p, np.float32) / 255
+        d.text((8 * Z, (8 + n * 17) * Z), s, fill=((230, 180, 180), (70, 230, 90), (150, 160, 255), (60, 200, 60))[n], font=font('GameFontNormal', Z))
+    view[:] = np.asarray(p, np.float32) / 255
     # bags and menu
-    g = np.mgrid[-1:1:64j, -1:1:64j]
-    x, y = W - 30 - 205 * Z, H - 100 * Z
-    aura(im, A, c, x - 3 * Z, y - 3 * Z, 211 * Z, 51 * Z, .55, True)
+    x, y = W - 226 * Z, H - 109 * Z
+    aura(im, A, c, x - 3 * Z, y - 3 * Z, 211 * Z, 51 * Z, .55, True, Z=Z)
     for n in range(5):
         button(im, A, x + (n * 41 + 20) * Z, y + 22.5 * Z, n * 2, Z, None, .85)
-    x, y = W - 30 - 275 * Z, H - 46 * Z
-    aura(im, A, c, x - 3 * Z, y - 2 * Z, 281 * Z, 44 * Z, .55, True)
+    x, y = W - 281 * Z, H - 51 * Z
+    aura(im, A, c, x - 3 * Z, y - 2 * Z, 255 * Z, 44 * Z, .55, True, Z=Z)
     for n in range(10):
-        bx = x + n * 27.5 * Z
-        im[int(y + 7 * Z):int(y + 33 * Z), int(bx + 6 * Z):int(bx + 26 * Z)] = .12 + .05 * (n % 3)
-        nine(im, A['buttonBorder'], 40, bx + 2 * Z, y + 2 * Z, 28 * Z, 36 * Z, 30 / 128 * Z)
+        bx = x + n * 25 * Z
+        im[int(y + 7 * Z):int(y + 33 * Z), int(bx + 5 * Z):int(bx + 23 * Z)] = .12 + .05 * (n % 3)
+        nine(im, A['buttonBorder'], 40, bx + 2 * Z, y + 2 * Z, 24 * Z, 36 * Z, 30 / 128 * Z)
     # minimap
     size = 198 * Z * 512 / 368
     m = size * 1.32
-    cx, cy = W - m / 2 - 6, m / 2 - 14
-    r = size * 184 / 512
-    y, x = np.mgrid[0:H, 0:W]
-    q = np.hypot(x - cx, y - cy) < r
-    im[q] = np.stack([.30 + .08 * np.sin(x / 17), .42 + .08 * np.cos(y / 23), .24 + 0 * x], 2)[q]
+    cx, cy = W - m / 2 - 4 * Z, m / 2
     minimap(im, A, cx - size / 2, cy - size / 2, size, 9, c)
     return image(im)
 

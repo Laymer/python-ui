@@ -1,6 +1,6 @@
 """Render every texture and write the theme Lua files.
 
-build.py [--out DIR] [--group NAME] [class ...]   DIR defaults to the repository's PythonUI folder.
+build.py [--out DIR] [--group NAME] [--theme ID ...] [class ...]   DIR defaults to the repository's PythonUI folder.
 """
 import argparse
 import os
@@ -11,6 +11,7 @@ from io import BytesIO
 from pathlib import Path
 import numpy as np
 from PIL import Image
+from pyart import crownforged
 from pyart.kit import GROUPS, KEYS, lum, render_group, shared
 from pyart.render import rgb, to_image
 from themes import CLASSES, load
@@ -58,7 +59,8 @@ def job(a):
     t = themes_by_id()[tid]
     d = out / folder(t)
     d.mkdir(parents=True, exist_ok=True)
-    for k, v in render_group(t, WRAPS[tid], group, STYLES[tid]['kind']).items():
+    render = crownforged.render if tid in crownforged.IDS else render_group
+    for k, v in render(t, WRAPS[tid], group, STYLES[tid]['kind']).items():
         write(d / f'{cap(k)}.tga', tga(v))
 
 
@@ -101,11 +103,19 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', type=Path, default=ROOT)
     ap.add_argument('--group', choices=GROUPS, help='render only these textures')
+    ap.add_argument('--theme', action='append', choices=themes_by_id(), help='only these textures (repeatable)')
     ap.add_argument('classes', nargs='*')
     o = ap.parse_args()
+    if o.theme and o.classes:
+        ap.error('choose either --theme or class names')
     t0, todo = time.time(), load(o.classes or CLASSES)
+    if o.theme:
+        todo = [t for t in todo if t.id in o.theme]
     with ProcessPoolExecutor(WORKERS) as p:
         list(p.map(job, [(t.id, g, o.out) for g in ([o.group] if o.group else GROUPS) for t in todo]))
+    if o.theme:
+        print(f'{len(todo)} themes in {time.time() - t0:.0f}s')
+        raise SystemExit
     common(o.out)
     (o.out / 'Themes').mkdir(parents=True, exist_ok=True)
     for c in o.classes or CLASSES:

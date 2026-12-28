@@ -1,16 +1,30 @@
 name: Release
-# A push to main with a new version in PythonUI.toc creates the tag, the GitHub release
-# and, when the CF_API_TOKEN secret is set, the CurseForge file.
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing GitHub release version without the v (CurseForge recovery only)
+        type: string
+        required: true
+      confirmed_absent:
+        description: I verified in the CurseForge author dashboard that this file is absent, including pending files
+        type: boolean
+        required: true
+        default: false
 permissions:
-  contents: write
+  contents: read
+  statuses: write
 concurrency: release
 env:
   CURSEFORGE_PROJECT: "1911874"
 jobs:
   release:
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+      statuses: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,6 +33,7 @@ jobs:
       - id: version
         run: |
           version=$(sed -n 's/^## Version: *//p' PythonUI/PythonUI.toc | tr -d '\r')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
             echo "v$version is already released, nothing to do."
@@ -30,16 +45,58 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y lua5.1
           python3 .github/ws1/validate.py
-      - if: steps.version.outputs.new == 'true'
+      - name: Publish verified installation to GitHub
+        if: steps.version.outputs.new == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          git archive --format=zip -9 -o "PythonUI-$VERSION.zip" HEAD PythonUI/
-          gh release create "v$VERSION" "PythonUI-$VERSION.zip" --target "$GITHUB_SHA" \
-            --title "Python UI $VERSION" --notes-file "docs/release/$VERSION.md"
-      - if: steps.version.outputs.new == 'true'
+          zip="PythonUI-$VERSION.zip"
+          notes="docs/release/$VERSION.md"
+          title=$(sed -n '1s/^#  *//p' "$notes" | tr -d '\r')
+          git archive --format=zip -9 -o "$zip" HEAD PythonUI/
+          python3 .github/release/verify.py "$zip"
+          gh release create "v$VERSION" "$zip" --target "$GITHUB_SHA" \
+            --title "${title:-Python UI $VERSION}" --notes-file "$notes"
+      - name: Publish to CurseForge
+        if: steps.version.outputs.new == 'true'
         env:
+          GH_TOKEN: ${{ github.token }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
-        run: bash .github/release/curseforge.sh "PythonUI-$VERSION.zip" "$VERSION"
+        run: bash .github/release/curseforge.sh "PythonUI-$VERSION.zip" "$VERSION" "$GITHUB_SHA"
+
+  recover:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirmed_absent
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify the original stable GitHub asset
+        id: asset
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$VERSION"
+          zip="PythonUI-$VERSION.zip"
+          commit=$(git rev-parse --verify "refs/tags/$tag^{commit}")
+          git merge-base --is-ancestor "$commit" HEAD
+          title=$(git show "$commit:docs/release/$VERSION.md" | sed -n '1s/^#  *//p' | tr -d '\r')
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag")
+          digest=$(jq -er --arg tag "$tag" --arg zip "$zip" --arg title "${title:-Python UI $VERSION}" '
+            select(.tag_name == $tag and .name == $title and .draft == false and .prerelease == false)
+            | [.assets[] | select(.name == $zip and .state == "uploaded")]
+            | select(length == 1) | .[0].digest | select(test("^sha256:[0-9a-f]{64}$"))
+          ' <<< "$release")
+          gh release download "$tag" --pattern "$zip"
+          echo "${digest#sha256:}  $zip" | sha256sum --check
+          python3 .github/release/verify.py "$zip" "$commit"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - name: Recover CurseForge upload only
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          COMMIT: ${{ steps.asset.outputs.commit }}
+        run: bash .github/release/curseforge.sh "PythonUI-$VERSION.zip" "$VERSION" "$COMMIT"

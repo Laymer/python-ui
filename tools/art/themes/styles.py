@@ -20,10 +20,10 @@ def style(kind, smoke, speed, sway, pulse, sigils=False, motes=False, add=False)
 CALM, HEART, FURY, FLICKER, HOLY, STORM = (.35, .5, 4), (.2, .65, .85), (.35, .9, .45), (.5, .8, .3), (.45, .85, 4.5), (.25, .9, .2)
 
 STYLES = {
-    # Steel and dust: next to nothing in the air. Only Fury burns.
-    'WARRIOR_ARMS': style('mist', .4, .5, .4, (.2, .35, 5)),
-    'WARRIOR_FURY': style('flame', .8, 1.0, 1.6, FURY),
-    'WARRIOR_PROTECTION': style('mist', .3, .25, .2, (.25, .3, 6)),
+    # Crownforged: embers, a rolling red haze, and a steady sapphire glow.
+    'WARRIOR_ARMS': style('flame', .42, .42, .5, (.24, .48, 5), motes=True),
+    'WARRIOR_FURY': style('smoke', .78, .95, 1.45, (.32, .76, 2.4), motes=True),
+    'WARRIOR_PROTECTION': style('mist', .4, .25, .2, (.34, .44, 6), sigils=True, motes=True, add=True),
     'WARRIOR_DEFAULT': style('mist', .4, .5, .4, CALM),
     # Light: shafts for Holy, a steady shine for Protection, golden fire for Retribution.
     'PALADIN_HOLY': style('rays', .85, .25, .8, HOLY, sigils=True, add=True),

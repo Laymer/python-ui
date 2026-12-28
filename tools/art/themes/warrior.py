@@ -49,8 +49,8 @@ notch = lambda t: 4 if (int(t + 200) % 17) < 5 else (8 if int(t + 200) // 17 % 2
 STEP = lambda t: 8 if abs(t) > 30 or abs(t) < 12 else 5.5
 C = lambda a, b, c, d: dict(primary=a, secondary=b, accent=c, text=d)
 THEMES = [
-    Theme('WARRIOR', 'ARMS', 'Arms', C('#aebbc7', '#8a6440', '#f3e9cc', '#f4efe2'), IRON, STEEL, IVORY, TAN, '#fff0c4', lambda t: 6.5, arms_corner, arms_emblem, 40),
-    Theme('WARRIOR', 'FURY', 'Fury', C('#c4201d', '#2b2628', '#ff6a2a', '#ffe9dc'), BLACK, RED, IRON, TAN, '#ff4a18', notch, fury_corner, fury_emblem, 50),
-    Theme('WARRIOR', 'PROTECTION', 'Protection', C('#c08a4a', '#46525d', '#ffdf9e', '#f7efe0'), SLATE, BRONZE, BRONZE, TAN, '#ffd596', STEP, prot_corner, prot_emblem, 52),
+    Theme('WARRIOR', 'ARMS', 'Arms', C('#942013', '#373244', '#ff983c', '#fff1db'), IRON, STEEL, BRONZE, RED, '#ffb755', lambda t: 6.5, arms_corner, arms_emblem, 40),
+    Theme('WARRIOR', 'FURY', 'Fury', C('#9f0e1e', '#26141d', '#ff3844', '#ffebe6'), BLACK, IRON, RED, TAN, '#ff7f36', notch, fury_corner, fury_emblem, 50),
+    Theme('WARRIOR', 'PROTECTION', 'Protection', C('#123e85', '#162840', '#ffbe47', '#f4f7ff'), SLATE, STEEL, BRONZE, TAN, '#53aeff', STEP, prot_corner, prot_emblem, 52),
     Theme('WARRIOR', 'DEFAULT', 'Warrior', C('#c69b6d', '#4a5058', '#e6c79c', '#f3ece0'), IRON, IRON, STEEL, TAN, '#c69b6d', lambda t: 5, d_corner, prot_emblem, 48),
 ]

@@ -7,9 +7,9 @@
 --   aura.frame            our own frame: anchor it, its rectangle is the outline
 --   aura:Paint(theme, { motion = true, plate = true, flanks = true, ground = true })
 --       ground: the edging brings its dark ground along, as on the main bar
---   aura:SetOutline({ left = -30, right = 0, humps = { { 30, 200, 22 } } })
---       the hollow frame goes around more than the rectangle: how far beyond its left and right
---       side, and what stands on its upper side (from, to, height). nil: the plain rectangle
+--   aura:SetOutline(parts)   the hollow frame also goes around tabs and buttons at the sides,
+--       parts as in Outline.Layout, whose box is smaller than the rectangle by parts.outset.
+--       nil: the plain rectangle
 --   aura:SetShown(shown)
 local _, ns = ...
 local Skin = ns.Skin
@@ -21,6 +21,9 @@ ns.Aura = Aura
 Aura.MEDIA = "Interface\\AddOns\\PythonUI\\Media\\Shared\\"
 
 local BORDER_SIZE, BORDER_SLICE, BORDER_RIM = 256, 48, 30 -- the rim of the hollow frame ends 37 px inside
+-- The painted band of the hollow frame, in pixels from its outer side. The frames with an own rim are wider.
+local BAND, WIDE_BAND = { 27, 38 }, { 8, 25 }
+local SLIM = 2.6          -- the line around a single tab or button
 local FLANK_OUT = 12      -- middle of an emblem outside the rectangle
 local PLATE_SCALE, PLATE_SLICE, PLATE_RIM = 0.5, 32, 16
 local STEP = 1 / 20       -- small, slow smoke does not need more pictures than this
@@ -137,12 +140,21 @@ local function ShapeBorder(border, width, height)
 	for _, texture in ipairs(border.pieces) do texture:SetShown(border.path ~= nil and not shape) end
 	if shape then
 		local outer = border.outer
-		local inner = BORDER_SLICE * border.scale - outer
-		local outline = border.outline
-		local profile = ns.Outline.Profile(outline.left, width + outline.right, outline.humps, inner, outer)
+		local Outline, parts, inner = ns.Outline, border.outline, BORDER_SLICE * border.scale - outer
+		local from, to = unpack(border.wide and WIDE_BAND or BAND)
+		local metrics = {
+			inner = inner, outer = outer, edge = outer - from * border.scale, slim = SLIM, from = from, to = to,
+		}
+		local profile, bottom, plain, cells = Outline.Layout(parts, width - 2 * parts.outset, height - 2 * parts.outset, metrics)
+		-- The slim frames first: the frame around the text lies on top of their open ends.
+		local pieces = {}
+		for _, cell in ipairs(cells) do
+			for _, piece in ipairs(Outline.Cell(cell, metrics)) do pieces[#pieces + 1] = piece end
+		end
+		for _, piece in ipairs(Outline.Pieces(profile, bottom, inner, outer, plain)) do pieces[#pieces + 1] = piece end
+		for _, piece in ipairs(pieces) do piece.x, piece.y = piece.x + parts.outset, piece.y - parts.outset end
 		border.shape = border.shape or {}
-		ns.Outline.Draw(border.shape, border.holder, border.holder:GetParent(), border.path,
-			ns.Outline.Pieces(profile, -height, inner, outer))
+		Outline.Draw(border.shape, border.holder, border.holder:GetParent(), border.path, pieces)
 	else
 		for _, texture in ipairs(border.shape or {}) do texture:Hide() end
 	end
@@ -150,6 +162,7 @@ end
 
 local function PaintBorder(border, theme)
 	border.path = Skin.Texture(theme, "frameBorder")
+	border.wide = (Skin.Style(theme).rim or 0) > 0
 	border.outer = (BORDER_RIM - (Skin.Style(theme).rim or 0)) * border.scale
 	for _, texture in ipairs(border.pieces) do texture:SetTexture(border.path) end
 	Outset(border, border.outer)

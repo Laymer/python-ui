@@ -117,21 +117,43 @@ end
 -- The rim of the hollow frame then starts right outside the box.
 local CHAT_OUTSET = 2.5
 
--- Tabs and buttons around the box. The border runs around all of them.
+-- Tabs and buttons around the box. Each gets a slim frame that runs into the border.
 local CHAT_BUTTONS = {
 	"ChatFrameChannelButton", "ChatFrameToggleVoiceDeafenButton", "ChatFrameToggleVoiceMuteButton",
 	"ChatFrameMenuButton", "QuickJoinToastButton", "FriendsMicroButton", "TextToSpeechButton",
 }
-local TAB_ART = 20        -- Blizzard's tabs are taller than what is painted of them
+-- What is painted of Blizzard's tabs and buttons is smaller than the frames, measured on the screen.
+local TAB_HEIGHT, TAB_SIDE = 19, 4
+local BUTTON_ART, SOCIAL_ART = { 23, 22 }, { 23, 30 }
+local SOCIAL = { QuickJoinToastButton = true, FriendsMicroButton = true }
 local BUTTON_REACH = 12   -- a button further away does not belong to the window
 local BUTTON_ABOVE = 60   -- the friends button hangs this far above the box
 
-local function AddRect(list, region, height)
+-- art: the painted size, in the middle of the region
+local function AddRect(list, region, art)
 	if not (region and region.IsVisible and region:IsVisible()) then return end
 	local rect = BarWrap.ScreenRect(region)
 	if not rect then return end
-	if height then rect[4] = math.min(rect[4], rect[2] + height * region:GetEffectiveScale()) end
+	if art then
+		local s = region:GetEffectiveScale()
+		for axis = 1, 2 do
+			local spare = (rect[axis + 2] - rect[axis] - art[axis] * s) / 2
+			if spare > 0 then rect[axis], rect[axis + 2] = rect[axis] + spare, rect[axis + 2] - spare end
+		end
+	end
 	list[#list + 1] = rect
+end
+
+-- Blizzard's tabs are painted at the bottom of their frame.
+local function AddTab(list, tab)
+	local count = #list
+	AddRect(list, tab)
+	local rect = list[count + 1]
+	if rect then
+		local s = tab:GetEffectiveScale()
+		rect[1], rect[3] = rect[1] + TAB_SIDE * s, rect[3] - TAB_SIDE * s
+		rect[4] = math.min(rect[4], rect[2] + TAB_HEIGHT * s)
+	end
 end
 
 -- Chattynator can show tabs and buttons only under the mouse. The border does not jump with them.
@@ -153,56 +175,63 @@ local function ChatParts(window)
 	end
 	local dock = GENERAL_CHAT_DOCK
 	if window.isDocked and dock then
-		for _, docked in ipairs(dock.DOCKED_CHAT_FRAMES or {}) do AddRect(tabs, _G[docked:GetName() .. "Tab"], TAB_ART) end
-		AddRect(tabs, dock.overflowButton, TAB_ART)
-		for _, name in ipairs(CHAT_BUTTONS) do AddRect(buttons, _G[name]) end
+		for _, docked in ipairs(dock.DOCKED_CHAT_FRAMES or {}) do AddTab(tabs, _G[docked:GetName() .. "Tab"]) end
+		for _, name in ipairs(CHAT_BUTTONS) do
+			AddRect(buttons, _G[name], SOCIAL[name] and SOCIAL_ART or BUTTON_ART)
+		end
 	else
-		AddRect(tabs, window.GetName and _G[(window:GetName() or "") .. "Tab"], TAB_ART)
-		AddRect(buttons, window.buttonFrame and window.buttonFrame.minimizeButton)
+		AddTab(tabs, window.GetName and _G[(window:GetName() or "") .. "Tab"])
+		AddRect(buttons, window.buttonFrame and window.buttonFrame.minimizeButton, BUTTON_ART)
 	end
 	return tabs, buttons
 end
 
--- One hump for all tabs and one for the buttons, in units from the upper left corner of the border.
-local function ChatOutline(box, tabs, buttons, scale)
-	local left, right, humps = 0, 0, {}
+-- Everything in units from the upper left corner of the box.
+local function ChatOutline(window, box, scale)
+	local tabs, buttons = ChatParts(window)
 	local reach, above = BUTTON_REACH * scale, BUTTON_ABOVE * scale
-	local function Hump(rects, beside)
-		local from, to, top
+	local function Near(rects)
+		local list = {}
 		for _, rect in ipairs(rects) do
-			local near = rect[1] < box[3] + reach and rect[3] > box[1] - reach
-				and rect[4] > box[2] and rect[2] < box[4] + above
-			if near then
-				if beside then
-					left = math.min(left, (rect[1] - box[1]) / scale)
-					right = math.max(right, (rect[3] - box[3]) / scale)
-				end
-				if rect[4] > box[4] + scale then
-					from, to = math.min(from or rect[1], rect[1]), math.max(to or rect[3], rect[3])
-					top = math.max(top or rect[4], rect[4])
-				end
+			if rect[1] < box[3] + reach and rect[3] > box[1] - reach and rect[4] > box[2] and rect[2] < box[4] + above then
+				list[#list + 1] = {
+					(rect[1] - box[1]) / scale, (rect[2] - box[4]) / scale,
+					(rect[3] - box[1]) / scale, (rect[4] - box[4]) / scale,
+				}
 			end
 		end
-		if top then
-			humps[#humps + 1] = { (from - box[1]) / scale, (to - box[1]) / scale + 2 * CHAT_OUTSET, (top - box[4]) / scale }
-		end
+		return list
 	end
-	Hump(tabs)
-	Hump(buttons, true)
-	if left < -1 or right > 1 or #humps > 0 then return { left = left, right = right, humps = humps } end
+	tabs, buttons = Near(tabs), Near(buttons)
+	if #tabs == 0 and #buttons == 0 then return end
+	-- Chattynator keeps the buttons in the box, beside the text.
+	local messages = window.TabsBar and window.ScrollingMessages
+	local text = messages and messages.GetRect and BarWrap.ScreenRect(messages) or box
+	return {
+		tabs = tabs, buttons = buttons, outset = CHAT_OUTSET,
+		text = { (text[1] - box[1]) / scale, (text[3] - box[1]) / scale },
+	}
+end
+
+-- The same number for the same picture, to a tenth of a unit.
+local function ShapeKey(outline)
+	local key = {}
+	local function Put(list)
+		for _, value in ipairs(list) do key[#key + 1] = ("%.1f"):format(value) end
+	end
+	for _, rect in ipairs(outline.tabs) do Put(rect) end
+	key[#key + 1] = "|"
+	for _, rect in ipairs(outline.buttons) do Put(rect) end
+	Put(outline.text)
+	return table.concat(key, " ")
 end
 
 local function UpdateShape(entry)
 	local scale = entry.aura.frame:GetEffectiveScale()
 	local box = BarWrap.ScreenRect(entry.box)
 	if Skin.IsSecret(scale) or not box then return end -- keeps the last shape
-	local tabs, buttons = ChatParts(entry.window)
-	local outline = ChatOutline(box, tabs, buttons, scale)
-	local key = ""
-	if outline then
-		key = ("%.1f %.1f"):format(outline.left, outline.right)
-		for _, hump in ipairs(outline.humps) do key = key .. (" %.1f %.1f %.1f"):format(unpack(hump)) end
-	end
+	local outline = ChatOutline(entry.window, box, scale)
+	local key = outline and ShapeKey(outline) or ""
 	if key == entry.key then return end
 	entry.key = key
 	entry.aura:SetOutline(outline)

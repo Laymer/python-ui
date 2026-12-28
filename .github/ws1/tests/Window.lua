@@ -20,6 +20,24 @@ assert(root.x==138 and root.y==-138)
 PartyFrame.left=c.secret
 w:Place()
 assert(root.x==4)
+-- The button list of the controller interface comes and goes in the same corner.
+local kept = {InputUtil, GetCVarBool, GamepadPersistentInputLegend, hooksecurefunc}
+local on, hook = false, nil
+InputUtil = {IsGamepadUIEnabled=function() return on end}
+GetCVarBool = function() return true end
+GamepadPersistentInputLegend = {HideAllGroups=function() end}
+hooksecurefunc = function(_, name, fn) assert(name == "HideAllGroups"); hook = fn end
+PlayerFrame, PetFrame, PartyFrame = nil, nil, nil
+w:WatchLegend()
+w:Place()
+assert(root.x == 4 and root.y == -4)
+on = true
+hook()
+assert(root.x == 4 and root.y == -201)
+on = false
+hook()
+assert(root.y == -4)
+InputUtil, GetCVarBool, GamepadPersistentInputLegend, hooksecurefunc = unpack(kept, 1, 4)
 w.db.position={x=.5,y=.5}
 w:Place()
 assert(root.x==512 and root.y==-384)

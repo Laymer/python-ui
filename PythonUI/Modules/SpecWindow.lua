@@ -12,6 +12,7 @@ local WIDTH, RIM, PANEL_SCALE = 250, 20, 0.5
 local HEADER_TOP, HEADER_HEIGHT = 2, 31
 local MAX_VIEW = 230 -- longer lists scroll
 local CORNER = 4     -- distance from the upper left corner of the screen
+local LEGEND_RIGHT, LEGEND_BOTTOM = 305, 201 -- the button list of the controller interface
 local BUTTONS = "Interface\\Buttons\\UI-"
 window.CONTENT = WIDTH - 2 * RIM
 
@@ -35,6 +36,26 @@ local function bounds(frame, height)
     return x * scale, height - (y + h) * scale, (x + w) * scale, height - y * scale
 end
 
+-- The controller interface lists its buttons in the same corner. That list changes its size with
+-- every trigger, so the window leaves room for the tallest one.
+local function legendShown()
+    return GamepadPersistentInputLegend ~= nil and InputUtil ~= nil and InputUtil.IsGamepadUIEnabled ~= nil
+        and InputUtil.IsGamepadUIEnabled() and GetCVarBool("GamepadShowPersistentInputLegend") and true or false
+end
+
+function window:WatchLegend()
+    local legend = GamepadPersistentInputLegend
+    if not (legend and legend.HideAllGroups) then return end
+    local before = legendShown()
+    hooksecurefunc(legend, "HideAllGroups", function() -- also runs before each change of the list
+        local now = legendShown()
+        if now ~= before then
+            before = now
+            self:Place()
+        end
+    end)
+end
+
 function window:Place()
     local width, height = UIParent:GetSize()
     local w, h = WIDTH * self.scale, self.root:GetHeight() * self.scale
@@ -52,6 +73,7 @@ function window:Place()
                 end
             end
         end
+        if legendShown() and x < LEGEND_RIGHT and y < LEGEND_BOTTOM then y = LEGEND_BOTTOM end
         avoid(PlayerFrame)
         avoid(PetFrame)
         avoid(PartyFrame, true)
@@ -175,6 +197,7 @@ function window:OnInitialize(db)
     scroll:SetScrollChild(self.host)
     for _, item in ipairs(self.modules) do item.container = createModule(item.module) end
     self:PlaceTabs()
+    self:WatchLegend()
 end
 
 local function createTab(index)

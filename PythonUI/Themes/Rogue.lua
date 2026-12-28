@@ -32,6 +32,8 @@ ns.Themes:Register("ROGUE", "ASSASSINATION", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\PadButton.tga",
     },
 })
 
@@ -66,6 +68,8 @@ ns.Themes:Register("ROGUE", "COMBAT", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\PadButton.tga",
     },
 })
 
@@ -100,6 +104,8 @@ ns.Themes:Register("ROGUE", "SUBTLETY", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\PadButton.tga",
     },
 })
 
@@ -134,5 +140,7 @@ ns.Themes:Register("ROGUE", "DEFAULT", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\PadButton.tga",
     },
 })

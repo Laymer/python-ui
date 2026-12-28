@@ -32,6 +32,8 @@ ns.Themes:Register("PRIEST", "DISCIPLINE", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\PadButton.tga",
     },
 })
 
@@ -66,6 +68,8 @@ ns.Themes:Register("PRIEST", "HOLY", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\PadButton.tga",
     },
 })
 
@@ -100,6 +104,8 @@ ns.Themes:Register("PRIEST", "SHADOW", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\PadButton.tga",
     },
 })
 
@@ -134,5 +140,7 @@ ns.Themes:Register("PRIEST", "DEFAULT", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\PadButton.tga",
     },
 })

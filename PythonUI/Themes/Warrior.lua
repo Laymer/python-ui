@@ -32,6 +32,8 @@ ns.Themes:Register("WARRIOR", "ARMS", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\PadButton.tga",
     },
 })
 
@@ -66,6 +68,8 @@ ns.Themes:Register("WARRIOR", "FURY", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\PadButton.tga",
     },
 })
 
@@ -100,6 +104,8 @@ ns.Themes:Register("WARRIOR", "PROTECTION", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\PadButton.tga",
     },
 })
 
@@ -134,5 +140,7 @@ ns.Themes:Register("WARRIOR", "DEFAULT", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\PadButton.tga",
     },
 })

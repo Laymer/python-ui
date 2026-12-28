@@ -1,0 +1,261 @@
+-- The controller bars of the game (Blizzard_GamepadActionBars): groups of eight buttons, four
+-- square and four round. The group in use grows, also in combat, so everything here is anchored
+-- to Blizzard's frames or resizes textures of our own. No Blizzard frame is moved or resized.
+--
+--   GamepadSkin.Layout(theme, db, request)  out of combat only. Does nothing until the player
+--                                           turns the controller interface on, then calls request.
+--   GamepadSkin.Paint(theme, db)            textures, colours, options; safe in combat
+--   GamepadSkin.Restore()                   Blizzard's look again
+local _, ns = ...
+local Skin, Aura = ns.Skin, ns.Aura
+
+local GamepadSkin = {}
+ns.GamepadSkin = GamepadSkin
+
+-- The texture shows more than the group: measures from tools/art/pyart/pad.py.
+local COVER_X, COVER_Y = 320 / 266, 160 / 86
+local SMOKE, SMOKE_INSET = 0.42, 7
+local FRAME_OUTSET, GLOW_OUTSET = 1, 6
+local EMPTY_ALPHA = 0.55
+local HALF = 4 -- buttons 1 to 4 are square, 5 to 8 are round
+
+local bars = {}    -- Blizzard's group -> our art
+local buttons = {} -- Blizzard's button -> our textures
+local active, watching, managerHooked = false, false, false
+local theme, db
+
+local function IsControllerOn()
+	return InputUtil ~= nil and InputUtil.IsGamepadUIEnabled ~= nil and InputUtil.IsGamepadUIEnabled() and true or false
+end
+
+---------------------------------------------------------------------------
+-- Buttons
+---------------------------------------------------------------------------
+
+local TINTED = {
+	"HighlightTexture", "PushedTexture", "CheckedTexture", "SpellHighlightTexture",
+	"SquareShadowFocus", "CircleShadowFocus",
+}
+
+local function Tint(region)
+	if not region then return end
+	local r, g, b = Skin.Color(theme, "glow")
+	region:SetDesaturated(true)
+	-- No alpha: Blizzard's animations control it.
+	region:SetVertexColor(r, g, b)
+end
+
+local function Untint(region)
+	if not region then return end
+	region:SetDesaturated(false)
+	region:SetVertexColor(1, 1, 1)
+end
+
+-- Blizzard sets its art again whenever a group grows, shrinks or a button is pressed.
+local function Dress(button)
+	local own = buttons[button]
+	if not (active and own) then return end
+	local normal = button:GetNormalTexture()
+	if normal then normal:SetAlpha(0) end
+	for _, key in ipairs(TINTED) do Tint(button[key]) end
+end
+
+local function IsEmpty(button)
+	-- Jump, interact, back and inspect have no action but an icon of their own.
+	if button.SpecialActionIcon and button.SpecialActionIcon:IsShown() then return false end
+	local shown, texture = button.icon:IsShown(), button.icon:GetTexture()
+	if Skin.IsSecret(shown) or Skin.IsSecret(texture) then return false end
+	return not shown or not texture
+end
+
+local function Refresh(button)
+	local own = buttons[button]
+	if not (active and own) then return end
+	local empty = IsEmpty(button)
+	own.border:SetAlpha(empty and EMPTY_ALPHA or 1)
+	if empty then own.range:Hide() end
+end
+
+local function OnRange(button, checksRange, inRange)
+	local own = buttons[button]
+	if not (active and own) then return end
+	local out = false
+	if db.rangeTint and not Skin.IsSecret(checksRange) and not Skin.IsSecret(inRange) then
+		out = checksRange and not inRange and true or false
+	end
+	own.range:SetShown(out)
+end
+
+local function SyncGlow(button)
+	local own = buttons[button]
+	if not own then return end
+	local ours = active and db.glow and own.glowPath and ns.ButtonSkin.HasDefaultAlert(button) and true or false
+	local alert = button.SpellActivationAlert
+	if alert and ours then
+		alert:SetAlpha(0)
+		own.alertHidden = true
+	elseif alert and own.alertHidden then
+		alert:SetAlpha(1)
+		own.alertHidden = nil
+	end
+	own.glow:SetShown(ours)
+	Aura.Play(own.pulse, ours)
+end
+
+local function Outset(texture, anchor, by)
+	texture:SetPoint("TOPLEFT", anchor, "TOPLEFT", -by, by)
+	texture:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", by, -by)
+end
+
+local HOOKS = {
+	SetShapeToSquare = Dress,
+	SetShapeToCircle = Dress,
+	Update = Refresh,
+	UpdateState = Refresh,
+	RefreshRange = OnRange,
+}
+
+local function AttachButton(button, round)
+	if buttons[button] or not button.icon then return end
+	local own = {
+		round = round,
+		border = button:CreateTexture(nil, "OVERLAY", nil, -1),
+		range = button:CreateTexture(nil, "ARTWORK", nil, 0),
+		glow = button:CreateTexture(nil, "OVERLAY", nil, 6),
+	}
+	buttons[button] = own
+	Outset(own.border, button, FRAME_OUTSET)
+	Outset(own.glow, button, GLOW_OUTSET)
+	own.range:SetAllPoints(button)
+	own.range:SetColorTexture(0.8, 0.08, 0.08, 0.45)
+	local mask = round and button.CircleMask or button.SquareMask
+	if mask then own.range:AddMaskTexture(mask) end
+	own.range:Hide()
+	own.glow:Hide()
+	own.pulse = Aura.Pulse(own.glow)
+	Aura.SetPulse(own.pulse, 1, 0.5, 0.6)
+	for method, handler in pairs(HOOKS) do
+		if button[method] then hooksecurefunc(button, method, handler) end
+	end
+end
+
+local function PaintButton(button, own)
+	-- One picture: the round frame on the left, its glow on the right.
+	local pair = own.round and Skin.Texture(theme, "padButton")
+	local border = pair or not own.round and Skin.Texture(theme, "buttonBorder") or nil
+	own.glowPath = pair or not own.round and Skin.Texture(theme, "buttonGlow") or nil
+	own.border:SetShown(border ~= nil)
+	if border then
+		own.border:SetTexture(border)
+		own.border:SetTexCoord(0, own.round and 0.5 or 1, 0, 1)
+	end
+	if own.glowPath then
+		own.glow:SetTexture(own.glowPath)
+		own.glow:SetTexCoord(own.round and 0.5 or 0, 1, 0, 1)
+	end
+	if not db.rangeTint then own.range:Hide() end
+	Dress(button)
+	Refresh(button)
+	SyncGlow(button)
+end
+
+---------------------------------------------------------------------------
+-- Groups
+---------------------------------------------------------------------------
+
+local function Fit(art)
+	local width, height = art.frame:GetSize()
+	if Skin.IsSecret(width) or Skin.IsSecret(height) or width <= 1 or height <= 1 then return end
+	art.wrap:SetSize(width * COVER_X, height * COVER_Y)
+end
+
+local function AttachBar(bar)
+	if bars[bar] then return end
+	-- A child of the group: it hides, fades and changes level with it. Two levels lower, the art
+	-- of the group in use stays below the buttons of its neighbours.
+	local frame = CreateFrame("Frame", nil, bar)
+	frame:EnableMouse(false)
+	frame:SetFrameLevel(math.max(0, bar:GetFrameLevel() - 2))
+	frame:SetAllPoints(bar)
+	local art = { frame = frame, ground = frame:CreateTexture(nil, "BACKGROUND", nil, -8), wrap = frame:CreateTexture(nil, "BORDER") }
+	art.wrap:SetPoint("CENTER")
+	art.ground:SetAllPoints(art.wrap)
+	art.ground:SetTexture(Aura.MEDIA .. "PadGround.tga")
+	art.aura = Aura.New(frame, { smoke = SMOKE })
+	art.aura.frame:SetFrameLevel(frame:GetFrameLevel())
+	art.aura.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", SMOKE_INSET, -SMOKE_INSET)
+	art.aura.frame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -SMOKE_INSET, SMOKE_INSET)
+	frame:SetScript("OnSizeChanged", function() Fit(art) end)
+	bars[bar] = art
+	Fit(art)
+	for i, button in ipairs(bar.actionButtons) do AttachButton(button, i > HALF) end
+end
+
+local function PaintBar(bar, art)
+	local wrap = db.wrap and Skin.Texture(theme, "padWrap")
+	art.frame:Show()
+	art.wrap:SetShown(wrap and true or false)
+	if wrap then art.wrap:SetTexture(wrap) end
+	-- The same dark tone as the ground of the other bars.
+	local r, g, b = Skin.Color(theme, "primary")
+	art.ground:SetVertexColor(0.03 + 0.05 * r, 0.03 + 0.05 * g, 0.03 + 0.05 * b, 0.92)
+	art.ground:SetShown(not db.hideGround)
+	art.aura:Paint(theme, { motion = db.motion })
+	art.aura:SetShown(db.sideArt)
+	Tint(bar.BackgroundFocus)
+end
+
+---------------------------------------------------------------------------
+-- Public
+---------------------------------------------------------------------------
+
+function GamepadSkin.Paint(newTheme, newDB)
+	theme, db = newTheme, newDB
+	if not active then return end
+	for bar, art in pairs(bars) do PaintBar(bar, art) end
+	for button, own in pairs(buttons) do PaintButton(button, own) end
+end
+
+local function OnAlert(_, button)
+	SyncGlow(button)
+end
+
+function GamepadSkin.Layout(newTheme, newDB, request)
+	theme, db = newTheme, newDB
+	local main = GamepadMainActionBarFrame
+	local groups = main and main.PageUnit and main.PageUnit.actionBars
+	if not groups then return end
+	if not watching then
+		watching = true
+		main:HookScript("OnShow", request)
+	end
+	if not next(bars) and not IsControllerOn() then return end
+	for _, bar in pairs(groups) do
+		if bar.actionButtons then AttachBar(bar) end
+	end
+	if not managerHooked and ActionButtonSpellAlertManager then
+		managerHooked = true
+		hooksecurefunc(ActionButtonSpellAlertManager, "ShowAlert", OnAlert)
+		hooksecurefunc(ActionButtonSpellAlertManager, "HideAlert", OnAlert)
+	end
+	active = true
+	GamepadSkin.Paint(theme, db)
+end
+
+function GamepadSkin.Restore()
+	if not active then return end
+	active = false
+	for bar, art in pairs(bars) do
+		art.aura:SetShown(false)
+		art.frame:Hide()
+		Untint(bar.BackgroundFocus)
+	end
+	for button, own in pairs(buttons) do
+		own.border:Hide()
+		own.range:Hide()
+		SyncGlow(button)
+		local normal = button:GetNormalTexture()
+		if normal then normal:SetAlpha(1) end
+		for _, key in ipairs(TINTED) do Untint(button[key]) end
+	end
+end

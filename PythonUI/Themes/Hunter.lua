@@ -32,6 +32,8 @@ ns.Themes:Register("HUNTER", "BEASTMASTERY", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\PadButton.tga",
     },
 })
 
@@ -66,6 +68,8 @@ ns.Themes:Register("HUNTER", "MARKSMANSHIP", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\PadButton.tga",
     },
 })
 
@@ -100,6 +104,8 @@ ns.Themes:Register("HUNTER", "SURVIVAL", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\PadButton.tga",
     },
 })
 
@@ -134,5 +140,7 @@ ns.Themes:Register("HUNTER", "DEFAULT", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\PadButton.tga",
     },
 })

@@ -1,6 +1,7 @@
 -- Component "actionBars": which buttons are skinned, bar plates, end caps, main bar art.
 local _, ns = ...
 local Skin, ButtonSkin, BarWrap, Aura = ns.Skin, ns.ButtonSkin, ns.BarWrap, ns.Aura
+local GamepadSkin = ns.GamepadSkin
 
 local LAYOUT_KEY = "actionBars.layout"
 local PLATE_MARGIN = 8
@@ -24,7 +25,7 @@ local ActionBars = {
 	title = "Action Bars",
 	defaults = {
 		enabled = true, scale = 1, glow = true, rangeTint = true, platesMainOnly = false,
-		endCaps = true, wrap = true, sideArt = true, hideGround = false, motion = true, macroNames = false, force = false,
+		endCaps = true, wrap = true, sideArt = true, hideGround = false, motion = true, gamepad = true, macroNames = false, force = false,
 	},
 	options = {
 		{ key = "glow", label = "Themed proc glow", type = "toggle" },
@@ -34,6 +35,7 @@ local ActionBars = {
 		{ key = "sideArt", label = "Effects around side bars and other bars", type = "toggle" },
 		{ key = "hideGround", label = "Remove the solid background behind the buttons", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
+		{ key = "gamepad", label = "Themed controller bars", type = "toggle" },
 		{ key = "endCaps", label = "Themed end caps", type = "toggle" },
 		{ key = "macroNames", label = "Show macro names", type = "toggle" },
 		{ key = "force", label = "Use with other bar addons", type = "toggle" },
@@ -350,12 +352,13 @@ end
 -- Layout
 ---------------------------------------------------------------------------
 
-local InstallHooks
+local InstallHooks, RequestLayout
 
 local function Restore()
 	active = false
 	ButtonSkin.DetachAll()
 	ledger:RestoreAll()
+	GamepadSkin.Restore()
 	UpdatePlates()
 	for _, texture in pairs(caps) do texture:Hide() end
 end
@@ -376,9 +379,14 @@ local function Layout()
 	BarWrap.Paint(theme, db)
 	PaintPlates()
 	PaintMainBar()
+	if db.gamepad then
+		GamepadSkin.Layout(theme, db, RequestLayout)
+	else
+		GamepadSkin.Restore()
+	end
 end
 
-local function RequestLayout()
+function RequestLayout()
 	ns:RunOutOfCombat(LAYOUT_KEY, Layout)
 end
 
@@ -389,6 +397,7 @@ local function Repaint()
 	BarWrap.Paint(theme, db)
 	PaintPlates()
 	PaintMainBar()
+	if db.gamepad then GamepadSkin.Paint(theme, db) end
 end
 
 ---------------------------------------------------------------------------

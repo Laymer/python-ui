@@ -5,7 +5,8 @@
 --       plate: dark ground inside, edge: size of the edging that the main bar has (nil: none),
 --       flanks: size of the emblems at the sides (nil: none), noLeft: only the right one
 --   aura.frame            our own frame: anchor it, its rectangle is the outline
---   aura:Paint(theme, { motion = true, plate = true })
+--   aura:Paint(theme, { motion = true, plate = true, flanks = true, ground = true })
+--       ground: the edging brings its dark ground along, as on the main bar
 --   aura:SetShown(shown)
 local _, ns = ...
 local Skin = ns.Skin
@@ -16,7 +17,7 @@ ns.Aura = Aura
 
 Aura.MEDIA = "Interface\\AddOns\\PythonUI\\Media\\Shared\\"
 
-local BORDER_SLICE, BORDER_RIM = 48, 30 -- the rim of the hollow frame starts 27 px inside
+local BORDER_SIZE, BORDER_SLICE, BORDER_RIM = 256, 48, 30 -- the rim of the hollow frame ends 37 px inside
 local FLANK_OUT = 12      -- middle of an emblem outside the rectangle
 local PLATE_SCALE, PLATE_SLICE, PLATE_RIM = 0.5, 32, 16
 local STEP = 1 / 20       -- small, slow smoke does not need more pictures than this
@@ -91,6 +92,51 @@ local function CreateSliced(parent, scale, rim, margin, layer)
 	return sliced
 end
 
+-- The hollow frame has to fit to the unit. The game shrinks the margins of a sliced picture by an
+-- amount that depends on the screen, so the frame is put together from its own eight pieces.
+-- Only anchors, no arithmetic with sizes: they may be secret.
+local function CreateBorder(parent, scale)
+	local holder = CreateFrame("Frame", nil, parent)
+	holder:EnableMouse(false)
+	holder:SetFrameLevel(parent:GetFrameLevel())
+	local border = { holder = holder, scale = scale, pieces = {} }
+	local corner, cut = BORDER_SLICE * scale, BORDER_SLICE / BORDER_SIZE
+	local function Piece(left, right, top, bottom)
+		local texture = holder:CreateTexture(nil, "OVERLAY")
+		texture:SetTexCoord(left, right, top, bottom)
+		border.pieces[#border.pieces + 1] = texture
+		return texture
+	end
+	local function Corner(point, left, top)
+		local texture = Piece(left, left + cut, top, top + cut)
+		texture:SetSize(corner, corner)
+		texture:SetPoint(point, holder, point, 0, 0)
+		return texture
+	end
+	local far = 1 - cut
+	local topLeft, topRight = Corner("TOPLEFT", 0, 0), Corner("TOPRIGHT", far, 0)
+	local bottomLeft, bottomRight = Corner("BOTTOMLEFT", 0, far), Corner("BOTTOMRIGHT", far, far)
+	local function Between(first, last, across, ...)
+		local texture = Piece(...)
+		texture:SetPoint("TOPLEFT", first, across and "TOPRIGHT" or "BOTTOMLEFT", 0, 0)
+		texture:SetPoint("BOTTOMRIGHT", last, across and "BOTTOMLEFT" or "TOPRIGHT", 0, 0)
+	end
+	Between(topLeft, topRight, true, cut, far, 0, cut)
+	Between(bottomLeft, bottomRight, true, cut, far, far, 1)
+	Between(topLeft, bottomLeft, false, 0, cut, cut, far)
+	Between(topRight, bottomRight, false, far, 1, cut, far)
+	return border
+end
+
+local function PaintBorder(border, theme)
+	local path = Skin.Texture(theme, "frameBorder")
+	for _, texture in ipairs(border.pieces) do
+		texture:SetTexture(path)
+		texture:SetShown(path ~= nil)
+	end
+	Outset(border, (BORDER_RIM - (Skin.Style(theme).rim or 0)) * border.scale)
+end
+
 local function PaintSliced(sliced, path)
 	sliced.texture:SetShown(path ~= nil)
 	if path then
@@ -107,7 +153,7 @@ function Aura.New(parent, style)
 
 	self.smoke = ns.Smoke.New(frame)
 	if style.plate then self.plate = CreateSliced(frame, PLATE_SCALE, PLATE_RIM, PLATE_SLICE, "BORDER") end
-	if style.border then self.border = CreateSliced(frame, style.border, BORDER_RIM, BORDER_SLICE, "OVERLAY") end
+	if style.border then self.border = CreateBorder(frame, style.border) end
 
 	if style.edge then self.edge = { back = {}, front = {} } end
 	if style.flanks then
@@ -131,13 +177,14 @@ function Aura.New(parent, style)
 	return self
 end
 
--- The edging of the main bar in small, without its ground. It never changes, so it costs nothing.
+-- The edging of the main bar in small. It never changes, so it costs nothing.
 function Aura:PlaceEdge(width, height)
 	local wrap, scale = ns.BarWrap, self.style.edge
-	local columns = wrap.Split(width, wrap.MARGIN_X, 1, 5, wrap.TEX_W, true, scale)
-	local rows = wrap.Split(height, wrap.MARGIN_Y, 0.5, 1, wrap.TEX_H, true, scale)
+	local open = not self.ground
+	local columns = wrap.Split(width, wrap.MARGIN_X, 1, 5, wrap.TEX_W, open, scale)
+	local rows = wrap.Split(height, wrap.MARGIN_Y, 0.5, 1, wrap.TEX_H, open, scale)
 	for layer, pool in pairs(self.edge) do
-		wrap.PlacePieces(self.frame, pool, layer, self.edgePaths[layer], columns, rows, true)
+		wrap.PlacePieces(self.frame, pool, layer, self.edgePaths[layer], columns, rows, open)
 	end
 end
 
@@ -161,13 +208,11 @@ function Aura:Paint(theme, options)
 		self.smoke:SetStyle(Skin.Style(theme))
 	end
 	if self.edge then
+		self.ground = options.ground
 		self.edgePaths = { back = Skin.Texture(theme, "barBack"), front = Skin.Texture(theme, "barFront") }
 	end
 	if self.plate then PaintSliced(self.plate, options.plate and Skin.Texture(theme, "barPlate") or nil) end
-	if self.border then
-		PaintSliced(self.border, Skin.Texture(theme, "frameBorder"))
-		Outset(self.border, BORDER_RIM - (Skin.Style(theme).rim or 0))
-	end
+	if self.border then PaintBorder(self.border, theme) end
 	local flanks = options.flanks and Skin.Texture(theme, "minimapFlanks") or nil
 	for _, texture in ipairs(self.flanks or {}) do
 		texture:SetTexture(flanks)

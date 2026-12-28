@@ -161,6 +161,8 @@ def check(item):
     inner = np.nonzero(A['frameBorder'][128, :128, 3] > .3)[0].max() + theme['style'].get('rim', 0)
     if inner != 39:
         err.append(f'frameBorder: rim ends at {inner}, not at 39')
+    if A['frameBorder'].shape[:2] != (256, 256):  # cut into pieces by Aura.lua
+        err.append('frameBorder: wrong size')
     if A['barCaps'][..., 3][:, 236 + ICON + 1:512 - 236 - ICON - 1].any():
         err.append('barCaps covers the icons')
     if tok == 'WARRIOR' and key != 'DEFAULT':

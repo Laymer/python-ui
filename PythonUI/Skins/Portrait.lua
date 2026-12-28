@@ -20,9 +20,10 @@ local DRAGON_RIM = 2       -- width of the glowing outline
 local DRAGON_LIGHT = 0.5   -- eight copies add up, more would turn every color white
 local DRAGON_FIT = 1.27    -- the art grows by this much, so that it frames the dragon
 -- The theme's side piece of the minimap as an emblem in front of the dragon, below the portrait.
--- Name, health and mana. Blizzard's frame around them ends at -24.5, 215 and -75, measured on the
--- screen, and the rim of ours starts there. The left end lies behind the portrait's art.
-local BARS = { left = 66, top = -21, right = 218.5, bottom = -78.5 }
+-- Name, health and mana. Blizzard's frame around them ends at -24.5, 214.5 and -74.5, measured on the
+-- screen. The rim of ours reaches 2.5 units into this rectangle, so it starts just below that edge.
+-- The left end lies behind the portrait's art. All of it is part of PlayerFrame and scales with it.
+local BARS = { left = 66, top = -22.8, right = 216.2, bottom = -76.2 }
 local EMBLEM = { size = 58, x = -3, y = -46 }
 
 local Portrait = {

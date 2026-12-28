@@ -8,6 +8,7 @@ ns.Themes:Register("SHAMAN", "ELEMENTAL", {
         secondary = { 0.812, 0.455, 0.251, 1 },
         accent = { 0.604, 0.847, 1.000, 1 },
         text = { 0.918, 0.961, 0.992, 1 },
+        glow = { 0.561, 0.831, 1.000, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\ButtonBorder.tga",
@@ -25,6 +26,11 @@ ns.Themes:Register("SHAMAN", "ELEMENTAL", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\FrameBorder.tga",
     },
 })
 
@@ -35,6 +41,7 @@ ns.Themes:Register("SHAMAN", "ENHANCEMENT", {
         secondary = { 0.522, 0.314, 0.102, 1 },
         accent = { 0.361, 0.941, 0.863, 1 },
         text = { 0.984, 0.945, 0.863, 1 },
+        glow = { 0.247, 0.902, 0.816, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\ButtonBorder.tga",
@@ -52,6 +59,11 @@ ns.Themes:Register("SHAMAN", "ENHANCEMENT", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\FrameBorder.tga",
     },
 })
 
@@ -62,6 +74,7 @@ ns.Themes:Register("SHAMAN", "RESTORATION", {
         secondary = { 0.541, 0.502, 0.447, 1 },
         accent = { 0.816, 1.000, 0.965, 1 },
         text = { 0.933, 0.984, 0.980, 1 },
+        glow = { 0.498, 0.941, 0.894, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\ButtonBorder.tga",
@@ -79,6 +92,11 @@ ns.Themes:Register("SHAMAN", "RESTORATION", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\FrameBorder.tga",
     },
 })
 
@@ -89,6 +107,7 @@ ns.Themes:Register("SHAMAN", "DEFAULT", {
         secondary = { 0.427, 0.298, 0.200, 1 },
         accent = { 0.604, 0.796, 1.000, 1 },
         text = { 0.918, 0.953, 0.992, 1 },
+        glow = { 0.604, 0.796, 1.000, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\ButtonBorder.tga",
@@ -106,5 +125,10 @@ ns.Themes:Register("SHAMAN", "DEFAULT", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\FrameBorder.tga",
     },
 })

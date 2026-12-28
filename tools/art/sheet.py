@@ -4,7 +4,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from build import ROOT, WORKERS, cap, folder
+from build import ROOT, WORKERS, cap, folder, light
 from pyart.kit import KEYS
 from pyart.render import rgb
 from pyart.wrap import PX
@@ -94,7 +94,7 @@ def bar_tile(i, rows):
     A, z = art(i), PX
     w, h = round((12 * scene.PITCH + 136) * z) + 20, 690 + round((rows - 1) * 51 * z)
     _, (im,) = scene.bars(A, scene.STACK[:rows], [2.0], (w, h), (w / 2 - 281 * z, h - 172), z)
-    scene.minimap(im, A, 30, 0, 430, 9)
+    scene.minimap(im, A, 64, 60, 330, 9, [float(v) for v in light(ALL[i])])
     im = Image.fromarray((im.clip(0, 1) * 255).astype(np.uint8))
     t = ALL[i]
     T = {q: Image.open(ROOT / folder(t) / f'{cap(q)}.tga').convert('RGBA') for q in ('barPlate',)}

@@ -8,6 +8,7 @@ ns.Themes:Register("WARRIOR", "ARMS", {
         secondary = { 0.541, 0.392, 0.251, 1 },
         accent = { 0.953, 0.914, 0.800, 1 },
         text = { 0.957, 0.937, 0.886, 1 },
+        glow = { 1.000, 0.941, 0.769, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\ButtonBorder.tga",
@@ -25,6 +26,11 @@ ns.Themes:Register("WARRIOR", "ARMS", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\FrameBorder.tga",
     },
 })
 
@@ -35,6 +41,7 @@ ns.Themes:Register("WARRIOR", "FURY", {
         secondary = { 0.169, 0.149, 0.157, 1 },
         accent = { 1.000, 0.416, 0.165, 1 },
         text = { 1.000, 0.914, 0.863, 1 },
+        glow = { 1.000, 0.416, 0.165, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\ButtonBorder.tga",
@@ -52,6 +59,11 @@ ns.Themes:Register("WARRIOR", "FURY", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\FrameBorder.tga",
     },
 })
 
@@ -62,6 +74,7 @@ ns.Themes:Register("WARRIOR", "PROTECTION", {
         secondary = { 0.275, 0.322, 0.365, 1 },
         accent = { 1.000, 0.875, 0.620, 1 },
         text = { 0.969, 0.937, 0.878, 1 },
+        glow = { 1.000, 0.835, 0.588, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\ButtonBorder.tga",
@@ -79,6 +92,11 @@ ns.Themes:Register("WARRIOR", "PROTECTION", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\FrameBorder.tga",
     },
 })
 
@@ -89,6 +107,7 @@ ns.Themes:Register("WARRIOR", "DEFAULT", {
         secondary = { 0.290, 0.314, 0.345, 1 },
         accent = { 0.902, 0.780, 0.612, 1 },
         text = { 0.953, 0.925, 0.878, 1 },
+        glow = { 0.776, 0.608, 0.427, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\ButtonBorder.tga",
@@ -106,5 +125,10 @@ ns.Themes:Register("WARRIOR", "DEFAULT", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\FrameBorder.tga",
     },
 })

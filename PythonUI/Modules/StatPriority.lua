@@ -3,30 +3,80 @@ local L = ns.L
 local stats = { id = "statPriority", title = L.stats }
 ns.StatPriority = stats
 
+local WIDTH = ns.SpecWindow.CONTENT
+local INDENT, INSET = 32, 8 -- text beside the rank, space to the right
+local TOP = 3               -- the most important lines get a brighter card
+
 function stats:Create(parent)
-    self.parent, self.lines, self.buttons = parent, {}, {}
+    self.parent, self.lines, self.buttons, self.cards = parent, {}, {}, {}
 end
 
 function stats:ApplyTheme(theme)
-    self.colors = theme.colors
+    self.colors = { accent = theme.colors.glow or theme.colors.accent, text = theme.colors.text }
 end
 
--- Keep separate pools so expanding and switching variants never leak regions.
-function stats:Line(text, accent)
+-- Separate pools, so switching variants never leaks regions.
+-- style: { font =, color = "accent"|"text", dim =, x =, align = }. Returns the height of the text.
+function stats:Text(text, style, y)
     self.n = self.n + 1
     local line = self.lines[self.n]
     if not line then
         line = self.parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        line:SetWidth(224)
-        line:SetJustifyH("LEFT")
-        line:SetNonSpaceWrap(true)
+        line:SetNonSpaceWrap(true) -- long addresses break instead of leaving the box
         self.lines[self.n] = line
     end
-    line:SetTextColor(unpack(accent and self.colors.accent or self.colors.text))
-    line:SetPoint("TOPLEFT", 2, -self.y)
+    local x = style.x or 0
+    line:SetFontObject(style.font or "GameFontHighlight")
+    line:SetJustifyH(style.align or "LEFT")
+    line:SetWidth(style.width or WIDTH - x - INSET)
+    local r, g, b = unpack(self.colors[style.color or "text"])
+    line:SetTextColor(r, g, b, style.dim or 1)
+    line:ClearAllPoints()
+    line:SetPoint("TOPLEFT", self.parent, "TOPLEFT", x, -y)
     line:SetText(text)
     line:Show()
-    self.y = self.y + math.ceil(line:GetStringHeight()) + 6
+    return math.ceil(line:GetStringHeight())
+end
+
+function stats:Line(text, style)
+    self.y = self.y + self:Text(text, style or {}, self.y) + 6
+end
+
+local HEADING = { font = "GameFontNormal", color = "accent", align = "CENTER", width = WIDTH }
+local CENTERED = { align = "CENTER", width = WIDTH }
+local SMALL = { font = "GameFontHighlightSmall", dim = 0.8 }
+
+function stats:Card(y, height, strength)
+    self.c = self.c + 1
+    local card = self.cards[self.c]
+    if not card then
+        card = { ground = self.parent:CreateTexture(nil, "BACKGROUND"), edge = self.parent:CreateTexture(nil, "BORDER") }
+        self.cards[self.c] = card
+    end
+    local r, g, b = unpack(self.colors.accent)
+    for part, width in pairs({ ground = WIDTH, edge = 3 }) do
+        card[part]:ClearAllPoints()
+        card[part]:SetPoint("TOPLEFT", self.parent, "TOPLEFT", 0, -y)
+        card[part]:SetSize(width, height)
+        card[part]:Show()
+    end
+    card.ground:SetColorTexture(r, g, b, 0.16 * strength)
+    card.edge:SetColorTexture(r, g, b, strength)
+end
+
+-- A card with a rank, the name of the stat and the reason below it.
+function stats:Stat(mark, name, reasons, strength)
+    local top, y = self.y, self.y + 6
+    self:Text(mark, { font = "GameFontNormalLarge", color = "accent", dim = math.max(0.75, strength), x = 6, width = 24, align = "CENTER" }, y)
+    y = y + self:Text(name, { font = "GameFontNormalLarge", color = strength > 0 and "accent" or "text", x = INDENT }, y) + 3
+    for _, item in ipairs(reasons) do
+        if item.reason then
+            local text = #reasons > 1 and item.label .. ": " .. item.reason or item.reason
+            y = y + self:Text(text, { x = INDENT }, y) + 3
+        end
+    end
+    self:Card(top, y + 3 - top, strength)
+    self.y = y + 3 + 5
 end
 
 function stats:Button(label, fn)
@@ -34,7 +84,7 @@ function stats:Button(label, fn)
     local button = self.buttons[self.b]
     if not button then
         button = CreateFrame("Button", nil, self.parent, "UIPanelButtonTemplate")
-        button:SetSize(228, 22)
+        button:SetSize(WIDTH, 24)
         self.buttons[self.b] = button
     end
     button:SetText(label)
@@ -46,7 +96,7 @@ function stats:Button(label, fn)
         ns.SpecWindow:Layout()
     end)
     button:Show()
-    self.y = self.y + 27
+    self.y = self.y + 30
 end
 
 local function applicable(entries, level)
@@ -60,18 +110,19 @@ local function applicable(entries, level)
 end
 
 function stats:Render(entries, level)
-    if ns.slot.override ~= "AUTO" then self:Line(L.manual, true) end
-    if ns.state.preview then self:Line(L.staged, true) end
-    self:Line(L.stats:upper(), true)
+    if ns.slot.override ~= "AUTO" then self:Line(L.manual, HEADING) end
+    if ns.state.preview then self:Line(L.staged, HEADING) end
     local choices = applicable(entries, level)
     if #choices == 0 then
-        if level < 1 or level >= 60 or #applicable(entries, 60) == 0 then return self:Line(L.unknown) end
+        self:Line(L.unknown, CENTERED)
+        if level < 1 or level >= 60 or #applicable(entries, 60) == 0 then return end
         if not self.preview then
-            self:Line(L.unknown)
             return self:Button(L.preview, function() self.preview = true end)
         end
+        self.y = 0
+        for _, line in ipairs(self.lines) do line:Hide() end
         choices = applicable(entries, 60)
-        self:Line(L.preview, true)
+        self:Line(L.preview, HEADING)
         self:Button(L.back, function() self.preview, self.expanded, self.selecting = false, false, false end)
     end
 
@@ -80,13 +131,13 @@ function stats:Render(entries, level)
     local selected
     if #choices == 1 then
         selected = choices[1]
-        self:Line(selected.variant)
+        self:Line(selected.variant, HEADING)
     else
         for _, entry in ipairs(choices) do
             if entry.variant == variants[id] then selected = entry end
         end
         if not selected or self.selecting then
-            self:Line(L.choose)
+            self:Line(L.choose, HEADING)
             for _, entry in ipairs(choices) do
                 self:Button(entry.variant, function()
                     variants[id], self.selecting, self.expanded = entry.variant, false, false
@@ -96,16 +147,24 @@ function stats:Render(entries, level)
         end
         self:Button(selected.variant .. "  >", function() self.selecting = true end)
     end
+    if selected.condition then self:Line(selected.condition, { align = "CENTER", x = INSET, dim = 0.85 }) end
+
+    self.y = self.y + 2
     for i, group in ipairs(selected.stats) do
-        if i > 3 and not self.expanded then break end
-        self:Line(i .. "   " .. group)
+        self:Stat(i, group, ns:StatReasons(self.class, self.key, selected, group), i <= TOP and 1 or 0.45)
     end
-    if self.expanded then
-        if selected.condition then self:Line(selected.condition) end
-        self:Line(selected.date .. "  ·  " .. selected.gameVersion, true)
-        self:Line(selected.source)
+    local skipped = ns:SkippedStats(self.class, self.key, selected)
+    if #skipped > 0 then
+        self.y = self.y + 6
+        self:Line(L.skip, HEADING)
+        for _, item in ipairs(skipped) do self:Stat("x", item.label, { item }, 0) end
     end
+    self.y = self.y + 4
     self:Button(self.expanded and L.less or L.more, function() self.expanded = not self.expanded end)
+    if self.expanded then
+        self:Line(selected.date .. "  ·  " .. selected.gameVersion, SMALL)
+        self:Line(selected.source, SMALL)
+    end
 end
 
 function stats:Refresh(class, key)
@@ -117,7 +176,11 @@ function stats:Refresh(class, key)
     self.class, self.key, self.slot, self.level = class, key, ns.slot, level
     for _, line in ipairs(self.lines) do line:Hide() end
     for _, button in ipairs(self.buttons) do button:Hide() end
-    self.n, self.b, self.y = 0, 0, 0
+    for _, card in ipairs(self.cards) do
+        card.ground:Hide()
+        card.edge:Hide()
+    end
+    self.n, self.b, self.c, self.y = 0, 0, 0, 0
     self:Render((ns.Stats[class] or {})[key] or {}, level)
     self.parent:SetHeight(math.max(1, self.y))
 end

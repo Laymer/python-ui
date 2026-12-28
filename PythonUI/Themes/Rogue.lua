@@ -8,6 +8,7 @@ ns.Themes:Register("ROGUE", "ASSASSINATION", {
         secondary = { 0.169, 0.137, 0.125, 1 },
         accent = { 0.643, 0.941, 0.173, 1 },
         text = { 0.933, 0.984, 0.886, 1 },
+        glow = { 0.557, 0.902, 0.118, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\ButtonBorder.tga",
@@ -25,6 +26,11 @@ ns.Themes:Register("ROGUE", "ASSASSINATION", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\FrameBorder.tga",
     },
 })
 
@@ -35,6 +41,7 @@ ns.Themes:Register("ROGUE", "COMBAT", {
         secondary = { 0.769, 0.553, 0.188, 1 },
         accent = { 0.761, 0.227, 0.204, 1 },
         text = { 0.973, 0.941, 0.863, 1 },
+        glow = { 1.000, 0.776, 0.353, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\ButtonBorder.tga",
@@ -52,6 +59,11 @@ ns.Themes:Register("ROGUE", "COMBAT", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\FrameBorder.tga",
     },
 })
 
@@ -62,6 +74,7 @@ ns.Themes:Register("ROGUE", "SUBTLETY", {
         secondary = { 0.165, 0.149, 0.173, 1 },
         accent = { 1.000, 0.227, 0.196, 1 },
         text = { 0.984, 0.925, 0.918, 1 },
+        glow = { 1.000, 0.371, 0.345, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\ButtonBorder.tga",
@@ -79,6 +92,11 @@ ns.Themes:Register("ROGUE", "SUBTLETY", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\FrameBorder.tga",
     },
 })
 
@@ -89,6 +107,7 @@ ns.Themes:Register("ROGUE", "DEFAULT", {
         secondary = { 0.290, 0.251, 0.220, 1 },
         accent = { 1.000, 0.980, 0.690, 1 },
         text = { 0.984, 0.973, 0.902, 1 },
+        glow = { 1.000, 0.957, 0.408, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\ButtonBorder.tga",
@@ -106,5 +125,10 @@ ns.Themes:Register("ROGUE", "DEFAULT", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\FrameBorder.tga",
     },
 })

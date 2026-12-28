@@ -29,6 +29,7 @@ CreateFrame = function(_, _, parent) local f = new(parent); frames[#frames+1] = 
 CreateColor = function(...) return {...} end
 local ns = {}
 assert(loadfile("PythonUI/Skins/Util.lua"))("PythonUI", ns)
+assert(loadfile("PythonUI/Skins/Smoke.lua"))("PythonUI", ns)
 assert(loadfile("PythonUI/Skins/BarWrap.lua"))("PythonUI", ns)
 local wrap = ns.BarWrap
 
@@ -139,6 +140,23 @@ for _, entry in ipairs({one, two, three}) do entry.bar.scale = 0.5 end
 frame.scale = 0.5
 wrap.Stack({one, two, three})
 assert(near(frame.points.TOPLEFT[2], 102))
+
+-- Without the ground: the rim stays, the space behind the buttons is open.
+db.hideGround = true
+wrap.Paint(theme, db)
+wrap.Stack({one, two, three})
+local width, height = 562, 147
+for _, path in ipairs({"b", "f"}) do
+    assert(#shown(path) == 20) -- 6 x 6 pieces without the 4 x 4 in the middle
+    for _, t in ipairs(shown(path)) do
+        local x, y = t.points.TOPLEFT[1], -t.points.TOPLEFT[2]
+        assert(x + t.w <= 4.6 or x >= width - 4.6 or y + t.h <= 4.6 or y >= height - 4.6)
+    end
+end
+db.hideGround = false
+wrap.Paint(theme, db)
+wrap.Stack({one, two, three})
+assert(#shown("b") == 16)
 
 -- Options.
 db.motion, db.endCaps = false, false

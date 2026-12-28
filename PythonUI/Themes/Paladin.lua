@@ -8,6 +8,7 @@ ns.Themes:Register("PALADIN", "HOLY", {
         secondary = { 0.784, 0.573, 0.227, 1 },
         accent = { 1.000, 0.851, 0.690, 1 },
         text = { 1.000, 0.965, 0.894, 1 },
+        glow = { 1.000, 0.812, 0.604, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\ButtonBorder.tga",
@@ -25,6 +26,11 @@ ns.Themes:Register("PALADIN", "HOLY", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\FrameBorder.tga",
     },
 })
 
@@ -35,6 +41,7 @@ ns.Themes:Register("PALADIN", "PROTECTION", {
         secondary = { 0.867, 0.663, 0.247, 1 },
         accent = { 0.847, 0.925, 1.000, 1 },
         text = { 0.933, 0.961, 1.000, 1 },
+        glow = { 0.749, 0.878, 1.000, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\ButtonBorder.tga",
@@ -52,6 +59,11 @@ ns.Themes:Register("PALADIN", "PROTECTION", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\FrameBorder.tga",
     },
 })
 
@@ -62,6 +74,7 @@ ns.Themes:Register("PALADIN", "RETRIBUTION", {
         secondary = { 0.714, 0.478, 0.133, 1 },
         accent = { 1.000, 0.890, 0.604, 1 },
         text = { 1.000, 0.941, 0.855, 1 },
+        glow = { 1.000, 0.827, 0.416, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\ButtonBorder.tga",
@@ -79,6 +92,11 @@ ns.Themes:Register("PALADIN", "RETRIBUTION", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\FrameBorder.tga",
     },
 })
 
@@ -89,6 +107,7 @@ ns.Themes:Register("PALADIN", "DEFAULT", {
         secondary = { 0.812, 0.627, 0.271, 1 },
         accent = { 1.000, 0.851, 0.918, 1 },
         text = { 1.000, 0.953, 0.969, 1 },
+        glow = { 0.957, 0.549, 0.729, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\ButtonBorder.tga",
@@ -106,5 +125,10 @@ ns.Themes:Register("PALADIN", "DEFAULT", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\FrameBorder.tga",
     },
 })

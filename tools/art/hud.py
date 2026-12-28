@@ -1,0 +1,308 @@
+"""The whole interface in one picture: stat window, portrait with a dragon, chat, bars, bags,
+menu, experience bar and minimap. Bars, smoke and the text of the stat window come from the
+addon's own Lua files; the rest is placed with the same numbers as in PythonUI/Skins.
+
+hud.py OUTDIR [--open] [THEME_ID ...]    --open: without the background behind the buttons
+"""
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+import numpy as np
+from lupa import lua51
+from PIL import Image, ImageDraw, ImageFont
+from build import ROOT, WORKERS, light
+from pyart.motifs import Mat, T, blob, circle, poly, taper, wing
+from pyart.render import Canvas, rgb
+from pyart.theme import Pen
+from scene import PITCH, STACK, STUB, art, button, ground, image, layout, minimap, paint, turn
+from themes import load
+
+Z = 1080 / 768            # pixels per unit at 1080p
+W, H = 1920, 1080
+WINDOW, RIM = 360, 39     # PythonUI/Modules/SpecWindow.lua
+FONTS = {'GameFontHighlight': 12, 'GameFontNormal': 12, 'GameFontNormalLarge': 16, 'GameFontHighlightSmall': 10}
+font = lambda name, z=1: ImageFont.load_default(FONTS[name] * z)
+
+
+def shared(name):
+    a = np.asarray(Image.open(ROOT / 'Media/Shared' / f'{name}.tga').convert('RGBA'), np.float32) / 255
+    return np.dstack([a[..., :3] * a[..., 3:], a[..., 3:]])
+
+
+def tint(a, c, k=1.0):
+    return np.dstack([a[..., 3:] * np.array(c, np.float32), a[..., 3:]]) * k
+
+
+def nine(im, a, m, x, y, w, h, k):
+    """Nine-slice: margins of m texture pixels are drawn k pixels per texture pixel."""
+    n, s = m * k, a.shape[0]
+    n = min(n, w / 2, h / 2)
+    X, Y = (0, n, w - n, w), (0, n, h - n, h)
+    U, V = (0, m, a.shape[1] - m, a.shape[1]), (0, m, s - m, s)
+    for i in range(3):
+        for j in range(3):
+            u0, u1, v0, v1 = U[i] / a.shape[1], U[i + 1] / a.shape[1], V[j] / s, V[j + 1] / s
+            if X[i + 1] > X[i] and Y[j + 1] > Y[j]:
+                paint(im, a, x + X[i], y + Y[j], X[i + 1] - X[i], Y[j + 1] - Y[j], (u0, v0, u0, v1, u1, v0, u1, v1))
+
+
+def smoke(im, a, x, y, w, h, scale, time=7):
+    """x, y, w, h in pixels."""
+    rt = lua51.LuaRuntime(unpack_returned_tuples=True)
+    run, _, items, _, _ = rt.execute(STUB)
+    ns = rt.table()
+    run((ROOT / 'Skins/Smoke.lua').read_text('utf-8'), 'Smoke', ns)
+    s = ns.Smoke.New(rt.eval('CreateFrame()'))
+    s.SetTexture(s, 'barSmoke')
+    s.Place(s, w / Z, h / Z, scale)
+    s.Draw(s, time)
+    out = []
+    for q in items.values():
+        if q.shown:
+            px, py = q.points.TOPLEFT.values()
+            out.append((q.layer == 'ARTWORK', (a, x + px * Z, y - py * Z, q.w * Z, q.h * Z, list(q.coords.values()), tuple(q.fade.values()), True)))
+    return out
+
+
+def aura(im, A, c, x, y, w, h, scale, plate=False, border=None):
+    g = 20 * Z
+    nine(im, tint(shared('Glow'), c, .85), 28, x - g, y - g, w + 2 * g, h + 2 * g, Z)
+    parts = smoke(im, A['barSmoke'], x, y, w, h, scale)
+    for front, p in parts:
+        if not front:
+            paint(im, *p)
+    if plate:
+        nine(im, A['barPlate'], 32, x - 8 * Z, y - 8 * Z, w + 16 * Z, h + 16 * Z, .5 * Z)
+    for front, p in parts:
+        if front:
+            paint(im, *p)
+    if border:
+        o = 30 * border * Z
+        nine(im, A['frameBorder'], 48, x - o, y - o, w + 2 * o, h + 2 * o, border * Z)
+
+
+def dragon():
+    """A plain stand-in for the dragon of other addons: gold, coiled around the portrait."""
+    c = Canvas(256, 256, 2, 'dragon')
+    gold = Mat('#1c0e02 #6a4310 #b98526 #ffe59a', 'hammer', .6, .9)
+    p = Pen(c)
+    wing(Pen(c, T(-62, -34, -50, .55)), [gold, gold], 150, 7, -40, 70)
+    q = [(82 * np.cos(np.radians(a)), 82 * np.sin(np.radians(a))) for a in range(20, 300, 20)]
+    p(taper(q, [2, 14, 20, 22, 18]), gold, 7)
+    h = Pen(c, T(46, -78, 60, .8))
+    h(blob((0, -34), (-16, -14), (-14, 10), (0, 22), (14, 10), (16, -14)), gold, 9)
+    h(poly((-12, 8), (-30, 34), (-4, 18)).sym(), gold, 4)
+    h(circle(-7, -8, 3).sym(), Mat('#ff3010 #ff6020 #ffb060 #ffffff'), 2)
+    a = c.finish()
+    return np.dstack([a[..., :3] * a[..., 3:], a[..., 3:]]).astype(np.float32)
+
+
+def portrait(im, A, c, x, y, time=9):
+    """x, y: top left of PlayerFrame."""
+    cx, cy = x + 54 * Z, y + 49 * Z
+    put = lambda a, size, add=False, alpha=1: paint(im, a, cx - size * Z / 2, cy - size * Z / 2, size * Z, size * Z, add=add, alpha=alpha)
+    put(tint(shared('Halo'), c, .9), 170 * 1.25, True)
+    put(turn(A['minimapSmoke'], 360 * time / 46), 116)
+    put(A['portraitRing'], 136)
+    put(turn(A['minimapSmoke'], 360 * time / 29, True), 134, alpha=.6)
+    put(tint(shared('Sparks'), c), 150, True)
+    d = dragon()
+    for i in range(8):
+        o = 2.5 * Z
+        lum = d[..., :3].mean(2, keepdims=True)
+        paint(im, np.dstack([lum * np.array(c, np.float32), d[..., 3:]]), cx - 62 * Z + np.cos(i * np.pi / 4) * o, cy - 64 * Z + np.sin(i * np.pi / 4) * o, 128 * Z, 128 * Z, add=True)
+    g = np.mgrid[-1:1:160j, -1:1:160j]
+    r = np.hypot(*g)
+    face = np.dstack([np.full_like(r, .30) + .2 * g[0], .26 - .1 * g[1], .34 - .1 * g[0], np.ones_like(r)]) * (r < .98)[..., None]
+    put(face.astype(np.float32), 60)
+    rim = np.dstack([np.full_like(r, .62), np.full_like(r, .5), np.full_like(r, .28), np.ones_like(r)]) * ((r > .84) & (r < .98))[..., None]
+    put(rim.astype(np.float32), 70)
+    for dy, h, col in ((46, 15, (.1, .55, .12)), (61, 10, (.1, .25, .7))):
+        im[int(y + dy * Z):int(y + (dy + h) * Z), int(x + 87 * Z):int(x + 211 * Z)] = col
+    paint(im, d, cx - 62 * Z, cy - 64 * Z, 128 * Z, 128 * Z)
+
+
+STAT = '''
+local measure = ...
+local list, region = {}, {}
+region.__index = function(_, k) return rawget(region, k) or function() end end
+region.shown = false
+function CreateFrame() return setmetatable({}, region) end
+local function add(kind) return function() local t = setmetatable({kind=kind}, region); list[#list+1] = t; return t end end
+region.CreateFontString, region.CreateTexture = add("text"), add("card")
+function region:SetFontObject(f) self.font = f end
+function region:SetJustifyH(v) self.align = v end
+function region:SetWidth(v) self.w = v end
+function region:SetSize(w, h) self.w, self.h = w, h end
+function region:SetHeight(v) self.h = v end
+function region:SetText(v) self.text = tostring(v) end
+function region:SetPoint(_, a, b, x, y) if y then self.x, self.y = x, -y else self.x, self.y = a, -b end end
+function region:SetTextColor(...) self.color = {...} end
+region.SetColorTexture = region.SetTextColor
+function region:Show() self.shown = true end
+function region:Hide() self.shown = false end
+function region:GetStringHeight() return measure(self.text, self.font, self.w) end
+local old = CreateFrame
+function CreateFrame() local b = old(); b.kind = "button"; list[#list+1] = b; return b end
+function UnitLevel() return 60 end
+return list
+'''
+
+
+def wrap(text, name, width):
+    f, lines = font(name), ['']
+    for word in text.split(' '):
+        q = (lines[-1] + ' ' + word).strip()
+        if f.getlength(q) <= width:
+            lines[-1] = q
+        else:
+            lines.append(word)
+    return [l for l in lines if l]
+
+
+def stats(t):
+    """What StatPriority.lua writes for a level 60: a list of pieces and the height."""
+    rt = lua51.LuaRuntime(unpack_returned_tuples=True)
+    items = rt.eval('function(s, m) return assert(loadstring(s))(m) end')(STAT, lambda s, f, w: len(wrap(s, f, w)) * (FONTS[f] + 2))
+    ns = rt.table(L=rt.eval('setmetatable({skip="Stats you can skip", more="Show source", choose="Choose a variant"}, {__index=function(_, k) return k end})'),
+                  Stats=rt.table(), slot=rt.table(override='AUTO', variants=rt.table()), state=rt.table(), Readable=lambda *a: True)
+    ns.SpecWindow = rt.table(CONTENT=WINDOW - 2 * RIM, RegisterModule=lambda *a: None)
+    load_ = rt.eval('function(s, n, ns) assert(loadstring(s, n))("PythonUI", ns) end')
+    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'StatPriority'):
+        load_((ROOT / f'Modules/{f}.lua').read_text('utf-8'), f, ns)
+    s = ns.StatPriority
+    colors = rt.table(**{k: rt.table(*(float(v) for v in (light(t) if k == 'accent' else rgb(t.colors[k])))) for k in ('accent', 'text')})
+    s.Create(s, rt.eval('CreateFrame()'))
+    s.ApplyTheme(s, rt.table(colors=colors))
+    for e in ns.Stats[t.token][t.key].values():
+        if e.minLevel == 60:
+            ns.slot.variants[t.key + ':60'] = e.variant
+            break
+    s.Refresh(s, t.token, t.key)
+    return [q for q in items.values() if q.shown is True], s.y
+
+
+def window(im, A, t, x, y, limit=430):
+    """The stat window at x, y (pixels). limit: height of the visible part in units."""
+    c = [float(v) for v in light(t)]
+    pieces, total = stats(t)
+    view = min(limit, total)
+    h = 59 + view + RIM + 5
+    aura(im, A, c, x + 28 * Z, y + 28 * Z, (WINDOW - 56) * Z, (h - 56) * Z, .7)
+    nine(im, A['windowPanel'], 48, x, y, WINDOW * Z, h * Z, Z)
+    paint(im, A['windowHeader'], x, y + 8 * Z, WINDOW * Z, 45 * Z)
+    layer = im.copy()
+    x0, y0 = x + RIM * Z, y + 59 * Z
+    for q in pieces:
+        if q.kind == 'card':
+            col = list(q.color.values())
+            a, b = slice(int(y0 + q.y * Z), int(y0 + (q.y + q.h) * Z)), slice(int(x0 + q.x * Z), int(x0 + (q.x + q.w) * Z))
+            layer[a, b] = layer[a, b] * (1 - col[3]) + np.array(col[:3]) * col[3]
+        elif q.kind == 'button':
+            a, b = slice(int(y0 + q.y * Z), int(y0 + (q.y + q.h) * Z)), slice(int(x0 + q.x * Z), int(x0 + (q.x + q.w) * Z))
+            layer[a, b] = (.35, .06, .05)
+    p = image(layer)
+    d = ImageDraw.Draw(p)
+    for q in pieces:
+        if q.kind == 'button':
+            d.text((x0 + (q.x + q.w / 2) * Z, y0 + (q.y + 12) * Z), q.text, fill=(255, 210, 60), font=font('GameFontNormal', Z), anchor='mm')
+        if q.kind != 'text':
+            continue
+        col = list(q.color.values())
+        fill = tuple(int(255 * v * col[3]) for v in col[:3])
+        for i, line in enumerate(wrap(q.text, q.font, q.w)):
+            f = font(q.font, Z)
+            assert f.getlength(line) <= q.w * Z * 1.04 or ' ' not in line, line
+            px = x0 + (q.x + (q.w - f.getlength(line) / Z) / 2 * (q.align == 'CENTER')) * Z
+            py = y0 + (q.y + i * (FONTS[q.font] + 2)) * Z
+            d.text((px + 1, py + 1), line, fill=(0, 0, 0), font=f)
+            d.text((px, py), line, fill=fill, font=f)
+    name = ' '.join(t.name.split())
+    d.text((x + WINDOW * Z / 2, y + 30.5 * Z), name, fill=tuple(int(255 * v) for v in rgb(t.colors['text'])), font=font('GameFontNormalLarge', Z), anchor='mm')
+    done = np.asarray(p, np.float32) / 255
+    a, b = slice(int(y + 8 * Z), int(y0 + view * Z)), slice(int(x), int(x + WINDOW * Z))
+    im[a, b] = done[a, b]
+    if total > view:
+        s = view * view / total
+        im[int(y0):int(y0 + s * Z), int(x0 + (WINDOW - 2 * RIM - 3) * Z):int(x0 + (WINDOW - 2 * RIM) * Z)] = c
+    return h
+
+
+def hud(tid, opened=False):
+    i = next(i for i, t in enumerate(load()) if t.id == tid)
+    t, A = load()[i], art(i)
+    c = [float(v) for v in light(t)]
+    im = ground(W, H)
+    portrait(im, A, c, 60, 60)
+    window(im, A, t, 590, 10, 380)
+    # main bars
+    ox, oy = W / 2 - 281 * Z, H - 60
+    _, (draw,) = layout([(x, y, (n * PITCH - 2) * k, (r * PITCH - 2) * k) for x, y, n, r, k in STACK], [2.0], 1, dict(hideGround=opened))
+    for _, key, x, y, w, h, coords, fade in draw:
+        paint(im, A[key], ox + x * Z, oy - y * Z, w * Z, h * Z, coords, fade, key == 'barSmoke')
+    if opened:
+        A = dict(A, buttonBackdrop=np.zeros((2, 2, 4), np.float32))
+    for r in range(3):
+        for n in range(12):
+            button(im, A, ox + (n * PITCH + 22.5) * Z, oy - (r * 51 + 22.5) * Z, n + r, Z)
+    # experience bar above them
+    x, y, w = W / 2 - 281 * Z, H - 60 - 200 * Z, 562 * Z
+    aura(im, A, c, x - 3 * Z, y - 3 * Z, w + 6 * Z, 17 * Z, .5, border=.32)
+    im[int(y):int(y + 11 * Z), int(x):int(x + w)] = .03
+    im[int(y):int(y + 11 * Z), int(x):int(x + w * .6)] = (.42, .1, .5)
+    # two side bars
+    x, y, h = W - 118 * Z, 385, (12 * PITCH - 2) * .8 * Z
+    k = .8
+    aura(im, A, c, x - 3 * Z, y - 3 * Z, (92 * k + 6) * Z, h + 6 * Z, .62)
+    for b in range(2):
+        for n in range(12):
+            button(im, A, x + (b * PITCH + 22.5) * k * Z, y + (n * PITCH + 22.5) * k * Z, n + b, Z, None, k)
+    # chat
+    x, y, w, h = 60, H - 215, 330 * Z, 120 * Z
+    aura(im, A, c, x, y, w, h, .7, border=.5)
+    view = im[int(y):int(y + h), int(x):int(x + w)]
+    view[:] = view * .45
+    p = image(im)
+    d = ImageDraw.Draw(p)
+    for n, s in enumerate(('[1. General] Mira: LFM Uldaman, need a healer', '[Guild] Torben: gz on level 40!', '[Party] Sella: ready when you are', 'You receive loot: [Dragon Scale]x2')):
+        d.text((x + 12, y + 12 + n * 24), s, fill=((230, 180, 180), (70, 230, 90), (150, 160, 255), (60, 200, 60))[n], font=font('GameFontNormal', Z))
+    im[:] = np.asarray(p, np.float32) / 255
+    # bags and menu
+    g = np.mgrid[-1:1:64j, -1:1:64j]
+    x, y = W - 30 - 205 * Z, H - 100 * Z
+    aura(im, A, c, x - 3 * Z, y - 3 * Z, 211 * Z, 51 * Z, .55, True)
+    for n in range(5):
+        button(im, A, x + (n * 41 + 20) * Z, y + 22.5 * Z, n * 2, Z, None, .85)
+    x, y = W - 30 - 275 * Z, H - 46 * Z
+    aura(im, A, c, x - 3 * Z, y - 2 * Z, 281 * Z, 44 * Z, .55, True)
+    for n in range(10):
+        bx = x + n * 27.5 * Z
+        im[int(y + 7 * Z):int(y + 33 * Z), int(bx + 6 * Z):int(bx + 26 * Z)] = .12 + .05 * (n % 3)
+        nine(im, A['buttonBorder'], 40, bx + 2 * Z, y + 2 * Z, 28 * Z, 36 * Z, 30 / 128 * Z)
+    # minimap
+    size = 198 * Z * 512 / 368
+    m = size * 1.32
+    cx, cy = W - m / 2 - 6, m / 2 - 14
+    r = size * 184 / 512
+    y, x = np.mgrid[0:H, 0:W]
+    q = np.hypot(x - cx, y - cy) < r
+    im[q] = np.stack([.30 + .08 * np.sin(x / 17), .42 + .08 * np.cos(y / 23), .24 + 0 * x], 2)[q]
+    minimap(im, A, cx - size / 2, cy - size / 2, size, 9, c)
+    return image(im)
+
+
+def job(a):
+    tid, out, opened = a
+    im = hud(tid, opened)
+    im.save(out / f'{tid}{"_open" if opened else ""}.png')
+
+
+if __name__ == '__main__':
+    args = sys.argv[1:]
+    opened = '--open' in args
+    args = [a for a in args if a != '--open']
+    out = Path(args[0])
+    out.mkdir(parents=True, exist_ok=True)
+    ids = args[1:] or [t.id for t in load() if t.key != 'DEFAULT']
+    with ProcessPoolExecutor(min(WORKERS, 8)) as p:
+        list(p.map(job, [(i, out, opened) for i in ids]))

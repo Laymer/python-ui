@@ -8,6 +8,7 @@ ns.Themes:Register("PRIEST", "DISCIPLINE", {
         secondary = { 0.722, 0.604, 0.361, 1 },
         accent = { 0.831, 0.949, 1.000, 1 },
         text = { 0.941, 0.973, 0.988, 1 },
+        glow = { 0.659, 0.878, 1.000, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\ButtonBorder.tga",
@@ -25,6 +26,11 @@ ns.Themes:Register("PRIEST", "DISCIPLINE", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\FrameBorder.tga",
     },
 })
 
@@ -35,6 +41,7 @@ ns.Themes:Register("PRIEST", "HOLY", {
         secondary = { 0.937, 0.753, 0.353, 1 },
         accent = { 1.000, 0.906, 0.627, 1 },
         text = { 1.000, 0.980, 0.941, 1 },
+        glow = { 1.000, 0.843, 0.431, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\ButtonBorder.tga",
@@ -52,6 +59,11 @@ ns.Themes:Register("PRIEST", "HOLY", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\FrameBorder.tga",
     },
 })
 
@@ -62,6 +74,7 @@ ns.Themes:Register("PRIEST", "SHADOW", {
         secondary = { 0.416, 0.392, 0.455, 1 },
         accent = { 1.000, 0.310, 0.847, 1 },
         text = { 0.961, 0.910, 0.984, 1 },
+        glow = { 1.000, 0.310, 0.847, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\ButtonBorder.tga",
@@ -79,6 +92,11 @@ ns.Themes:Register("PRIEST", "SHADOW", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\FrameBorder.tga",
     },
 })
 
@@ -89,6 +107,7 @@ ns.Themes:Register("PRIEST", "DEFAULT", {
         secondary = { 0.549, 0.529, 0.580, 1 },
         accent = { 0.949, 0.918, 0.824, 1 },
         text = { 0.984, 0.980, 0.980, 1 },
+        glow = { 1.000, 1.000, 1.000, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\ButtonBorder.tga",
@@ -106,5 +125,10 @@ ns.Themes:Register("PRIEST", "DEFAULT", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\FrameBorder.tga",
     },
 })

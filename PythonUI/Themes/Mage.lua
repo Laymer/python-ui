@@ -8,6 +8,7 @@ ns.Themes:Register("MAGE", "ARCANE", {
         secondary = { 0.847, 0.737, 0.447, 1 },
         accent = { 1.000, 0.612, 1.000, 1 },
         text = { 0.965, 0.925, 1.000, 1 },
+        glow = { 0.878, 0.486, 1.000, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\ButtonBorder.tga",
@@ -25,6 +26,11 @@ ns.Themes:Register("MAGE", "ARCANE", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\FrameBorder.tga",
     },
 })
 
@@ -35,6 +41,7 @@ ns.Themes:Register("MAGE", "FIRE", {
         secondary = { 0.227, 0.157, 0.125, 1 },
         accent = { 1.000, 0.847, 0.290, 1 },
         text = { 1.000, 0.945, 0.863, 1 },
+        glow = { 1.000, 0.541, 0.110, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\ButtonBorder.tga",
@@ -52,6 +59,11 @@ ns.Themes:Register("MAGE", "FIRE", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\FrameBorder.tga",
     },
 })
 
@@ -62,6 +74,7 @@ ns.Themes:Register("MAGE", "FROST", {
         secondary = { 0.122, 0.251, 0.463, 1 },
         accent = { 0.910, 0.988, 1.000, 1 },
         text = { 0.941, 0.980, 1.000, 1 },
+        glow = { 0.659, 0.925, 1.000, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\ButtonBorder.tga",
@@ -79,6 +92,11 @@ ns.Themes:Register("MAGE", "FROST", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\FrameBorder.tga",
     },
 })
 
@@ -89,6 +107,7 @@ ns.Themes:Register("MAGE", "DEFAULT", {
         secondary = { 0.141, 0.251, 0.486, 1 },
         accent = { 0.690, 0.925, 0.988, 1 },
         text = { 0.925, 0.976, 0.992, 1 },
+        glow = { 0.247, 0.780, 0.922, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\ButtonBorder.tga",
@@ -106,5 +125,10 @@ ns.Themes:Register("MAGE", "DEFAULT", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\FrameBorder.tga",
     },
 })

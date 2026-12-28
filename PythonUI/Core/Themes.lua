@@ -3,7 +3,8 @@ local themes = {}
 ns.Themes = {}
 local active, class, key = ns.Neutral, nil, "DEFAULT"
 
-local optional = { "endCap", "barBack", "barFront", "barCaps", "barSmoke", "minimapSmoke" }
+local optional = { "endCap", "barBack", "barFront", "barCaps", "barSmoke", "minimapSmoke",
+    "minimapCrown", "minimapFlanks", "minimapSigils", "portraitRing", "frameBorder" }
 
 local function texture(path)
     return type(path) == "string" and path:lower():gsub("/", "\\"):match("^interface\\addons\\.+%.tga$")
@@ -12,8 +13,11 @@ end
 local function invalid(theme)
     if type(theme) ~= "table" or type(theme.name) ~= "string" or not theme.name:find("%S")
         or theme.name == "Neutral" then return "name" end
-    for field in pairs(ns.Neutral.colors) do
+    local fields = { "glow" }
+    for field in pairs(ns.Neutral.colors) do fields[#fields + 1] = field end
+    for _, field in ipairs(fields) do
         local color = type(theme.colors) == "table" and theme.colors[field]
+        if field == "glow" and color == nil then color = theme.colors and theme.colors.accent end -- optional
         if type(color) ~= "table" or #color ~= 4 then return field end
         for i = 1, 4 do
             local v = color[i]

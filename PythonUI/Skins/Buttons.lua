@@ -446,7 +446,7 @@ function ButtonSkin.Configure(theme, db, scale)
 end
 
 local function Theme(button, state)
-	PaintOwn(state.backdrop, Skin.Texture(config.theme, "buttonBackdrop"), state.options.backdrop)
+	PaintOwn(state.backdrop, Skin.Texture(config.theme, "buttonBackdrop"), state.options.backdrop ~= false and not config.db.hideGround)
 	PaintOwn(state.border, Skin.Texture(config.theme, "buttonBorder"), not state.options.covered)
 	StyleStates(button, state)
 	if button.Name then button.Name:SetAlpha(config.db.macroNames and 1 or 0) end

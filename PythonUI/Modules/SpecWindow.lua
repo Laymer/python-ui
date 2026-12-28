@@ -7,6 +7,12 @@ local window = {
 }
 ns.SpecWindow = window
 
+-- The rim of windowPanel reaches 35 units into the window. Nothing may be written on it.
+local WIDTH, RIM = 360, 39
+local HEADER_TOP, HEADER_HEIGHT = 8, 45
+local MAX_VIEW = 430 -- longer lists scroll
+window.CONTENT = WIDTH - 2 * RIM
+
 local function number(v)
     return ns:Readable(v) and type(v) == "number" and math.abs(v) < math.huge
 end
@@ -29,7 +35,7 @@ end
 
 function window:Place()
     local width, height = UIParent:GetSize()
-    local w, h = 256 * self.scale, self.root:GetHeight() * self.scale
+    local w, h = WIDTH * self.scale, self.root:GetHeight() * self.scale
     local x, y, pos = 16, 16, self.db.position
     if pos then
         x, y = pos.x * width, pos.y * height
@@ -76,7 +82,7 @@ end
 local function createModule(module)
     local container = CreateFrame("Frame", nil, window.host)
     container:SetPoint("TOPLEFT")
-    container:SetSize(228, 1)
+    container:SetSize(window.CONTENT, 1)
     module:Create(container)
     return container
 end
@@ -106,17 +112,23 @@ function window:OnInitialize(db)
     local root = CreateFrame("Frame", nil, UIParent)
     self.root = root
     root:Hide()
-    root:SetSize(256, 96)
+    root:SetSize(WIDTH, 160)
     root:SetMovable(true)
     root:SetClampedToScreen(true)
+    if ns.Aura then
+        self.aura = ns.Aura.New(root, { smoke = 0.7 })
+        self.aura.frame:SetFrameLevel(root:GetFrameLevel())
+        self.aura.frame:SetPoint("TOPLEFT", root, "TOPLEFT", 28, -28)
+        self.aura.frame:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", -28, 28)
+    end
     self.panel = CreateFrame("Frame", nil, root)
-    self.panel:SetPoint("TOPLEFT", root, "TOPLEFT", 0, 0)
+    self.panel:SetAllPoints()
     self.surface = self.panel:CreateTexture(nil, "BACKGROUND")
-    self.surface:SetPoint("BOTTOMLEFT")
+    self.surface:SetAllPoints()
 
     local header = CreateFrame("Frame", nil, root)
-    header:SetSize(256, 32)
-    header:SetPoint("TOP")
+    header:SetSize(WIDTH, HEADER_HEIGHT)
+    header:SetPoint("TOP", 0, -HEADER_TOP)
     header:EnableMouse(true)
     header:RegisterForDrag("LeftButton")
     header:SetScript("OnDragStart", function()
@@ -131,10 +143,11 @@ function window:OnInitialize(db)
     self.banner:SetAllPoints()
     self.name = header:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     self.name:SetPoint("CENTER")
-    self.name:SetWidth(176)
+    self.name:SetWidth(WIDTH - 110) -- between the emblem and the ornament
+    self.name:SetWordWrap(false)
     self.nav = CreateFrame("Button", nil, root, "UIPanelButtonTemplate")
-    self.nav:SetPoint("TOP", 0, -36)
-    self.nav:SetSize(224, 22)
+    self.nav:SetPoint("TOP", 0, -HEADER_TOP - HEADER_HEIGHT - 6)
+    self.nav:SetSize(self.CONTENT, 24)
     self.nav:SetScript("OnClick", function()
         self.selected = self.selected % #self.modules + 1
         self:ApplyTheme(ns.Themes:GetActive())
@@ -142,35 +155,42 @@ function window:OnInitialize(db)
 
     local scroll = CreateFrame("ScrollFrame", nil, root)
     self.scroll = scroll
-    scroll:SetWidth(228)
+    scroll:SetWidth(self.CONTENT)
     scroll:EnableMouseWheel(true)
     scroll:SetScript("OnMouseWheel", function(_, delta)
         scroll:SetVerticalScroll(clamp(scroll:GetVerticalScroll() - delta * 32, scroll:GetVerticalScrollRange()))
+        self:UpdateBar()
     end)
+    self.bar = root:CreateTexture(nil, "OVERLAY") -- shows that there is more to read
     self.host = CreateFrame("Frame", nil, scroll)
-    self.host:SetSize(228, 1)
+    self.host:SetSize(self.CONTENT, 1)
     scroll:SetScrollChild(self.host)
     for _, item in ipairs(self.modules) do item.container = createModule(item.module) end
+end
+
+function window:UpdateBar()
+    local content, height = self.host:GetHeight(), self.scroll:GetHeight()
+    self.bar:SetShown(content > height + 1)
+    if content <= height + 1 then return end
+    local size = height * height / content
+    local at = self.scroll:GetVerticalScroll() / (content - height)
+    self.bar:SetSize(3, size)
+    self.bar:ClearAllPoints()
+    self.bar:SetPoint("TOPRIGHT", self.scroll, "TOPRIGHT", 0, -clamp(at, 1) * (height - size))
 end
 
 function window:Layout()
     local item = self.modules[self.selected]
     local content = item.container:GetHeight()
-    local offset = #self.modules > 1 and 64 or 42
-    local height = math.min(content, math.max(32, UIParent:GetHeight()/self.scale - offset - 30))
+    local offset = HEADER_TOP + HEADER_HEIGHT + (#self.modules > 1 and 36 or 6)
+    local height = math.min(content, MAX_VIEW, math.max(32, UIParent:GetHeight() / self.scale - offset - RIM - 5))
     self.host:SetHeight(content)
     self.scroll:ClearAllPoints()
     self.scroll:SetPoint("TOP", 0, -offset)
     self.scroll:SetHeight(height)
     self.scroll:SetVerticalScroll(0)
-    local body = offset + height + 12 - 32
-    self.root:SetHeight(body + 32)
-    -- Scale the destination corners together. Native slicing reads source
-    -- pixels, so WS3 can change the panel resolution without changing UVs.
-    local factor = math.min(1, (body - 1) / 96)
-    self.panel:SetScale(factor)
-    self.panel:SetSize(256 / factor, (body + 32) / factor)
-    self.surface:SetSize(256 / factor, body / factor)
+    self.root:SetHeight(math.max(110, offset + height + RIM + 5)) -- room for both rims
+    self:UpdateBar()
     self:Place()
 end
 
@@ -190,6 +210,11 @@ function window:ApplyTheme(theme, class, key)
         else
             self.surface:SetTextureSliceMargins(48, 48, 48, 48)
             self.surface:SetVertexColor(1, 1, 1, 1)
+        end
+        self.bar:SetColorTexture(unpack(theme.colors.glow or theme.colors.accent))
+        if self.aura then
+            self.aura:SetShown(not neutral)
+            if not neutral then self.aura:Paint(theme, { motion = true }) end
         end
         self.nav:SetShown(#self.modules > 1)
         self.nav:SetText(self.modules[self.selected].module.title .. "  >")

@@ -25,7 +25,7 @@ end
 local WHITE = { 1, 1, 1, 1 }
 function Skin.Color(theme, key, alpha)
 	local colors = theme and theme.colors
-	local color = colors and colors[key] or WHITE
+	local color = colors and (colors[key] or key == "glow" and colors.accent) or WHITE
 	local r = color[1] or color.r or 1
 	local g = color[2] or color.g or 1
 	local b = color[3] or color.b or 1

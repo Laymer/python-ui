@@ -8,6 +8,7 @@
     <Script file="Data/Mage.lua"/>
     <Script file="Data/Warlock.lua"/>
     <Script file="Data/Druid.lua"/>
+    <Script file="Data/Reasons.lua"/>
     <Script file="SpecWindow.lua"/>
     <Script file="StatPriority.lua"/>
 </Ui>

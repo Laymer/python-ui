@@ -8,6 +8,7 @@ ns.Themes:Register("WARLOCK", "AFFLICTION", {
         secondary = { 0.369, 0.239, 0.471, 1 },
         accent = { 0.812, 0.525, 1.000, 1 },
         text = { 0.953, 0.933, 0.965, 1 },
+        glow = { 0.812, 0.525, 1.000, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\ButtonBorder.tga",
@@ -25,6 +26,11 @@ ns.Themes:Register("WARLOCK", "AFFLICTION", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\FrameBorder.tga",
     },
 })
 
@@ -35,6 +41,7 @@ ns.Themes:Register("WARLOCK", "DEMONOLOGY", {
         secondary = { 0.165, 0.149, 0.188, 1 },
         accent = { 0.486, 1.000, 0.180, 1 },
         text = { 0.945, 0.973, 0.902, 1 },
+        glow = { 0.400, 0.941, 0.125, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\ButtonBorder.tga",
@@ -52,6 +59,11 @@ ns.Themes:Register("WARLOCK", "DEMONOLOGY", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\FrameBorder.tga",
     },
 })
 
@@ -62,6 +74,7 @@ ns.Themes:Register("WARLOCK", "DESTRUCTION", {
         secondary = { 0.753, 0.439, 0.118, 1 },
         accent = { 1.000, 0.416, 0.110, 1 },
         text = { 1.000, 0.918, 0.867, 1 },
+        glow = { 1.000, 0.416, 0.110, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\ButtonBorder.tga",
@@ -79,6 +92,11 @@ ns.Themes:Register("WARLOCK", "DESTRUCTION", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\FrameBorder.tga",
     },
 })
 
@@ -89,6 +107,7 @@ ns.Themes:Register("WARLOCK", "DEFAULT", {
         secondary = { 0.278, 0.263, 0.302, 1 },
         accent = { 0.769, 0.773, 1.000, 1 },
         text = { 0.937, 0.937, 0.992, 1 },
+        glow = { 0.769, 0.773, 1.000, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\ButtonBorder.tga",
@@ -106,5 +125,10 @@ ns.Themes:Register("WARLOCK", "DEFAULT", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\FrameBorder.tga",
     },
 })

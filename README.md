@@ -1,28 +1,34 @@
+<img align="right" width="116" alt="Python UI" src="docs/release/PythonUI.png">
+
 # Python UI
 
 Python UI for WoW Forever 1.60.1 selects a theme and stat priorities from the character’s committed talents. A unique positive leader wins. A tie or an empty build selects the class default. The addon supports all nine classes and 27 specializations.
 
+The addon reskins Blizzard’s action bars and minimap and adds a movable stat priority window. It ships with 27 specialization themes and nine class defaults. [Preview the themes](tools/art/preview/B_labels.png).
+
 ## Installation and controls
 
-With WoW closed, copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 0.1.0 release record](docs/release/0.1.0.md)
 
-- Open **Settings → AddOns → Python UI** with `/pythonui`. Select Automatic, Class default or a specialization. The choice follows the current dual-spec slot.
+For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
+
+- Open **Settings → AddOns → Python UI** with `/pythonui`. Select Automatic, Class default or a specialization. The choice follows the current dual-spec slot. You can also adjust or disable the action bar, minimap and window components independently.
 - Unlock the Spec Window to drag its header outside combat. Reset position restores automatic placement. Component preferences and positions follow the character.
 - Choose a variant when prompted. Select **View all** for caps, conditions and sources. Scroll with the mouse wheel when space is limited. The level-60 preview is optional when no leveling list applies.
 - Run `/pythonui status` for the build, class, active configuration, totals, override, theme, fallback and pending state. During combat the last requested settings take effect once combat ends.
 
-## WS1 testing
+## Testing
 
-This branch supplies the core and modules. The TOC reserves Themes and Skins for WS3 and WS2. **Standalone loading with those two XML files absent still needs live verification.** The built-in Neutral theme uses game textures. The [acceptance checklist](docs/plans/ws1.md#103-in-game-acceptance-procedure) covers standalone and QA tests. If the client rejects an absent manifest, record the exact error and stop the standalone test before installing QA.
-
-From the repository root with Python 3.10+ and Lua 5.1 on PATH, run the offline suite and optionally stage both test copies.
+From the repository root with Python 3.10+ and Lua 5.1 on PATH, run the core and window tests. Install the [art pipeline dependencies](tools/art/README.md) to check theme registration, texture files and layout.
 
 ```sh
 python3 .github/ws1/validate.py
-python3 .github/ws1/validate.py --stage /tmp/python-ui-ws1
+tools/art/.venv/bin/python tools/art/validate.py
 ```
 
-Install one copy at a time. Test `standalone/PythonUI` first. The separate `qa/PythonUI` includes transient manifests and an observer. Run `/pythonuiqa all` outside combat to step through 36 simulated identities at two-second intervals, then return to the live detector. Use `/pythonuiqa stop` to return early. The matrix tests theme dispatch. Verify actual talent detection separately with live characters.
+The optional `--stage /tmp/python-ui-ws1` argument to the core test script creates two isolated **core-only** test copies. Neither includes the production skins or artwork. The QA copy includes temporary manifests and a simulated identity selector. Use `/pythonuiqa all` for the matrix and `/pythonuiqa stop` to return to live detection.
+
+For full client testing, install the complete `PythonUI` directory and follow the [core](docs/plans/ws1.md#103-in-game-acceptance-procedure), [skin](docs/plans/ws2.md#verification) and [art](docs/plans/ws3.md#in-game-tests-you-run-these) checks.
 
 ## Reference
 

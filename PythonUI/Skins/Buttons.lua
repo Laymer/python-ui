@@ -1,0 +1,501 @@
+-- Skins one Blizzard action button: art, states, proc glow and text.
+--
+--   ButtonSkin.Configure(theme, db, scale)   shared by all buttons, call it first
+--   ButtonSkin.Attach(button, options)       skin or refit a button (geometry)
+--   ButtonSkin.ThemeAll()                    textures, colours, options; safe in combat
+--   ButtonSkin.Refresh(button)               empty and range state
+--   ButtonSkin.DetachAll()                   Blizzard's look again (geometry)
+--
+-- options: padding  = gap to the next button, default 2
+--          backdrop = false: no backdrop, a covered button below brings it
+--          covered  = true: lies below another button, so backdrop and icon only
+--          extraArt = one more Blizzard region to hide
+local _, ns = ...
+local Skin = ns.Skin
+
+local ButtonSkin = {}
+ns.ButtonSkin = ButtonSkin
+
+local OPENING = 88 / 128
+local DEFAULT_SIZE = 45
+local DEFAULT_PADDING = 2
+local OVERLAP = 5
+local CROP = 0.07
+local EMPTY_ALPHA = 0.45
+
+local NO_OPTIONS = {}
+local HIDDEN_ART = { "SlotArt", "SlotBackground", "overlayTex" }
+local COOLDOWNS = { "cooldown", "lossOfControlCooldown", "chargeCooldown" }
+
+local config = { db = {}, scale = 1 }
+local states = setmetatable({}, { __mode = "k" })
+
+local function ActiveState(button)
+	local state = states[button]
+	if state and state.active then return state end
+end
+
+local function Centre(region, anchor, side)
+	region:ClearAllPoints()
+	region:SetPoint("CENTER", anchor, "CENTER", 0, 0)
+	region:SetSize(side, side)
+end
+
+-- Blizzard's child frames are not protected. The check keeps it safe if one ever is.
+local function CanChange(frame)
+	return frame and not (InCombatLockdown() and frame:IsProtected())
+end
+
+---------------------------------------------------------------------------
+-- State textures
+---------------------------------------------------------------------------
+
+local function Retexture(button, state, region, path, blend)
+	if not region then return end
+	if not path then
+		state.ledger:Restore(region)
+		return
+	end
+	state.ledger:Save(region, "art", "texcoord", "blend", "size", "points")
+	region:SetTexture(path)
+	region:SetTexCoord(0, 1, 0, 1)
+	if blend then region:SetBlendMode(blend) end
+	Centre(region, button, state.canvas)
+end
+
+local function StylePushed(button, state)
+	Retexture(button, state, button:GetPushedTexture(), Skin.Texture(config.theme, "buttonPressed"), "BLEND")
+end
+
+local function StyleChecked(button, state, path)
+	local checked = button.CheckedTexture
+	if not checked then return end
+	if path then state.ledger:Save(checked, "vertex", "desaturated") end
+	Retexture(button, state, checked, path, "ADD")
+	if path then
+		local r, g, b = Skin.Color(config.theme, "accent")
+		checked:SetDesaturated(true)
+		-- No alpha here: Blizzard's UpdateFlash controls it.
+		checked:SetVertexColor(r, g, b)
+	end
+end
+
+local function StyleStates(button, state)
+	if state.options.covered then return end -- the mouse never reaches it
+	local hover = Skin.Texture(config.theme, "buttonHover")
+	Retexture(button, state, button:GetHighlightTexture(), hover, "BLEND")
+	Retexture(button, state, button.NewActionTexture, hover)
+	Retexture(button, state, button.SpellHighlightTexture, hover)
+	Retexture(button, state, button.Border, Skin.Texture(config.theme, "buttonBorder"))
+	StyleChecked(button, state, hover)
+	StylePushed(button, state)
+end
+
+local function HideRegion(state, region)
+	if not region then return end
+	state.ledger:Save(region, "alpha")
+	region:SetAlpha(0)
+end
+
+local function HideBlizzardArt(button, state)
+	HideRegion(state, button:GetNormalTexture())
+	HideRegion(state, state.options.extraArt)
+	for _, key in ipairs(HIDDEN_ART) do HideRegion(state, button[key]) end
+end
+
+---------------------------------------------------------------------------
+-- Own textures
+---------------------------------------------------------------------------
+
+local function CreateState(button)
+	local state = {
+		ledger = Skin.NewLedger(),
+		outlined = {},
+		backdrop = button:CreateTexture(nil, "BACKGROUND", nil, -1),
+		border = button:CreateTexture(nil, "OVERLAY", nil, -1),
+		range = button:CreateTexture(nil, "ARTWORK", nil, 0),
+	}
+	state.range:SetColorTexture(0.8, 0.08, 0.08, 0.45)
+	state.range:Hide()
+	states[button] = state
+	return state
+end
+
+local function PaintOwn(texture, path, wanted)
+	local shown = path ~= nil and wanted ~= false
+	if shown then texture:SetTexture(path) end
+	texture:SetShown(shown)
+end
+
+---------------------------------------------------------------------------
+-- Empty slot and range
+---------------------------------------------------------------------------
+
+local function IsEmpty(state)
+	local shown, texture = state.icon:IsShown(), state.icon:GetTexture()
+	if Skin.IsSecret(shown) or Skin.IsSecret(texture) then return false end
+	return not shown or not texture
+end
+
+local function IsOutOfRange(action)
+	if not (C_ActionBar and C_ActionBar.IsActionInRange) then return false end
+	local inRange = C_ActionBar.IsActionInRange(action)
+	if Skin.IsSecret(inRange) then return false end
+	return inRange == false
+end
+
+local function Refresh(button)
+	local state = ActiveState(button)
+	if not state then return end
+	local empty = IsEmpty(state)
+	state.border:SetAlpha(empty and EMPTY_ALPHA or 1)
+	if empty or not config.db.rangeTint then
+		state.range:Hide()
+	elseif button.action then
+		state.range:SetShown(IsOutOfRange(button.action))
+	end
+	-- Pet buttons have no action; Blizzard re-reports their range by itself.
+end
+ButtonSkin.Refresh = Refresh
+
+local function OnRangeIndicator(button, checksRange, inRange)
+	local state = ActiveState(button)
+	if not state then return end
+	local out = false
+	if config.db.rangeTint and not Skin.IsSecret(checksRange) and not Skin.IsSecret(inRange) then
+		out = checksRange and not inRange and true or false
+	end
+	state.range:SetShown(out)
+end
+
+---------------------------------------------------------------------------
+-- Proc glow
+---------------------------------------------------------------------------
+
+local function AddAlpha(group, from, to, duration)
+	local alpha = group:CreateAnimation("Alpha")
+	alpha:SetFromAlpha(from)
+	alpha:SetToAlpha(to)
+	alpha:SetDuration(duration)
+	alpha:SetSmoothing("IN_OUT")
+end
+
+local function AddScale(group, from, to, duration)
+	local scale = group:CreateAnimation("Scale")
+	scale:SetOrigin("CENTER", 0, 0)
+	scale:SetScaleFrom(from, from)
+	scale:SetScaleTo(to, to)
+	scale:SetDuration(duration)
+	scale:SetSmoothing("IN_OUT")
+end
+
+local function CreateGlow(button, state)
+	local glow = CreateFrame("Frame", nil, button)
+	glow:Hide()
+	glow:SetFrameLevel(button:GetFrameLevel() + 3)
+	Centre(glow, button, state.canvas)
+
+	local texture = glow:CreateTexture(nil, "OVERLAY")
+	texture:SetAllPoints(glow)
+
+	local burst = texture:CreateAnimationGroup()
+	AddAlpha(burst, 0, 1, 0.25)
+	AddScale(burst, 1.6, 1, 0.25)
+
+	local pulse = texture:CreateAnimationGroup()
+	pulse:SetLooping("BOUNCE")
+	AddAlpha(pulse, 1, 0.55, 0.6)
+	AddScale(pulse, 1, 1.15, 0.6)
+
+	burst:SetScript("OnFinished", function() pulse:Play() end)
+	-- Runs again when a hidden bar comes back while the proc is still active.
+	glow:SetScript("OnShow", function() pulse:Play() end)
+	glow:SetScript("OnHide", function()
+		burst:Stop()
+		pulse:Stop()
+	end)
+
+	state.glow, state.glowTexture, state.burst, state.pulse = glow, texture, burst, pulse
+end
+
+local function ShowGlow(button, state, path, withBurst)
+	if not state.glow then CreateGlow(button, state) end
+	state.glowTexture:SetTexture(path)
+	if state.glow:IsShown() then return end
+	state.glow:Show()
+	if withBurst and state.glow:IsVisible() then
+		state.pulse:Stop()
+		state.burst:Play()
+	end
+end
+
+local function HasDefaultAlert(button)
+	local manager = ActionButtonSpellAlertManager
+	if not manager then return false end
+	local hasAlert, alertType = manager:HasAlert(button)
+	return hasAlert and alertType == manager.SpellAlertType.Default
+end
+
+local function SyncAlert(button, state, withBurst)
+	local path = state.active and config.db.glow and Skin.Texture(config.theme, "buttonGlow")
+	local ours = path and HasDefaultAlert(button)
+	local alert = button.SpellActivationAlert
+	if alert and ours then
+		alert:SetAlpha(0)
+		state.alertHidden = true
+	elseif alert and state.alertHidden then
+		alert:SetAlpha(1)
+		state.alertHidden = nil
+	end
+	if ours then
+		ShowGlow(button, state, path, withBurst)
+	elseif state.glow then
+		state.glow:Hide()
+	end
+end
+
+local function OnShowAlert(_, button, skipBirth)
+	local state = ActiveState(button)
+	if state then SyncAlert(button, state, not skipBirth) end
+end
+
+local function OnHideAlert(_, button)
+	local state = ActiveState(button)
+	if state then SyncAlert(button, state) end
+end
+
+---------------------------------------------------------------------------
+-- Geometry
+---------------------------------------------------------------------------
+
+local function Measure(button, state)
+	local size = button:GetWidth()
+	if Skin.IsSecret(size) or size <= 0 then size = state.size or DEFAULT_SIZE end
+	local base = size + (state.options.padding or DEFAULT_PADDING) + OVERLAP
+	state.size = size
+	state.canvas = base * config.scale
+	state.iconSide = math.min(size, base * OPENING)
+end
+
+local function FitIcon(button, state)
+	local icon = state.icon
+	-- Insets instead of a size: Blizzard's icon has no size of its own to go back to.
+	local inset = (state.size - state.iconSide) / 2
+	state.ledger:Save(icon, "points")
+	icon:ClearAllPoints()
+	icon:SetPoint("TOPLEFT", button, "TOPLEFT", inset, -inset)
+	icon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -inset, inset)
+	if icon == button.icon then
+		state.ledger:Save(icon, "texcoord")
+		icon:SetTexCoord(CROP, 1 - CROP, CROP, 1 - CROP)
+	end
+	if button.IconMask and not state.unmasked then
+		icon:RemoveMaskTexture(button.IconMask)
+		state.unmasked = true
+	end
+	if button.Flash then
+		state.ledger:Save(button.Flash, "size", "points")
+		Centre(button.Flash, icon, state.iconSide)
+	end
+end
+
+local function FillIcon(state, frame)
+	if not CanChange(frame) then return end
+	state.ledger:Save(frame, "points")
+	frame:ClearAllPoints()
+	frame:SetAllPoints(state.icon)
+end
+
+local function ScaleFrame(state, frame, scale, anchor)
+	if not CanChange(frame) then return end
+	state.ledger:Save(frame, "scale")
+	frame:SetScale(scale)
+	if anchor then
+		state.ledger:Save(frame, "points")
+		frame:ClearAllPoints()
+		frame:SetPoint("CENTER", anchor, "CENTER", 0, 0)
+	end
+end
+
+local function FitAssistedHighlight(button, state)
+	ScaleFrame(state, button.AssistedCombatHighlightFrame, state.iconSide / state.size, button)
+end
+
+local function FitFrames(button, state)
+	for _, key in ipairs(COOLDOWNS) do FillIcon(state, button[key]) end
+	FillIcon(state, button.CooldownFlash)
+	-- The cast, interrupt and reticle art has one fixed size, made for 45-unit buttons.
+	local castScale = state.iconSide / DEFAULT_SIZE
+	ScaleFrame(state, button.SpellCastAnimFrame, castScale, button)
+	ScaleFrame(state, button.TargetReticleAnimFrame, castScale, button)
+	-- Fills the button through its own anchors, only its centred children need the scale.
+	ScaleFrame(state, button.InterruptDisplay, castScale)
+	ScaleFrame(state, button.AutoCastOverlay, state.iconSide / state.size, button)
+	FitAssistedHighlight(button, state)
+end
+
+local function FitOwn(button, state)
+	Centre(state.backdrop, button, state.canvas)
+	Centre(state.border, button, state.canvas)
+	state.range:ClearAllPoints()
+	state.range:SetAllPoints(state.icon)
+	if state.glow then Centre(state.glow, button, state.canvas) end
+end
+
+---------------------------------------------------------------------------
+-- Text
+---------------------------------------------------------------------------
+
+local function Thicken(state, text)
+	if state.outlined[text] then return end
+	local file, size, flags = text:GetFont()
+	if not file then return end
+	state.ledger:Save(text, "font")
+	local hasOutline = flags and flags:find("OUTLINE", 1, true)
+	text:SetFont(file, size, hasOutline and "THICKOUTLINE" or "OUTLINE")
+	state.outlined[text] = true
+end
+
+local function PlaceHotKey(button, state)
+	local hotKey = button.HotKey
+	if not hotKey then return end
+	state.ledger:Save(hotKey, "size", "points")
+	hotKey:ClearAllPoints()
+	hotKey:SetPoint("TOPRIGHT", state.icon, "TOPRIGHT", -1, -2)
+	hotKey:SetWidth(state.iconSide - 2)
+	Thicken(state, hotKey)
+end
+
+local function PlaceText(button, state)
+	PlaceHotKey(button, state)
+	local count, name = button.Count, button.Name
+	if count then
+		state.ledger:Save(count, "points")
+		count:ClearAllPoints()
+		count:SetPoint("BOTTOMRIGHT", state.icon, "BOTTOMRIGHT", -1, 2)
+		Thicken(state, count)
+	end
+	if name then
+		state.ledger:Save(name, "size", "points", "alpha")
+		name:ClearAllPoints()
+		name:SetPoint("BOTTOM", state.icon, "BOTTOM", 0, 1)
+		name:SetWidth(state.iconSide)
+		Thicken(state, name)
+	end
+end
+
+---------------------------------------------------------------------------
+-- Hooks
+---------------------------------------------------------------------------
+
+local function OnUpdateButtonArt(button)
+	local state = ActiveState(button)
+	if not state then return end
+	HideBlizzardArt(button, state)
+	StylePushed(button, state)
+end
+
+local function OnUpdateHotkeys(button)
+	local state = ActiveState(button)
+	if state then PlaceHotKey(button, state) end
+end
+
+local function OnAssistedHighlight(_, button)
+	local state = ActiveState(button)
+	if state then FitAssistedHighlight(button, state) end
+end
+
+local BUTTON_HOOKS = {
+	Update = Refresh,
+	UpdateButtonState = Refresh, -- pet buttons
+	UpdateButtonArt = OnUpdateButtonArt,
+	UpdateHotkeys = OnUpdateHotkeys,
+	SetHotkeys = OnUpdateHotkeys, -- pet buttons
+}
+
+local function HookButton(button, state)
+	if state.hooked then return end
+	state.hooked = true
+	for method, handler in pairs(BUTTON_HOOKS) do
+		if button[method] then hooksecurefunc(button, method, handler) end
+	end
+end
+
+local sharedHooked = false
+local function HookShared()
+	if sharedHooked then return end
+	sharedHooked = true
+	if ActionButton_UpdateRangeIndicator then
+		hooksecurefunc("ActionButton_UpdateRangeIndicator", OnRangeIndicator)
+	end
+	if ActionButtonSpellAlertManager then
+		hooksecurefunc(ActionButtonSpellAlertManager, "ShowAlert", OnShowAlert)
+		hooksecurefunc(ActionButtonSpellAlertManager, "HideAlert", OnHideAlert)
+	end
+	-- Creates its highlight frame on first use, often after the button was skinned.
+	if AssistedCombatManager and AssistedCombatManager.SetAssistedHighlightFrameShown then
+		hooksecurefunc(AssistedCombatManager, "SetAssistedHighlightFrameShown", OnAssistedHighlight)
+	end
+end
+
+---------------------------------------------------------------------------
+-- Public
+---------------------------------------------------------------------------
+
+function ButtonSkin.Configure(theme, db, scale)
+	config.theme, config.db, config.scale = theme, db, scale
+end
+
+local function Theme(button, state)
+	PaintOwn(state.backdrop, Skin.Texture(config.theme, "buttonBackdrop"), state.options.backdrop)
+	PaintOwn(state.border, Skin.Texture(config.theme, "buttonBorder"), not state.options.covered)
+	StyleStates(button, state)
+	if button.Name then button.Name:SetAlpha(config.db.macroNames and 1 or 0) end
+	SyncAlert(button, state)
+	Refresh(button)
+end
+
+function ButtonSkin.Attach(button, options)
+	local icon = button.icon or button.background
+	if not icon then return end
+	local state = states[button] or CreateState(button)
+	state.active, state.icon, state.options = true, icon, options or NO_OPTIONS
+	HookShared()
+	HookButton(button, state)
+	Measure(button, state)
+	HideBlizzardArt(button, state)
+	FitIcon(button, state)
+	FitFrames(button, state)
+	FitOwn(button, state)
+	PlaceText(button, state)
+	Theme(button, state)
+end
+
+function ButtonSkin.ThemeAll()
+	for button, state in pairs(states) do
+		if state.active then Theme(button, state) end
+	end
+end
+
+local function Detach(button, state)
+	state.active = false
+	SyncAlert(button, state)
+	state.backdrop:Hide()
+	state.border:Hide()
+	state.range:Hide()
+	state.ledger:RestoreAll()
+	state.outlined = {}
+	if state.unmasked then
+		state.icon:AddMaskTexture(button.IconMask)
+		state.unmasked = nil
+	end
+	-- Only bar buttons change art with Edit Mode's "hide bar art". On the others this
+	-- call would overwrite sizes that Blizzard sets once at load.
+	if button.bar and button.UpdateButtonArt then button:UpdateButtonArt() end
+end
+
+function ButtonSkin.DetachAll()
+	for button, state in pairs(states) do
+		if state.active then Detach(button, state) end
+	end
+end

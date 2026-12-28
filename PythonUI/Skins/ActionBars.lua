@@ -1,0 +1,380 @@
+-- Component "actionBars": which buttons are skinned, bar plates, end caps, main bar art.
+local _, ns = ...
+local Skin, ButtonSkin = ns.Skin, ns.ButtonSkin
+
+local LAYOUT_KEY = "actionBars.layout"
+local PLATE_MARGIN = 8
+local PLATE_SCALE = 0.5
+local PLATE_SLICE = 32
+local END_CAP_SIZE = 154
+
+local BARS = {
+	"MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarLeft", "MultiBarRight",
+	"MultiBar5", "MultiBar6", "MultiBar7", "PetActionBar", "StanceBar", "PossessActionBar",
+}
+local CONFLICTS = { "Bartender4", "Dominos", "ElvUI", "Masque", "GladeUI" }
+
+-- Totem action buttons lie exactly on top of the slot buttons, which draw the empty
+-- slot symbol: the slot brings the backdrop, the action button brings the border.
+local TOTEM_ACTION = { backdrop = false }
+local TOTEM_SLOT = { covered = true }
+
+local ActionBars = {
+	id = "actionBars",
+	title = "Action Bars",
+	defaults = {
+		enabled = true, scale = 1, glow = true, rangeTint = true, platesMainOnly = false,
+		endCaps = true, macroNames = false, force = false,
+	},
+	options = {
+		{ key = "glow", label = "Themed proc glow", type = "toggle" },
+		{ key = "rangeTint", label = "Red icons when out of range", type = "toggle" },
+		{ key = "platesMainOnly", label = "Bar background on main bar only", type = "toggle" },
+		{ key = "endCaps", label = "Themed end caps", type = "toggle" },
+		{ key = "macroNames", label = "Show macro names", type = "toggle" },
+		{ key = "force", label = "Use with other bar addons", type = "toggle" },
+	},
+}
+
+local db, theme
+local enabled, active = false, false
+local artScale = 1
+local ledger = Skin.NewLedger()
+local plates = {}        -- bar -> { frame, texture, buttons }
+local caps = {}          -- cap frame -> own texture
+local flyoutButtons = {} -- pooled and unnamed, collected as they appear
+local watched = setmetatable({}, { __mode = "k" })
+
+---------------------------------------------------------------------------
+-- On or off
+---------------------------------------------------------------------------
+
+local conflictReported = false
+local function HasConflict()
+	if db.force then return false end
+	local title = Skin.FindConflict(CONFLICTS)
+	if title and not conflictReported then
+		conflictReported = true
+		Skin.Print(("Action bar skin is off because %s is loaded. To use it anyway, turn on \"Use with other bar addons\".")
+			:format(title))
+	end
+	return title ~= nil
+end
+
+local function ShouldSkin()
+	return enabled and Skin.Texture(theme, "buttonBorder") ~= nil and not HasConflict()
+end
+
+---------------------------------------------------------------------------
+-- Buttons
+---------------------------------------------------------------------------
+
+local function EachBar(visit)
+	for _, name in ipairs(BARS) do
+		local bar = _G[name]
+		if bar and bar.actionButtons then visit(bar) end
+	end
+end
+
+local function AttachBar(bar)
+	local options = { padding = bar.buttonPadding }
+	for _, button in ipairs(bar.actionButtons) do ButtonSkin.Attach(button, options) end
+end
+
+local function AttachNamed(prefix, count, options)
+	for i = 1, count do
+		local button = _G[prefix .. i]
+		if button then ButtonSkin.Attach(button, options) end
+	end
+end
+
+local function AttachTotemSpell(name)
+	local button = _G[name]
+	if button then ButtonSkin.Attach(button, { extraArt = _G[name .. "Highlight"] }) end
+end
+
+local function AttachAll()
+	EachBar(AttachBar)
+	AttachNamed("OverrideActionBarButton", 6)
+	AttachNamed("MultiCastSlotButton", 4, TOTEM_SLOT)
+	AttachNamed("MultiCastActionButton", 12, TOTEM_ACTION)
+	AttachTotemSpell("MultiCastSummonSpellButton")
+	AttachTotemSpell("MultiCastRecallSpellButton")
+	for button in pairs(flyoutButtons) do ButtonSkin.Attach(button) end
+end
+
+local function RefreshBar(bar)
+	if not active then return end
+	for _, button in ipairs(bar.actionButtons) do ButtonSkin.Refresh(button) end
+end
+
+---------------------------------------------------------------------------
+-- Plates
+---------------------------------------------------------------------------
+
+local function AnyShown(buttons)
+	for _, button in ipairs(buttons) do
+		if button:IsShown() then return true end
+	end
+	return false
+end
+
+local function UpdatePlates()
+	local path = active and Skin.Texture(theme, "barPlate")
+	for bar, plate in pairs(plates) do
+		local wanted = path and (bar == MainActionBar or not db.platesMainOnly)
+		plate.frame:SetShown(wanted and AnyShown(plate.buttons) or false)
+	end
+end
+local RequestPlateUpdate = Skin.Debounce(UpdatePlates)
+
+local function OnButtonToggled()
+	if active then RequestPlateUpdate() end
+end
+
+local function WatchButtons(buttons)
+	for _, button in ipairs(buttons) do
+		if not watched[button] then
+			watched[button] = true
+			button:HookScript("OnShow", OnButtonToggled)
+			button:HookScript("OnHide", OnButtonToggled)
+		end
+	end
+end
+
+local function CreatePlate(parent, buttons)
+	local frame = CreateFrame("Frame", nil, parent)
+	frame:EnableMouse(false)
+	frame:SetScale(PLATE_SCALE)
+	-- Level with the parent, so one below the buttons.
+	frame:SetFrameLevel(parent:GetFrameLevel())
+	local texture = frame:CreateTexture(nil, "BACKGROUND")
+	texture:SetAllPoints(frame)
+	WatchButtons(buttons)
+	return { frame = frame, texture = texture, buttons = buttons }
+end
+
+local function LayoutPlate(bar, parent, buttons)
+	local plate = plates[bar]
+	if not plate then
+		plate = CreatePlate(parent, buttons)
+		plates[bar] = plate
+	end
+	local margin = PLATE_MARGIN * artScale / PLATE_SCALE
+	plate.frame:ClearAllPoints()
+	plate.frame:SetPoint("TOPLEFT", bar, "TOPLEFT", -margin, margin)
+	plate.frame:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", margin, -margin)
+end
+
+local function LayoutBarPlate(bar)
+	local first = bar.actionButtons[1]
+	-- Never the bar itself as parent: its layout code measures every child.
+	if first and first.container then LayoutPlate(bar, first.container, bar.actionButtons) end
+end
+
+local function TotemButtons()
+	local buttons = {}
+	for i = 1, 4 do buttons[#buttons + 1] = _G["MultiCastSlotButton" .. i] end
+	buttons[#buttons + 1] = MultiCastSummonSpellButton
+	buttons[#buttons + 1] = MultiCastRecallSpellButton
+	return buttons
+end
+
+local function LayoutPlates()
+	EachBar(LayoutBarPlate)
+	local totemBar = MultiCastActionBarFrame
+	-- A plain frame without layout code, so it can be the parent.
+	if totemBar then LayoutPlate(totemBar, totemBar, TotemButtons()) end
+end
+
+local function PaintPlates()
+	local path = Skin.Texture(theme, "barPlate")
+	if path then
+		for _, plate in pairs(plates) do
+			plate.texture:SetTexture(path)
+			plate.texture:SetTextureSliceMargins(PLATE_SLICE, PLATE_SLICE, PLATE_SLICE, PLATE_SLICE)
+			plate.texture:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
+		end
+	end
+	UpdatePlates()
+end
+
+---------------------------------------------------------------------------
+-- Main bar art
+---------------------------------------------------------------------------
+
+local function HideRegion(region)
+	if not region then return end
+	ledger:Save(region, "alpha")
+	region:SetAlpha(0)
+end
+
+local function HideDividers()
+	if not active then return end
+	for _, key in ipairs({ "HorizontalDividersPool", "VerticalDividersPool" }) do
+		local pool = MainActionBar[key]
+		if pool then
+			for divider in pool:EnumerateActive() do HideRegion(divider) end
+		end
+	end
+end
+
+local function LayoutCap(cap)
+	if not caps[cap] then caps[cap] = cap:CreateTexture(nil, "OVERLAY", nil, 5) end
+	local texture = caps[cap]
+	texture:ClearAllPoints()
+	texture:SetPoint("BOTTOM", cap, "BOTTOM", 0, 0)
+	texture:SetSize(END_CAP_SIZE * artScale, END_CAP_SIZE * artScale)
+end
+
+local function PaintCap(cap, mirrored)
+	local own = caps[cap]
+	if not own then return end
+	local path = db.endCaps and Skin.Texture(theme, "endCap")
+	if db.endCaps then
+		HideRegion(cap.Texture)
+	else
+		ledger:Restore(cap.Texture)
+	end
+	if path then
+		own:SetTexture(path)
+		own:SetTexCoord(mirrored and 1 or 0, mirrored and 0 or 1, 0, 1)
+	end
+	own:SetShown(path and true or false)
+end
+
+local function LayoutMainBar()
+	local endCaps = MainActionBar and MainActionBar.EndCaps
+	if not endCaps then return end
+	LayoutCap(endCaps.LeftEndCap)
+	LayoutCap(endCaps.RightEndCap)
+end
+
+local function PaintMainBar()
+	local bar = MainActionBar
+	if not bar then return end
+	HideRegion(bar.BorderArt)
+	HideDividers()
+	if bar.EndCaps then
+		PaintCap(bar.EndCaps.LeftEndCap, false)
+		PaintCap(bar.EndCaps.RightEndCap, true)
+	end
+	local pageText = bar.ActionBarPageNumber and bar.ActionBarPageNumber.Text
+	if pageText then
+		ledger:Save(pageText, "vertex")
+		pageText:SetVertexColor(Skin.Color(theme, "text"))
+	end
+end
+
+---------------------------------------------------------------------------
+-- Layout
+---------------------------------------------------------------------------
+
+local InstallHooks
+
+local function Restore()
+	active = false
+	ButtonSkin.DetachAll()
+	ledger:RestoreAll()
+	UpdatePlates()
+	for _, texture in pairs(caps) do texture:Hide() end
+end
+
+-- Reads the current state, so it can run late or twice.
+local function Layout()
+	if not ShouldSkin() then
+		if active then Restore() end
+		return
+	end
+	active = true
+	InstallHooks()
+	ButtonSkin.Configure(theme, db, artScale)
+	AttachAll()
+	LayoutPlates()
+	LayoutMainBar()
+	PaintPlates()
+	PaintMainBar()
+end
+
+local function RequestLayout()
+	ns:RunOutOfCombat(LAYOUT_KEY, Layout)
+end
+
+-- Textures and colours only: allowed in combat.
+local function Repaint()
+	ButtonSkin.Configure(theme, db, artScale)
+	ButtonSkin.ThemeAll()
+	PaintPlates()
+	PaintMainBar()
+end
+
+---------------------------------------------------------------------------
+-- Hooks and events
+---------------------------------------------------------------------------
+
+local function OnFlyoutLayout(flyout)
+	if not active then return end
+	for _, button in ipairs(flyout.buttons) do
+		if not flyoutButtons[button] then
+			flyoutButtons[button] = true
+			ButtonSkin.Attach(button)
+			-- Finishes whatever could not be changed in combat.
+			if InCombatLockdown() then RequestLayout() end
+		end
+	end
+end
+
+local function WatchLayoutChanges()
+	local request = Skin.Debounce(function()
+		if active then RequestLayout() end
+	end)
+	EventRegistry:RegisterCallback("EditMode.Exit", request, ActionBars)
+	local events = CreateFrame("Frame")
+	events:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
+	events:RegisterEvent("UI_SCALE_CHANGED")
+	events:SetScript("OnEvent", request)
+end
+
+local hooksInstalled = false
+function InstallHooks()
+	if hooksInstalled then return end
+	hooksInstalled = true
+	-- These two bars update their buttons themselves; the buttons have no Update.
+	if StanceBar then hooksecurefunc(StanceBar, "UpdateState", RefreshBar) end
+	if PossessActionBar then hooksecurefunc(PossessActionBar, "UpdateState", RefreshBar) end
+	-- Totem updates call the mixin directly and so miss the hook on the button.
+	if MultiCastActionButton_Update then
+		hooksecurefunc("MultiCastActionButton_Update", ButtonSkin.Refresh)
+	end
+	if MainActionBar and MainActionBar.UpdateDividers then
+		hooksecurefunc(MainActionBar, "UpdateDividers", HideDividers)
+	end
+	if SpellFlyout then hooksecurefunc(SpellFlyout, "UpdateLayout", OnFlyoutLayout) end
+	WatchLayoutChanges()
+end
+
+---------------------------------------------------------------------------
+-- Component
+---------------------------------------------------------------------------
+
+function ActionBars:OnInitialize(savedOptions)
+	db = savedOptions
+end
+
+function ActionBars:SetScale(scale)
+	artScale = Skin.Clamp(scale, 0.85, 1.25, 1)
+	RequestLayout()
+end
+
+function ActionBars:SetEnabled(isEnabled)
+	enabled = isEnabled and true or false
+	RequestLayout()
+end
+
+function ActionBars:ApplyTheme(newTheme)
+	theme = newTheme
+	if active and InCombatLockdown() and ShouldSkin() then Repaint() end
+	RequestLayout()
+end
+
+ns.Components:Register(ActionBars)

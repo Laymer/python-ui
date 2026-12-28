@@ -1,0 +1,196 @@
+-- Shared helpers for the skins. Everything lives in ns.Skin.
+local _, ns = ...
+
+local Skin = {}
+ns.Skin = Skin
+
+-- Secret values (cooldowns, counts, some region state in combat) may not be
+-- compared or used in arithmetic by addon code.
+function Skin.IsSecret(value)
+	return issecretvalue ~= nil and issecretvalue(value)
+end
+
+function Skin.Clamp(value, low, high, default)
+	if type(value) ~= "number" then return default end
+	return math.max(low, math.min(high, value))
+end
+
+-- Theme access. A missing texture returns nil: callers then leave Blizzard's art alone.
+function Skin.Texture(theme, key)
+	local textures = theme and theme.textures
+	local path = textures and textures[key]
+	if type(path) == "string" and path ~= "" then return path end
+end
+
+local WHITE = { 1, 1, 1, 1 }
+function Skin.Color(theme, key, alpha)
+	local colors = theme and theme.colors
+	local color = colors and colors[key] or WHITE
+	local r = color[1] or color.r or 1
+	local g = color[2] or color.g or 1
+	local b = color[3] or color.b or 1
+	return r, g, b, alpha or color[4] or color.a or 1
+end
+
+-- Ledger: remembers the original value of a property before the first change and
+-- puts it back on restore. One ledger per component, so each restores on its own.
+--
+--   ledger:Save(region, "points", "size")   -- no effect if already saved
+--   ledger:Restore(region)                  -- one region
+--   ledger:RestoreAll()
+--
+-- Properties that Blizzard's own code may show or hide are never saved as "shown";
+-- hide such regions with alpha instead.
+local handlers = {
+	points = {
+		get = function(region)
+			local points = {}
+			for i = 1, region:GetNumPoints() do
+				points[i] = { region:GetPoint(i) }
+			end
+			return points
+		end,
+		set = function(region, points)
+			region:ClearAllPoints()
+			if #points == 0 then
+				-- XML regions without anchors fill their parent.
+				region:SetAllPoints(region:GetParent())
+				return
+			end
+			for _, p in ipairs(points) do
+				region:SetPoint(p[1], p[2], p[3], p[4], p[5])
+			end
+		end,
+	},
+	size = {
+		get = function(region) return { region:GetSize() } end,
+		set = function(region, size) region:SetSize(size[1], size[2]) end,
+	},
+	scale = {
+		get = function(region) return region:GetScale() end,
+		set = function(region, scale) region:SetScale(scale) end,
+	},
+	alpha = {
+		get = function(region) return region:GetAlpha() end,
+		set = function(region, alpha) region:SetAlpha(alpha) end,
+	},
+	art = {
+		get = function(texture)
+			local atlas = texture:GetAtlas()
+			return { atlas = atlas, file = not atlas and texture:GetTexture() or nil }
+		end,
+		set = function(texture, art)
+			if art.atlas then
+				texture:SetAtlas(art.atlas)
+			else
+				texture:SetTexture(art.file)
+			end
+		end,
+	},
+	texcoord = {
+		get = function(texture) return { texture:GetTexCoord() } end,
+		set = function(texture, coords) texture:SetTexCoord(unpack(coords)) end,
+	},
+	vertex = {
+		get = function(region)
+			-- May return nothing.
+			local r, g, b, a = region:GetVertexColor()
+			return { r or 1, g or 1, b or 1, a or 1 }
+		end,
+		set = function(region, color) region:SetVertexColor(unpack(color)) end,
+	},
+	desaturated = {
+		get = function(texture) return texture:IsDesaturated() end,
+		set = function(texture, value) texture:SetDesaturated(value) end,
+	},
+	blend = {
+		get = function(texture) return texture:GetBlendMode() end,
+		set = function(texture, mode) texture:SetBlendMode(mode) end,
+	},
+	layer = {
+		get = function(region) return { region:GetDrawLayer() } end,
+		set = function(region, layer) region:SetDrawLayer(layer[1], layer[2]) end,
+	},
+	font = {
+		get = function(text) return { text:GetFont() } end,
+		set = function(text, font) text:SetFont(font[1], font[2], font[3]) end,
+	},
+	level = {
+		get = function(frame) return frame:GetFrameLevel() end,
+		set = function(frame, level) frame:SetFrameLevel(level) end,
+	},
+}
+
+-- "art" goes first: SetAtlas and SetTexture may reset texture coordinates.
+local ORDER = {
+	"art", "texcoord", "layer", "blend", "desaturated", "vertex",
+	"font", "scale", "level", "size", "points", "alpha",
+}
+
+local Ledger = {}
+Ledger.__index = Ledger
+
+function Skin.NewLedger()
+	return setmetatable({ saved = setmetatable({}, { __mode = "k" }) }, Ledger)
+end
+
+function Ledger:Save(region, ...)
+	local saved = self.saved[region]
+	if not saved then
+		saved = {}
+		self.saved[region] = saved
+	end
+	for i = 1, select("#", ...) do
+		local property = select(i, ...)
+		if saved[property] == nil then
+			saved[property] = { value = handlers[property].get(region) }
+		end
+	end
+end
+
+function Ledger:Restore(region)
+	local saved = self.saved[region]
+	if not saved then return end
+	self.saved[region] = nil
+	-- SetAtlas sets the coordinates itself; setting them again could distort the art.
+	if saved.art and saved.art.value.atlas then saved.texcoord = nil end
+	for _, property in ipairs(ORDER) do
+		local entry = saved[property]
+		if entry then handlers[property].set(region, entry.value) end
+	end
+end
+
+function Ledger:RestoreAll()
+	local regions = {}
+	for region in pairs(self.saved) do regions[#regions + 1] = region end
+	for _, region in ipairs(regions) do self:Restore(region) end
+end
+
+-- Runs fn once on the next frame, however often it is requested before that.
+function Skin.Debounce(fn)
+	local pending = false
+	return function()
+		if pending then return end
+		pending = true
+		C_Timer.After(0, function()
+			pending = false
+			fn()
+		end)
+	end
+end
+
+-- Returns the title of the first loaded addon that already owns an area.
+-- Entries are addon folder names, or { name, check } with an extra condition.
+function Skin.FindConflict(entries)
+	for _, entry in ipairs(entries) do
+		local name, check = entry, nil
+		if type(entry) == "table" then name, check = entry[1], entry[2] end
+		if C_AddOns.IsAddOnLoaded(name) and (not check or check()) then
+			return C_AddOns.GetAddOnMetadata(name, "Title") or name
+		end
+	end
+end
+
+function Skin.Print(message)
+	print("|cffd0a040Python UI:|r " .. message)
+end

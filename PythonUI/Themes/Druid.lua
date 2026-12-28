@@ -10,6 +10,7 @@ ns.Themes:Register("DRUID", "BALANCE", {
         text = { 0.933, 0.953, 1.000, 1 },
         glow = { 0.812, 0.878, 1.000, 1 },
     },
+    style = { smoke = 0.75, speed = 0.5, sway = 1.0, low = 0.4, high = 0.8, seconds = 3, sigils = true, motes = true, add = true },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\ButtonBackdrop.tga",
@@ -43,6 +44,7 @@ ns.Themes:Register("DRUID", "FERAL", {
         text = { 0.992, 0.941, 0.871, 1 },
         glow = { 1.000, 0.416, 0.078, 1 },
     },
+    style = { smoke = 0.5, speed = 1.1, sway = 1.3, low = 0.25, high = 0.6, seconds = 0.7, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\ButtonBackdrop.tga",
@@ -76,6 +78,7 @@ ns.Themes:Register("DRUID", "RESTORATION", {
         text = { 0.949, 0.984, 0.910, 1 },
         glow = { 0.651, 0.941, 0.376, 1 },
     },
+    style = { smoke = 0.75, speed = 0.4, sway = 0.9, low = 0.4, high = 0.75, seconds = 3.6, sigils = false, motes = true, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\ButtonBackdrop.tga",
@@ -109,6 +112,7 @@ ns.Themes:Register("DRUID", "DEFAULT", {
         text = { 1.000, 0.953, 0.902, 1 },
         glow = { 1.000, 0.486, 0.039, 1 },
     },
+    style = { smoke = 0.5, speed = 0.5, sway = 0.8, low = 0.35, high = 0.5, seconds = 4, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\ButtonBackdrop.tga",

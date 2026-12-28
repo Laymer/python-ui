@@ -11,8 +11,8 @@ local ART_SIZE = 136       -- portraitRing: opening for the round frame in the m
 local HALO_SIZE = 170
 local SPARK_SIZE = 150
 local SMOKE = {
-	{ size = 116, seconds = 46, alpha = ns.Smoke.OPACITY },
-	{ size = 134, seconds = 29, alpha = 0.6 * ns.Smoke.OPACITY, mirrored = true },
+	{ size = 116, seconds = 46, alpha = 1 },
+	{ size = 134, seconds = 29, alpha = 0.6, mirrored = true },
 }
 local DRAGON_CHECK = 0.5
 local DRAGON_MIN = 60      -- anything smaller is a badge, not a dragon
@@ -46,38 +46,27 @@ local function Centered(parent, layer, level, size, file)
 	return texture
 end
 
-local function Turning(texture, seconds)
-	local group = texture:CreateAnimationGroup()
-	group:SetLooping("REPEAT")
-	local rotation = group:CreateAnimation("Rotation")
-	rotation:SetOrigin("CENTER", 0, 0)
-	rotation:SetDegrees(seconds > 0 and -360 or 360)
-	rotation:SetDuration(math.abs(seconds))
-	return group
-end
-
 local function CreateArt()
 	-- Same level as PlayerFrame itself: behind the portrait, its ring, the bars and any dragon.
 	local frame = CreateFrame("Frame", nil, PlayerFrame)
 	frame:EnableMouse(false)
 	frame:SetAllPoints(PlayerFrame)
 	frame:SetFrameLevel(PlayerFrame:GetFrameLevel())
-	local result = { frame = frame, sized = {}, groups = {}, outline = {} }
+	local result = { frame = frame, sized = {}, groups = {}, turns = {}, outline = {} }
 
 	local halo = Centered(frame, "BACKGROUND", -8, HALO_SIZE, "Halo.tga")
 	halo:SetBlendMode("ADD")
 	result.halo = halo
 	result.sized[1] = halo
-	result.groups[1] = Aura.Pulse(halo, 0.5, 0.95, 2.2)
+	result.pulse = Aura.Pulse(halo)
 
 	result.smoke = {}
 	for i, style in ipairs(SMOKE) do
 		local texture = Centered(frame, "BACKGROUND", i == 1 and -7 or -5, style.size)
-		texture:SetAlpha(style.alpha)
 		if style.mirrored then texture:SetTexCoord(1, 0, 0, 1) end
 		result.smoke[i] = texture
 		result.sized[#result.sized + 1] = texture
-		result.groups[#result.groups + 1] = Turning(texture, style.seconds)
+		result.turns[i] = Aura.Turn(texture, style.seconds)
 	end
 
 	result.ring = Centered(frame, "BACKGROUND", -6, ART_SIZE)
@@ -85,7 +74,7 @@ local function CreateArt()
 	result.sparks:SetBlendMode("ADD")
 	result.sized[#result.sized + 1] = result.ring
 	result.sized[#result.sized + 1] = result.sparks
-	result.groups[#result.groups + 1] = Turning(result.sparks, -38)
+	result.groups[#result.groups + 1] = Aura.Turn(result.sparks, -38)
 
 	-- The dragon's own shape, shifted in eight directions, forms the outline.
 	local rim = CreateFrame("Frame", nil, frame)
@@ -109,7 +98,7 @@ local function CreateArt()
 	result.front = front
 	result.emblem = front:CreateTexture(nil, "ARTWORK")
 	result.emblem:SetTexCoord(0, 0.5, 0, 1) -- the left one of two
-	result.groups[#result.groups + 1] = Aura.Pulse(rim, 0.6, 1, 1.4)
+	result.rimPulse = Aura.Pulse(rim)
 	return result
 end
 
@@ -182,10 +171,20 @@ local function Paint()
 	local r, g, b = Skin.Color(theme, "glow")
 	art.halo:SetVertexColor(r, g, b)
 	art.sparks:SetVertexColor(r, g, b)
-	art.sparks:SetShown(db.motion)
+	local style = Skin.Style(theme)
+	art.sparks:SetShown(db.motion and style.motes and true or false)
+	art.halo:SetAlpha((style.low + style.high) / 2)
+	Aura.SetPulse(art.pulse, style.low, style.high, style.seconds)
+	Aura.SetPulse(art.rimPulse, 0.4 + style.low / 2, 1, style.seconds)
+	Aura.Play(art.pulse, db.motion)
+	Aura.Play(art.rimPulse, db.motion)
 	local smoke = Skin.Texture(theme, "minimapSmoke")
-	for _, texture in ipairs(art.smoke) do
+	for i, texture in ipairs(art.smoke) do
 		texture:SetTexture(smoke)
+		texture:SetAlpha(SMOKE[i].alpha * ns.Smoke.OPACITY * style.smoke)
+		texture:SetBlendMode(style.add and "ADD" or "BLEND")
+		Aura.SetTurn(art.turns[i], SMOKE[i].seconds / style.speed)
+		Aura.Play(art.turns[i], db.motion)
 		texture:SetShown(smoke ~= nil)
 	end
 	art.ring:SetTexture(Skin.Texture(theme, "portraitRing"))

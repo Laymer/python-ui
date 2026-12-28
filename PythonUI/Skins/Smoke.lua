@@ -3,6 +3,7 @@
 --   local smoke = ns.Smoke.New(frame)     frame: one of our own, its size is the outline
 --   smoke:Place(width, height, scale)     fits the strips around the outline
 --   smoke:SetTexture(path)                a theme's barSmoke
+--   smoke:SetStyle(style)                 strength and movement, see Skin.Style
 --   smoke:Draw(time)                      seconds
 local _, ns = ...
 
@@ -10,7 +11,8 @@ local Smoke = {}
 Smoke.__index = Smoke
 ns.Smoke = Smoke
 
-Smoke.OPACITY = 0.78       -- of all smoke: bars, frames, minimap and portrait
+Smoke.OPACITY = 0.62       -- of all smoke: bars, frames, minimap and portrait
+Smoke.opacity, Smoke.speed, Smoke.sway = Smoke.OPACITY, 1, 1 -- of one piece of smoke, see SetStyle
 
 local PX = 2.2            -- texture pixels per unit (tools/art/pyart/wrap.py)
 -- Smoke: two rows in one texture, seamless along the bar. Units, seconds.
@@ -62,8 +64,8 @@ function Smoke.New(frame)
 	return setmetatable({ pieces = pieces, frame = frame }, Smoke)
 end
 
-local function Fade(piece)
-	local from, to = piece.part == 1 and 0 or Smoke.OPACITY, piece.part == 3 and 0 or Smoke.OPACITY
+local function Fade(piece, opacity)
+	local from, to = piece.part == 1 and 0 or opacity, piece.part == 3 and 0 or opacity
 	if piece.edge.flipped then from, to = to, from end
 	piece.texture:SetGradient(piece.edge.gradient, CreateColor(1, 1, 1, from), CreateColor(1, 1, 1, to))
 end
@@ -82,7 +84,7 @@ function Smoke:Place(width, height, scale)
 			piece.texture:ClearAllPoints()
 			piece.texture:SetPoint("TOPLEFT", self.frame, "TOPLEFT", x, -y)
 			piece.texture:SetSize(w, h)
-			Fade(piece)
+			Fade(piece, self.opacity)
 			-- The pattern goes on from edge to edge.
 			local before = (piece.number > 1 and width or 0) + (piece.number > 2 and height or 0)
 				+ (piece.number > 3 and width or 0)
@@ -95,6 +97,14 @@ function Smoke:SetTexture(path)
 	for _, piece in ipairs(self.pieces) do piece.texture:SetTexture(path, "REPEAT", "CLAMP") end
 end
 
+function Smoke:SetStyle(style)
+	self.opacity, self.speed, self.sway = Smoke.OPACITY * style.smoke, style.speed, style.sway
+	for _, piece in ipairs(self.pieces) do
+		piece.texture:SetBlendMode(style.add and "ADD" or "BLEND")
+		Fade(piece, self.opacity)
+	end
+end
+
 function Smoke:Hide()
 	for _, piece in ipairs(self.pieces) do piece.texture:Hide() end
 end
@@ -104,15 +114,15 @@ local sin = math.sin
 local us, vs = { 0, 0, 0, 0 }, { 0, 0, 0, 0 } -- reused: this runs all the time and must not make garbage
 
 function Smoke:Draw(time)
-	local pieces = self.pieces
+	local pieces, speed, sway = self.pieces, self.speed, self.sway
 	for i = 1, #pieces do
 		local piece = pieces[i]
 		if piece.used then
 			local style = piece.style
-			local shift = (time * style.speed / SMOKE_PERIOD) % 1
+			local shift = (time * style.speed * speed / SMOKE_PERIOD) % 1
 			local phase = piece.number * 1.7
 			-- Outer end leans over and back, the whole strip swells a little.
-			local lean = style.sway / SMOKE_PERIOD * sin(TAU * time / style.swayTime + phase)
+			local lean = style.sway * sway / SMOKE_PERIOD * sin(TAU * time / style.swayTime + phase)
 			local swell = style.billow * PX / 256 * sin(TAU * time / style.billowTime + phase)
 			local top = style.row / 2 + GUARD + swell
 			local bottom = (style.row + 1) / 2 - GUARD + swell

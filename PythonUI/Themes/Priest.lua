@@ -10,6 +10,7 @@ ns.Themes:Register("PRIEST", "DISCIPLINE", {
         text = { 0.941, 0.973, 0.988, 1 },
         glow = { 0.659, 0.878, 1.000, 1 },
     },
+    style = { smoke = 0.6, speed = 0.15, sway = 0.4, low = 0.4, high = 0.65, seconds = 5, sigils = true, motes = false, add = true },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\ButtonBackdrop.tga",
@@ -43,6 +44,7 @@ ns.Themes:Register("PRIEST", "HOLY", {
         text = { 1.000, 0.980, 0.941, 1 },
         glow = { 1.000, 0.843, 0.431, 1 },
     },
+    style = { smoke = 0.95, speed = 0.35, sway = 1.2, low = 0.45, high = 0.85, seconds = 4.5, sigils = false, motes = true, add = true },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\ButtonBackdrop.tga",
@@ -76,6 +78,7 @@ ns.Themes:Register("PRIEST", "SHADOW", {
         text = { 0.961, 0.910, 0.984, 1 },
         glow = { 1.000, 0.310, 0.847, 1 },
     },
+    style = { smoke = 0.95, speed = 1.0, sway = 2.2, low = 0.2, high = 0.7, seconds = 2.4, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\ButtonBackdrop.tga",
@@ -109,6 +112,7 @@ ns.Themes:Register("PRIEST", "DEFAULT", {
         text = { 0.984, 0.980, 0.980, 1 },
         glow = { 1.000, 1.000, 1.000, 1 },
     },
+    style = { smoke = 0.5, speed = 0.2, sway = 0.5, low = 0.35, high = 0.5, seconds = 4, sigils = false, motes = false, add = true },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\ButtonBackdrop.tga",

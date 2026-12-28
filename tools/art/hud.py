@@ -46,7 +46,7 @@ def nine(im, a, m, x, y, w, h, k):
                 paint(im, a, x + X[i], y + Y[j], X[i + 1] - X[i], Y[j + 1] - Y[j], (u0, v0, u0, v1, u1, v0, u1, v1))
 
 
-def smoke(im, a, x, y, w, h, scale, time=7):
+def smoke(im, a, x, y, w, h, scale, style, time=7):
     """x, y, w, h in pixels."""
     rt = lua51.LuaRuntime(unpack_returned_tuples=True)
     run, _, items, _, _ = rt.execute(STUB)
@@ -54,20 +54,35 @@ def smoke(im, a, x, y, w, h, scale, time=7):
     run((ROOT / 'Skins/Smoke.lua').read_text('utf-8'), 'Smoke', ns)
     s = ns.Smoke.New(rt.eval('CreateFrame()'))
     s.SetTexture(s, 'barSmoke')
+    s.SetStyle(s, rt.table(**style))
     s.Place(s, w / Z, h / Z, scale)
     s.Draw(s, time)
     out = []
     for q in items.values():
         if q.shown:
             px, py = q.points.TOPLEFT.values()
-            out.append((q.layer == 'ARTWORK', (a, x + px * Z, y - py * Z, q.w * Z, q.h * Z, list(q.coords.values()), tuple(q.fade.values()), True)))
+            out.append((q.layer == 'ARTWORK', (a, x + px * Z, y - py * Z, q.w * Z, q.h * Z, list(q.coords.values()), tuple(q.fade.values()), True, q.add is True)))
     return out
 
 
+def edge(im, A, x, y, w, h, scale):
+    """The theme's edging of the main bar around any rectangle, cut by BarWrap.lua."""
+    rt = lua51.LuaRuntime(unpack_returned_tuples=True)
+    run = rt.execute(STUB)[0]
+    ns = rt.table()
+    for f in ('Util', 'Smoke', 'BarWrap'):
+        run((ROOT / f'Skins/{f}.lua').read_text('utf-8'), f, ns)
+    b = ns.BarWrap
+    columns, rows = b.Split(w / Z, b.MARGIN_X, 1, 5, 1024, True, scale), b.Split(h / Z, b.MARGIN_Y, .5, 1, 512, True, scale)
+    for key in ('barBack', 'barFront'):
+        for r in rows.values():
+            for q in columns.values():
+                if not (r[5] and q[5]):
+                    paint(im, A[key], x + q[1] * Z, y + r[1] * Z, q[2] * Z, r[2] * Z, (q[3], r[3], q[3], r[4], q[4], r[3], q[4], r[4]))
+
+
 def aura(im, A, c, x, y, w, h, scale, plate=False, border=None):
-    g = 20 * Z
-    nine(im, tint(shared('Glow'), c, .85), 26, x - g, y - g, w + 2 * g, h + 2 * g, Z)
-    parts = smoke(im, A['barSmoke'], x, y, w, h, scale)
+    parts = smoke(im, A['barSmoke'], x, y, w, h, scale, A['style'])
     for front, p in parts:
         if not front:
             paint(im, *p)
@@ -102,11 +117,14 @@ def portrait(im, A, c, x, y, time=9):
     cx, cy = x + 54 * Z, y + 49 * Z
     put = lambda a, size, add=False, alpha=1: paint(im, a, cx - size * Z / 2, cy - size * Z / 2, size * Z, size * Z, add=add, alpha=alpha)
     fit = 1.27  # with a dragon
-    put(tint(shared('Halo'), c, .9), 170 * fit, True)
-    put(turn(A['minimapSmoke'], 360 * time / 46), 116 * fit, alpha=.78)
+    q = A['style']
+    k = .62 * q['smoke']
+    put(tint(shared('Halo'), c, (q['low'] + q['high']) / 2), 170 * fit, True)
+    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 46), 116 * fit, q['add'], k)
     put(A['portraitRing'], 136 * fit)
-    put(turn(A['minimapSmoke'], 360 * time / 29, True), 134 * fit, alpha=.6 * .78)
-    put(tint(shared('Motes'), c), 150 * fit, True)
+    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 29, True), 134 * fit, q['add'], .6 * k)
+    if q['motes']:
+        put(tint(shared('Motes'), c), 150 * fit, True)
     d = dragon()
     for i in range(8):
         o = 2 * Z
@@ -241,9 +259,9 @@ def hud(tid, opened=False):
     window(im, A, t, 6, 230)
     # main bars
     ox, oy = W / 2 - 281 * Z, H - 60
-    _, (draw,) = layout([(x, y, (n * PITCH - 2) * k, (r * PITCH - 2) * k) for x, y, n, r, k in STACK], [2.0], 1, dict(hideGround=opened))
-    for _, key, x, y, w, h, coords, fade in draw:
-        paint(im, A[key], ox + x * Z, oy - y * Z, w * Z, h * Z, coords, fade, key == 'barSmoke')
+    _, (draw,) = layout([(x, y, (n * PITCH - 2) * k, (r * PITCH - 2) * k) for x, y, n, r, k in STACK], [2.0], 1, dict(hideGround=opened), A['style'])
+    for _, key, x, y, w, h, coords, fade, add in draw:
+        paint(im, A[key], ox + x * Z, oy - y * Z, w * Z, h * Z, coords, fade, key == 'barSmoke', add)
     if opened:
         A = dict(A, buttonBackdrop=np.zeros((2, 2, 4), np.float32))
     for r in range(3):
@@ -251,7 +269,8 @@ def hud(tid, opened=False):
             button(im, A, ox + (n * PITCH + 22.5) * Z, oy - (r * 51 + 22.5) * Z, n + r, Z)
     # experience bar above them
     x, y, w = W / 2 - 281 * Z, H - 60 - 200 * Z, 562 * Z
-    aura(im, A, c, x - 2.4 * Z, y - 2.4 * Z, w + 4.8 * Z, 15.8 * Z, .42, border=.32)
+    aura(im, A, c, x - Z, y - Z, w + 2 * Z, 13 * Z, .42)
+    edge(im, A, x - Z, y - Z, w + 2 * Z, 13 * Z, .36)
     im[int(y):int(y + 11 * Z), int(x):int(x + w)] = .03
     im[int(y):int(y + 11 * Z), int(x):int(x + w * .6)] = (.42, .1, .5)
     # two side bars

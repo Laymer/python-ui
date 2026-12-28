@@ -10,6 +10,7 @@ ns.Themes:Register("SHAMAN", "ELEMENTAL", {
         text = { 0.918, 0.961, 0.992, 1 },
         glow = { 0.561, 0.831, 1.000, 1 },
     },
+    style = { smoke = 1.0, speed = 3.0, sway = 0.4, low = 0.25, high = 0.9, seconds = 0.2, sigils = false, motes = false, add = true },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\ButtonBackdrop.tga",
@@ -43,6 +44,7 @@ ns.Themes:Register("SHAMAN", "ENHANCEMENT", {
         text = { 0.984, 0.945, 0.863, 1 },
         glow = { 0.247, 0.902, 0.816, 1 },
     },
+    style = { smoke = 0.8, speed = 3.2, sway = 1.2, low = 0.3, high = 0.7, seconds = 0.9, sigils = true, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\ButtonBackdrop.tga",
@@ -76,6 +78,7 @@ ns.Themes:Register("SHAMAN", "RESTORATION", {
         text = { 0.933, 0.984, 0.980, 1 },
         glow = { 0.498, 0.941, 0.894, 1 },
     },
+    style = { smoke = 0.85, speed = 0.9, sway = 0.8, low = 0.35, high = 0.65, seconds = 3.2, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\ButtonBackdrop.tga",
@@ -109,6 +112,7 @@ ns.Themes:Register("SHAMAN", "DEFAULT", {
         text = { 0.918, 0.953, 0.992, 1 },
         glow = { 0.604, 0.796, 1.000, 1 },
     },
+    style = { smoke = 0.6, speed = 1.6, sway = 0.8, low = 0.35, high = 0.5, seconds = 4, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\ButtonBackdrop.tga",

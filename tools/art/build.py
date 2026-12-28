@@ -14,6 +14,7 @@ from PIL import Image
 from pyart.kit import GROUPS, KEYS, lum, render_group, shared
 from pyart.render import rgb, to_image
 from themes import CLASSES, load
+from themes.styles import STYLES
 from themes.wraps import WRAPS
 
 ROOT = Path(__file__).resolve().parents[2] / 'PythonUI'
@@ -57,7 +58,7 @@ def job(a):
     t = themes_by_id()[tid]
     d = out / folder(t)
     d.mkdir(parents=True, exist_ok=True)
-    for k, v in render_group(t, WRAPS[tid], group).items():
+    for k, v in render_group(t, WRAPS[tid], group, STYLES[tid]['kind']).items():
         write(d / f'{cap(k)}.tga', tga(v))
 
 
@@ -85,7 +86,10 @@ def lua(themes):
         for k in ('primary', 'secondary', 'accent', 'text'):
             L.append(f'        {k} = {{ ' + ', '.join(f'{v:.3f}' for v in rgb(t.colors[k])) + ', 1 },')
         L.append('        glow = { ' + ', '.join(f'{v:.3f}' for v in light(t)) + ', 1 },')
-        L += ['    },', '    textures = {']
+        L.append('    },')
+        s = STYLES[t.id]
+        L.append('    style = { ' + ', '.join(f'{k} = {str(v).lower() if isinstance(v, bool) else v}' for k, v in s.items() if k != 'kind') + ' },')
+        L.append('    textures = {')
         for k in KEYS:
             p = 'Interface/AddOns/PythonUI/' + (folder(t) / f'{cap(k)}.tga').as_posix()
             L.append(f'        {k} = "' + p.replace('/', '\\\\') + '",')

@@ -1,0 +1,64 @@
+"""What makes the effects of a theme its own: their shape, strength and movement.
+
+kind     shape of the effect around bars, minimap and portrait (pyart/wrap.py):
+         smoke, flame, mist, rays, bolt, wave, wind
+smoke    strength, 1 is the most
+speed    how fast it travels along the edge
+sway     how far its outer end leans over and back
+pulse    light behind portrait and minimap: darkest, brightest, seconds
+sigils   glowing signs that turn around the minimap: only for those who use runes or magic circles
+motes    a few faint motes around the portrait
+add      made of light, brightens what is behind it
+"""
+
+
+def style(kind, smoke, speed, sway, pulse, sigils=False, motes=False, add=False):
+    return dict(kind=kind, smoke=smoke, speed=speed, sway=sway, low=pulse[0], high=pulse[1], seconds=pulse[2],
+                sigils=sigils, motes=motes, add=add)
+
+
+CALM, HEART, FURY, FLICKER, HOLY, STORM = (.35, .5, 4), (.2, .65, .85), (.35, .9, .45), (.5, .8, .3), (.45, .85, 4.5), (.25, .9, .2)
+
+STYLES = {
+    # Steel and dust: next to nothing in the air. Only Fury burns.
+    'WARRIOR_ARMS': style('mist', .4, .5, .4, (.2, .35, 5)),
+    'WARRIOR_FURY': style('flame', .8, 1.0, 1.6, FURY),
+    'WARRIOR_PROTECTION': style('mist', .3, .25, .2, (.25, .3, 6)),
+    'WARRIOR_DEFAULT': style('mist', .4, .5, .4, CALM),
+    # Light: shafts for Holy, a steady shine for Protection, golden fire for Retribution.
+    'PALADIN_HOLY': style('rays', .85, .25, .8, HOLY, sigils=True, add=True),
+    'PALADIN_PROTECTION': style('rays', .6, .1, .3, (.45, .55, 5), add=True),
+    'PALADIN_RETRIBUTION': style('flame', .65, .5, 1.1, (.4, .8, 1.2), add=True),
+    'PALADIN_DEFAULT': style('rays', .6, .2, .6, HOLY, add=True),
+    # Out in the wild: warm dust, cold wind, ground fog.
+    'HUNTER_BEASTMASTERY': style('mist', .6, .7, 1.0, (.3, .6, 1.6)),
+    'HUNTER_MARKSMANSHIP': style('wind', .6, 2.2, .5, (.25, .4, 3)),
+    'HUNTER_SURVIVAL': style('mist', .7, .35, .6, CALM),
+    'HUNTER_DEFAULT': style('wind', .5, 1.2, .5, CALM),
+    # Poison fumes, a clean blade, black smoke with a heartbeat behind it.
+    'ROGUE_ASSASSINATION': style('mist', .95, .5, 1.6, (.35, .75, 1.8)),
+    'ROGUE_COMBAT': style('wind', .4, 2.6, .3, (.2, .35, 2)),
+    'ROGUE_SUBTLETY': style('smoke', 1.0, .6, 1.3, HEART),
+    'ROGUE_DEFAULT': style('smoke', .8, .7, 1.0, CALM),
+    'PRIEST_DISCIPLINE': style('rays', .6, .15, .4, (.4, .65, 5), sigils=True, add=True),
+    'PRIEST_HOLY': style('rays', .95, .35, 1.2, HOLY, motes=True, add=True),
+    'PRIEST_SHADOW': style('smoke', .95, 1.0, 2.2, (.2, .7, 2.4)),
+    'PRIEST_DEFAULT': style('rays', .5, .2, .5, CALM, add=True),
+    'SHAMAN_ELEMENTAL': style('bolt', 1.0, 3.0, .4, STORM, add=True),
+    'SHAMAN_ENHANCEMENT': style('wind', .8, 3.2, 1.2, (.3, .7, .9), sigils=True),
+    'SHAMAN_RESTORATION': style('wave', .85, .9, .8, (.35, .65, 3.2)),
+    'SHAMAN_DEFAULT': style('wind', .6, 1.6, .8, CALM),
+    'MAGE_ARCANE': style('smoke', .75, 1.5, .8, (.35, .85, 1.5), sigils=True, motes=True, add=True),
+    'MAGE_FIRE': style('flame', 1.0, .7, 1.8, FLICKER),
+    'MAGE_FROST': style('mist', .85, .3, .3, (.4, .55, 6)),
+    'MAGE_DEFAULT': style('smoke', .6, 1.0, .8, CALM, sigils=True, add=True),
+    # Slow decay, fel fire, burning ruin.
+    'WARLOCK_AFFLICTION': style('smoke', .75, .3, 2.0, (.25, .55, 3.5), sigils=True),
+    'WARLOCK_DEMONOLOGY': style('flame', .85, .45, 1.2, (.35, .75, 1.1), sigils=True),
+    'WARLOCK_DESTRUCTION': style('flame', .95, 1.1, 1.5, (.4, .9, .6)),
+    'WARLOCK_DEFAULT': style('smoke', .7, .6, 1.2, CALM),
+    'DRUID_BALANCE': style('rays', .75, .5, 1.0, (.4, .8, 3), sigils=True, motes=True, add=True),
+    'DRUID_FERAL': style('mist', .5, 1.1, 1.3, (.25, .6, .7)),
+    'DRUID_RESTORATION': style('mist', .75, .4, .9, (.4, .75, 3.6), motes=True),
+    'DRUID_DEFAULT': style('mist', .5, .5, .8, CALM),
+}

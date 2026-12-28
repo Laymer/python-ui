@@ -10,6 +10,7 @@ ns.Themes:Register("HUNTER", "BEASTMASTERY", {
         text = { 1.000, 0.953, 0.863, 1 },
         glow = { 1.000, 0.659, 0.149, 1 },
     },
+    style = { smoke = 0.6, speed = 0.7, sway = 1.0, low = 0.3, high = 0.6, seconds = 1.6, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\ButtonBackdrop.tga",
@@ -43,6 +44,7 @@ ns.Themes:Register("HUNTER", "MARKSMANSHIP", {
         text = { 0.949, 0.973, 0.988, 1 },
         glow = { 0.875, 0.949, 1.000, 1 },
     },
+    style = { smoke = 0.6, speed = 2.2, sway = 0.5, low = 0.25, high = 0.4, seconds = 3, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\ButtonBackdrop.tga",
@@ -76,6 +78,7 @@ ns.Themes:Register("HUNTER", "SURVIVAL", {
         text = { 0.953, 0.945, 0.867, 1 },
         glow = { 1.000, 0.518, 0.125, 1 },
     },
+    style = { smoke = 0.7, speed = 0.35, sway = 0.6, low = 0.35, high = 0.5, seconds = 4, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\ButtonBackdrop.tga",
@@ -109,6 +112,7 @@ ns.Themes:Register("HUNTER", "DEFAULT", {
         text = { 0.957, 0.980, 0.910, 1 },
         glow = { 0.667, 0.827, 0.447, 1 },
     },
+    style = { smoke = 0.5, speed = 1.2, sway = 0.5, low = 0.35, high = 0.5, seconds = 4, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\ButtonBackdrop.tga",

@@ -91,13 +91,15 @@ BarWrap.Join = Join
 -- Splits one axis into { offset, length, texture start, texture end }.
 -- inner: buttons in a corner piece, period: buttons in the repeating middle.
 -- open: cut the ground behind the buttons off the rim. Those pieces have a fifth value.
-local function Split(length, margin, inner, period, textureSize, open)
+-- size: of the art, that of the main bar if missing.
+local function Split(length, margin, inner, period, textureSize, open, size)
+	local scale = size or scale
 	local corner = math.min(inner * PITCH * scale, length / 2)
 	local edge = (margin + corner / scale) * PX / textureSize
 	local rim = open and math.min(RIM * scale, corner) or corner
 	local rimEdge = (margin + rim / scale) * PX / textureSize
-	local size = margin * scale + rim
-	local parts = { { -margin * scale, size, 0, rimEdge } }
+	local outer = margin * scale + rim
+	local parts = { { -margin * scale, outer, 0, rimEdge } }
 	if corner > rim then parts[2] = { rim, corner - rim, rimEdge, edge, true } end
 	local middle = length - 2 * corner
 	if middle > 0.5 then
@@ -108,28 +110,29 @@ local function Split(length, margin, inner, period, textureSize, open)
 		end
 	end
 	if corner > rim then parts[#parts + 1] = { length - corner, corner - rim, 1 - edge, 1 - rimEdge, true } end
-	parts[#parts + 1] = { length - rim, size, 1 - rimEdge, 1 }
+	parts[#parts + 1] = { length - rim, outer, 1 - rimEdge, 1 }
 	return parts
 end
 BarWrap.Split = Split
+BarWrap.MARGIN_X, BarWrap.MARGIN_Y, BarWrap.TEX_W, BarWrap.TEX_H = MARGIN_X, MARGIN_Y, TEX_W, TEX_H
 
 local LAYERS = { back = { "BORDER", 0 }, front = { "ARTWORK", 2 } }
 
-local function PlacePieces(layer, columns, rows)
-	local pool = wrap[layer]
+-- pool: textures of the frame for this layer, reused
+local function PlacePieces(frame, pool, layer, path, columns, rows, open)
 	local used = 0
 	for _, row in ipairs(rows) do
 		for _, column in ipairs(columns) do
-			if not (paint.open and row[5] and column[5]) then
+			if not (open and row[5] and column[5]) then
 				used = used + 1
 				local texture = pool[used]
 				if not texture then
-					texture = wrap.frame:CreateTexture(nil, LAYERS[layer][1], nil, LAYERS[layer][2])
-					texture:SetTexture(paint[layer])
+					texture = frame:CreateTexture(nil, LAYERS[layer][1], nil, LAYERS[layer][2])
 					pool[used] = texture
 				end
+				texture:SetTexture(path)
 				texture:ClearAllPoints()
-				texture:SetPoint("TOPLEFT", wrap.frame, "TOPLEFT", column[1], -row[1])
+				texture:SetPoint("TOPLEFT", frame, "TOPLEFT", column[1], -row[1])
 				texture:SetSize(column[2], row[2])
 				texture:SetTexCoord(column[3], column[4], row[3], row[4])
 				texture:Show()
@@ -138,6 +141,7 @@ local function PlacePieces(layer, columns, rows)
 	end
 	for i = used + 1, #pool do pool[i]:Hide() end
 end
+BarWrap.PlacePieces = PlacePieces
 
 local function PlaceCaps(width, height)
 	local rows = height / (PITCH * scale)
@@ -203,7 +207,9 @@ local function Place(outline, own, level)
 	local width, height = (outline[3] - outline[1]) / s, (outline[4] - outline[2]) / s
 	local columns = Split(width, MARGIN_X, 1, 5, TEX_W, paint.open)
 	local rows = Split(height, MARGIN_Y, 0.5, 1, TEX_H, paint.open)
-	for layer in pairs(LAYERS) do PlacePieces(layer, columns, rows) end
+	for layer in pairs(LAYERS) do
+		PlacePieces(frame, wrap[layer], layer, paint[layer], columns, rows, paint.open)
+	end
 	PlaceCaps(width, height)
 	wrap.smoke:Place(width, height, scale)
 	UpdateCaps()
@@ -268,6 +274,7 @@ function BarWrap.Paint(theme, db)
 		end
 		for _, texture in ipairs(wrap.caps) do texture:SetTexture(paint.caps) end
 		wrap.smoke:SetTexture(paint.smoke)
+		wrap.smoke:SetStyle(Skin.Style(theme))
 		UpdateCaps()
 	end
 	UpdateShown()

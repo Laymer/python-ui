@@ -50,7 +50,7 @@ local component = {
 	options = {
 		{ key = "ornament", label = "Show ornament", type = "toggle" },
 		{ key = "crown", label = "Large outer designs", type = "toggle" },
-		{ key = "sparks", label = "Turning sigils, sparks and light", type = "toggle" },
+		{ key = "sparks", label = "Light, and turning signs for some specs", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
 		{ key = "fadeAddonButtons", label = "Fade addon buttons", type = "toggle" },
 		{ key = "force", label = "Use even if another addon changes the minimap", type = "toggle" },
@@ -69,8 +69,8 @@ local hooksInstalled = false
 
 -- Two copies of the smoke turn at different speeds: one behind the ring, a thinner one over it.
 local SMOKE = {
-	{ layer = 0, alpha = ns.Smoke.OPACITY, seconds = 80 },
-	{ layer = 2, alpha = 0.55 * ns.Smoke.OPACITY, seconds = 47, mirrored = true },
+	{ layer = 0, alpha = 1, seconds = 80 },
+	{ layer = 2, alpha = 0.55, seconds = 47, mirrored = true },
 }
 
 local art -- { frame, ring, ornament, smoke }
@@ -254,8 +254,12 @@ local function Paint()
 	art.ornament:SetTexture(ornament)
 	art.ornament:SetShown(ornament ~= nil)
 	local smokePath = Skin.Texture(theme, "minimapSmoke")
-	for _, smoke in ipairs(art.smoke) do
+	local style = Skin.Style(theme)
+	for i, smoke in ipairs(art.smoke) do
 		smoke.texture:SetTexture(smokePath)
+		smoke.texture:SetAlpha(SMOKE[i].alpha * ns.Smoke.OPACITY * style.smoke)
+		smoke.texture:SetBlendMode(style.add and "ADD" or "BLEND")
+		Aura.SetTurn(smoke.turn, SMOKE[i].seconds / style.speed)
 		smoke.texture:SetShown(smokePath ~= nil)
 		if smokePath and db.motion then
 			if not smoke.turn:IsPlaying() then smoke.turn:Play() end
@@ -272,14 +276,16 @@ local function Paint()
 		texture:SetTexture(flanks)
 		texture:SetShown(flanks ~= nil)
 	end
-	local sigils = db.sparks and Skin.Texture(theme, "minimapSigils") or nil
-	art.sigils:SetTexture(sigils)
-	local r, g, b = Skin.Color(theme, "glow")
-	for _, light in ipairs({ art.halo, art.sigils, art.sparks }) do
-		light:SetShown(sigils ~= nil)
-		if light ~= art.sigils then light:SetVertexColor(r, g, b) end
-	end
-	for _, group in ipairs(art.lights) do Aura.Play(group, sigils ~= nil and db.motion) end
+	local lit = db.sparks and Skin.Texture(theme, "minimapSigils") ~= nil
+	local signs = lit and style.sigils and true or false
+	art.halo:SetShown(lit)
+	art.halo:SetVertexColor(Skin.Color(theme, "glow"))
+	art.halo:SetAlpha((style.low + style.high) / 2)
+	Aura.SetPulse(art.pulse, style.low, style.high, style.seconds)
+	Aura.Play(art.pulse, lit and db.motion)
+	art.sigils:SetTexture(signs and Skin.Texture(theme, "minimapSigils") or nil)
+	art.sigils:SetShown(signs)
+	Aura.Play(art.turn, signs and db.motion)
 
 	for _, plaque in pairs(plaques) do PaintPlaque(plaque) end
 	PaintClock()
@@ -290,24 +296,12 @@ end
 
 -- Geometry. Everything below runs out of combat only.
 
--- anticlockwise: negative seconds
-local function Turn(texture, seconds)
-	local turn = texture:CreateAnimationGroup()
-	turn:SetLooping("REPEAT")
-	local rotation = turn:CreateAnimation("Rotation")
-	rotation:SetOrigin("CENTER", 0, 0)
-	rotation:SetDegrees(seconds > 0 and -360 or 360)
-	rotation:SetDuration(math.abs(seconds))
-	return turn
-end
-
 local function CreateSmoke(frame, style)
 	local texture = frame:CreateTexture(nil, "ARTWORK", nil, style.layer)
 	texture:SetAllPoints()
-	texture:SetAlpha(style.alpha)
 	if style.mirrored then texture:SetTexCoord(1, 0, 0, 1) end
 	-- Clockwise, like the smoke on the action bar.
-	return { texture = texture, turn = Turn(texture, style.seconds) }
+	return { texture = texture, turn = Aura.Turn(texture, style.seconds) }
 end
 
 local function CreateArt()
@@ -332,7 +326,7 @@ local function CreateArt()
 		return texture
 	end
 	local halo, crown = Outer("BACKGROUND", -8, "Halo.tga"), Outer("BACKGROUND", -6)
-	local sigils, sparks = Outer("BACKGROUND", -7), Outer("ARTWORK", 4, "Sparks.tga")
+	local sigils = Outer("BACKGROUND", -7)
 	sigils:SetAlpha(0.6)
 	sigils:SetBlendMode("ADD")
 	-- One large piece on each side, over the ring.
@@ -343,8 +337,8 @@ local function CreateArt()
 	end
 	return {
 		frame = frame, ring = ring, ornament = ornament, smoke = smoke,
-		halo = halo, crown = crown, flanks = flanks, sigils = sigils, sparks = sparks,
-		lights = { Aura.Pulse(halo, 0.45, 0.9, 2.8), Turn(sigils, -140), Turn(sparks, 64) },
+		halo = halo, crown = crown, flanks = flanks, sigils = sigils,
+		pulse = Aura.Pulse(halo), turn = Aura.Turn(sigils, -140),
 	}
 end
 
@@ -353,7 +347,7 @@ end
 local function LayoutArt()
 	local size = Minimap:GetWidth() * ART_RATIO
 	art.frame:SetSize(size, size)
-	for _, texture in ipairs({ art.crown, art.sigils, art.sparks }) do
+	for _, texture in ipairs({ art.crown, art.sigils }) do
 		texture:SetSize(size * CROWN_RATIO, size * CROWN_RATIO)
 	end
 	for side, texture in ipairs(art.flanks) do

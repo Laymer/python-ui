@@ -13,6 +13,7 @@ from PIL import Image
 from build import ROOT, WORKERS, cap, folder, light
 from pyart.kit import KEYS
 from themes import load
+from themes.styles import STYLES
 
 PITCH, BUTTON, OPENING = 47, 45, 104 / 128
 LAYERS = {'BACKGROUND': 0, 'BORDER': 1, 'ARTWORK': 2, 'OVERLAY': 3}
@@ -22,13 +23,14 @@ local list = {}
 local region = {}
 region.__index = region
 local function new(kind) return setmetatable({kind=kind, shown=true, scripts={}, points={}}, region) end
-for name in ("EnableMouse SetFrameLevel SetScale SetBlendMode"):gmatch("%S+") do region[name] = function() end end
+for name in ("EnableMouse SetFrameLevel SetScale"):gmatch("%S+") do region[name] = function() end end
 function region:CreateTexture(_, layer, _, sub)
     local t = new("texture")
     t.layer, t.sub, t.n = layer, sub or 0, #list + 1
     list[t.n] = t
     return t
 end
+function region:SetBlendMode(m) self.add = m == "ADD" end
 function region:Show() self.shown = true end
 function region:Hide() self.shown = false end
 function region:SetShown(v) assert(type(v) == "boolean"); self.shown = v end
@@ -52,7 +54,7 @@ return function(source, name, ns) assert(loadstring(source, name))("PythonUI", n
 '''
 
 
-def layout(bars, times, scale=1, options=None):
+def layout(bars, times, scale=1, options=None, style=None):
     """bars: rectangles (x, y up, w, h), the main bar first. Yields the joined count and draw lists."""
     rt = lua51.LuaRuntime(unpack_returned_tuples=True)
     run, bar, items, tick, frame = rt.execute(STUB)
@@ -61,7 +63,7 @@ def layout(bars, times, scale=1, options=None):
         run((ROOT / 'Skins' / f'{f}.lua').read_text('utf-8'), f, ns)
     entries = [bar(*b) for b in bars]
     db = rt.table(**dict(dict(wrap=True, motion=True, endCaps=True), **(options or {})))
-    theme = rt.table(textures=rt.table(**{k: k for k in KEYS}))
+    theme = rt.table(textures=rt.table(**{k: k for k in KEYS}), style=style and rt.table(**style))
     ns.BarWrap.Layout(entries[0].bar, entries[0].container, scale)
     ns.BarWrap.Paint(theme, db)
     joined = len(list(ns.BarWrap.Stack(rt.table(*entries)).keys()))
@@ -79,7 +81,7 @@ def layout(bars, times, scale=1, options=None):
                     c = [c[0], c[2], c[0], c[3], c[1], c[2], c[1], c[3]]
                 x, y = q.points.TOPLEFT.values()
                 fade = tuple(q.fade.values()) if q.fade else None
-                draw.append(((LAYERS[q.layer], q.sub, q.n), q.path, ox + x, oy + y, q.w, q.h, c, fade))
+                draw.append(((LAYERS[q.layer], q.sub, q.n), q.path, ox + x, oy + y, q.w, q.h, c, fade, q.add is True))
         out.append(sorted(draw))
     return joined, out
 
@@ -90,6 +92,7 @@ def art(i):
     A = {k: np.asarray(Image.open(ROOT / folder(t) / f'{cap(k)}.tga').convert('RGBA'), np.float32) / 255 for k in KEYS}
     for a in A.values():
         a[..., :3] *= a[..., 3:]
+    A['style'] = STYLES[t.id]
     return A
 
 
@@ -144,12 +147,12 @@ def button(im, A, cx, cy, b, z, state=None, k=1.0):
 def bars(A, rects, times, size, origin, z=2.0, scale=1):
     """rects: (x, y up, columns, rows, button scale). Returns the joined count and one image per time."""
     boxes = [(x, y, (c * PITCH - 2) * k, (r * PITCH - 2) * k) for x, y, c, r, k in rects]
-    joined, frames = layout(boxes, times, scale)
+    joined, frames = layout(boxes, times, scale, style=A['style'])
     out = []
     for draw in frames:
         im = ground(*size)
-        for _, key, x, y, w, h, coords, fade in draw:
-            paint(im, A[key], origin[0] + x * z, origin[1] - y * z, w * z, h * z, coords, fade, key == 'barSmoke')
+        for _, key, x, y, w, h, coords, fade, add in draw:
+            paint(im, A[key], origin[0] + x * z, origin[1] - y * z, w * z, h * z, coords, fade, key == 'barSmoke', add)
         n = 0
         for x, y, c, r, k in rects:
             for j in range(r):
@@ -178,14 +181,16 @@ def minimap(im, A, x, y, size, time=0, color=(1, .8, .4)):
     def put(a, k, add=False, alpha=1, dx=0):
         s = size * k
         paint(im, a, x + (size - s) / 2 + dx * size, y + (size - s) / 2, s, s, add=add, alpha=alpha)
-    put(shared('Halo', color), 1.32 * 1.1, True, .75)
-    put(turn(A['minimapSmoke'], 360 * time / 80), 1, alpha=.78)
-    put(turn(A['minimapSigils'], -360 * time / 140), 1.32, True, .6)
+    q = A['style']
+    k = .62 * q['smoke']
+    put(shared('Halo', color), 1.32 * 1.1, True, (q['low'] + q['high']) / 2)
+    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 80), 1, q['add'], k)
+    if q['sigils']:
+        put(turn(A['minimapSigils'], -360 * time / 140), 1.32, True, .6)
     put(A['minimapCrown'], 1.32)
     put(A['minimapRing'], 1)
-    put(turn(A['minimapSmoke'], 360 * time / 47, True), 1, alpha=.55 * .78)
+    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 47, True), 1, q['add'], .55 * k)
     put(A['minimapOrnament'], 1)
-    put(turn(shared('Sparks', color), 360 * time / 64), 1.32, True)
     for side in (0, 1):
         put(A['minimapFlanks'][:, side * 256:(side + 1) * 256], .36, dx=.5 if side else -.5)
 

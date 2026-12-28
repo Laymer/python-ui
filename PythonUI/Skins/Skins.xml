@@ -10,4 +10,5 @@
 	<Script file="MinimapButtons.lua"/>
 	<Script file="Portrait.lua"/>
 	<Script file="Frames.lua"/>
+	<Script file="Meters.lua"/>
 </Ui>

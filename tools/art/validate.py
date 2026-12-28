@@ -157,6 +157,10 @@ def check(item):
         err.append('padButton is not a round frame')
     if A['frameBorder'][64:192, 64:192, 3].max() > .05:
         err.append('frameBorder is not hollow')
+    # Every hollow frame has to touch what it surrounds: PythonUI/Skins/Aura.lua counts on this edge.
+    inner = np.nonzero(A['frameBorder'][128, :128, 3] > .3)[0].max() + theme['style'].get('rim', 0)
+    if inner != 39:
+        err.append(f'frameBorder: rim ends at {inner}, not at 39')
     if A['barCaps'][..., 3][:, 236 + ICON + 1:512 - 236 - ICON - 1].any():
         err.append('barCaps covers the icons')
     if tok == 'WARRIOR' and key != 'DEFAULT':
@@ -228,7 +232,7 @@ def main():
         bad.append(f'wrong theme set: {set(reg) ^ want}')
     used = set()
     for (c, s), t in reg.items():
-        if set(t) != {'name', 'colors', 'textures', 'style'} or set(t['style']) != STYLE or set(t['textures']) != set(KEYS) or set(t['colors']) != {'primary', 'secondary', 'accent', 'text', 'glow'}:
+        if set(t) != {'name', 'colors', 'textures', 'style'} or set(t['style']) - {'rim'} != STYLE or set(t['textures']) != set(KEYS) or set(t['colors']) != {'primary', 'secondary', 'accent', 'text', 'glow'}:
             bad.append(f'{c}/{s}: wrong fields')
         if any(v is None or not 0 <= v <= 1 for q in t['colors'].values() for v in q):
             bad.append(f'{c}/{s}: bad color')

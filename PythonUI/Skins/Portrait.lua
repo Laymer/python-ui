@@ -1,5 +1,5 @@
--- Component "portrait": light, smoke and ornaments around the player portrait, and a glowing
--- outline for a dragon that another addon (Olympus, Mytikas and others) puts on it.
+-- Component "portrait": the whole player frame. Light, smoke and ornaments around the portrait, a
+-- themed frame that joins it around the name, health and mana, and a glowing outline for a dragon that another addon (Olympus, Mytikas and others) puts on it.
 local _, ns = ...
 local Skin, Aura = ns.Skin, ns.Aura
 
@@ -20,13 +20,17 @@ local DRAGON_RIM = 2       -- width of the glowing outline
 local DRAGON_LIGHT = 0.5   -- eight copies add up, more would turn every color white
 local DRAGON_FIT = 1.27    -- the art grows by this much, so that it frames the dragon
 -- The theme's side piece of the minimap as an emblem in front of the dragon, below the portrait.
+-- Name, health and mana. Blizzard's frame around them ends at -24.5, 215 and -75, measured on the
+-- screen, and the rim of ours starts there. The left end lies behind the portrait's art.
+local BARS = { left = 66, top = -21, right = 218.5, bottom = -78.5 }
 local EMBLEM = { size = 58, x = -3, y = -46 }
 
 local Portrait = {
 	id = "portrait",
-	title = "Player Portrait",
-	defaults = { enabled = true, scale = 1, ornament = true, motion = true, dragon = true },
+	title = "Player Frame",
+	defaults = { enabled = true, scale = 1, ornament = true, bars = true, motion = true, dragon = true },
 	options = {
+		{ key = "bars", label = "Art around name, health and mana", type = "toggle" },
 		{ key = "ornament", label = "Ornaments around the portrait", type = "toggle" },
 		{ key = "motion", label = "Moving smoke and light", type = "toggle" },
 		{ key = "dragon", label = "Outline and emblem for a portrait dragon", type = "toggle" },
@@ -75,6 +79,13 @@ local function CreateArt()
 	result.sized[#result.sized + 1] = result.ring
 	result.sized[#result.sized + 1] = result.sparks
 	result.groups[#result.groups + 1] = Aura.Turn(result.sparks, -38)
+
+	-- One strata lower: never in front of the portrait's own art or anything of the game.
+	local bars = Aura.New(frame, { smoke = 0.4, border = 0.36, flanks = 40, noLeft = true })
+	bars.frame:SetFrameStrata(Skin.GROUND)
+	bars.frame:SetPoint("TOPLEFT", PlayerFrame, "TOPLEFT", BARS.left, BARS.top)
+	bars.frame:SetPoint("BOTTOMRIGHT", PlayerFrame, "TOPLEFT", BARS.right, BARS.bottom)
+	result.bars = bars
 
 	-- The dragon's own shape, shifted in eight directions, forms the outline.
 	local rim = CreateFrame("Frame", nil, frame)
@@ -187,6 +198,9 @@ local function Paint()
 		Aura.Play(art.turns[i], db.motion)
 		texture:SetShown(smoke ~= nil)
 	end
+	art.bars.style.smoke = 0.4 * artScale
+	art.bars:Paint(theme, { motion = db.motion, flanks = db.ornament })
+	art.bars:SetShown(db.bars and Skin.Texture(theme, "frameBorder") ~= nil)
 	art.ring:SetTexture(Skin.Texture(theme, "portraitRing"))
 	art.ring:SetShown(db.ornament)
 	for _, texture in ipairs(art.sized) do

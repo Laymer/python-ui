@@ -84,7 +84,7 @@ def edge(im, A, x, y, w, h, scale, Z=Z):
                     paint(im, A[key], x + q[1] * Z, y + r[1] * Z, q[2] * Z, r[2] * Z, (q[3], r[3], q[3], r[4], q[4], r[3], q[4], r[4]))
 
 
-def aura(im, A, c, x, y, w, h, scale, plate=False, border=None, Z=Z):
+def aura(im, A, c, x, y, w, h, scale, plate=False, border=None, Z=Z, flanks=None, left=True):
     parts = smoke(im, A['barSmoke'], x, y, w, h, scale, A['style'], Z=Z)
     for front, p in parts:
         if not front:
@@ -95,8 +95,13 @@ def aura(im, A, c, x, y, w, h, scale, plate=False, border=None, Z=Z):
         if front:
             paint(im, *p)
     if border:
-        o = 30 * border * Z
+        o = (30 - A['style'].get('rim', 0)) * border * Z
         nine(im, A['frameBorder'], 48, x - o, y - o, w + 2 * o, h + 2 * o, border * Z)
+    if flanks:  # FLANK_OUT in Aura.lua
+        n = flanks * Z
+        for side in range(0 if left else 1, 2):
+            cx = x + w + 12 * Z if side else x - 12 * Z
+            paint(im, A['minimapFlanks'][:, side * 256:(side + 1) * 256], cx - n / 2, y + h / 2 - n / 2, n, n)
 
 
 @lru_cache
@@ -120,6 +125,10 @@ def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z):
     """x, y: top left of PlayerFrame."""
     cx, cy = x + 54 * Z, y + 49 * Z
     put = lambda a, size, add=False, alpha=1: paint(im, a, cx - size * Z / 2, cy - size * Z / 2, size * Z, size * Z, add=add, alpha=alpha)
+    aura(im, A, c, x + 66 * Z, y + 21 * Z, 152.5 * Z, 57.5 * Z, .4, border=.36, Z=Z, flanks=40, left=False)
+    # Blizzard's own frame behind the name and the bars.
+    im[int(y + 24.5 * Z):int(y + 75 * Z), int(x + 70 * Z):int(x + 215 * Z)] = (.55, .47, .33)
+    im[int(y + 27 * Z):int(y + 72 * Z), int(x + 70 * Z):int(x + 212 * Z)] = (.10, .09, .08)
     fit = 1.27 if with_dragon else 1
     q = A['style']
     k = .62 * q['smoke']
@@ -154,6 +163,10 @@ def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z):
     put(rim.astype(np.float32), 70)
     for dy, h, col in ((46, 15, (.1, .55, .12)), (61, 10, (.1, .25, .7))):
         im[int(y + dy * Z):int(y + (dy + h) * Z), int(x + 87 * Z):int(x + 211 * Z)] = col
+    area = im[int(y + 29 * Z):int(y + 45 * Z), int(x + 87 * Z):int(x + 211 * Z)]
+    name = image(area)
+    ImageDraw.Draw(name).text((62 * Z, 8 * Z), 'Mira', fill=(255, 210, 60), font=font('GameFontNormal', Z), anchor='mm')
+    area[:] = np.asarray(name, np.float32) / 255
     if with_dragon:
         paint(im, d, cx - 62 * Z, cy - 64 * Z, 128 * Z, 128 * Z)
         paint(im, A['minimapFlanks'][:, :256], cx - 32 * Z, cy + 17 * Z, 58 * Z, 58 * Z)
@@ -332,6 +345,21 @@ def hud(tid, opened=False, size=(W, H), ui_scale=1, with_dragon=True):
     d = ImageDraw.Draw(p)
     for n, s in enumerate(('[1. General] Mira: LFM Uldaman, need a healer', '[Guild] Torben: gz on level 40!', '[Party] Sella: ready when you are', 'You receive loot: [Dragon Scale]x2')):
         d.text((8 * Z, (8 + n * 17) * Z), s, fill=((230, 180, 180), (70, 230, 90), (150, 160, 255), (60, 200, 60))[n], font=font('GameFontNormal', Z))
+    view[:] = np.asarray(p, np.float32) / 255
+    # damage meter, as in Meters.lua: around the rows and the title of 20 units above them
+    x, y, w, h = W - 390 * Z, H - 330 * Z, 200 * Z, 130 * Z
+    aura(im, A, c, x - 2.5 * Z, y - 2.5 * Z, w + 5 * Z, h + 5 * Z, .5, border=.4, Z=Z, flanks=46)
+    view = im[int(y):int(y + h), int(x):int(x + w)]
+    view[:] = view * .35
+    rows = (('Mira', 1, (.25, .78, .92)), ('Torben', .82, (.78, .61, .43)), ('Sella', .66, (1, .96, .41)), ('Orik', .5, (.96, .55, .73)), ('Vessa', .31, (.53, .53, .93)))
+    for n, (_, part, col) in enumerate(rows):
+        view[int((22 + n * 21) * Z):int((41 + n * 21) * Z), :int(w * part)] = np.array(col) * .75
+    p = image(view)
+    d = ImageDraw.Draw(p)
+    d.text((6 * Z, 4 * Z), 'Damage Done', fill=(255, 255, 255), font=font('GameFontNormal', Z))
+    for n, (name, part, _) in enumerate(rows):
+        d.text((6 * Z, (25 + n * 21) * Z), f'{n + 1}. {name}', fill=(255, 255, 255), font=font('GameFontNormal', Z))
+        d.text((w - 6 * Z, (25 + n * 21) * Z), f'{part * 412:.1f}', fill=(255, 255, 255), font=font('GameFontNormal', Z), anchor='ra')
     view[:] = np.asarray(p, np.float32) / 255
     # bags and menu
     x, y = W - 226 * Z, H - 109 * Z

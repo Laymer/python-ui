@@ -20,6 +20,7 @@ ns.BarWrap = BarWrap
 local PX = 2.2            -- texture pixels per unit
 local PITCH = 47          -- button plus gap
 local TEX_W, TEX_H = 1024, 512
+local RIM = 4.5           -- the art reaches this far into the outline
 local MARGIN_X = (TEX_W / PX - 7 * PITCH) / 2
 local MARGIN_Y = (TEX_H / PX - 2 * PITCH) / 2
 local CAP = 256 / PX
@@ -29,18 +30,6 @@ local CAP_GROWTH, CAP_MAX = 0.2, 1.5 -- larger end pieces for more rows
 -- Stacking, in button sizes of the main bar.
 local MAX_GAP, MAX_OVERLAP = 0.8, 0.5
 local MIN_LENGTH = 0.7    -- a shorter bar would leave a hole in the picture
-
--- Smoke: two rows in one texture, seamless along the bar. Units, seconds.
-local SMOKE_PERIOD = 5 * PITCH
-local SMOKE_OUT, SMOKE_IN = 50, 8
-local SMOKE_ENDS = 34     -- how far a strip reaches around the corner while it fades out
-local SMOKE = {
-	-- body behind the art
-	{ row = 0, layer = "BACKGROUND", speed = 11, sway = 7, swayTime = 7.3, billow = 1.6, billowTime = 5.1 },
-	-- wisps over the back layer
-	{ row = 1, layer = "ARTWORK", speed = 21, sway = 13, swayTime = 5.7, billow = 2.2, billowTime = 3.9 },
-}
-local GUARD = 6 / 256     -- empty border of each row, room for the billowing
 
 local wrap                -- { frame, back, front, caps, smoke }
 local main
@@ -55,7 +44,7 @@ local paint = {}
 -- Which bars belong together
 ---------------------------------------------------------------------------
 
-local function ScreenRect(bar)
+function BarWrap.ScreenRect(bar)
 	local left, bottom, width, height = bar:GetRect()
 	local s = bar:GetEffectiveScale()
 	if Skin.IsSecret(left) or Skin.IsSecret(bottom) or Skin.IsSecret(width)
@@ -101,20 +90,25 @@ BarWrap.Join = Join
 
 -- Splits one axis into { offset, length, texture start, texture end }.
 -- inner: buttons in a corner piece, period: buttons in the repeating middle.
-local function Split(length, margin, inner, period, textureSize)
+-- open: cut the ground behind the buttons off the rim. Those pieces have a fifth value.
+local function Split(length, margin, inner, period, textureSize, open)
 	local corner = math.min(inner * PITCH * scale, length / 2)
 	local edge = (margin + corner / scale) * PX / textureSize
-	local size = margin * scale + corner
-	local parts = { { -margin * scale, size, 0, edge } }
+	local rim = open and math.min(RIM * scale, corner) or corner
+	local rimEdge = (margin + rim / scale) * PX / textureSize
+	local size = margin * scale + rim
+	local parts = { { -margin * scale, size, 0, rimEdge } }
+	if corner > rim then parts[2] = { rim, corner - rim, rimEdge, edge, true } end
 	local middle = length - 2 * corner
 	if middle > 0.5 then
 		local count = math.max(1, math.floor(middle / (period * PITCH * scale) + 0.5))
 		local step = middle / count
 		for i = 1, count do
-			parts[#parts + 1] = { corner + (i - 1) * step, step, edge, 1 - edge }
+			parts[#parts + 1] = { corner + (i - 1) * step, step, edge, 1 - edge, true }
 		end
 	end
-	parts[#parts + 1] = { length - corner, size, 1 - edge, 1 }
+	if corner > rim then parts[#parts + 1] = { length - corner, corner - rim, 1 - edge, 1 - rimEdge, true } end
+	parts[#parts + 1] = { length - rim, size, 1 - rimEdge, 1 }
 	return parts
 end
 BarWrap.Split = Split
@@ -126,18 +120,20 @@ local function PlacePieces(layer, columns, rows)
 	local used = 0
 	for _, row in ipairs(rows) do
 		for _, column in ipairs(columns) do
-			used = used + 1
-			local texture = pool[used]
-			if not texture then
-				texture = wrap.frame:CreateTexture(nil, LAYERS[layer][1], nil, LAYERS[layer][2])
-				texture:SetTexture(paint[layer])
-				pool[used] = texture
+			if not (paint.open and row[5] and column[5]) then
+				used = used + 1
+				local texture = pool[used]
+				if not texture then
+					texture = wrap.frame:CreateTexture(nil, LAYERS[layer][1], nil, LAYERS[layer][2])
+					texture:SetTexture(paint[layer])
+					pool[used] = texture
+				end
+				texture:ClearAllPoints()
+				texture:SetPoint("TOPLEFT", wrap.frame, "TOPLEFT", column[1], -row[1])
+				texture:SetSize(column[2], row[2])
+				texture:SetTexCoord(column[3], column[4], row[3], row[4])
+				texture:Show()
 			end
-			texture:ClearAllPoints()
-			texture:SetPoint("TOPLEFT", wrap.frame, "TOPLEFT", column[1], -row[1])
-			texture:SetSize(column[2], row[2])
-			texture:SetTexCoord(column[3], column[4], row[3], row[4])
-			texture:Show()
 		end
 	end
 	for i = used + 1, #pool do pool[i]:Hide() end
@@ -164,101 +160,9 @@ local function UpdateCaps()
 	end
 end
 
----------------------------------------------------------------------------
--- Smoke
----------------------------------------------------------------------------
-
--- The outline is followed clockwise. from, to: position along an edge.
--- place: offset and size on the frame. coords: (from, out), (from, in), (to, out), (to, in)
--- in the order upper left, lower left, upper right, lower right.
-local EDGES = {
-	{ -- top
-		place = function(from, to, _, _, out, inside) return from, -out, to - from, out + inside end,
-		order = { 1, 2, 3, 4 }, gradient = "HORIZONTAL",
-	},
-	{ -- right
-		place = function(from, to, width, _, out, inside) return width - inside, from, out + inside, to - from end,
-		order = { 2, 4, 1, 3 }, gradient = "VERTICAL", flipped = true,
-	},
-	{ -- bottom
-		place = function(from, to, width, height, out, inside) return width - to, height - inside, to - from, out + inside end,
-		order = { 4, 3, 2, 1 }, gradient = "HORIZONTAL", flipped = true,
-	},
-	{ -- left
-		place = function(from, to, _, height, out, inside) return -out, height - to, out + inside, to - from end,
-		order = { 3, 1, 4, 2 }, gradient = "VERTICAL",
-	},
-}
-
-local function CreateSmoke(frame)
-	local pieces = {}
-	for _, style in ipairs(SMOKE) do
-		for edge = 1, 4 do
-			for part = 1, 3 do
-				pieces[#pieces + 1] = {
-					texture = frame:CreateTexture(nil, style.layer, nil, 0),
-					style = style, edge = EDGES[edge], number = edge, part = part,
-				}
-			end
-		end
-	end
-	return pieces
-end
-
-local function Fade(piece)
-	local from, to = piece.part == 1 and 0 or 1, piece.part == 3 and 0 or 1
-	if piece.edge.flipped then from, to = to, from end
-	piece.texture:SetGradient(piece.edge.gradient, CreateColor(1, 1, 1, from), CreateColor(1, 1, 1, to))
-end
-
-local function PlaceSmoke(width, height)
-	local out, inside, ends = SMOKE_OUT * scale, SMOKE_IN * scale, SMOKE_ENDS * scale
-	for _, piece in ipairs(wrap.smoke) do
-		local length = piece.number % 2 == 1 and width or height
-		local inner = math.min(ends, length / 2)
-		local stops = { -ends, inner, length - inner, length + ends }
-		local from, to = stops[piece.part], stops[piece.part + 1]
-		piece.used = to - from > 0.5
-		piece.texture:SetShown(piece.used)
-		if piece.used then
-			local x, y, w, h = piece.edge.place(from, to, width, height, out, inside)
-			piece.texture:ClearAllPoints()
-			piece.texture:SetPoint("TOPLEFT", wrap.frame, "TOPLEFT", x, -y)
-			piece.texture:SetSize(w, h)
-			Fade(piece)
-			-- The pattern goes on from edge to edge.
-			local before = (piece.number > 1 and width or 0) + (piece.number > 2 and height or 0)
-				+ (piece.number > 3 and width or 0)
-			piece.from, piece.to = (before + from) / (SMOKE_PERIOD * scale), (before + to) / (SMOKE_PERIOD * scale)
-		end
-	end
-end
-
-local TAU = 2 * math.pi
-
-local function DrawSmoke()
-	for _, piece in ipairs(wrap.smoke) do
-		if piece.used then
-			local style = piece.style
-			local shift = (time * style.speed / SMOKE_PERIOD) % 1
-			local phase = piece.number * 1.7
-			-- Outer end leans over and back, the whole strip swells a little.
-			local lean = style.sway / SMOKE_PERIOD * math.sin(TAU * time / style.swayTime + phase)
-			local swell = style.billow * PX / 256 * math.sin(TAU * time / style.billowTime + phase)
-			local top = style.row / 2 + GUARD + swell
-			local bottom = (style.row + 1) / 2 - GUARD + swell
-			local from, to = piece.from - shift, piece.to - shift
-			local corners = { { from - lean, top }, { from, bottom }, { to - lean, top }, { to, bottom } }
-			local order = piece.edge.order
-			local a, b, c, d = corners[order[1]], corners[order[2]], corners[order[3]], corners[order[4]]
-			piece.texture:SetTexCoord(a[1], a[2], b[1], b[2], c[1], c[2], d[1], d[2])
-		end
-	end
-end
-
 local function OnUpdate(_, elapsed)
 	time = time + elapsed
-	DrawSmoke()
+	wrap.smoke:Draw(time)
 end
 
 ---------------------------------------------------------------------------
@@ -280,7 +184,7 @@ function BarWrap.Layout(bar, container, artScale)
 	local frame = CreateFrame("Frame", nil, container)
 	frame:EnableMouse(false)
 	frame:Hide()
-	wrap = { frame = frame, back = {}, front = {}, caps = {}, smoke = CreateSmoke(frame) }
+	wrap = { frame = frame, back = {}, front = {}, caps = {}, smoke = ns.Smoke.New(frame) }
 	for side = 1, 2 do wrap.caps[side] = frame:CreateTexture(nil, "OVERLAY") end
 end
 
@@ -293,13 +197,13 @@ local function Place(outline, own, level)
 	frame:SetPoint("BOTTOMRIGHT", main, "BOTTOMRIGHT", (outline[3] - own[3]) / s, (outline[2] - own[2]) / s)
 	frame:SetFrameLevel(level)
 	local width, height = (outline[3] - outline[1]) / s, (outline[4] - outline[2]) / s
-	local columns = Split(width, MARGIN_X, 1, 5, TEX_W)
-	local rows = Split(height, MARGIN_Y, 0.5, 1, TEX_H)
+	local columns = Split(width, MARGIN_X, 1, 5, TEX_W, paint.open)
+	local rows = Split(height, MARGIN_Y, 0.5, 1, TEX_H, paint.open)
 	for layer in pairs(LAYERS) do PlacePieces(layer, columns, rows) end
 	PlaceCaps(width, height)
-	PlaceSmoke(width, height)
+	wrap.smoke:Place(width, height, scale)
 	UpdateCaps()
-	DrawSmoke()
+	wrap.smoke:Draw(time)
 	placed = true
 end
 
@@ -311,13 +215,13 @@ function BarWrap.Stack(bars)
 		for _, entry in ipairs(bars) do
 			if entry.bar == main then
 				wanted = true
-				own = ScreenRect(main)
+				own = BarWrap.ScreenRect(main)
 				if own then
 					table.insert(rects, 1, own)
 					table.insert(found, 1, entry)
 				end
 			else
-				local rect = ScreenRect(entry.bar)
+				local rect = BarWrap.ScreenRect(entry.bar)
 				if rect then
 					rects[#rects + 1] = rect
 					found[#found + 1] = entry
@@ -350,6 +254,7 @@ function BarWrap.Paint(theme, db)
 	paint.back, paint.front = Skin.Texture(theme, "barBack"), Skin.Texture(theme, "barFront")
 	paint.smoke, paint.caps = Skin.Texture(theme, "barSmoke"), Skin.Texture(theme, "barCaps")
 	paint.showCaps = db.endCaps
+	paint.open = db.hideGround -- used by the next Stack
 	moving = db.motion and true or false
 	painted = db.wrap and paint.back and paint.front and paint.smoke and paint.caps and true or false
 	if not wrap then return end
@@ -358,7 +263,7 @@ function BarWrap.Paint(theme, db)
 			for _, texture in ipairs(wrap[layer]) do texture:SetTexture(paint[layer]) end
 		end
 		for _, texture in ipairs(wrap.caps) do texture:SetTexture(paint.caps) end
-		for _, piece in ipairs(wrap.smoke) do piece.texture:SetTexture(paint.smoke, "REPEAT", "CLAMP") end
+		wrap.smoke:SetTexture(paint.smoke)
 		UpdateCaps()
 	end
 	UpdateShown()

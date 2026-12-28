@@ -8,6 +8,7 @@ ns.Themes:Register("DRUID", "BALANCE", {
         secondary = { 0.941, 0.722, 0.220, 1 },
         accent = { 0.863, 0.910, 1.000, 1 },
         text = { 0.933, 0.953, 1.000, 1 },
+        glow = { 0.812, 0.878, 1.000, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\ButtonBorder.tga",
@@ -25,6 +26,11 @@ ns.Themes:Register("DRUID", "BALANCE", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\FrameBorder.tga",
     },
 })
 
@@ -35,6 +41,7 @@ ns.Themes:Register("DRUID", "FERAL", {
         secondary = { 0.816, 0.541, 0.204, 1 },
         accent = { 1.000, 0.478, 0.110, 1 },
         text = { 0.992, 0.941, 0.871, 1 },
+        glow = { 1.000, 0.416, 0.078, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\ButtonBorder.tga",
@@ -52,6 +59,11 @@ ns.Themes:Register("DRUID", "FERAL", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\FrameBorder.tga",
     },
 })
 
@@ -62,6 +74,7 @@ ns.Themes:Register("DRUID", "RESTORATION", {
         secondary = { 0.400, 0.502, 0.243, 1 },
         accent = { 1.000, 0.753, 0.839, 1 },
         text = { 0.949, 0.984, 0.910, 1 },
+        glow = { 0.651, 0.941, 0.376, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\ButtonBorder.tga",
@@ -79,6 +92,11 @@ ns.Themes:Register("DRUID", "RESTORATION", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\FrameBorder.tga",
     },
 })
 
@@ -89,6 +107,7 @@ ns.Themes:Register("DRUID", "DEFAULT", {
         secondary = { 0.353, 0.251, 0.141, 1 },
         accent = { 1.000, 0.769, 0.549, 1 },
         text = { 1.000, 0.953, 0.902, 1 },
+        glow = { 1.000, 0.486, 0.039, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\ButtonBorder.tga",
@@ -106,5 +125,10 @@ ns.Themes:Register("DRUID", "DEFAULT", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\FrameBorder.tga",
     },
 })

@@ -2,12 +2,16 @@
 -- and a shift that keeps the ring on the screen.
 local _, ns = ...
 
-local Skin = ns.Skin
+local Skin, Aura = ns.Skin, ns.Aura
 
 local LAYOUT_KEY = "minimap.layout"
 
 -- minimapRing and minimapOrnament: 512 px canvas, 368 px round opening.
 local ART_RATIO = 512 / 368
+local CROWN_RATIO = 1.32   -- outer art compared with the ring
+local CROWN_REACH = 1.28   -- without its empty border: what has to stay on the screen
+local OUTER_RAIL = 1.09    -- the outer ring below the map ends here
+local FLANK_SIZE, FLANK_X = 0.36, 0.5 -- side pieces, parts of the ring's size
 local BAND_MIDDLE_RATIO = (1 + ART_RATIO) / 2
 
 -- Blizzard's offsets from the map centre (Diel.lua, Minimap.xml).
@@ -37,12 +41,16 @@ local component = {
 		enabled = true,
 		scale = 1,
 		ornament = true,
+		crown = true,
+		sparks = true,
 		motion = true,
 		fadeAddonButtons = true,
 		force = false,
 	},
 	options = {
 		{ key = "ornament", label = "Show ornament", type = "toggle" },
+		{ key = "crown", label = "Large outer designs", type = "toggle" },
+		{ key = "sparks", label = "Turning sigils, sparks and light", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
 		{ key = "fadeAddonButtons", label = "Fade addon buttons", type = "toggle" },
 		{ key = "force", label = "Use even if another addon changes the minimap", type = "toggle" },
@@ -256,6 +264,23 @@ local function Paint()
 		end
 	end
 
+	local crown = db.crown and Skin.Texture(theme, "minimapCrown") or nil
+	art.crown:SetTexture(crown)
+	art.crown:SetShown(crown ~= nil)
+	local flanks = db.crown and Skin.Texture(theme, "minimapFlanks") or nil
+	for _, texture in ipairs(art.flanks) do
+		texture:SetTexture(flanks)
+		texture:SetShown(flanks ~= nil)
+	end
+	local sigils = db.sparks and Skin.Texture(theme, "minimapSigils") or nil
+	art.sigils:SetTexture(sigils)
+	local r, g, b = Skin.Color(theme, "glow")
+	for _, light in ipairs({ art.halo, art.sigils, art.sparks }) do
+		light:SetShown(sigils ~= nil)
+		if light ~= art.sigils then light:SetVertexColor(r, g, b) end
+	end
+	for _, group in ipairs(art.lights) do Aura.Play(group, sigils ~= nil and db.motion) end
+
 	for _, plaque in pairs(plaques) do PaintPlaque(plaque) end
 	PaintClock()
 	UpdateCompass()
@@ -265,18 +290,24 @@ end
 
 -- Geometry. Everything below runs out of combat only.
 
+-- anticlockwise: negative seconds
+local function Turn(texture, seconds)
+	local turn = texture:CreateAnimationGroup()
+	turn:SetLooping("REPEAT")
+	local rotation = turn:CreateAnimation("Rotation")
+	rotation:SetOrigin("CENTER", 0, 0)
+	rotation:SetDegrees(seconds > 0 and -360 or 360)
+	rotation:SetDuration(math.abs(seconds))
+	return turn
+end
+
 local function CreateSmoke(frame, style)
 	local texture = frame:CreateTexture(nil, "ARTWORK", nil, style.layer)
 	texture:SetAllPoints()
 	texture:SetAlpha(style.alpha)
 	if style.mirrored then texture:SetTexCoord(1, 0, 0, 1) end
-	local turn = texture:CreateAnimationGroup()
-	turn:SetLooping("REPEAT")
-	local rotation = turn:CreateAnimation("Rotation")
-	rotation:SetOrigin("CENTER", 0, 0)
-	rotation:SetDegrees(-360) -- clockwise, like the smoke on the action bar
-	rotation:SetDuration(style.seconds)
-	return { texture = texture, turn = turn }
+	-- Clockwise, like the smoke on the action bar.
+	return { texture = texture, turn = Turn(texture, style.seconds) }
 end
 
 local function CreateArt()
@@ -289,7 +320,32 @@ local function CreateArt()
 	ornament:SetAllPoints()
 	local smoke = {}
 	for i, style in ipairs(SMOKE) do smoke[i] = CreateSmoke(frame, style) end
-	return { frame = frame, ring = ring, ornament = ornament, smoke = smoke }
+
+	-- Outer art, below the ring.
+	local function Outer(layer, level, file)
+		local texture = frame:CreateTexture(nil, layer, nil, level)
+		texture:SetPoint("CENTER")
+		if file then
+			texture:SetTexture(Aura.MEDIA .. file)
+			texture:SetBlendMode("ADD")
+		end
+		return texture
+	end
+	local halo, crown = Outer("BACKGROUND", -8, "Halo.tga"), Outer("BACKGROUND", -6)
+	local sigils, sparks = Outer("BACKGROUND", -7), Outer("ARTWORK", 4, "Sparks.tga")
+	sigils:SetAlpha(0.6)
+	sigils:SetBlendMode("ADD")
+	-- One large piece on each side, over the ring.
+	local flanks = {}
+	for side = 1, 2 do
+		flanks[side] = frame:CreateTexture(nil, "ARTWORK", nil, 5)
+		flanks[side]:SetTexCoord((side - 1) / 2, side / 2, 0, 1)
+	end
+	return {
+		frame = frame, ring = ring, ornament = ornament, smoke = smoke,
+		halo = halo, crown = crown, flanks = flanks, sigils = sigils, sparks = sparks,
+		lights = { Aura.Pulse(halo, 0.45, 0.9, 2.8), Turn(sigils, -140), Turn(sparks, 64) },
+	}
 end
 
 -- Same level as MinimapBackdrop: its compass textures are in OVERLAY, so the north
@@ -297,6 +353,15 @@ end
 local function LayoutArt()
 	local size = Minimap:GetWidth() * ART_RATIO
 	art.frame:SetSize(size, size)
+	for _, texture in ipairs({ art.crown, art.sigils, art.sparks }) do
+		texture:SetSize(size * CROWN_RATIO, size * CROWN_RATIO)
+	end
+	for side, texture in ipairs(art.flanks) do
+		texture:SetSize(size * FLANK_SIZE, size * FLANK_SIZE)
+		texture:ClearAllPoints()
+		texture:SetPoint("CENTER", art.frame, "CENTER", (side == 1 and -1 or 1) * size * FLANK_X, 0)
+	end
+	art.halo:SetSize(size * CROWN_RATIO * 1.1, size * CROWN_RATIO * 1.1)
 	local level = MinimapBackdrop and MinimapBackdrop:GetFrameLevel() or Minimap:GetFrameLevel() + 1
 	art.frame:SetFrameLevel(level)
 end
@@ -323,7 +388,8 @@ local function PlaceCoords()
 	local coords = Container().PlayerCoords
 	if not coords then return end
 	ledger:Save(coords, "points")
-	local band = Minimap:GetWidth() / 2 * (ART_RATIO - 1) * mapScale
+	local reach = ART_RATIO * (db.crown and OUTER_RAIL or 1)
+	local band = Minimap:GetWidth() / 2 * (reach - 1) * mapScale
 	coords:ClearAllPoints()
 	coords:SetPoint("TOP", Minimap, "BOTTOM", 0, -(band + COORDS_GAP))
 end
@@ -372,7 +438,7 @@ local function Fit()
 	if screenScale <= 0 or containerScale <= 0 or mapEffective <= 0 then return false end
 	local toScreen = containerScale / screenScale
 	local minimapScale = mapEffective / screenScale
-	local half = Minimap:GetWidth() / 2 * ART_RATIO * minimapScale
+	local half = Minimap:GetWidth() / 2 * ART_RATIO * minimapScale * (db.crown and CROWN_REACH or 1)
 	local dx = Overflow(x * toScreen, half, left, left + width)
 	local dy = Overflow(y * toScreen, half, bottom, bottom + height)
 

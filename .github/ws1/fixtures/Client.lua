@@ -23,8 +23,9 @@ local frame = {}
 local function noop() end
 for method in ([[
     RegisterEvent SetMovable SetClampedToScreen SetAllPoints EnableMouse RegisterForDrag
-    EnableMouseWheel SetScrollChild SetVerticalScroll SetTexture SetVertexColor SetTextColor
+    EnableMouseWheel SetScrollChild SetTexture SetVertexColor SetTextColor
     SetJustifyH SetNonSpaceWrap ClearAllPoints ClearTextureSlice SetTextureSliceMargins StartMoving StopMovingOrSizing
+    SetFontObject SetColorTexture SetWordWrap
 ]]):gmatch("%S+") do frame[method] = noop end
 function CreateFrame()
     local f = setmetatable({scripts={}, scale=1}, {__index=frame})
@@ -38,6 +39,9 @@ function frame:GetSize() return self.w,self.h end
 function frame:SetWidth(w) self.w=w end
 function frame:SetHeight(h) self.h=h end
 function frame:GetHeight() return self.h end
+function frame:SetVerticalScroll(v) self.scroll=v end
+function frame:GetVerticalScroll() return self.scroll or 0 end
+function frame:GetVerticalScrollRange() return 5000 end
 function frame:GetStringHeight() return 14 end
 function frame:SetPoint(_,a,b,c,d) self.x,self.y=c or a,d or b end
 function frame:SetText(text) self.text=text end

@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from lupa import lua51
 from PIL import Image
-from build import ROOT, WORKERS, cap, folder
+from build import ROOT, WORKERS, cap, folder, light
 from pyart.kit import KEYS
 from themes import load
 
@@ -57,7 +57,7 @@ def layout(bars, times, scale=1, options=None):
     rt = lua51.LuaRuntime(unpack_returned_tuples=True)
     run, bar, items, tick, frame = rt.execute(STUB)
     ns = rt.table()
-    for f in ('Util', 'BarWrap'):
+    for f in ('Util', 'Smoke', 'BarWrap'):
         run((ROOT / 'Skins' / f'{f}.lua').read_text('utf-8'), f, ns)
     entries = [bar(*b) for b in bars]
     db = rt.table(**dict(dict(wrap=True, motion=True, endCaps=True), **(options or {})))
@@ -168,10 +168,26 @@ def turn(a, degrees, mirrored=False):
     return np.asarray(b.rotate(-degrees, Image.BILINEAR), np.float32) / 255
 
 
-def minimap(im, A, x, y, size, time=0):
-    for (k, seconds, alpha, mirrored), after in (((0, 80, 1, False), 'minimapRing'), ((2, 47, .55, True), 'minimapOrnament')):
-        paint(im, turn(A['minimapSmoke'], 360 * time / seconds, mirrored), x, y, size, size, alpha=alpha)
-        paint(im, A[after], x, y, size, size)
+def shared(name, color):
+    a = np.asarray(Image.open(ROOT / 'Media/Shared' / f'{name}.tga').convert('RGBA'), np.float32)[..., 3:] / 255
+    return np.dstack([a * np.array(color, np.float32), a])
+
+
+def minimap(im, A, x, y, size, time=0, color=(1, .8, .4)):
+    """x, y, size: the ring. The outer art is larger, as in PythonUI/Skins/Minimap.lua."""
+    def put(a, k, add=False, alpha=1, dx=0):
+        s = size * k
+        paint(im, a, x + (size - s) / 2 + dx * size, y + (size - s) / 2, s, s, add=add, alpha=alpha)
+    put(shared('Halo', color), 1.32 * 1.1, True, .75)
+    put(turn(A['minimapSmoke'], 360 * time / 80), 1)
+    put(turn(A['minimapSigils'], -360 * time / 140), 1.32, True, .6)
+    put(A['minimapCrown'], 1.32)
+    put(A['minimapRing'], 1)
+    put(turn(A['minimapSmoke'], 360 * time / 47, True), 1, alpha=.55)
+    put(A['minimapOrnament'], 1)
+    put(turn(shared('Sparks', color), 360 * time / 64), 1.32, True)
+    for side in (0, 1):
+        put(A['minimapFlanks'][:, side * 256:(side + 1) * 256], .36, dx=.5 if side else -.5)
 
 
 def image(im):
@@ -188,7 +204,7 @@ def animate(a):
     times = np.arange(48) / 12
     joined, frames = bars(A, STACK, times, (1000, 330), (152, 275), 1.24)
     for im, t in zip(frames, times):
-        minimap(im, A, 5, 5, 150, t)
+        minimap(im, A, 23, 23, 116, t, [float(v) for v in light(load()[i])])
     ims = [image(f).quantize(128, dither=0) for f in frames]
     ims[0].save(out / f'{tid}.gif', save_all=True, append_images=ims[1:], duration=83, loop=0)
     return tid, joined

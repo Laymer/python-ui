@@ -9,7 +9,9 @@ from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
-from pyart.kit import GROUPS, KEYS, render_group
+import numpy as np
+from PIL import Image
+from pyart.kit import GROUPS, KEYS, lum, render_group, shared
 from pyart.render import rgb, to_image
 from themes import CLASSES, load
 from themes.wraps import WRAPS
@@ -36,6 +38,15 @@ def write(path, data):
             time.sleep(wait)
 
 
+def tga(a, cut=8):
+    """Pixels below 3 % opacity cannot be seen, but smoke has many and they do not compress."""
+    a = np.asarray(to_image(a)).copy()
+    a[(a[..., 3] > 0) & (a[..., 3] < cut)] = 0
+    b = BytesIO()
+    Image.fromarray(a).save(b, 'TGA', compression='tga_rle', orientation=-1)
+    return b.getvalue()
+
+
 @lru_cache
 def themes_by_id():
     return {t.id: t for t in load()}
@@ -47,9 +58,22 @@ def job(a):
     d = out / folder(t)
     d.mkdir(parents=True, exist_ok=True)
     for k, v in render_group(t, WRAPS[tid], group).items():
-        b = BytesIO()
-        to_image(v).save(b, 'TGA', compression='tga_rle', orientation=-1)
-        write(d / f'{cap(k)}.tga', b.getvalue())
+        write(d / f'{cap(k)}.tga', tga(v))
+
+
+def common(out):
+    d = out / 'Media' / 'Shared'
+    d.mkdir(parents=True, exist_ok=True)
+    for k, v in shared().items():
+        write(d / f'{k}.tga', tga(v, 0))
+
+
+def light(t):
+    """The glow, or the accent if that is easier to read on the dark window."""
+    c = np.array(max(rgb(t.glow), rgb(t.colors['accent']), key=lambda c: lum(np.array(c))) if lum(np.array(rgb(t.glow))) < .3 else rgb(t.glow))
+    while lum(c) < .3:
+        c = c * .95 + .05
+    return c
 
 
 def lua(themes):
@@ -60,6 +84,7 @@ def lua(themes):
         L.append('    colors = {')
         for k in ('primary', 'secondary', 'accent', 'text'):
             L.append(f'        {k} = {{ ' + ', '.join(f'{v:.3f}' for v in rgb(t.colors[k])) + ', 1 },')
+        L.append('        glow = { ' + ', '.join(f'{v:.3f}' for v in light(t)) + ', 1 },')
         L += ['    },', '    textures = {']
         for k in KEYS:
             p = 'Interface/AddOns/PythonUI/' + (folder(t) / f'{cap(k)}.tga').as_posix()
@@ -77,9 +102,10 @@ if __name__ == '__main__':
     t0, todo = time.time(), load(o.classes or CLASSES)
     with ProcessPoolExecutor(WORKERS) as p:
         list(p.map(job, [(t.id, g, o.out) for g in ([o.group] if o.group else GROUPS) for t in todo]))
+    common(o.out)
     (o.out / 'Themes').mkdir(parents=True, exist_ok=True)
     for c in o.classes or CLASSES:
-        (o.out / 'Themes' / f'{c.title()}.lua').write_text(lua(load([c])), newline='\n')
+        write(o.out / 'Themes' / f'{c.title()}.lua', lua(load([c])).encode())
     x = ['<Ui xmlns="http://www.blizzard.com/wow/ui/">'] + [f'    <Script file="{c.title()}.lua"/>' for c in CLASSES] + ['</Ui>', '']
-    (o.out / 'Themes' / 'Themes.xml').write_text('\n'.join(x), newline='\n')
+    write(o.out / 'Themes' / 'Themes.xml', '\n'.join(x).encode())
     print(f'{len(todo)} themes in {time.time() - t0:.0f}s')

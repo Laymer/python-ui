@@ -10,7 +10,7 @@ with that size. The game cuts the texture into corners, edges and a repeating mi
 import math
 import numpy as np
 from scipy import ndimage as ndi
-from .render import Canvas, rgb
+from .render import Canvas, over, rgb
 from .shapes import T, Shape, taper, at, polar
 from .theme import Pen, cut_opening
 
@@ -79,6 +79,8 @@ class Nothing:
 
 
 class Surface:
+    r0 = RING0
+
     def __init__(self, th, kind, ss=2):
         self.th, self.kind, self.bar = th, kind, kind == 'bar'
         w, h = BAR if self.bar else (512, 512)
@@ -108,7 +110,7 @@ class Surface:
     def loop(self, off, step=6):
         """Closed outline; off(x, y, side) is the distance outward."""
         if not self.bar:
-            return np.array([polar(a, RING0 + off(a, 0, 0)) for a in np.arange(0, 360, step / 3.6)])
+            return np.array([polar(a, self.r0 + off(a, 0, 0)) for a in np.arange(0, 360, step / 3.6)])
         xs, ys = np.linspace(-HW, HW, int(2 * HW / step)), np.linspace(-HH, HH, int(2 * HH / step))
         pts = []
 
@@ -136,7 +138,7 @@ class Surface:
             y, x = np.mgrid[0:self.h, 0:self.w].astype(np.float32) + .5
             x, y = x - self.w / 2, y - self.h / 2
         if not self.bar:
-            return np.hypot(x, y) - RING0, np.arctan2(x, -y), x, y
+            return np.hypot(x, y) - self.r0, np.arctan2(x, -y), x, y
         dx, dy = abs(x) - HW, abs(y) - HH
         n = np.where((dx > 0) & (dy > 0), np.hypot(dx, dy), np.maximum(dx, dy))
         return n, np.where(dx > dy, y / Q, x / P) * TAU, x, y
@@ -170,13 +172,13 @@ class Surface:
     def spots(self, gap, seed=1, jitter=.3, n=0, top=1, bottom=1, side=1, corner=1, ring=None):
         """Yield (transform, rng, size) for repeating places along the outline."""
         if not self.bar:
-            cnt = max(1, round(TAU * RING0 / gap))
+            cnt = max(1, round(TAU * self.r0 / gap))
             for i in range(cnt):
                 g = np.random.default_rng([seed, i])
                 a = (i + g.uniform(-jitter, jitter)) * 360 / cnt
                 s = ring((a + 180) % 360 - 180) if ring else 1
                 if s > .05:
-                    yield at(a, RING0 + n), g, s
+                    yield at(a, self.r0 + n), g, s
             return
         cnt = max(1, round(P / gap))
         for edge, s in ((0, top), (1, bottom)):
@@ -249,6 +251,100 @@ class Surface:
         if self.bar:
             return b, self.clear_icons(self.front, f, ICON)
         return cut_opening(b), cut_opening(f)
+
+
+class Halo(Surface):
+    """Only the parts that grow out of the outline, larger, around a circle of radius r0."""
+
+    def __init__(self, th, name, r0, k, opening, gap=1.0, floor=180):
+        super().__init__(th, name)
+        self.railed = False
+        self.r0, self.k, self.opening, self.gap, self.floor = r0, k, opening, gap, floor
+
+    def grow(self, fn, gap, layer='back', scale=1, ring=None, n=0, **kw):
+        # Every side gets its share, also where the ring itself leaves room.
+        f = lambda a: 0 if abs(a) > self.floor else max(.6, ring(a) if ring else 1)
+        super().grow(fn, gap * self.gap, layer, scale=scale * self.k, ring=f, n=min(n, 8), **kw)
+
+    def _none(self, *a, **kw):
+        pass
+    strand = braid = drips = halo = fog = _none
+
+    def rail(self, mat, *a, **kw):
+        """One slim outer rail that carries the parts."""
+        if not self.railed:
+            self.railed = True
+            super().rail(mat, 17, 28, 2.5, 8, bevel=6)
+
+    def finish(self):
+        a = over(self.front.finish(), self.back.finish())
+        y, x = np.mgrid[0:512, 0:512] + .5 - 256
+        r = np.hypot(x, y)
+        a[..., 3] *= np.clip(r - self.opening, 0, 1) * np.clip((254 - r) / 10, 0, 1)
+        return a
+
+
+def half(a):
+    """Half the size, with premultiplied colors."""
+    p = np.dstack([a[..., :3] * a[..., 3:], a[..., 3:]])
+    p = p.reshape(a.shape[0] // 2, 2, a.shape[1] // 2, 2, 4).mean((1, 3))
+    p[..., :3] /= np.maximum(p[..., 3:], 1e-4)
+    return p.clip(0, 1)
+
+
+def crown(th, w):
+    """Outer art of the minimap. Shown 1.32 times as large as the ring, so the ring ends at 194."""
+    s = Halo(th, 'crown', 182, 1.5, 176, 1.3, 158)
+    w.wrap(s)
+    return s.finish()
+
+
+def portrait(th, w):
+    """Around the player portrait: 512 pixels are 136 units, the round frame ends at 36 units."""
+    s = Halo(th, 'portrait', 138, 1.55, 118, 1.35, 180)
+    s.railed = True
+    w.wrap(s)
+    base = s.finish()
+    r = Halo(th, 'portraitrail', 138, 1, 118)
+    r.railed = True
+    Surface.rail(r, w.rail, -14, 12, 3, 7, bevel=9)
+    a = over(r.finish(), base)
+    c = Canvas(512, 512, 2, th.id + 'pe')
+    th.emblem(Pen(c, at(-38, 146, 1.35)))
+    th.emblem(Pen(c, at(-128, 146, 1.0)))
+    return half(over(c.finish(), a))
+
+
+def flanks(draw, seed, ss=3):
+    """The end pieces of the bar, whole, for both sides of the minimap."""
+    out = []
+    for side in (0, 1):
+        c = Canvas(256, 256, ss, seed + 'f' + str(side))
+        draw(Pen(c, T(42, 0, 0, .92)), side)
+        a = c.finish()
+        e = np.mgrid[0:256, 0:256] + .5
+        a[..., 3] *= np.clip(np.minimum.reduce([e[0], 256 - e[0], e[1], 256 - e[1]]) / 6, 0, 1)
+        out.append(a[:, ::-1] if side else a)
+    return np.concatenate(out, 1)
+
+
+def sigils(th):
+    """A circle of glowing signs that turns behind the ring."""
+    m = np.zeros((512, 512), np.float32)
+    for i in range(10):
+        c = Canvas(512, 512, 1, th.id + 's')
+        th.emblem(Pen(c, at(i * 36, 204, .62)))
+        m = np.maximum(m, c.finish()[..., 3])
+    y, x = np.mgrid[0:512, 0:512] + .5 - 256
+    r, a = np.hypot(x, y), np.arctan2(x, -y)
+    dash = .5 + .5 * np.sin(a * 60)
+    lines = np.exp(-((r - 199) / 1.6) ** 2) + np.exp(-((r - 247) / 1.4) ** 2) * dash + np.exp(-((r - 242) / 1) ** 2) * .6
+    shape = np.clip(m * .8 + lines, 0, 1)
+    glow = ndi.gaussian_filter(shape, 6) * .8 + ndi.gaussian_filter(shape, 2) * .5
+    al = np.clip(shape * .8 + glow, 0, 1) * np.clip((254 - r) / 4, 0, 1) * np.clip(r - 180, 0, 1)
+    c = rgb(th.glow)
+    core = np.clip(shape - .4, 0, 1)[..., None] * .5
+    return half(np.dstack([np.broadcast_to(c, al.shape + (3,)) * (1 - core) + core, al]))
 
 
 def two_smokes(fogs):

@@ -25,7 +25,7 @@ w:Place()
 assert(root.x==512 and root.y==-384)
 w.db.position={x=1,y=1}
 w:SetScale(1.5)
-assert(math.abs(root.x-(1024/1.5-256))<.001 and root.scale==1.5)
+assert(math.abs(root.x-(1024/1.5-360))<.001 and root.scale==1.5)
 w:Reset()
 assert(not w.db.position)
 c.class,c.level="SHAMAN",39
@@ -41,6 +41,28 @@ c:flush()
 assert(not stats.preview and stats.buttons[1].text==ns.L.more)
 stats.buttons[1].scripts.OnClick()
 assert(stats.expanded and stats.lines[stats.n].text:match("^https://"))
+-- Every stat of every list has a reason, and lines stay short enough to read at a glance.
+for class, specs in pairs(ns.Stats) do
+    for key, entries in pairs(specs) do
+        for _, entry in ipairs(entries) do
+            local where, listed = class .. " " .. key .. " " .. entry.variant .. ": ", {}
+            for _, text in ipairs(entry.stats) do
+                for _, item in ipairs(ns:StatReasons(class, key, entry, text)) do
+                    assert(item.reason and #item.reason > 10 and #item.reason <= 95, where .. item.label)
+                    listed[item.label] = true
+                end
+            end
+            local skipped = ns:SkippedStats(class, key, entry)
+            assert(#skipped >= 1, where .. "nothing to skip")
+            for _, item in ipairs(skipped) do
+                assert(item.reason and not listed[item.label], where .. item.label)
+            end
+        end
+    end
+end
+-- Nothing is wider than the space inside the painted rim.
+for _, line in ipairs(stats.lines) do assert(line.x + line.w <= w.CONTENT) end
+assert(w.CONTENT + 2 * 35 <= root.w)
 c.class="DRUID"
 c:event("PLAYER_ENTERING_WORLD")
 c:flush()

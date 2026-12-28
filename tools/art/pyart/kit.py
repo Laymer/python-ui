@@ -6,12 +6,14 @@ from scipy import ndimage as ndi
 from .render import Canvas, over, rgb
 from .shapes import Shape, T, poly
 from .theme import HALF, Pen, render_border
-from .wrap import SmokeOnly, Surface, render_caps, ring_smoke, strip_smoke
+from .wrap import SmokeOnly, Surface, crown, flanks, portrait, render_caps, ring_smoke, sigils, strip_smoke
 
 SIZES = dict(buttonBorder=(128, 128), buttonBackdrop=(128, 128), buttonHover=(128, 128), buttonPressed=(128, 128),
              buttonGlow=(128, 128), barPlate=(512, 128), minimapRing=(512, 512), minimapOrnament=(512, 512),
              windowPanel=(256, 256), windowHeader=(512, 64),
-             barBack=(1024, 512), barFront=(1024, 512), barSmoke=(512, 256), barCaps=(512, 256), minimapSmoke=(256, 256))
+             barBack=(1024, 512), barFront=(1024, 512), barSmoke=(512, 256), barCaps=(512, 256), minimapSmoke=(256, 256),
+             minimapCrown=(512, 512), minimapFlanks=(512, 256), minimapSigils=(256, 256), portraitRing=(256, 256),
+             frameBorder=(256, 256))
 GLOW = 1.25  # the proc glow is shown this much larger than the frame
 KEYS = tuple(SIZES)
 
@@ -81,8 +83,8 @@ def rect(w, h):
     return [(-w, -h), (w, -h), (w, h), (-w, h)]
 
 
-def plate(th, w, h, margin, inset, scale, rimw, lead=None):
-    """Nine-slice panel. Edges are constant along their stretch direction."""
+def plate(th, w, h, margin, inset, scale, rimw, lead=None, hollow=False):
+    """Nine-slice panel, or only its frame. Edges are constant along their stretch direction."""
     ss, W, H = 3, w / 2 - inset, h / 2 - inset
     c = Canvas(w, h, ss, th.id + 'p')
     c.add(Shape([rect(W, H)]), th.base, bevel=3, outline=1)
@@ -104,6 +106,9 @@ def plate(th, w, h, margin, inset, scale, rimw, lead=None):
     ramp = np.clip((xx - m) / 12, 0, 1) * np.clip((w - m - xx) / 12, 0, 1) * np.clip((yy - m) / 12, 0, 1) * np.clip((h - m - yy) / 12, 0, 1)
     col = ground(th) * (1 + n * .3 * ramp - .45 * np.exp(-np.clip(d, 0, None) / 5))[..., None]
     a[inside] = np.dstack([col.clip(0, 1), np.full((h, w), .93)])[inside]
+    if hollow:  # a soft shadow along the inner edge
+        a[..., 3] = np.where(inside, .6 * np.exp(-np.clip(d, 0, None) / 4), a[..., 3])
+        a[..., :3] = np.where(inside[..., None], 0, a[..., :3])
     # Ornament lives only in the four corner cells.
     cell = np.zeros((h, w), bool)
     for ys in (slice(0, m), slice(h - m, h)):
@@ -176,7 +181,32 @@ def bleed(a):
     return a
 
 
-GROUPS = ('bar', 'ring', 'small', 'smoke', 'caps')  # slowest first
+GROUPS = ('bar', 'ring', 'crown', 'portrait', 'small', 'smoke', 'caps', 'signs')  # slowest first
+
+
+def shared():
+    """White light for all themes, colored in the game. Premultiplying is not needed: color is constant."""
+    out = {}
+    y, x = np.mgrid[0:64, 0:64] + .5 - 32
+    dx, dy = abs(x) - 12, abs(y) - 12  # the outline lies 20 px inside the edge
+    n = np.where((dx > 0) & (dy > 0), np.hypot(dx, dy), np.maximum(dx, dy))
+    a = np.where(n > 0, np.exp(-(n.clip(0) / 7.5) ** 1.3), np.exp(n / 2.2)) * np.clip((20 - n) / 6, 0, 1)
+    out['Glow'] = flat((1, 1, 1), a * .85)
+    y, x = (np.mgrid[0:256, 0:256] + .5 - 128) / 128
+    r, t = np.hypot(x, y), np.arctan2(x, -y)
+    rays = .75 + .25 * np.sin(t * 9 + np.sin(t * 4) * 2) * np.sin(t * 5 + 1)
+    a = np.clip((r - .5) / .09, 0, 1) * np.exp(-(np.clip(r - .57, 0, None) / .17) ** 1.5) * rays * np.clip((1 - r) / .1, 0, 1)
+    out['Halo'] = flat((1, 1, 1), a * .8)
+    g, a = np.random.default_rng(12), np.zeros((256, 256))
+    for _ in range(46):  # drifting sparks, a few of them stars
+        q, k, s = g.uniform(0, 2 * np.pi), g.uniform(.64, .94), g.uniform(.9, 2.3)
+        dx, dy = (x - k * np.sin(q)) * 128, (y + k * np.cos(q)) * 128
+        a = np.maximum(a, g.uniform(.5, 1) * np.exp(-(dx ** 2 + dy ** 2) / (2 * s * s)))
+        a = np.maximum(a, .35 * np.exp(-(dx ** 2 + dy ** 2) / (2 * (s * 2.6) ** 2)))
+        if s > 1.9:
+            a = np.maximum(a, .8 * (np.exp(-abs(dx) / 5 - dy ** 2 / 1.2) + np.exp(-abs(dy) / 5 - dx ** 2 / 1.2)) * (np.hypot(dx, dy) < 14))
+    out['Sparks'] = flat((1, 1, 1), a.clip(0, 1) * np.clip((r - .575) / .03, 0, 1))
+    return out
 
 
 def render_group(th, w, group):
@@ -185,13 +215,20 @@ def render_group(th, w, group):
         b = render_border(th, w.rail)
         d = dict(buttonBorder=b, buttonBackdrop=backdrop(th), buttonHover=hover(th, b), buttonPressed=pressed(th, b),
                  buttonGlow=glow(th, b), barPlate=plate(th, 512, 128, 32, 16, .78, 9, w.rail),
-                 windowPanel=plate(th, 256, 256, 48, 27, 1.25, 8), windowHeader=header(th))
+                 windowPanel=plate(th, 256, 256, 48, 27, 1.25, 8), windowHeader=header(th),
+                 frameBorder=plate(th, 256, 256, 48, 27, 1.25, 8, w.rail, True))
     elif group == 'smoke':
         s, seed = SmokeOnly('bar'), zlib.crc32(th.id.encode()) % 100000
         w.wrap(s)
         d = dict(barSmoke=strip_smoke(s.fogs, seed), minimapSmoke=ring_smoke(s.fogs, seed))
     elif group == 'caps':
-        d = dict(barCaps=render_caps(w.cap, th.id))
+        d = dict(barCaps=render_caps(w.cap, th.id), minimapFlanks=flanks(w.cap, th.id))
+    elif group == 'crown':
+        d = dict(minimapCrown=crown(th, w))
+    elif group == 'portrait':
+        d = dict(portraitRing=portrait(th, w))
+    elif group == 'signs':
+        d = dict(minimapSigils=sigils(th))
     else:
         s = Surface(th, group)
         w.wrap(s)

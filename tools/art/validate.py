@@ -17,6 +17,7 @@ SPECS = dict(WARRIOR='ARMS FURY PROTECTION', PALADIN='HOLY PROTECTION RETRIBUTIO
              ROGUE='ASSASSINATION COMBAT SUBTLETY', PRIEST='DISCIPLINE HOLY SHADOW', SHAMAN='ELEMENTAL ENHANCEMENT RESTORATION',
              MAGE='ARCANE FIRE FROST', WARLOCK='AFFLICTION DEMONOLOGY DESTRUCTION', DRUID='BALANCE FERAL RESTORATION')
 COLOR = .06
+SHARED = ('Glow', 'Halo', 'Sparks')
 PREFIX = 'Interface\\AddOns\\PythonUI\\'
 
 
@@ -75,7 +76,7 @@ def check(item):
         e = A[k][..., 3]
         if max((v > .5).sum() for v in (e[0], e[-1], e[:, 0], e[:, -1])) > 12:
             err.append(k + ' is cut off at the edge')
-    for k, g in (('barPlate', 32), ('windowPanel', 48)):
+    for k, g in (('barPlate', 32), ('windowPanel', 48), ('frameBorder', 48)):
         a = A[k] * np.dstack([A[k][..., 3:]] * 3 + [np.ones_like(A[k][..., 3:])])
         h, w = a.shape[:2]
         d = max(np.ptp(a[:g, g:w - g], 1).max(), np.ptp(a[h - g:, g:w - g], 1).max(), np.ptp(a[g:h - g, :g], 0).max(), np.ptp(a[g:h - g, w - g:], 0).max())
@@ -115,11 +116,29 @@ def check(item):
     s = A['minimapSmoke'][..., 3]
     if s[q < 182].any() or s[q > 253].any():
         err.append('minimapSmoke covers the map or is cut off')
+    # Outer minimap art and portrait ring: the middle stays clear, nothing is cut off.
+    for k, clear in (('minimapCrown', 174), ('minimapSigils', 88), ('portraitRing', 58)):
+        e = A[k][..., 3]
+        y, x = np.mgrid[0:e.shape[0], 0:e.shape[1]] - (e.shape[0] - 1) / 2
+        if (e[np.hypot(x, y) < clear] > .05).any():
+            err.append(k + ' covers the middle')
+        if max(v.max() for v in (e[0], e[-1], e[:, 0], e[:, -1])) > .2:
+            err.append(k + ' is cut off at the edge')
+    e = A['minimapFlanks'][..., 3]
+    if max(e[0].max(), e[-1].max(), e[:, 0].max(), e[:, -1].max(), e[:, 254:258].max()) > .2:
+        err.append('minimapFlanks is cut off at the edge')
+    if A['frameBorder'][64:192, 64:192, 3].max() > .05:
+        err.append('frameBorder is not hollow')
     if A['barCaps'][..., 3][:, 236 + ICON + 1:512 - 236 - ICON - 1].any():
         err.append('barCaps covers the icons')
     t = lum(np.array(theme['colors']['text'][:3]))
     con = min((t + .05) / (lum(z[..., :3] * z[..., 3:] + (1 - z[..., 3:])).max() + .05)
               for z in (A['windowPanel'][52:204, 52:204], A['windowHeader'][22:42, 80:432]))
+    names = lum(np.array(theme['colors']['glow'][:3]))  # stat names in the window
+    z = A['windowPanel'][52:204, 52:204]
+    accent = (names + .05) / (lum(z[..., :3] * z[..., 3:] + (1 - z[..., 3:])).max() + .05)
+    if accent < 4.5:
+        err.append(f'glow text contrast {accent:.1f}')
     if con < 4.5:
         err.append(f'text contrast {con:.1f}')
     ring = np.maximum(A['minimapRing'][..., 3], A['minimapOrnament'][..., 3]) > .4
@@ -152,7 +171,7 @@ def main():
         bad.append(f'wrong theme set: {set(reg) ^ want}')
     used = set()
     for (c, s), t in reg.items():
-        if set(t) != {'name', 'colors', 'textures'} or set(t['textures']) != set(KEYS) or set(t['colors']) != {'primary', 'secondary', 'accent', 'text'}:
+        if set(t) != {'name', 'colors', 'textures'} or set(t['textures']) != set(KEYS) or set(t['colors']) != {'primary', 'secondary', 'accent', 'text', 'glow'}:
             bad.append(f'{c}/{s}: wrong fields')
         if any(v is None or not 0 <= v <= 1 for q in t['colors'].values() for v in q):
             bad.append(f'{c}/{s}: bad color')
@@ -160,6 +179,9 @@ def main():
             bad.append(f'{c}/{s}: bad path')
         used |= {v[len(PREFIX):].replace('\\', '/') for v in t['textures'].values()}
     have = {p.relative_to(ROOT).as_posix() for p in (ROOT / 'Media').rglob('*') if p.is_file()}
+    have -= (common := {p for p in have if p.startswith('Media/Shared/')})
+    if common != {f'Media/Shared/{k}.tga' for k in SHARED}:
+        bad.append(f'wrong shared files: {sorted(common)}')
     if used != have:
         bad.append(f'file mismatch: {sorted(used ^ have)[:6]}')
     with ProcessPoolExecutor(WORKERS) as p:
@@ -180,7 +202,7 @@ def main():
             d, shape, pair = min(close)
             print(f'{n}: {len(close)} pairs with outline overlap over {lim}, closest in color {d:.3f} ({pair}), limit {COLOR}')
         bad += [f'{n} too similar, outline {v[1]:.3f}, color {v[0]:.3f}: {v[2]}' for v in sorted(close) if v[0] < COLOR]
-    size = sum((ROOT / f).stat().st_size for f in have) / 1e6
+    size = sum((ROOT / f).stat().st_size for f in have | common) / 1e6
     if size > 96:
         bad.append(f'{size:.1f} MB is over 96 MB')
     print(f'{len(reg)} themes, {len(have)} textures, {size:.1f} MB, lowest text contrast {min(d[3] for *_, d in res if d):.1f}:1')

@@ -4,17 +4,17 @@
 
 Python UI for WoW Forever 1.60.1 selects a theme and stat priorities from the character’s committed talents. A unique positive leader wins. A tie or an empty build selects the class default. The addon supports all nine classes and 27 specializations.
 
-The addon wraps the main action bar, and every bar stacked on it, in themed art with moving smoke, from black smoke and blood to vines or ice. It reskins Blizzard’s other action bars and the minimap to match and adds a movable stat priority window. It ships with 27 specialization themes and nine class defaults. [Preview the themes](tools/art/preview/D_stacked.png) or see [the smoke move](tools/art/preview/E_motion_subtlety.gif).
+The addon wraps the main action bar, and every bar stacked on it, in themed art with moving smoke, from black smoke and blood to vines or ice. Side bars, bags, micro menu, chat windows, experience bars, the player portrait and the minimap match it. A movable window lists the stats your specialization wants, why each one matters and which ones to skip. It ships with 27 specialization themes and nine class defaults. See [the whole interface](tools/art/preview/F_interface_subtlety.jpg), [preview the themes](tools/art/preview/D_stacked.png) or see [the smoke move](tools/art/preview/E_motion_subtlety.gif).
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 0.3.0 release notes](docs/release/0.3.0.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 0.4.0 release notes](docs/release/0.4.0.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
-- Open **Settings → AddOns → Python UI** with `/pythonui`. Select Automatic, Class default or a specialization. The choice follows the current dual-spec slot. You can also adjust or disable the action bar, minimap and window components independently.
+- Open **Settings → AddOns → Python UI** with `/pythonui`. Select Automatic, Class default or a specialization. The choice follows the current dual-spec slot. You can also adjust or disable the action bars, minimap, portrait, window and the art around bags, menu, chat and experience bars independently.
 - Unlock the Spec Window to drag its header outside combat. Reset position restores automatic placement. Component preferences and positions follow the character.
-- Choose a variant when prompted. Select **View all** for caps, conditions and sources. Scroll with the mouse wheel when space is limited. The level-60 preview is optional when no leveling list applies.
+- Choose a variant when prompted. Scroll with the mouse wheel for the full list. Select **Show source** for the date, game version and guide. The level-60 preview is optional when no leveling list applies.
 - Run `/pythonui status` for the build, class, active configuration, totals, override, theme, fallback and pending state. During combat the last requested settings take effect once combat ends.
 
 ## Testing
@@ -36,5 +36,6 @@ For full client testing, install the complete `PythonUI` directory and follow th
 - [Approved WS1 plan](docs/plans/ws1.md)
 - [Forever API](docs/research/ws1-forever-api.md) and [specialization IDs](docs/research/ws1-specializations.md)
 - [Stat priorities, source dates and conditions](docs/research/ws1-stat-priorities.md)
+- [Why each stat matters](docs/research/ws1-stat-reasons.md)
 - [Glade UI research](docs/research/ws1-glade-ui.md)
 - [Laymer on CurseForge](https://www.curseforge.com/members/laymer/projects)

@@ -1,6 +1,6 @@
 -- Component "actionBars": which buttons are skinned, bar plates, end caps, main bar art.
 local _, ns = ...
-local Skin, ButtonSkin, BarWrap = ns.Skin, ns.ButtonSkin, ns.BarWrap
+local Skin, ButtonSkin, BarWrap, Aura = ns.Skin, ns.ButtonSkin, ns.BarWrap, ns.Aura
 
 local LAYOUT_KEY = "actionBars.layout"
 local PLATE_MARGIN = 8
@@ -24,13 +24,15 @@ local ActionBars = {
 	title = "Action Bars",
 	defaults = {
 		enabled = true, scale = 1, glow = true, rangeTint = true, platesMainOnly = false,
-		endCaps = true, wrap = true, motion = true, macroNames = false, force = false,
+		endCaps = true, wrap = true, sideArt = true, hideGround = false, motion = true, macroNames = false, force = false,
 	},
 	options = {
 		{ key = "glow", label = "Themed proc glow", type = "toggle" },
 		{ key = "rangeTint", label = "Red icons when out of range", type = "toggle" },
 		{ key = "platesMainOnly", label = "Bar background on main bar only", type = "toggle" },
 		{ key = "wrap", label = "Wraparound art on the main bar and bars stacked on it", type = "toggle" },
+		{ key = "sideArt", label = "Glow and smoke around side bars and other bars", type = "toggle" },
+		{ key = "hideGround", label = "Remove the solid background behind the buttons", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
 		{ key = "endCaps", label = "Themed end caps", type = "toggle" },
 		{ key = "macroNames", label = "Show macro names", type = "toggle" },
@@ -43,6 +45,7 @@ local enabled, active = false, false
 local artScale = 1
 local ledger = Skin.NewLedger()
 local plates = {}        -- bar -> { frame, texture, buttons }
+local auras = {}         -- glow and smoke of bars that stand apart, reused in order
 local caps = {}          -- cap frame -> own texture
 local flyoutButtons = {} -- pooled and unnamed, collected as they appear
 local watched = setmetatable({}, { __mode = "k" })
@@ -134,10 +137,55 @@ local function VisibleBars()
 	return bars
 end
 
+-- Bars that touch each other, such as two side bars, share one outline.
+local SIDE_SMOKE, SIDE_OUTSET = 0.62, 3
+local function PlaceAuras(bars, wrapped)
+	local left, used = {}, 0
+	if db.sideArt and theme then
+		for _, entry in ipairs(bars) do
+			local rect = not wrapped[entry.bar] and BarWrap.ScreenRect(entry.bar)
+			if rect then left[#left + 1] = { entry = entry, rect = rect } end
+		end
+	end
+	while #left > 0 do
+		local rects = {}
+		for i, item in ipairs(left) do rects[i] = item.rect end
+		local seed = left[1].entry
+		local scale = seed.bar:GetEffectiveScale()
+		local outline, set = BarWrap.Join(rects, 47 * scale)
+		local level, rest = seed.container:GetFrameLevel(), {}
+		for i, item in ipairs(left) do
+			if set[i] then level = math.min(level, item.entry.container:GetFrameLevel()) else rest[#rest + 1] = item end
+		end
+		used = used + 1
+		local aura = auras[used]
+		if not aura then
+			aura = Aura.New(UIParent, { smoke = SIDE_SMOKE * artScale })
+			auras[used] = aura
+		end
+		aura.style.smoke = SIDE_SMOKE * artScale
+		local frame, own = aura.frame, left[1].rect
+		frame:SetFrameStrata(seed.container:GetFrameStrata())
+		frame:SetFrameLevel(level)
+		local s = frame:GetEffectiveScale()
+		frame:ClearAllPoints()
+		frame:SetPoint("TOPLEFT", seed.bar, "TOPLEFT",
+			(outline[1] - own[1]) / s - SIDE_OUTSET, (outline[4] - own[4]) / s + SIDE_OUTSET)
+		frame:SetPoint("BOTTOMRIGHT", seed.bar, "BOTTOMRIGHT",
+			(outline[3] - own[3]) / s + SIDE_OUTSET, (outline[2] - own[2]) / s - SIDE_OUTSET)
+		aura:Paint(theme, { motion = db.motion })
+		aura:SetShown(true)
+		left = rest
+	end
+	for i = used + 1, #auras do auras[i]:SetShown(false) end
+end
+
 local function UpdatePlates()
-	local path = active and Skin.Texture(theme, "barPlate")
+	local path = active and not db.hideGround and Skin.Texture(theme, "barPlate")
 	-- The wraparound art brings its own ground.
-	local wrapped = BarWrap.Stack(VisibleBars())
+	local bars = VisibleBars()
+	local wrapped = BarWrap.Stack(bars)
+	PlaceAuras(bars, wrapped)
 	for bar, plate in pairs(plates) do
 		local wanted = path and not wrapped[bar] and (bar == MainActionBar or not db.platesMainOnly)
 		plate.frame:SetShown(wanted and AnyShown(plate.buttons) or false)

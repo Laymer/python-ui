@@ -8,6 +8,7 @@ ns.Themes:Register("HUNTER", "BEASTMASTERY", {
         secondary = { 0.890, 0.827, 0.659, 1 },
         accent = { 1.000, 0.710, 0.180, 1 },
         text = { 1.000, 0.953, 0.863, 1 },
+        glow = { 1.000, 0.659, 0.149, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\ButtonBorder.tga",
@@ -25,6 +26,11 @@ ns.Themes:Register("HUNTER", "BEASTMASTERY", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\FrameBorder.tga",
     },
 })
 
@@ -35,6 +41,7 @@ ns.Themes:Register("HUNTER", "MARKSMANSHIP", {
         secondary = { 0.663, 0.408, 0.184, 1 },
         accent = { 0.561, 0.796, 0.933, 1 },
         text = { 0.949, 0.973, 0.988, 1 },
+        glow = { 0.875, 0.949, 1.000, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\ButtonBorder.tga",
@@ -52,6 +59,11 @@ ns.Themes:Register("HUNTER", "MARKSMANSHIP", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\FrameBorder.tga",
     },
 })
 
@@ -62,6 +74,7 @@ ns.Themes:Register("HUNTER", "SURVIVAL", {
         secondary = { 0.541, 0.455, 0.290, 1 },
         accent = { 1.000, 0.541, 0.141, 1 },
         text = { 0.953, 0.945, 0.867, 1 },
+        glow = { 1.000, 0.518, 0.125, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\ButtonBorder.tga",
@@ -79,6 +92,11 @@ ns.Themes:Register("HUNTER", "SURVIVAL", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\FrameBorder.tga",
     },
 })
 
@@ -89,6 +107,7 @@ ns.Themes:Register("HUNTER", "DEFAULT", {
         secondary = { 0.478, 0.322, 0.188, 1 },
         accent = { 0.839, 0.949, 0.682, 1 },
         text = { 0.957, 0.980, 0.910, 1 },
+        glow = { 0.667, 0.827, 0.447, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\ButtonBorder.tga",
@@ -106,5 +125,10 @@ ns.Themes:Register("HUNTER", "DEFAULT", {
         barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\BarCaps.tga",
         minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\MinimapSmoke.tga",
+        minimapCrown = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\MinimapCrown.tga",
+        minimapFlanks = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\MinimapFlanks.tga",
+        minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\MinimapSigils.tga",
+        portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\PortraitRing.tga",
+        frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\FrameBorder.tga",
     },
 })

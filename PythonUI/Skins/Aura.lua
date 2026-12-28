@@ -7,6 +7,9 @@
 --   aura.frame            our own frame: anchor it, its rectangle is the outline
 --   aura:Paint(theme, { motion = true, plate = true, flanks = true, ground = true })
 --       ground: the edging brings its dark ground along, as on the main bar
+--   aura:SetOutline({ left = -30, right = 0, humps = { { 30, 200, 22 } } })
+--       the hollow frame goes around more than the rectangle: how far beyond its left and right
+--       side, and what stands on its upper side (from, to, height). nil: the plain rectangle
 --   aura:SetShown(shown)
 local _, ns = ...
 local Skin = ns.Skin
@@ -128,13 +131,28 @@ local function CreateBorder(parent, scale)
 	return border
 end
 
-local function PaintBorder(border, theme)
-	local path = Skin.Texture(theme, "frameBorder")
-	for _, texture in ipairs(border.pieces) do
-		texture:SetTexture(path)
-		texture:SetShown(path ~= nil)
+-- width, height: of the parent, nil if unknown
+local function ShapeBorder(border, width, height)
+	local shape = border.outline and border.path and width and width > 1 and height > 1
+	for _, texture in ipairs(border.pieces) do texture:SetShown(border.path ~= nil and not shape) end
+	if shape then
+		local outer = border.outer
+		local inner = BORDER_SLICE * border.scale - outer
+		local outline = border.outline
+		local profile = ns.Outline.Profile(outline.left, width + outline.right, outline.humps, inner, outer)
+		border.shape = border.shape or {}
+		ns.Outline.Draw(border.shape, border.holder, border.holder:GetParent(), border.path,
+			ns.Outline.Pieces(profile, -height, inner, outer))
+	else
+		for _, texture in ipairs(border.shape or {}) do texture:Hide() end
 	end
-	Outset(border, (BORDER_RIM - (Skin.Style(theme).rim or 0)) * border.scale)
+end
+
+local function PaintBorder(border, theme)
+	border.path = Skin.Texture(theme, "frameBorder")
+	border.outer = (BORDER_RIM - (Skin.Style(theme).rim or 0)) * border.scale
+	for _, texture in ipairs(border.pieces) do texture:SetTexture(border.path) end
+	Outset(border, border.outer)
 end
 
 local function PaintSliced(sliced, path)
@@ -190,7 +208,11 @@ end
 
 function Aura:Fit()
 	local width, height = self.frame:GetSize()
-	if Skin.IsSecret(width) or Skin.IsSecret(height) then return end
+	if Skin.IsSecret(width) or Skin.IsSecret(height) then
+		if self.border then ShapeBorder(self.border) end
+		return
+	end
+	if self.border then ShapeBorder(self.border, width, height) end
 	self.fitted = width > 1 and height > 1
 	if self.edge and self.fitted and self.edgePaths then self:PlaceEdge(width, height) end
 	if self.fitted and self.smokePath then
@@ -226,6 +248,11 @@ function Aura:Paint(theme, options)
 			self.smoke:Draw(self.time)
 		end
 	end or nil)
+	self:Fit()
+end
+
+function Aura:SetOutline(outline)
+	self.border.outline = outline
 	self:Fit()
 end
 

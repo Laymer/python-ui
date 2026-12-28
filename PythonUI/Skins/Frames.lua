@@ -4,6 +4,7 @@ local Skin, Aura, BarWrap = ns.Skin, ns.Aura, ns.BarWrap
 
 local LAYOUT_KEY = "frames.layout"
 local CHAT_CHECK = 1 -- seconds between looks for new chat windows
+local SHAPE_CHECK = 0.25 -- seconds between looks at tabs and buttons that come, go or move
 
 local BAGS = {
 	"MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot",
@@ -25,7 +26,7 @@ local Frames = {
 	options = {
 		{ key = "bags", label = "Art around the bags", type = "toggle" },
 		{ key = "micro", label = "Art around the micro menu", type = "toggle" },
-		{ key = "chat", label = "Art around chat windows", type = "toggle" },
+		{ key = "chat", label = "Art around chat windows, tabs and buttons", type = "toggle" },
 		{ key = "experience", label = "Art around experience and reputation bars", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
 	},
@@ -116,6 +117,103 @@ end
 -- The rim of the hollow frame then starts right outside the box.
 local CHAT_OUTSET = 2.5
 
+-- Tabs and buttons around the box. The border runs around all of them.
+local CHAT_BUTTONS = {
+	"ChatFrameChannelButton", "ChatFrameToggleVoiceDeafenButton", "ChatFrameToggleVoiceMuteButton",
+	"ChatFrameMenuButton", "QuickJoinToastButton", "FriendsMicroButton", "TextToSpeechButton",
+}
+local TAB_ART = 20        -- Blizzard's tabs are taller than what is painted of them
+local BUTTON_REACH = 12   -- a button further away does not belong to the window
+local BUTTON_ABOVE = 60   -- the friends button hangs this far above the box
+
+local function AddRect(list, region, height)
+	if not (region and region.IsVisible and region:IsVisible()) then return end
+	local rect = BarWrap.ScreenRect(region)
+	if not rect then return end
+	if height then rect[4] = math.min(rect[4], rect[2] + height * region:GetEffectiveScale()) end
+	list[#list + 1] = rect
+end
+
+-- Chattynator can show tabs and buttons only under the mouse. The border does not jump with them.
+local function Lasting(bar)
+	return not (bar.GetScript and bar:GetScript("OnEnter"))
+end
+
+local function ChatParts(window)
+	local tabs, buttons = {}, {}
+	if window.TabsBar then
+		if Lasting(window.TabsBar) then
+			for _, tab in ipairs(window.TabsBar.Tabs or {}) do AddRect(tabs, tab) end
+		end
+		local bar = window.ButtonsBar
+		if bar and Lasting(bar) then
+			for _, button in ipairs(bar.buttons or {}) do AddRect(buttons, button) end
+		end
+		return tabs, buttons
+	end
+	local dock = GENERAL_CHAT_DOCK
+	if window.isDocked and dock then
+		for _, docked in ipairs(dock.DOCKED_CHAT_FRAMES or {}) do AddRect(tabs, _G[docked:GetName() .. "Tab"], TAB_ART) end
+		AddRect(tabs, dock.overflowButton, TAB_ART)
+		for _, name in ipairs(CHAT_BUTTONS) do AddRect(buttons, _G[name]) end
+	else
+		AddRect(tabs, window.GetName and _G[(window:GetName() or "") .. "Tab"], TAB_ART)
+		AddRect(buttons, window.buttonFrame and window.buttonFrame.minimizeButton)
+	end
+	return tabs, buttons
+end
+
+-- One hump for all tabs and one for the buttons, in units from the upper left corner of the border.
+local function ChatOutline(box, tabs, buttons, scale)
+	local left, right, humps = 0, 0, {}
+	local reach, above = BUTTON_REACH * scale, BUTTON_ABOVE * scale
+	local function Hump(rects, beside)
+		local from, to, top
+		for _, rect in ipairs(rects) do
+			local near = rect[1] < box[3] + reach and rect[3] > box[1] - reach
+				and rect[4] > box[2] and rect[2] < box[4] + above
+			if near then
+				if beside then
+					left = math.min(left, (rect[1] - box[1]) / scale)
+					right = math.max(right, (rect[3] - box[3]) / scale)
+				end
+				if rect[4] > box[4] + scale then
+					from, to = math.min(from or rect[1], rect[1]), math.max(to or rect[3], rect[3])
+					top = math.max(top or rect[4], rect[4])
+				end
+			end
+		end
+		if top then
+			humps[#humps + 1] = { (from - box[1]) / scale, (to - box[1]) / scale + 2 * CHAT_OUTSET, (top - box[4]) / scale }
+		end
+	end
+	Hump(tabs)
+	Hump(buttons, true)
+	if left < -1 or right > 1 or #humps > 0 then return { left = left, right = right, humps = humps } end
+end
+
+local function UpdateShape(entry)
+	local scale = entry.aura.frame:GetEffectiveScale()
+	local box = BarWrap.ScreenRect(entry.box)
+	if Skin.IsSecret(scale) or not box then return end -- keeps the last shape
+	local tabs, buttons = ChatParts(entry.window)
+	local outline = ChatOutline(box, tabs, buttons, scale)
+	local key = ""
+	if outline then
+		key = ("%.1f %.1f"):format(outline.left, outline.right)
+		for _, hump in ipairs(outline.humps) do key = key .. (" %.1f %.1f %.1f"):format(unpack(hump)) end
+	end
+	if key == entry.key then return end
+	entry.key = key
+	entry.aura:SetOutline(outline)
+end
+
+local function UpdateShapes()
+	for _, entry in pairs(auras) do
+		if entry.window and entry.aura.frame:IsVisible() then UpdateShape(entry) end
+	end
+end
+
 local function AddChat(window)
 	local entry, box = auras[window], ChatBox(window)
 	if entry and entry.box == box then return end
@@ -130,6 +228,9 @@ local function AddChat(window)
 	entry.aura:RaiseBorder(window:GetFrameStrata(), window:GetFrameLevel() + 10)
 	PaintAura(entry)
 	entry.aura:SetShown(Wanted("chat"))
+	entry.window = window
+	entry.key = nil
+	UpdateShape(entry)
 end
 
 local function FindChat()
@@ -242,10 +343,15 @@ local function InstallHooks()
 	if MicroMenu and MicroMenu.UpdateScale then
 		hooksecurefunc(MicroMenu, "UpdateScale", Skin.Debounce(function() if active then Paint() end end))
 	end
-	local wait = 0
+	local wait, shapeWait = 0, 0
 	local watcher = CreateFrame("Frame")
 	watcher:SetScript("OnUpdate", function(_, elapsed)
-		wait = wait + elapsed
+		wait, shapeWait = wait + elapsed, shapeWait + elapsed
+		if shapeWait >= SHAPE_CHECK then
+			shapeWait = 0
+			-- Only our own textures move, so this is allowed in combat.
+			if active and db.chat then UpdateShapes() end
+		end
 		if wait < CHAT_CHECK then return end
 		wait = 0
 		if active and db.chat and not InCombatLockdown() then FindChat() end

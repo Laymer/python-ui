@@ -23,6 +23,7 @@ CAPS = (512, 256)
 CAP_EDGE = 236                   # x of the bar's end inside a cap cell
 RING0 = 190                      # radius that counts as the outline of the minimap
 ICON = 9                         # front art may reach this far into the bar
+SMOKE_OUT, SMOKE_IN = 50, 8      # units a smoke strip reaches out of and into the bar
 TAU = 2 * math.pi
 
 
@@ -53,13 +54,38 @@ def fbm(x, y, sx, sy, seed, wrap=None, oct=4):
     return (out / tot - .5) * 2.6
 
 
+class SmokeOnly:
+    """Stands in for a Surface: keeps a recipe's smoke and ignores everything that is drawn."""
+
+    def __init__(self, kind=None):
+        self.kind, self.bar, self.fogs = kind, kind == 'bar', []
+
+    def fog(self, ramp, **kw):
+        Surface.fog(self, ramp, **kw)
+
+    def __getattr__(self, _):
+        return Nothing()
+
+
+class Nothing:
+    def __getattr__(self, _):
+        return self
+
+    def __call__(self, *a, **kw):
+        return self
+
+    def __iter__(self):
+        return iter(())
+
+
 class Surface:
     def __init__(self, th, kind, ss=2):
         self.th, self.kind, self.bar = th, kind, kind == 'bar'
         w, h = BAR if self.bar else (512, 512)
         kw = dict(wrap=(P, Q)) if self.bar else dict(soft=(226, 28))
-        self.back, self.front, self.mist = (Canvas(w, h, s, th.id + kind + k, **kw) for k, s in (('b', ss), ('f', ss), ('m', 1)))
+        self.back, self.front = (Canvas(w, h, ss, th.id + kind + k, **kw) for k in 'bf')
         self.w, self.h = w, h
+        self.fogs = []
         if self.bar:  # solid ground behind the buttons
             n = self.field(self.back)[0]
             a = np.clip(1 - n, 0, 1)
@@ -196,35 +222,11 @@ class Surface:
         for m, g, s in self.spots(gap * .8, seed=seed + 1, bottom=0, side=0, corner=0) if top else ():
             one(cv, m[0, 2], -HH - n, g, .34)
 
-    def fog(self, ramp, reach=40, dens=1.0, turb=.6, up=.35, cell=46, seed=3, layer='back', alpha=.96, inner=30, lit=.8):
-        """Volumetric smoke, mist or flame around the outline. ramp: dark to light."""
-        cv = getattr(self, layer)
-        if layer == 'mist':
-            inner = ICON
-        n, th, x, y = self.field(cv, True)
-        wrap = (P, Q) if self.bar else None
-        s = seed * 7 + cv.seed % 1000
-        o = (x + 2 * P, y + 4 * Q)
-        wx, wy = fbm(*o, cell * 1.4, cell * 1.4, s, wrap, 2), fbm(*o, cell * 1.4, cell * 1.4, s + 1, wrap, 2)
-        q = (o[0] + wx * cell * .55, o[1] + wy * cell * .55)
-        f = fbm(*q, cell * 1.15, cell * .8, s + 2, wrap, 5)
-        r = reach * (1 + up * np.clip(-y / (HH if self.bar else RING0), -1, 1))
-        prof = np.exp(-(np.clip(n, 0, None) / r) ** 1.7) * dens
-        d = prof + f * turb * .5 * (.35 + .65 * np.clip(prof * 1.6, 0, 1))
-        a = smoothstep(.22, .78, d) * smoothstep(-inner, -inner * .4, n)
-        W, H = self.w / 2, self.h / 2
-        a = a * smoothstep(1, 26, np.minimum(W - abs(x), H - abs(y))) * alpha
-        gy, gx = np.gradient(ndi.gaussian_filter(d, 1.6))
-        shade = np.clip(.34 + (gx * .5 + gy * .85) * cell * .5 * lit + f * .22, 0, 1) * 2.0
-        c = np.array([rgb(v) for v in ramp.split()])
-        i = np.minimum(shade.astype(int), len(c) - 2) if len(c) > 1 else 0
-        t = np.clip(shade - i, 0, 1)[..., None]
-        col = c[i] * (1 - t) + c[i + 1] * t
-        up = lambda v: np.repeat(np.repeat(v, cv.ss, 0), cv.ss, 1)
-        a, col = up(a), up(col)
-        a3 = a[..., None].astype(np.float32)
-        cv.rgb = (col * a3 + cv.rgb * (1 - a3)).astype(np.float32)
-        cv.a = (a + cv.a * (1 - a)).astype(np.float32)
+    def fog(self, ramp, reach=40, dens=1.0, turb=.6, cell=46, layer='back', alpha=.96):
+        """Smoke, mist or flame around the outline. ramp: dark to light. It moves in the game,
+        so it is not painted here but rendered on its own by strip_smoke and ring_smoke.
+        layer: 'back' is the body, 'mist' the wisps in front of it."""
+        self.fogs.append(dict(ramp=ramp, reach=reach, dens=dens, turb=turb, cell=cell, layer=layer, alpha=alpha))
 
     def halo(self, color, reach=26, strength=.5, layer='back'):
         """Soft light behind everything drawn so far."""
@@ -243,22 +245,80 @@ class Surface:
         return a
 
     def finish(self):
-        b, f, m = self.back.finish(), self.front.finish(), self.mist.finish()
+        b, f = self.back.finish(), self.front.finish()
         if self.bar:
-            m = m.reshape(self.h // 2, 2, self.w // 2, 2, 4)
-            al = m[..., 3:].mean((1, 3))
-            m = np.dstack([(m[..., :3] * m[..., 3:]).mean((1, 3)) / np.maximum(al, 1e-4), al])
-            return b, self.clear_icons(self.front, f, ICON), m
-        return cut_opening(b), cut_opening(f), m
+            return b, self.clear_icons(self.front, f, ICON)
+        return cut_opening(b), cut_opening(f)
 
 
-def grade(a, gain=1.0, contrast=1.12, sat=1.0):
-    a = a.copy()
-    c = a[..., :3]
-    g = c.mean(2, keepdims=True)
-    c = g + (c - g) * sat
-    a[..., :3] = np.clip((c - .32) * contrast + .32 * gain, 0, 1)
-    return a
+def two_smokes(fogs):
+    """Body and wisps. Themes without a body get a darker, thinner one in the color of the wisps."""
+    get = {f['layer']: f for f in fogs}
+    wisps = get['mist']
+    body = get.get('back')
+    if not body:
+        dark = ' '.join('#' + ''.join(f'{int(v * 255 * .5):02x}' for v in rgb(c)) for c in wisps['ramp'].split())
+        body = dict(wisps, ramp=dark, dens=.85, turb=1.2, alpha=.75)
+    return dict(body, alpha=min(.95, body['alpha'])), dict(wisps, alpha=min(.92, max(.62, wisps['alpha'] * 1.35)))
+
+
+def smoke(f, s, n, seed, period, limit, wisps):
+    """RGBA smoke. s: position along the outline in pixels, repeats after period. n: distance outward."""
+    c, wrap, y = f['cell'], (period, 1024), n + 512
+    warp = fbm(s, y, c * 1.6, c * 1.4, seed, wrap, 2), fbm(s, y, c * 1.6, c * 1.4, seed + 1, wrap, 2)
+    u, v = s + warp[0] * c * .45 - n * .35, y + warp[1] * c * .45
+    big = fbm(u, v, c * 1.1, c * .9, seed + 2, wrap, 5)
+    column = fbm(s, y * 0 + 7, c * 1.9, 99, seed + 3, wrap, 2)  # where the smoke stands higher
+    reach = np.maximum(f['reach'] * (1.5 if wisps else 1.3) * (1 + .4 * column), 10)
+    prof = np.exp(-(np.clip(n, 0, None) / reach) ** 1.5)
+    if wisps:  # soft curling threads
+        thread = np.exp(-(fbm(u, v, c * 1.9, c * 1.1, seed + 4, wrap, 3) / .2) ** 2)
+        d = prof * (.2 + .6 * thread + .75 * np.clip(big + .1, 0, 1))
+    else:
+        d = prof * (.62 + .22 * f['dens'] + big * .75)
+    edge, near = smoothstep(limit, limit * .45, n), (n > 8) & (n < 60)
+    for gain in np.arange(1, 2.6, .1):  # every theme gets enough smoke to see it move
+        a = smoothstep(.06, .92, d * gain) * edge * f['alpha']
+        if a[near].mean() > (.27 if wisps else .36):
+            break
+    ramp = np.array([rgb(k) for k in f['ramp'].split()])
+    g = np.gradient(ndi.gaussian_filter(big, 4))
+    shade = np.clip(.4 + (g[0] * .9 + g[1] * .4) * c * .13 + big * .28 + (.12 if wisps else 0), 0, 1) * (len(ramp) - 1)
+    i = np.minimum(shade.astype(int), len(ramp) - 2)
+    t = (shade - i)[..., None]
+    return np.dstack([ramp[i] * (1 - t) + ramp[i + 1] * t, a])
+
+
+def strip_smoke(fogs, seed):
+    """Two rows of 128 pixels, outside up: body and wisps. Repeats sideways after five buttons."""
+    w, h, rows = 512, 128, []
+    k = (SMOKE_OUT + SMOKE_IN) * PX / (h - 12)
+    for row, f in enumerate(two_smokes(fogs)):
+        y, x = np.mgrid[0:h, -w:2 * w].astype(np.float32) + .5  # neighbors for a seamless shading
+        n = SMOKE_OUT * PX - (y - 6) * k
+        a = smoke(f, x * P / w, n, seed + 40 * row, P, SMOKE_OUT * PX, row == 1)[:, w:2 * w]
+        a[..., 3] *= smoothstep(-SMOKE_IN * PX, 0, n[:, w:2 * w]) * smoothstep(6, 16, y[:, w:2 * w])
+        rows.append(a)
+    return np.concatenate(rows)
+
+
+def ring_smoke(fogs, seed, size=256):
+    """Smoke around the minimap. It turns in the game, so it looks the same in all directions."""
+    z = size * 2
+    y, x = (np.mgrid[0:z, 0:z] + .5 - z / 2) * 512 / z
+    r = np.hypot(x, y)
+    turn = TAU * RING0
+    s = (np.arctan2(x, -y) % TAU) * RING0
+    out = np.zeros((z, z, 4))
+    for row, f in enumerate(two_smokes(fogs)):
+        a = smoke(dict(f, reach=min(f['reach'], 44)), s, r - RING0, seed + 40 * row, turn, 58, row == 1)
+        k = a[..., 3:]
+        al = k + out[..., 3:] * (1 - k)
+        out = np.dstack([(a[..., :3] * k + out[..., :3] * out[..., 3:] * (1 - k)) / np.maximum(al, 1e-4), al])
+    out[..., 3] *= smoothstep(184, 194, r)
+    p = np.dstack([out[..., :3] * out[..., 3:], out[..., 3:]]).reshape(size, 2, size, 2, 4).mean((1, 3))
+    p[..., :3] /= np.maximum(p[..., 3:], 1e-4)
+    return p.clip(0, 1)
 
 
 def render_caps(draw, seed, ss=3):

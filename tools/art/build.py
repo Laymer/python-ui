@@ -1,6 +1,6 @@
 """Render every texture and write the theme Lua files.
 
-build.py [--out DIR] [class ...]   DIR defaults to the repository's PythonUI folder.
+build.py [--out DIR] [--group NAME] [class ...]   DIR defaults to the repository's PythonUI folder.
 """
 import argparse
 import os
@@ -57,7 +57,6 @@ def lua(themes):
     for t in themes:
         L.append(f'ns.Themes:Register("{t.token}", "{t.key}", {{')
         L.append(f'    name = "{t.name}",')
-        L.append(f'    motion = "{"BLEND" if WRAPS[t.id].smoky else "ADD"}",')
         L.append('    colors = {')
         for k in ('primary', 'secondary', 'accent', 'text'):
             L.append(f'        {k} = {{ ' + ', '.join(f'{v:.3f}' for v in rgb(t.colors[k])) + ', 1 },')
@@ -72,11 +71,12 @@ def lua(themes):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', type=Path, default=ROOT)
+    ap.add_argument('--group', choices=GROUPS, help='render only these textures')
     ap.add_argument('classes', nargs='*')
     o = ap.parse_args()
     t0, todo = time.time(), load(o.classes or CLASSES)
     with ProcessPoolExecutor(WORKERS) as p:
-        list(p.map(job, [(t.id, g, o.out) for g in GROUPS for t in todo]))
+        list(p.map(job, [(t.id, g, o.out) for g in ([o.group] if o.group else GROUPS) for t in todo]))
     (o.out / 'Themes').mkdir(parents=True, exist_ok=True)
     for c in o.classes or CLASSES:
         (o.out / 'Themes' / f'{c.title()}.lua').write_text(lua(load([c])), newline='\n')

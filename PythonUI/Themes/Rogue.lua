@@ -3,7 +3,6 @@ local _, ns = ...
 
 ns.Themes:Register("ROGUE", "ASSASSINATION", {
     name = "Assassination",
-    motion = "ADD",
     colors = {
         primary = { 0.247, 0.553, 0.424, 1 },
         secondary = { 0.169, 0.137, 0.125, 1 },
@@ -23,14 +22,14 @@ ns.Themes:Register("ROGUE", "ASSASSINATION", {
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\WindowHeader.tga",
         barBack = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\BarBack.tga",
         barFront = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\BarFront.tga",
-        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\BarMotion.tga",
+        barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\BarCaps.tga",
+        minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\MinimapSmoke.tga",
     },
 })
 
 ns.Themes:Register("ROGUE", "COMBAT", {
     name = "Combat",
-    motion = "ADD",
     colors = {
         primary = { 0.596, 0.631, 0.671, 1 },
         secondary = { 0.769, 0.553, 0.188, 1 },
@@ -50,14 +49,14 @@ ns.Themes:Register("ROGUE", "COMBAT", {
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\WindowHeader.tga",
         barBack = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\BarBack.tga",
         barFront = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\BarFront.tga",
-        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\BarMotion.tga",
+        barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\BarCaps.tga",
+        minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\MinimapSmoke.tga",
     },
 })
 
 ns.Themes:Register("ROGUE", "SUBTLETY", {
     name = "Subtlety",
-    motion = "BLEND",
     colors = {
         primary = { 0.478, 0.063, 0.094, 1 },
         secondary = { 0.165, 0.149, 0.173, 1 },
@@ -77,14 +76,14 @@ ns.Themes:Register("ROGUE", "SUBTLETY", {
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\WindowHeader.tga",
         barBack = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\BarBack.tga",
         barFront = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\BarFront.tga",
-        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\BarMotion.tga",
+        barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\BarCaps.tga",
+        minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\MinimapSmoke.tga",
     },
 })
 
 ns.Themes:Register("ROGUE", "DEFAULT", {
     name = "Rogue",
-    motion = "BLEND",
     colors = {
         primary = { 1.000, 0.957, 0.408, 1 },
         secondary = { 0.290, 0.251, 0.220, 1 },
@@ -104,7 +103,8 @@ ns.Themes:Register("ROGUE", "DEFAULT", {
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\WindowHeader.tga",
         barBack = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\BarBack.tga",
         barFront = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\BarFront.tga",
-        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\BarMotion.tga",
+        barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\BarCaps.tga",
+        minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\MinimapSmoke.tga",
     },
 })

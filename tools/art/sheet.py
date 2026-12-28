@@ -7,9 +7,10 @@ from PIL import Image, ImageDraw, ImageFont
 from build import ROOT, WORKERS, cap, folder
 from pyart.kit import KEYS
 from pyart.render import rgb
-from pyart.wrap import BAR, CAP_EDGE, HH, HW, P, PITCH
+from pyart.wrap import PX
+import scene
+from scene import art
 from themes import load
-from themes.wraps import WRAPS
 
 ALL = load()
 W, H = 330, 560
@@ -50,20 +51,22 @@ def tile(i, k=1.0):
     d = ImageDraw.Draw(im)
     c, r = s(165), 184 * 300 / 512
     d.ellipse([c - s(r) - 1, s(152) - s(r) - 1, c + s(r) + 1, s(152) + s(r) + 1], fill=(96, 122, 74))
+    comp(im, A['minimapSmoke'], s(15), s(2), (s(300), s(300)))
     comp(im, A['minimapRing'], s(15), s(2), (s(300), s(300)))
     comp(im, A['minimapOrnament'], s(15), s(2), (s(300), s(300)))
     comp(im, nine(A['barPlate'], 32, s(322), s(92), .75 * k), s(4), s(304))
     for n in range(4):
         x0, y0, z = 20 + n * 75, 316, 66
-        o = z * 20 / 88
-        full, pos = (s(z * 128 / 88),) * 2, (s(x0 - o), s(y0 - o))
+        o = z * 12 / 104
+        full, pos = (s(z * 128 / 104),) * 2, (s(x0 - o), s(y0 - o))
         comp(im, A['buttonBackdrop'], *pos, full)
         g = np.mgrid[0:s(z), 0:s(z)] / s(z)
         icon = np.stack([90 + 90 * g[0], 70 + 60 * g[1], 110 - 40 * g[0]], 2)
         im.paste(Image.fromarray(icon.astype(np.uint8)), (s(x0), s(y0)))
         comp(im, A['buttonBorder'], *pos, full)
         if n:
-            comp(im, A[('', 'buttonHover', 'buttonPressed', 'buttonGlow')[n]], *pos, full, add=n != 2)
+            g = z * 128 / 104 * (1.25 if n == 3 else 1)
+            comp(im, A[('', 'buttonHover', 'buttonPressed', 'buttonGlow')[n]], s(x0 + z / 2 - g / 2), s(y0 + z / 2 - g / 2), (s(g), s(g)), add=n != 2)
     comp(im, nine(A['windowPanel'], 48, s(290), s(150), .8 * k), s(20), s(406))
     comp(im, A['windowHeader'], s(33), s(398), (s(264), s(33)))
     f = ImageFont.load_default(max(7, s(13)))
@@ -86,64 +89,24 @@ CVD = {  # Machado et al. 2009, full severity
     'tritan': [[1.255528, -.076749, -.178779], [-.078411, .930809, .147602], [.004733, .691367, .303900]]}
 
 
-def strip(a, n):
-    """The main bar for n buttons in one row, put together like PythonUI/Skins/BarWrap.lua does."""
-    if a.size != BAR:
-        a = a.resize(BAR, Image.BILINEAR)
-    x0, x1, y0, y1 = BAR[0] / 2 - P / 2, BAR[0] / 2 + P / 2, BAR[1] / 2 - PITCH / 2, BAR[1] / 2 + PITCH / 2
-    count = max(1, round((n - 2) / 5))
-    step = (n - 2) * PITCH / count
-    out = Image.new('RGBA', (round(2 * x0 + (n - 2) * PITCH), round(2 * y0)))
-    columns = [((0, x0), 0, x0)] + [((x0, x1), x0 + i * step, step) for i in range(count)] + [((x1, BAR[0]), x0 + count * step, x0)]
-    for sy, dy in (((0, y0), 0), ((y1, BAR[1]), y0)):
-        top, bottom = round(dy), round(dy + sy[1] - sy[0])
-        for sx, dx, w in columns:
-            left, right = round(dx), round(dx + w)
-            out.paste(a.resize((right - left, bottom - top), Image.BILINEAR, (sx[0], sy[0], sx[1], sy[1])), (left, top))
-    return out
-
-
-def bar_tile(i, n=12):
+def bar_tile(i, rows):
+    """The main bar alone, or three stacked bars, with the minimap and the button states."""
+    A, z = art(i), PX
+    w, h = round((12 * scene.PITCH + 136) * z) + 20, 690 + round((rows - 1) * 51 * z)
+    _, (im,) = scene.bars(A, scene.STACK[:rows], [2.0], (w, h), (w / 2 - 281 * z, h - 172), z)
+    scene.minimap(im, A, 30, 0, 430, 9)
+    im = Image.fromarray((im.clip(0, 1) * 255).astype(np.uint8))
     t = ALL[i]
-    A = {q: Image.open(ROOT / folder(t) / f'{cap(q)}.tga').convert('RGBA') for q in KEYS}
-    w, h = round(BAR[0] + (n - 7) * PITCH) + 30, 690
-    y, x = np.mgrid[0:h, 0:w]
-    v = .5 + .5 * np.sin(x / 57 + np.sin(y / 49)) * np.cos(y / 61)
-    im = Image.fromarray(np.stack([72 + 40 * v, 84 + 42 * v, 62 + 28 * v], 2).astype(np.uint8))
-    ox, oy = 15, 345
-    ex, ey = ox + BAR[0] / 2 - HW, oy + BAR[1] / 2 - HH
-    s, z = round(52 * PITCH / 47), round(35.75 * PITCH / 47)
-
-    def button(x, y, b):
-        comp(im, A['buttonBackdrop'], x, y, (s, s))
-        g = np.mgrid[0:z, 0:z] / z
-        icon = np.stack([60 + 90 * g[0] + 12 * (b % 5), 50 + 60 * g[1] + 9 * (b % 4), 100 - 40 * g[0]], 2)
-        im.paste(Image.fromarray(icon.astype(np.uint8)), (x + (s - z) // 2, y + (s - z) // 2))
-        comp(im, A['buttonBorder'], x, y, (s, s))
-    comp(im, strip(A['barBack'], n), ox, oy)
-    for b in range(n):
-        button(round(ex + (b + .5) * PITCH - s / 2), round(ey + PITCH / 2 - s / 2), b)
-    comp(im, strip(A['barFront'], n), ox, oy)
-    cy = round(ey + PITCH / 2 - 128)
-    comp(im, A['barCaps'].crop((0, 0, 256, 256)), round(ex - CAP_EDGE), cy)
-    comp(im, A['barCaps'].crop((256, 0, 512, 256)), round(ex + n * PITCH - 256 + CAP_EDGE), cy)
-    smoky = WRAPS[t.id].smoky
-    m = strip(A['barMotion'], n)
-    m.putalpha(m.getchannel('A').point(lambda v: round(v * (.55 if smoky else .3))))  # middle of the movement
-    comp(im, m, ox, oy, add=not smoky)
-    for q in ('minimapRing', 'minimapOrnament'):
-        comp(im, A[q], 30, 0, (430, 430), flt=Image.LANCZOS)
-    comp(im, nine(A['barPlate'], 32, 460, 150), 850, 130)
-    for b, q in enumerate(('', 'buttonHover', 'buttonPressed', 'buttonGlow')):
-        x0 = 873 + round(b * PITCH)
-        button(x0, 148, b)
-        if q:
-            comp(im, A[q], x0, 148, (s, s), add=b != 2)
-    return im.resize((w // 2, h // 2), Image.LANCZOS)
+    T = {q: Image.open(ROOT / folder(t) / f'{cap(q)}.tga').convert('RGBA') for q in ('barPlate',)}
+    comp(im, nine(T['barPlate'], 32, 460, 150), 850, 130)
+    im = np.asarray(im, np.float32) / 255
+    for b, q in enumerate((None, 'buttonHover', 'buttonPressed', 'buttonGlow')):
+        scene.button(im, A, 925 + b * scene.PITCH * z, 205, b, z, q)
+    return scene.image(im).resize((w // 2, h // 2), Image.LANCZOS)
 
 
 def job(a):
-    return a[1], tile(*a) if a[1] else (a[0], bar_tile(a[0]))
+    return a[1], (a[0], bar_tile(a[0], int(a[1][0]))) if isinstance(a[1], str) else tile(*a)
 
 
 if __name__ == '__main__':
@@ -154,7 +117,7 @@ if __name__ == '__main__':
     spec = [i for i, t in enumerate(ALL) if t.key != 'DEFAULT']
     dflt = [i for i, t in enumerate(ALL) if t.key == 'DEFAULT']
     with ProcessPoolExecutor(WORKERS) as p:
-        got = list(p.map(job, [(i, k) for k in (0, 1.0) for i in range(len(ALL))] + [(i, k) for k in real.values() for i in spec]))
+        got = list(p.map(job, [(i, k) for k in ('1 bar', '3 bars', 1.0) for i in range(len(ALL))] + [(i, k) for k in real.values() for i in spec]))
     T = {(k, r[0]): r[1] for k, r in got}
 
     def sheet(ids, k, name, label, rows=3):
@@ -169,8 +132,9 @@ if __name__ == '__main__':
                 d.text((x + 4, y + 2), f'{ALL[i].token.title()} - {ALL[i].name}', fill='white', font=ImageFont.load_default(14))
         im.save(out / name)
         return im
-    sheet(spec, 0, 'C_bars.png', True, 9)
-    sheet(dflt, 0, 'C_bars_defaults.png', True, 3)
+    for k, name in (('1 bar', 'C_bars'), ('3 bars', 'D_stacked')):
+        sheet(spec, k, name + '.png', True, 9)
+        sheet(dflt, k, name + '_defaults.png', True, 3)
     a = sheet(spec, 1.0, 'B_labels.png', True)
     n = sheet(spec, 1.0, 'B_nolabels.png', False)
     sheet(dflt, 1.0, 'B_defaults.png', True, 2)

@@ -9,6 +9,7 @@ from lupa import lua51
 from build import WORKERS
 from pyart.kit import KEYS, SIZES, lum
 from pyart.render import over
+from pyart.theme import HALF
 from pyart.wrap import HH, HW, ICON, P, Q
 
 ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / 'PythonUI')
@@ -62,10 +63,10 @@ def check(item):
     y, x = np.mgrid[0:128, 0:128] - 63.5
     m, mn = np.maximum(abs(x), abs(y)), np.minimum(abs(x), abs(y))
     b = A['buttonBorder'][..., 3]
-    if b[m < 44].any():
+    if b[m < HALF].any():
         err.append('buttonBorder covers the icon')
-    if (b[(m > 52.5) & (mn < 24)] > .05).any():
-        err.append('solid rim passes 8 px')
+    if (b[(m > HALF + 9.5) & (mn < 28)] > .05).any():
+        err.append('solid rim is too wide to leave a gap')
     y, x = np.mgrid[0:512, 0:512] - 255.5
     r = np.hypot(x, y)
     for k in ('minimapRing', 'minimapOrnament'):
@@ -85,7 +86,7 @@ def check(item):
     inside = np.maximum(abs(x - 512) - HW, abs(y - 256) - HH) < -ICON - 1
     if A['barFront'][..., 3][inside].any():
         err.append('barFront covers the icons')
-    for k in ('barBack', 'barFront', 'barMotion'):
+    for k in ('barBack', 'barFront'):
         a = A[k]
         e = a[..., 3]
         if max(v.max() for v in (e[0], e[-1], e[:, 0], e[:, -1])) > .2:
@@ -99,6 +100,21 @@ def check(item):
         d = np.abs(far - near).mean()
         if d > .02:
             err.append(f'{k}: visible seam between repeats ({d:.3f})')
+    # Smoke: both rows end softly, repeat sideways and are thick enough to be seen moving.
+    a = A['barSmoke'][..., :3] * A['barSmoke'][..., 3:]
+    if A['barSmoke'][..., 3][[0, 127, 128, 255]].max() > .02:
+        err.append('barSmoke is cut off')
+    if abs(a[:, 0] - a[:, -1]).mean() > 1.6 * abs(a[:, 1:] - a[:, :-1]).mean() + .004:
+        err.append('barSmoke: visible seam between repeats')
+    for row in (0, 128):
+        s = A['barSmoke'][row + 40:row + 100, :, 3]
+        if s.mean() < .12 or s.std() < .08:
+            err.append(f'barSmoke row {row // 128} is too faint ({s.mean():.2f}, {s.std():.2f})')
+    y, x = np.mgrid[0:256, 0:256] - 127.5
+    q = np.hypot(x, y) * 2
+    s = A['minimapSmoke'][..., 3]
+    if s[q < 182].any() or s[q > 253].any():
+        err.append('minimapSmoke covers the map or is cut off')
     if A['barCaps'][..., 3][:, 236 + ICON + 1:512 - 236 - ICON - 1].any():
         err.append('barCaps covers the icons')
     t = lum(np.array(theme['colors']['text'][:3]))
@@ -136,7 +152,7 @@ def main():
         bad.append(f'wrong theme set: {set(reg) ^ want}')
     used = set()
     for (c, s), t in reg.items():
-        if set(t) != {'name', 'motion', 'colors', 'textures'} or set(t['textures']) != set(KEYS) or set(t['colors']) != {'primary', 'secondary', 'accent', 'text'}:
+        if set(t) != {'name', 'colors', 'textures'} or set(t['textures']) != set(KEYS) or set(t['colors']) != {'primary', 'secondary', 'accent', 'text'}:
             bad.append(f'{c}/{s}: wrong fields')
         if any(v is None or not 0 <= v <= 1 for q in t['colors'].values() for v in q):
             bad.append(f'{c}/{s}: bad color')

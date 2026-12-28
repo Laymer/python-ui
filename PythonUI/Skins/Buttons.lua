@@ -6,7 +6,7 @@
 --   ButtonSkin.Refresh(button)               empty and range state
 --   ButtonSkin.DetachAll()                   Blizzard's look again (geometry)
 --
--- options: padding  = gap to the next button, default 2
+-- options: padding  = gap to the next button, default 2. The frame never reaches past it.
 --          backdrop = false: no backdrop, a covered button below brings it
 --          covered  = true: lies below another button, so backdrop and icon only
 --          extraArt = one more Blizzard region to hide
@@ -16,10 +16,10 @@ local Skin = ns.Skin
 local ButtonSkin = {}
 ns.ButtonSkin = ButtonSkin
 
-local OPENING = 88 / 128
+local OPENING = 104 / 128 -- of the frame art
+local GLOW_SIZE = 1.25     -- the proc glow spills over the frame
 local DEFAULT_SIZE = 45
 local DEFAULT_PADDING = 2
-local OVERLAP = 5
 local CROP = 0.07
 local EMPTY_ALPHA = 0.45
 
@@ -193,7 +193,7 @@ local function CreateGlow(button, state)
 	local glow = CreateFrame("Frame", nil, button)
 	glow:Hide()
 	glow:SetFrameLevel(button:GetFrameLevel() + 3)
-	Centre(glow, button, state.canvas)
+	Centre(glow, button, state.canvas * GLOW_SIZE)
 
 	local texture = glow:CreateTexture(nil, "OVERLAY")
 	texture:SetAllPoints(glow)
@@ -271,10 +271,9 @@ end
 local function Measure(button, state)
 	local size = button:GetWidth()
 	if Skin.IsSecret(size) or size <= 0 then size = state.size or DEFAULT_SIZE end
-	local base = size + (state.options.padding or DEFAULT_PADDING) + OVERLAP
 	state.size = size
-	state.canvas = base * config.scale
-	state.iconSide = math.min(size, base * OPENING)
+	state.canvas = math.min(size * config.scale, size + (state.options.padding or DEFAULT_PADDING))
+	state.iconSide = math.min(size, state.canvas * OPENING)
 end
 
 local function FitIcon(button, state)
@@ -339,7 +338,7 @@ local function FitOwn(button, state)
 	Centre(state.border, button, state.canvas)
 	state.range:ClearAllPoints()
 	state.range:SetAllPoints(state.icon)
-	if state.glow then Centre(state.glow, button, state.canvas) end
+	if state.glow then Centre(state.glow, button, state.canvas * GLOW_SIZE) end
 end
 
 ---------------------------------------------------------------------------

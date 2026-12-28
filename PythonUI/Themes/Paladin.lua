@@ -3,7 +3,6 @@ local _, ns = ...
 
 ns.Themes:Register("PALADIN", "HOLY", {
     name = "Holy",
-    motion = "ADD",
     colors = {
         primary = { 0.941, 0.875, 0.714, 1 },
         secondary = { 0.784, 0.573, 0.227, 1 },
@@ -23,14 +22,14 @@ ns.Themes:Register("PALADIN", "HOLY", {
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\WindowHeader.tga",
         barBack = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\BarBack.tga",
         barFront = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\BarFront.tga",
-        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\BarMotion.tga",
+        barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\BarCaps.tga",
+        minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\MinimapSmoke.tga",
     },
 })
 
 ns.Themes:Register("PALADIN", "PROTECTION", {
     name = "Protection",
-    motion = "ADD",
     colors = {
         primary = { 0.176, 0.365, 0.741, 1 },
         secondary = { 0.867, 0.663, 0.247, 1 },
@@ -50,14 +49,14 @@ ns.Themes:Register("PALADIN", "PROTECTION", {
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\WindowHeader.tga",
         barBack = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\BarBack.tga",
         barFront = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\BarFront.tga",
-        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\BarMotion.tga",
+        barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\BarCaps.tga",
+        minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\MinimapSmoke.tga",
     },
 })
 
 ns.Themes:Register("PALADIN", "RETRIBUTION", {
     name = "Retribution",
-    motion = "ADD",
     colors = {
         primary = { 0.741, 0.122, 0.176, 1 },
         secondary = { 0.714, 0.478, 0.133, 1 },
@@ -77,14 +76,14 @@ ns.Themes:Register("PALADIN", "RETRIBUTION", {
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\WindowHeader.tga",
         barBack = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\BarBack.tga",
         barFront = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\BarFront.tga",
-        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\BarMotion.tga",
+        barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\BarCaps.tga",
+        minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\MinimapSmoke.tga",
     },
 })
 
 ns.Themes:Register("PALADIN", "DEFAULT", {
     name = "Paladin",
-    motion = "ADD",
     colors = {
         primary = { 0.957, 0.549, 0.729, 1 },
         secondary = { 0.812, 0.627, 0.271, 1 },
@@ -104,7 +103,8 @@ ns.Themes:Register("PALADIN", "DEFAULT", {
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\WindowHeader.tga",
         barBack = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\BarBack.tga",
         barFront = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\BarFront.tga",
-        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\BarMotion.tga",
+        barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\BarCaps.tga",
+        minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\MinimapSmoke.tga",
     },
 })

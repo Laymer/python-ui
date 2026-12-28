@@ -3,7 +3,6 @@ local _, ns = ...
 
 ns.Themes:Register("HUNTER", "BEASTMASTERY", {
     name = "Beast Mastery",
-    motion = "ADD",
     colors = {
         primary = { 0.710, 0.475, 0.227, 1 },
         secondary = { 0.890, 0.827, 0.659, 1 },
@@ -23,14 +22,14 @@ ns.Themes:Register("HUNTER", "BEASTMASTERY", {
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\WindowHeader.tga",
         barBack = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\BarBack.tga",
         barFront = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\BarFront.tga",
-        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\BarMotion.tga",
+        barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\BarCaps.tga",
+        minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\MinimapSmoke.tga",
     },
 })
 
 ns.Themes:Register("HUNTER", "MARKSMANSHIP", {
     name = "Marksmanship",
-    motion = "ADD",
     colors = {
         primary = { 0.812, 0.859, 0.894, 1 },
         secondary = { 0.663, 0.408, 0.184, 1 },
@@ -50,14 +49,14 @@ ns.Themes:Register("HUNTER", "MARKSMANSHIP", {
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\WindowHeader.tga",
         barBack = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\BarBack.tga",
         barFront = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\BarFront.tga",
-        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\BarMotion.tga",
+        barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\BarCaps.tga",
+        minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\MinimapSmoke.tga",
     },
 })
 
 ns.Themes:Register("HUNTER", "SURVIVAL", {
     name = "Survival",
-    motion = "ADD",
     colors = {
         primary = { 0.392, 0.522, 0.227, 1 },
         secondary = { 0.541, 0.455, 0.290, 1 },
@@ -77,14 +76,14 @@ ns.Themes:Register("HUNTER", "SURVIVAL", {
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\WindowHeader.tga",
         barBack = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\BarBack.tga",
         barFront = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\BarFront.tga",
-        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\BarMotion.tga",
+        barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\BarCaps.tga",
+        minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\MinimapSmoke.tga",
     },
 })
 
 ns.Themes:Register("HUNTER", "DEFAULT", {
     name = "Hunter",
-    motion = "ADD",
     colors = {
         primary = { 0.667, 0.827, 0.447, 1 },
         secondary = { 0.478, 0.322, 0.188, 1 },
@@ -104,7 +103,8 @@ ns.Themes:Register("HUNTER", "DEFAULT", {
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\WindowHeader.tga",
         barBack = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\BarBack.tga",
         barFront = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\BarFront.tga",
-        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\BarMotion.tga",
+        barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\BarCaps.tga",
+        minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\MinimapSmoke.tga",
     },
 })

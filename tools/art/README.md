@@ -9,5 +9,6 @@
 - `themes/wraps.py` holds the art around the action bar and the minimap, one recipe per theme. The same recipe draws both. `pyart/wrap.py` describes how the bar texture is cut and repeated.
 - `themes/<class>.py` holds colors, button frames and emblems. The Lua files in `PythonUI/Themes/` are generated.
 - `pyart/` holds shapes, renderer, motifs and the texture kit.
+- `scene.py DIR [THEME_ID ...]` draws moving previews. It runs the addon's own `BarWrap.lua`, so layout mistakes show up here.
 - `preview.py shapes DIR` draws quick silhouettes without building the addon.
 - Fixed seeds make builds repeatable. See `PROVENANCE.md` for the origin of the art.

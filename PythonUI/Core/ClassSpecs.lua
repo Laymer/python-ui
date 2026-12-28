@@ -17,7 +17,7 @@ ns.Classes = {
     },
     HUNTER = {
         tree = 1091,
-        { key = "BEAST_MASTERY", name = "Beast Mastery", group = 11372, skill = 50 },
+        { key = "BEASTMASTERY", name = "Beast Mastery", group = 11372, skill = 50 },
         { key = "MARKSMANSHIP", name = "Marksmanship", group = 11371, skill = 163 },
         { key = "SURVIVAL", name = "Survival", group = 11370, skill = 51 },
     },

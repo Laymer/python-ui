@@ -21,7 +21,7 @@ local function priorities(slug)
 end
 
 ns.Stats.HUNTER = {
-    BEAST_MASTERY = priorities("beast-mastery"),
+    BEASTMASTERY = priorities("beast-mastery"),
     MARKSMANSHIP = priorities("marksmanship"),
     SURVIVAL = priorities("survival"),
 }

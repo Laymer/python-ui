@@ -17,5 +17,6 @@ ns.L = {
     newer = "Unsupported database version. Using temporary settings.",
     temporary = "Character unavailable. Using temporary settings.",
     invalid = "Invalid or duplicate registration", unavailable = "Settings unavailable",
+    open = "Open", later = "The settings open when the fight is over.",
     diagnostic = "Build %s (%s) · class %s · slot %s · config %s · points %s · auto %s · override %s · active %s · theme %s (%s) · pending %s · detection %s",
 }

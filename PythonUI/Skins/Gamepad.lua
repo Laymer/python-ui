@@ -171,10 +171,11 @@ end
 
 local function AttachBar(bar)
 	if bars[bar] then return end
-	-- A child of the group: it hides, fades and changes level with it. Two levels lower, the art
-	-- of the group in use stays below the buttons of its neighbours.
+	-- A child of the group: it hides and fades with it. In the lowest strata, the art of the group
+	-- in use stays below the buttons of its neighbours and below the experience bar.
 	local frame = CreateFrame("Frame", nil, bar)
 	frame:EnableMouse(false)
+	frame:SetFrameStrata(Skin.GROUND)
 	frame:SetFrameLevel(math.max(0, bar:GetFrameLevel() - 2))
 	frame:SetAllPoints(bar)
 	local art = { frame = frame, ground = frame:CreateTexture(nil, "BACKGROUND", nil, -8), wrap = frame:CreateTexture(nil, "BORDER") }

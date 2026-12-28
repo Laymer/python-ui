@@ -191,6 +191,7 @@ function BarWrap.Layout(bar, container, artScale)
 	if wrap then return end
 	local frame = CreateFrame("Frame", nil, container)
 	frame:EnableMouse(false)
+	frame:SetFrameStrata(Skin.GROUND)
 	frame:Hide()
 	wrap = { frame = frame, back = {}, front = {}, caps = {}, smoke = ns.Smoke.New(frame) }
 	for side = 1, 2 do wrap.caps[side] = frame:CreateTexture(nil, "OVERLAY") end
@@ -249,7 +250,7 @@ function BarWrap.Stack(bars)
 		joined = {}
 		for i in pairs(set) do
 			joined[found[i].bar] = true
-			-- Below the buttons of every joined bar.
+			-- Below the art of every joined bar.
 			local own = found[i].container:GetFrameLevel()
 			level = math.min(level or own, own)
 		end

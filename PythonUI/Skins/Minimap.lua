@@ -8,10 +8,9 @@ local LAYOUT_KEY = "minimap.layout"
 
 -- minimapRing and minimapOrnament: 512 px canvas, 368 px round opening.
 local ART_RATIO = 512 / 368
-local CROWN_RATIO = 1.32   -- outer art compared with the ring
-local CROWN_REACH = 1.28   -- without its empty border: what has to stay on the screen
-local OUTER_RAIL = 1.09    -- the outer ring below the map ends here
-local FLANK_SIZE, FLANK_X = 0.36, 0.5 -- side pieces, parts of the ring's size
+local CROWN_RATIO = 1.122  -- outer art compared with the ring
+local CROWN_REACH = 1.088  -- without its empty border: what has to stay on the screen
+local FLANK_SIZE, FLANK_X = 0.306, 0.475 -- side pieces, parts of the ring's size
 local BAND_MIDDLE_RATIO = (1 + ART_RATIO) / 2
 
 -- Blizzard's offsets from the map centre (Diel.lua, Minimap.xml).
@@ -382,8 +381,7 @@ local function PlaceCoords()
 	local coords = Container().PlayerCoords
 	if not coords then return end
 	ledger:Save(coords, "points")
-	local reach = ART_RATIO * (db.crown and OUTER_RAIL or 1)
-	local band = Minimap:GetWidth() / 2 * (reach - 1) * mapScale
+	local band = Minimap:GetWidth() / 2 * (ART_RATIO - 1) * mapScale
 	coords:ClearAllPoints()
 	coords:SetPoint("TOP", Minimap, "BOTTOM", 0, -(band + COORDS_GAP))
 end

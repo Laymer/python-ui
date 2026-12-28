@@ -3,6 +3,7 @@ stand-in for the game's frames and paints the textures that it places.
 
 scene.py OUTDIR [THEME_ID ...]    animated previews of three stacked bars
 """
+import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
@@ -24,7 +25,7 @@ local list = {}
 local region = {}
 region.__index = region
 local function new(kind) return setmetatable({kind=kind, shown=true, scripts={}, points={}}, region) end
-for name in ("EnableMouse SetFrameLevel SetScale"):gmatch("%S+") do region[name] = function() end end
+for name in ("EnableMouse SetFrameLevel SetFrameStrata SetScale"):gmatch("%S+") do region[name] = function() end end
 function region:CreateTexture(_, layer, _, sub)
     local t = new("texture")
     t.layer, t.sub, t.n = layer, sub or 0, #list + 1
@@ -233,6 +234,12 @@ def terrain():
     return np.dstack([np.asarray(m, np.float32) / 255, np.ones_like(x)]) * (np.hypot(x, y) <= 1)[..., None]
 
 
+# Sizes of the outer art, straight from the addon.
+_skin = (ROOT / 'Skins/Minimap.lua').read_text('utf-8')
+CROWN = float(re.search(r'CROWN_RATIO = ([\d.]+)', _skin)[1])
+FLANK, FLANK_X = map(float, re.search(r'FLANK_X = ([\d.]+), ([\d.]+)', _skin).groups())
+
+
 def minimap(im, A, x, y, size, time=0, color=(1, .8, .4), crown=True):
     """x, y, size: the ring. The outer art is larger, as in PythonUI/Skins/Minimap.lua."""
     def put(a, k, add=False, alpha=1, dx=0):
@@ -241,18 +248,18 @@ def minimap(im, A, x, y, size, time=0, color=(1, .8, .4), crown=True):
     q = A['style']
     k = .62 * q['smoke']
     put(terrain(), 368 / 512)
-    put(shared('Halo', color), 1.32 * 1.1, True, pulse(q, time))
+    put(shared('Halo', color), CROWN * 1.1, True, pulse(q, time))
     if q['sigils']:
-        put(turn(A['minimapSigils'], -360 * time / 140), 1.32, True, .6)
+        put(turn(A['minimapSigils'], -360 * time / 140), CROWN, True, .6)
     if crown:
-        put(A['minimapCrown'], 1.32)
+        put(A['minimapCrown'], CROWN)
     put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 80), 1, q['add'], k)
     put(A['minimapRing'], 1)
     put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 47, True), 1, q['add'], .55 * k)
     put(A['minimapOrnament'], 1)
     if crown:
         for side in (0, 1):
-            put(A['minimapFlanks'][:, side * 256:(side + 1) * 256], .36, dx=.5 if side else -.5)
+            put(A['minimapFlanks'][:, side * 256:(side + 1) * 256], FLANK, dx=FLANK_X if side else -FLANK_X)
 
 
 def image(im):

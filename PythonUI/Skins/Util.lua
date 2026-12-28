@@ -15,6 +15,10 @@ function Skin.Clamp(value, low, high, default)
 	return math.max(low, math.min(high, value))
 end
 
+-- Art around bars belongs below everything else. The experience bar is in LOW, the buttons are in
+-- MEDIUM: art that shares the buttons' strata would hide the fill of an experience bar between them.
+Skin.GROUND = "BACKGROUND"
+
 -- Theme access. A missing texture returns nil: callers then leave Blizzard's art alone.
 function Skin.Texture(theme, key)
 	local textures = theme and theme.textures

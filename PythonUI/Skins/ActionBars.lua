@@ -30,8 +30,8 @@ local ActionBars = {
 		{ key = "glow", label = "Themed proc glow", type = "toggle" },
 		{ key = "rangeTint", label = "Red icons when out of range", type = "toggle" },
 		{ key = "platesMainOnly", label = "Bar background on main bar only", type = "toggle" },
-		{ key = "wrap", label = "Wraparound art on the main bar", type = "toggle" },
-		{ key = "motion", label = "Moving smoke and glow", type = "toggle" },
+		{ key = "wrap", label = "Wraparound art on the main bar and bars stacked on it", type = "toggle" },
+		{ key = "motion", label = "Moving smoke", type = "toggle" },
 		{ key = "endCaps", label = "Themed end caps", type = "toggle" },
 		{ key = "macroNames", label = "Show macro names", type = "toggle" },
 		{ key = "force", label = "Use with other bar addons", type = "toggle" },
@@ -121,15 +121,25 @@ local function AnyShown(buttons)
 	return false
 end
 
+local function VisibleBars()
+	local bars = {}
+	if active then
+		EachBar(function(bar)
+			local plate = plates[bar]
+			if plate and bar:IsVisible() and AnyShown(plate.buttons) then
+				bars[#bars + 1] = { bar = bar, container = plate.frame:GetParent() }
+			end
+		end)
+	end
+	return bars
+end
+
 local function UpdatePlates()
 	local path = active and Skin.Texture(theme, "barPlate")
+	-- The wraparound art brings its own ground.
+	local wrapped = BarWrap.Stack(VisibleBars())
 	for bar, plate in pairs(plates) do
-		local wanted = path and (bar == MainActionBar or not db.platesMainOnly)
-		if bar == MainActionBar then
-			BarWrap.SetShown(active and AnyShown(plate.buttons))
-			-- The wraparound art brings its own ground.
-			if BarWrap.IsActive() then wanted = false end
-		end
+		local wanted = path and not wrapped[bar] and (bar == MainActionBar or not db.platesMainOnly)
 		plate.frame:SetShown(wanted and AnyShown(plate.buttons) or false)
 	end
 end
@@ -155,6 +165,8 @@ local function CreatePlate(parent, buttons)
 	frame:SetScale(PLATE_SCALE)
 	-- Level with the parent, so one below the buttons.
 	frame:SetFrameLevel(parent:GetFrameLevel())
+	-- Bars may get their final size and place after the first layout.
+	frame:SetScript("OnSizeChanged", OnButtonToggled)
 	local texture = frame:CreateTexture(nil, "BACKGROUND")
 	texture:SetAllPoints(frame)
 	WatchButtons(buttons)
@@ -261,12 +273,12 @@ local function LayoutWrap()
 	local bar = MainActionBar
 	local first = bar and bar.actionButtons and bar.actionButtons[1]
 	if not first then return end
-	BarWrap.Layout(bar, first.container, first, artScale)
+	BarWrap.Layout(bar, first.container, artScale)
 	-- The page arrows sit where the end pieces are and must stay clickable and visible.
 	local page = bar.ActionBarPageNumber
-	if page and db.wrap then
+	if page and db.wrap and first.container then
 		ledger:Save(page, "level")
-		page:SetFrameLevel(math.max(page:GetFrameLevel(), BarWrap.TopLevel() + 1))
+		page:SetFrameLevel(math.max(page:GetFrameLevel(), first.container:GetFrameLevel() + 1))
 	end
 end
 
@@ -355,6 +367,7 @@ local function WatchLayoutChanges()
 	local events = CreateFrame("Frame")
 	events:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
 	events:RegisterEvent("UI_SCALE_CHANGED")
+	events:RegisterEvent("PLAYER_ENTERING_WORLD")
 	events:SetScript("OnEvent", request)
 end
 

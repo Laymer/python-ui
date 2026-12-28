@@ -1,89 +1,157 @@
--- Geometry and option handling of the wraparound bar art, with its own small frame stub.
+-- Stacking, geometry, smoke and options of the wraparound bar art, with its own frame stub.
 local c = ...
 local function near(a, b) return math.abs(a - b) < 0.01 end
 
 local object = {}
 object.__index = object
 local function new(parent)
-    return setmetatable({parent=parent, level=parent and parent.level or 1, scripts={}, textures={}}, object)
+    return setmetatable({parent=parent, level=parent and parent.level or 1, scale=1, scripts={}, textures={}, points={}}, object)
 end
-for method in ("EnableMouse ClearAllPoints SetAllPoints SetLooping SetFromAlpha SetToAlpha SetDuration SetSmoothing SetOffset"):gmatch("%S+") do
-    object[method] = function() end
-end
-function object:CreateTexture() local t = new(self); self.textures[#self.textures+1] = t; return t end
-function object:CreateAnimationGroup() local g = new(); g.playing = false; return g end
-function object:CreateAnimation() return new() end
-function object:Play() self.playing = true end
-function object:Stop() self.playing = false end
-function object:IsPlaying() return self.playing end
+function object:EnableMouse() end
+function object:CreateTexture(_, layer) local t = new(self); t.layer = layer; self.textures[#self.textures+1] = t; return t end
 function object:Show() self.shown = true end
 function object:Hide() self.shown = false end
 function object:SetShown(v) assert(type(v) == "boolean"); self.shown = v end
-function object:SetAlpha(v) self.alpha = v end
 function object:SetFrameLevel(v) self.level = v end
 function object:GetFrameLevel() return self.level end
+function object:GetEffectiveScale() return self.scale end
+function object:GetRect() return unpack(self.rect, 1, 4) end
 function object:SetScript(name, fn) self.scripts[name] = fn end
-function object:GetSize() return self.w or 562, self.h or 45 end
-function object:SetSize(w, h) self.w, self.h = w, h end
-function object:SetPoint(_, _, _, x, y) self.x, self.y = x, y end
-function object:SetTexCoord(a, b, u, v) self.coords = {a, b, u, v} end
-function object:SetTexture(path) self.path = path end
-function object:SetBlendMode(mode) self.blend = mode end
+function object:SetSize(w, h) assert(w > 0 and h > 0); self.w, self.h = w, h end
+function object:ClearAllPoints() self.points = {} end
+function object:SetPoint(point, _, _, x, y) self.points[point] = {x, y} end
+function object:SetTexCoord(...) self.coords = {...} end
+function object:SetTexture(path, mode) self.path, self.wrapMode = path, mode end
+function object:SetGradient(way, from, to) self.fade = {way, from[4], to[4]} end
 
-local frames, original = {}, CreateFrame
+local frames, originalFrame, originalColor = {}, CreateFrame, CreateColor
 CreateFrame = function(_, _, parent) local f = new(parent); frames[#frames+1] = f; return f end
+CreateColor = function(...) return {...} end
 local ns = {}
 assert(loadfile("PythonUI/Skins/Util.lua"))("PythonUI", ns)
 assert(loadfile("PythonUI/Skins/BarWrap.lua"))("PythonUI", ns)
 local wrap = ns.BarWrap
 
 -- One axis: pieces join without gaps, and the middle repeats the same part of the texture.
-local function check(length, outset, margin, inner, period, size, expected)
-    local parts = wrap.Split(length, outset, margin, inner, period, size)
+local function split(length, margin, inner, period, size, expected)
+    local parts = wrap.Split(length, margin, inner, period, size)
     assert(#parts == expected, #parts)
     for i = 2, #parts do assert(near(parts[i-1][1] + parts[i-1][2], parts[i][1])) end
     for i = 3, #parts - 1 do assert(parts[i][3] == parts[2][3] and parts[i][4] == parts[2][4]) end
-    assert(near(parts[1][1], -outset - margin) and near(parts[#parts][1] + parts[#parts][2], length + outset + margin))
+    assert(near(parts[1][1], -margin) and near(parts[#parts][1] + parts[#parts][2], length + margin))
     for _, part in ipairs(parts) do assert(part[3] >= 0 and part[4] <= 1 and part[3] < part[4]) end
 end
-check(564, 0, 68.2, 1, 5, 1024, 4)   -- 12 buttons: corners and two repeats
-check(282, 0, 68.2, 1, 5, 1024, 3)   -- 6 buttons
-check(45, 0, 68.2, 1, 5, 1024, 2)    -- a standing bar
-check(47, 0, 69.4, 0.5, 1, 512, 2)   -- one row
-check(188, 0, 69.4, 0.5, 1, 512, 5)  -- four rows
-check(564, 5, 68.2, 1, 5, 1024, 4)
+split(562, 68.2, 1, 5, 1024, 4)   -- 12 buttons: corners and two repeats
+split(280, 68.2, 1, 5, 1024, 3)   -- 6 buttons
+split(45, 68.2, 1, 5, 1024, 2)    -- a standing bar
+split(45, 69.4, 0.5, 1, 512, 2)   -- one row
+split(147, 69.4, 0.5, 1, 512, 4)  -- three bars
 
-wrap.SetShown(true) -- nothing to show yet
-assert(not wrap.IsActive())
-local bar, container, button = new(), new(), new()
-container.level, button.level = 3, 4
-local theme = {motion="BLEND", textures={barBack="b", barFront="f", barMotion="m", barCaps="c"}}
+-- Which bars join. Rectangles: left, bottom, right, top.
+local function join(expected, ...)
+    local outline, set = wrap.Join({...}, 47)
+    local n = 0
+    for _ in pairs(set) do n = n + 1 end
+    assert(n == expected, n)
+    return outline
+end
+local main = {0, 0, 562, 45}
+local outline = join(3, main, {0, 102, 562, 147}, {0, 51, 562, 96}) -- in any order
+assert(outline[1] == 0 and outline[2] == 0 and outline[3] == 562 and outline[4] == 147)
+assert(main[4] == 45) -- input is unchanged
+join(1, main, {0, 120, 562, 165})             -- too far away
+join(1, main, {0, 51, 327, 81})               -- short pet bar
+join(1, main, {900, 0, 945, 562})             -- standing bar at the side of the screen
+join(1, main, {564, 0, 609, 562})             -- standing bar that touches the end
+join(2, main, {30, 51, 532, 91})              -- slightly smaller bar
+join(2, main, {565, 0, 1127, 45})             -- next to each other
+join(1, main, {400, 51, 962, 96})             -- shifted
+join(2, {0, 0, 45, 562}, {47, 0, 92, 562})    -- two standing bars
+
+-- The frame around real bars.
+assert(next(wrap.Stack({})) == nil and not wrap.IsActive()) -- nothing exists yet
+local function bar(x, y, level)
+    local entry = {bar=new(), container=new()}
+    entry.bar.rect, entry.container.level = {x, y, 562, 45}, level
+    return entry
+end
+local one, two, three = bar(100, 20, 6), bar(100, 71, 3), bar(100, 122, 4)
+local theme = {textures={barBack="b", barFront="f", barSmoke="s", barCaps="c"}}
 local db = {wrap=true, motion=true, endCaps=true}
-wrap.Layout(bar, container, button, 1)
+wrap.Layout(one.bar, one.container, 1)
 wrap.Paint(theme, db)
-assert(wrap.IsActive() and #frames == 3)
-local by = {}
-for _, f in ipairs(frames) do by[f.textures[#f.textures].path] = f; assert(f.shown and f.parent == container) end
-assert(by.b.level == 3 and by.f.level > button.level and by.m.level > by.f.level and wrap.TopLevel() == by.m.level)
-assert(by.m.textures[1].blend == "BLEND")
-local caps = {}
-for _, f in ipairs(frames) do for _, t in ipairs(f.textures) do if t.path == "c" then caps[#caps+1] = t end end end
-assert(#caps == 2 and caps[1].shown and caps[2].shown)
-assert(near(caps[1].x + caps[2].x + caps[1].w, 562)) -- mirrored around the middle of the bar
+local frame = frames[1]
+assert(#frames == 1 and not frame.shown and frame.parent == one.container)
 
-db.endCaps, db.motion = false, false
+local joined = wrap.Stack({three, two, one})
+assert(joined[one.bar] and joined[two.bar] and joined[three.bar] and frame.shown)
+assert(frame.level == 3) -- below the buttons of every joined bar
+assert(near(frame.points.TOPLEFT[1], 0) and near(frame.points.TOPLEFT[2], 102))
+assert(near(frame.points.BOTTOMRIGHT[1], 0) and near(frame.points.BOTTOMRIGHT[2], 0))
+local function shown(path)
+    local list = {}
+    for _, t in ipairs(frame.textures) do if t.path == path and t.shown then list[#list+1] = t end end
+    return list
+end
+assert(#shown("b") == 16 and #shown("f") == 16 and #shown("c") == 2)
+local caps = shown("c")
+local tall = caps[1].h
+assert(near(caps[1].points.TOPLEFT[1] + caps[2].points.TOPLEFT[1] + caps[1].w, 562)) -- mirrored
+
+-- Smoke moves, stays inside its row of the texture and fades out at the ends of each strip.
+local smoke = shown("s")
+assert(#smoke >= 20 and frame.scripts.OnUpdate)
+local before = {}
+for i, t in ipairs(smoke) do
+    assert(t.wrapMode == "REPEAT" and #t.coords == 8)
+    before[i] = t.coords[1]
+end
+for step = 1, 200 do
+    frame.scripts.OnUpdate(frame, 0.13)
+    for _, t in ipairs(smoke) do
+        local low, high = math.huge, -math.huge
+        for i = 2, 8, 2 do low, high = math.min(low, t.coords[i]), math.max(high, t.coords[i]) end
+        assert(low >= 0 and high <= 1 and (high <= 0.5 or low >= 0.5), low .. " " .. high)
+    end
+end
+for i, t in ipairs(smoke) do assert(t.coords[1] ~= before[i]) end
+
+-- Bars come and go, also in combat.
+joined = wrap.Stack({one})
+assert(joined[one.bar] and not joined[two.bar] and frame.level == 6 and near(frame.points.TOPLEFT[2], 0))
+assert(#shown("b") == 8 and shown("c")[1].h < tall)
+local used = #frame.textures
+wrap.Stack({one, two, three})
+assert(#frame.textures == used) -- reused
+one.bar.rect = {c.secret, c.secret, c.secret, c.secret} -- unreadable: keeps the last layout
+joined = wrap.Stack({one, two, three})
+assert(joined[three.bar] and frame.shown)
+one.bar.rect = {100, 20, 562, 45}
+two.bar.rect = {} -- no position yet
+joined = wrap.Stack({one, two})
+assert(joined[one.bar] and not joined[two.bar])
+two.bar.rect = {100, 71, 562, 45}
+joined = wrap.Stack({two, three}) -- hidden main bar
+assert(next(joined) == nil and not frame.shown and not frame.scripts.OnUpdate)
+
+-- Screen scale: bars compare in screen units, the art is placed in its own.
+for _, entry in ipairs({one, two, three}) do entry.bar.scale = 0.5 end
+frame.scale = 0.5
+wrap.Stack({one, two, three})
+assert(near(frame.points.TOPLEFT[2], 102))
+
+-- Options.
+db.motion, db.endCaps = false, false
 wrap.Paint(theme, db)
-assert(not caps[1].shown and by.m.shown and by.m.alpha > 0 and by.m.alpha < 1)
+assert(frame.shown and not frame.scripts.OnUpdate and #shown("c") == 0 and #shown("s") >= 20)
 db.endCaps = true
-by.b.w, by.b.h = 45, 562 -- standing bar: no end pieces
-by.b.scripts.OnSizeChanged()
-assert(not caps[1].shown)
-by.b.w, by.b.h = c.secret, c.secret -- restricted sizes keep the last layout
-by.b.scripts.OnSizeChanged()
+one.bar.rect = {100, 20, 45, 562}
+wrap.Stack({one})
+assert(#shown("c") == 0) -- standing bar
 db.wrap = false
 wrap.Paint(theme, db)
-assert(not wrap.IsActive() and not by.b.shown and not by.f.shown and not by.m.shown)
+assert(not wrap.IsActive() and not frame.shown and next(wrap.Stack({one})) == nil)
 db.wrap = true
 wrap.Paint({textures={barBack="b"}}, db) -- a theme without all four textures
 assert(not wrap.IsActive())
-CreateFrame = original
+CreateFrame, CreateColor = originalFrame, originalColor

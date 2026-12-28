@@ -3,7 +3,6 @@ local _, ns = ...
 
 ns.Themes:Register("WARRIOR", "ARMS", {
     name = "Arms",
-    motion = "ADD",
     colors = {
         primary = { 0.682, 0.733, 0.780, 1 },
         secondary = { 0.541, 0.392, 0.251, 1 },
@@ -23,14 +22,14 @@ ns.Themes:Register("WARRIOR", "ARMS", {
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\WindowHeader.tga",
         barBack = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\BarBack.tga",
         barFront = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\BarFront.tga",
-        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\BarMotion.tga",
+        barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\BarCaps.tga",
+        minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\MinimapSmoke.tga",
     },
 })
 
 ns.Themes:Register("WARRIOR", "FURY", {
     name = "Fury",
-    motion = "ADD",
     colors = {
         primary = { 0.769, 0.125, 0.114, 1 },
         secondary = { 0.169, 0.149, 0.157, 1 },
@@ -50,14 +49,14 @@ ns.Themes:Register("WARRIOR", "FURY", {
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\WindowHeader.tga",
         barBack = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\BarBack.tga",
         barFront = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\BarFront.tga",
-        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\BarMotion.tga",
+        barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\BarCaps.tga",
+        minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\MinimapSmoke.tga",
     },
 })
 
 ns.Themes:Register("WARRIOR", "PROTECTION", {
     name = "Protection",
-    motion = "ADD",
     colors = {
         primary = { 0.753, 0.541, 0.290, 1 },
         secondary = { 0.275, 0.322, 0.365, 1 },
@@ -77,14 +76,14 @@ ns.Themes:Register("WARRIOR", "PROTECTION", {
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\WindowHeader.tga",
         barBack = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\BarBack.tga",
         barFront = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\BarFront.tga",
-        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\BarMotion.tga",
+        barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\BarCaps.tga",
+        minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\MinimapSmoke.tga",
     },
 })
 
 ns.Themes:Register("WARRIOR", "DEFAULT", {
     name = "Warrior",
-    motion = "ADD",
     colors = {
         primary = { 0.776, 0.608, 0.427, 1 },
         secondary = { 0.290, 0.314, 0.345, 1 },
@@ -104,7 +103,8 @@ ns.Themes:Register("WARRIOR", "DEFAULT", {
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\WindowHeader.tga",
         barBack = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\BarBack.tga",
         barFront = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\BarFront.tga",
-        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\BarMotion.tga",
+        barSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\BarSmoke.tga",
         barCaps = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\BarCaps.tga",
+        minimapSmoke = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\MinimapSmoke.tga",
     },
 })

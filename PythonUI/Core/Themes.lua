@@ -3,7 +3,7 @@ local themes = {}
 ns.Themes = {}
 local active, class, key = ns.Neutral, nil, "DEFAULT"
 
-local optional = { "endCap", "barBack", "barFront", "barCaps", "barMotion" }
+local optional = { "endCap", "barBack", "barFront", "barCaps", "barSmoke", "minimapSmoke" }
 
 local function texture(path)
     return type(path) == "string" and path:lower():gsub("/", "\\"):match("^interface\\addons\\.+%.tga$")
@@ -28,7 +28,6 @@ local function invalid(theme)
         local path = theme.textures[field]
         if path ~= nil and not texture(path) then return field end
     end
-    if theme.motion ~= nil and theme.motion ~= "ADD" and theme.motion ~= "BLEND" then return "motion" end
 end
 
 function ns.Themes:Register(token, spec, theme)

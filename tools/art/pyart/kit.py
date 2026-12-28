@@ -1,17 +1,18 @@
 """All textures for a theme, in groups that can be rendered at the same time."""
-import copy
+import zlib
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 from .render import Canvas, over, rgb
 from .shapes import Shape, T, poly
-from .theme import Pen, render_border
-from .wrap import Surface, render_caps
+from .theme import HALF, Pen, render_border
+from .wrap import SmokeOnly, Surface, render_caps, ring_smoke, strip_smoke
 
 SIZES = dict(buttonBorder=(128, 128), buttonBackdrop=(128, 128), buttonHover=(128, 128), buttonPressed=(128, 128),
              buttonGlow=(128, 128), barPlate=(512, 128), minimapRing=(512, 512), minimapOrnament=(512, 512),
              windowPanel=(256, 256), windowHeader=(512, 64),
-             barBack=(1024, 512), barFront=(1024, 512), barMotion=(512, 256), barCaps=(512, 256))
+             barBack=(1024, 512), barFront=(1024, 512), barSmoke=(512, 256), barCaps=(512, 256), minimapSmoke=(256, 256))
+GLOW = 1.25  # the proc glow is shown this much larger than the frame
 KEYS = tuple(SIZES)
 
 
@@ -40,25 +41,25 @@ def flat(color, alpha):
 def backdrop(th):
     x, y, m = square()
     n = Canvas(128, 128, 1, th.id).texture(th.base)[1]
-    a = np.clip(47.5 - m, 0, 1) * .92
-    c = ground(th) * (1.5 + n[..., None] * .5) * (1.25 - m / 47.5 * .6)[..., None]
+    a = np.clip(HALF + 3.5 - m, 0, 1) * .92
+    c = ground(th) * (1.5 + n[..., None] * .5) * (1.25 - m / 55.5 * .6)[..., None]
     return np.dstack([c.clip(0, 1), a])
 
 
 def hover(th, border):
     x, y, m = square()
-    inner = np.clip(44 - m, 0, 44)
-    a = np.where(m < 44, np.exp(-inner / 7) * .75 + .1, 0)
+    inner = np.clip(HALF - m, 0, HALF)
+    a = np.where(m < HALF, np.exp(-inner / 7) * .75 + .1, 0)
     rim = border[..., 3] * .5
     return flat(rgb(th.glow), np.maximum(a, rim) * np.clip(64 - m, 0, 1))
 
 
 def pressed(th, border):
     x, y, m = square()
-    d = np.clip(44 - m, 0, 44)
-    shade = np.where(m < 44, .22 + .55 * np.exp(-d / 9) + .12 * (y < 0) * np.exp(-(y + 44) / 10), 0)
+    d = np.clip(HALF - m, 0, HALF)
+    shade = np.where(m < HALF, .22 + .55 * np.exp(-d / 9) + .12 * (y < 0) * np.exp(-(y + HALF) / 10), 0)
     s = flat(rgb(th.colors['secondary']) * .06, shade.clip(0, .85))
-    line = np.where(m < 44, np.exp(-((d - 1.6) / 1.5) ** 2), 0) * .95
+    line = np.where(m < HALF, np.exp(-((d - 1.6) / 1.5) ** 2), 0) * .95
     c = rgb(th.glow)
     hot = flat(c, np.maximum(line, border[..., 3] * .38))
     return over(hot, s)
@@ -66,9 +67,11 @@ def pressed(th, border):
 
 def glow(th, border):
     x, y, m = square()
-    b = np.pad(border[..., 3], 24)
+    n, half = round(128 / GLOW / 2) * 2, HALF / GLOW
+    b = np.asarray(Image.fromarray(border[..., 3].astype(np.float32)).resize((n, n), Image.LANCZOS))
+    b = np.pad(b, (128 - n) // 2 + 24)
     g = np.clip(ndi.gaussian_filter(b, 5) * 1.15 + ndi.gaussian_filter(b, 1.6) * .3, 0, 1)[24:-24, 24:-24]
-    g *= np.clip((64 - m) / 7, 0, 1) ** .8 * np.where(m < 44, np.exp(-np.clip(44 - m, 0, 44) / 5), 1)
+    g *= np.clip((64 - m) / 7, 0, 1) ** .8 * np.where(m < half, np.exp(-np.clip(half - m, 0, half) / 5), 1)
     core = np.clip(g - .6, 0, 1)[..., None] * .8
     c = rgb(th.glow)
     return np.dstack([np.clip(c + (1 - c) * core, 0, 1), g])
@@ -173,7 +176,7 @@ def bleed(a):
     return a
 
 
-GROUPS = ('bar', 'ring', 'small', 'caps')  # slowest first
+GROUPS = ('bar', 'ring', 'small', 'smoke', 'caps')  # slowest first
 
 
 def render_group(th, w, group):
@@ -183,6 +186,10 @@ def render_group(th, w, group):
         d = dict(buttonBorder=b, buttonBackdrop=backdrop(th), buttonHover=hover(th, b), buttonPressed=pressed(th, b),
                  buttonGlow=glow(th, b), barPlate=plate(th, 512, 128, 32, 16, .78, 9, w.rail),
                  windowPanel=plate(th, 256, 256, 48, 27, 1.25, 8), windowHeader=header(th))
+    elif group == 'smoke':
+        s, seed = SmokeOnly('bar'), zlib.crc32(th.id.encode()) % 100000
+        w.wrap(s)
+        d = dict(barSmoke=strip_smoke(s.fogs, seed), minimapSmoke=ring_smoke(s.fogs, seed))
     elif group == 'caps':
         d = dict(barCaps=render_caps(w.cap, th.id))
     else:
@@ -192,5 +199,5 @@ def render_group(th, w, group):
             w.crest(s)
             d = dict(zip(('minimapRing', 'minimapOrnament'), s.finish()))
         else:
-            d = dict(zip(('barBack', 'barFront', 'barMotion'), s.finish()))
-    return {k: bleed(v) for k, v in d.items()}
+            d = dict(zip(('barBack', 'barFront'), s.finish()))
+    return {k: v if k == 'barSmoke' else bleed(v) for k, v in d.items()}

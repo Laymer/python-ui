@@ -4,11 +4,11 @@
 
 Python UI for WoW Forever 1.60.1 selects a theme and stat priorities from the character’s committed talents. A unique positive leader wins. A tie or an empty build selects the class default. The addon supports all nine classes and 27 specializations.
 
-The addon wraps the main action bar in themed art, from black smoke and blood to vines or ice. It reskins Blizzard’s other action bars and the minimap to match and adds a movable stat priority window. It ships with 27 specialization themes and nine class defaults. [Preview the themes](tools/art/preview/C_bars.png).
+The addon wraps the main action bar, and every bar stacked on it, in themed art with moving smoke, from black smoke and blood to vines or ice. It reskins Blizzard’s other action bars and the minimap to match and adds a movable stat priority window. It ships with 27 specialization themes and nine class defaults. [Preview the themes](tools/art/preview/D_stacked.png) or see [the smoke move](tools/art/preview/E_motion_subtlety.gif).
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 0.2.0 release notes](docs/release/0.2.0.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 0.3.0 release notes](docs/release/0.3.0.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 

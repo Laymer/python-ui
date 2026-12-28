@@ -3,7 +3,6 @@
 wrap(s)      drawn on both surfaces (see pyart/wrap.py)
 cap(p, side) end pieces of the bar
 crest(s)     extra parts on the minimap only
-smoky        the moving layer is dark smoke instead of light
 """
 from dataclasses import dataclass
 from typing import Callable
@@ -22,7 +21,6 @@ class Wrap:
     wrap: Callable
     cap: Callable
     crest: Callable = lambda s: None
-    smoky: bool = False
     rail: Mat = None
 
 
@@ -53,16 +51,15 @@ def su_crest(s):
         slashes(Pen(s.front, at(a, 206, .8, 20 if a > 0 else -20, a < 0)))
 
 
-@wrap('ROGUE_SUBTLETY', cap=su_cap, crest=su_crest, rail=SOOT, smoky=True)
+@wrap('ROGUE_SUBTLETY', cap=su_cap, crest=su_crest, rail=SOOT)
 def su(s):
     s.halo('#5a0408', 34, .55)
-    s.fog('#010102 #08070a #1b171d #3d343c', reach=50, dens=1.15, turb=1.0, up=.45, cell=58)
+    s.fog('#010102 #08070a #1b171d #3d343c', reach=50, dens=1.15, turb=1.0, cell=58)
     s.grow(spike(SOOT, 40, 13, 14), 58, seed=4, ring=lambda a: .9)
     s.rail(SOOT, -6, 15, 5, 9, bevel=9)
     s.rail(BLOOD, 0, 4, 1.5, 7, bevel=2, shadow=.6)
     s.drips(BLOOD, 40, (14, 48), 8)
-    s.fog('#020203 #0c0a0e #221c22 #453a42', reach=15, dens=.8, turb=1.5, up=.2, cell=40, seed=9, layer='front', alpha=.85, inner=9)
-    s.fog('#020203 #0c080b #3a0a10', reach=48, dens=.95, turb=1.5, up=.45, cell=60, seed=6, layer='mist', alpha=.8, inner=9)
+    s.fog('#020203 #0c080b #3a0a10', reach=48, dens=.95, turb=1.5, cell=60, layer='mist', alpha=.8)
 
 
 # --- Druid -------------------------------------------------------------------
@@ -99,7 +96,7 @@ def re(s):
     s.grow(leaves((LEAF, LEAF2), 30, 17, 3), 44, seed=7, n=9, bottom=.8)
     s.braid(BARK, VINE, 12, 6, 8, 5)
     s.grow(leaves((LEAF2, LEAF), 19, 11, 2), 50, layer='front', seed=11, n=9, side=.8)
-    s.fog('#0c5a10 #38d838 #c8ffa0', reach=42, dens=.8, turb=1.3, cell=60, seed=6, layer='mist', alpha=.6)
+    s.fog('#0c5a10 #38d838 #c8ffa0', reach=42, dens=.8, turb=1.3, cell=60, layer='mist', alpha=.6)
 
 
 def fe_cap(p, side):
@@ -139,7 +136,7 @@ def fe(s):
     s.grow(tie, 172, layer='front', seed=8, n=5, spin=0, size=(1, 1), corner=0, side=0, jitter=.05)
     s.grow(lambda p, g: slashes(p.to(T(0, 0, 12)), l=50, gap=14, w=9), 172, layer='front', seed=3, n=6, spin=0, size=(1, 1), corner=0, side=0, jitter=.05, ring=lambda a: 0)
     s.drips(BLOOD, 86, (10, 26), 6, seed=8)
-    s.fog('#2a0800 #a83008 #ff8a30', reach=36, dens=.7, turb=1.4, cell=60, seed=6, layer='mist', alpha=.45)
+    s.fog('#2a0800 #a83008 #ff8a30', reach=36, dens=.7, turb=1.4, cell=60, layer='mist', alpha=.45)
 
 
 def as_cap(p, side):
@@ -168,13 +165,13 @@ def as_crest(s):
 @wrap('ROGUE_ASSASSINATION', cap=as_cap, crest=as_crest, rail=SCALE)
 def assa(s):
     s.halo('#6ad010', 30, .4)
-    s.fog('#020402 #0a120a #1c2a18 #3c5030', reach=34, dens=1, turb=1.2, up=.3, cell=52)
+    s.fog('#020402 #0a120a #1c2a18 #3c5030', reach=34, dens=1, turb=1.2, cell=52)
     s.grow(thorn(SCALE, 34, 13), 34, seed=3, n=6, spin=22)
     s.rail(LEATHER, -6, 15, 4, 9, bevel=9)
     s.braid(SCALE, LEATHER, 9, 5, 6, 7)
     s.grow(thorn(BONE, 20, 7), 86, layer='front', seed=9, n=8)
     s.drips(VENOM, 58, (14, 44), 8)
-    s.fog('#1c5a04 #6cd018 #d8ff80', reach=38, dens=.75, turb=1.4, cell=60, seed=6, layer='mist', alpha=.5)
+    s.fog('#1c5a04 #6cd018 #d8ff80', reach=38, dens=.75, turb=1.4, cell=60, layer='mist', alpha=.5)
 
 
 def crossed(p, draw, spread=38, k=1.0):
@@ -211,7 +208,7 @@ def combat(s):
     s.rail(BRONZE, 16, 22, 2, 6, bevel=3)
     s.strand(CRIMSON, 9, 4, 5, 8, layer='front')
     s.grow(stud(BRONZE, 6), 52, layer='front', seed=1, n=14, jitter=0, size=(1, 1))
-    s.fog('#3a2408 #a87428 #ffd890', reach=30, dens=.6, turb=1.4, cell=60, seed=6, layer='mist', alpha=.35)
+    s.fog('#3a2408 #a87428 #ffd890', reach=30, dens=.6, turb=1.4, cell=60, layer='mist', alpha=.35)
 
 
 def ro_cap(p, side):
@@ -223,7 +220,7 @@ def ro_cap(p, side):
     q(gem(24, 34), HOLY, 7)
 
 
-@wrap('ROGUE_DEFAULT', cap=ro_cap, crest=lambda s: ring_at(s, 180, 214)(gem(44, 54), GOLD, 5)(gem(24, 32), HOLY, 7), rail=LEATHER, smoky=True)
+@wrap('ROGUE_DEFAULT', cap=ro_cap, crest=lambda s: ring_at(s, 180, 214)(gem(44, 54), GOLD, 5)(gem(24, 32), HOLY, 7), rail=LEATHER)
 def rogue_d(s):
     s.fog('#020202 #0b0a09 #1e1b17 #3e3830', reach=36, dens=1.05, turb=1.1, cell=54)
     s.rail(LEATHER, -6, 16, 3, 7, bevel=9)
@@ -231,7 +228,7 @@ def rogue_d(s):
     s.strand(SOOT, 7, 4, 5, 9, layer='front')
     s.strand(LEATHER, 7, 4, 5, 9, 3.14, layer='front')
     s.grow(stud(GOLD, 5), 104, layer='front', seed=1, n=6, jitter=0, size=(1, 1))
-    s.fog('#020202 #0d0b08 #2c2616', reach=38, dens=.9, turb=1.5, up=.4, cell=58, seed=6, layer='mist', alpha=.7, inner=9)
+    s.fog('#020202 #0d0b08 #2c2616', reach=38, dens=.9, turb=1.5, cell=58, layer='mist', alpha=.7)
 
 
 # --- Warrior -----------------------------------------------------------------
@@ -267,7 +264,7 @@ def arms(s):
     s.rail(IRON, -6, 3, 0, 4, bevel=3)
     s.grow(band_fn(LEATHER), 104, layer='front', seed=5, n=6, spin=4, corner=0, side=.9)
     s.grow(stud(IRON, 5.5), 52, layer='front', seed=1, n=10, jitter=0, size=(1, 1), side=0)
-    s.fog('#3a3020 #8c7c60 #fff0c8', reach=30, dens=.6, turb=1.4, cell=60, seed=6, layer='mist', alpha=.3)
+    s.fog('#3a3020 #8c7c60 #fff0c8', reach=30, dens=.6, turb=1.4, cell=60, layer='mist', alpha=.3)
 
 
 def waraxe(p):
@@ -295,7 +292,7 @@ def fury(s):
     s.strand(EMBER, 3.4, 6, 6, 9, vary=.7, bevel=1.5, shadow=.3, outline=.4)
     s.strand(IRON, 7, 5, 4, 3, 1, layer='front')
     s.drips(BLOOD, 74, (12, 34), 7)
-    s.fog('#5a0a02 #e03808 #ffb050', reach=42, dens=.85, turb=1.4, cell=60, seed=6, layer='mist', alpha=.6)
+    s.fog('#5a0a02 #e03808 #ffb050', reach=42, dens=.85, turb=1.4, cell=60, layer='mist', alpha=.6)
 
 
 def pr_cap(p, side):
@@ -322,7 +319,7 @@ def prot(s):
     s.rail(BRONZE, -2, 9, 0, 4, bevel=5, layer='back')
     s.grow(stud(IRON, 5), 34.5, layer='front', seed=1, n=3.5, jitter=0, size=(1, 1))
     s.grow(band_fn(IRON, 16, 34), 206.8, layer='front', seed=5, n=6, spin=0, corner=0, jitter=0)
-    s.fog('#3a2408 #a87438 #ffe0a0', reach=30, dens=.6, turb=1.4, cell=60, seed=6, layer='mist', alpha=.32)
+    s.fog('#3a2408 #a87438 #ffe0a0', reach=30, dens=.6, turb=1.4, cell=60, layer='mist', alpha=.32)
 
 
 def wa_cap(p, side):
@@ -338,7 +335,7 @@ def warrior_d(s):
     s.rail(IRON, -6, 17, 3, 6, bevel=8)
     s.strand(LEATHER, 9, 5, 5, 6)
     s.grow(stud(BRONZE, 5.5), 86, layer='front', seed=1, n=12, jitter=0, size=(1, 1))
-    s.fog('#3a2814 #a07c4c #ffe0b0', reach=30, dens=.6, turb=1.4, cell=60, seed=6, layer='mist', alpha=.3)
+    s.fog('#3a2814 #a07c4c #ffe0b0', reach=30, dens=.6, turb=1.4, cell=60, layer='mist', alpha=.3)
 
 
 # --- Paladin -----------------------------------------------------------------
@@ -372,7 +369,7 @@ def pholy(s):
     s.strand(GOLD, 6, 5, 5, 6)
     s.strand(GOLD, 6, 5, 5, 6, math.pi)
     s.grow(stud(HOLY, 5), 86.2, layer='front', seed=1, n=5, jitter=0, size=(1, 1))
-    s.fog('#6a4408 #f0b038 #fff4c0', reach=44, dens=.85, turb=1.3, cell=64, seed=6, layer='mist', alpha=.6)
+    s.fog('#6a4408 #f0b038 #fff4c0', reach=44, dens=.85, turb=1.3, cell=64, layer='mist', alpha=.6)
 
 
 def pp_cap(p, side):
@@ -396,7 +393,7 @@ def pprot(s):
     s.rail(GOLD, 14, 19, 0, 4, bevel=3)
     s.rail(ROYAL, 0, 10, 0, 4, bevel=4)
     s.grow(lambda p, g: p(gem(15, 20), GOLD, 4)(gem(8, 12), HOLY, 3, shadow=0), 103.4, layer='front', seed=7, n=4, jitter=0, spin=0, size=(1, 1))
-    s.fog('#0c2a6a #4a8aff #e0f0ff', reach=36, dens=.75, turb=1.3, cell=60, seed=6, layer='mist', alpha=.45)
+    s.fog('#0c2a6a #4a8aff #e0f0ff', reach=36, dens=.75, turb=1.3, cell=60, layer='mist', alpha=.45)
 
 
 def warhammer(p):
@@ -433,7 +430,7 @@ def ret(s):
     s.strand(CRIMSON, 13, 4, 4, 5)
     s.strand(GOLD, 5, 4, 7, 5, math.pi)
     s.grow(lambda p, g: p(gem(16, 22), GOLD, 4), 103.4, layer='front', seed=7, n=5, jitter=0, spin=0, size=(1, 1))
-    s.fog('#6a2002 #ff8418 #ffeaa0', reach=42, dens=.85, turb=1.4, cell=60, seed=6, layer='mist', alpha=.6)
+    s.fog('#6a2002 #ff8418 #ffeaa0', reach=42, dens=.85, turb=1.4, cell=60, layer='mist', alpha=.6)
 
 
 def pd_cap(p, side):
@@ -450,7 +447,7 @@ def paladin_d(s):
     s.rail(Mat('#1c0610 #6a2444 #c4648e #ffd9ea', amt=.4, spec=.8), 0, 10, 0, 6, bevel=5)
     s.grow(ray(22, 14), 51.7, seed=2, n=12, spin=0, jitter=0)
     s.grow(stud(GOLD, 6), 51.7, layer='front', seed=1, n=5, jitter=0, size=(1, 1))
-    s.fog('#5a1c38 #e070a4 #ffe0f0', reach=32, dens=.65, turb=1.4, cell=60, seed=6, layer='mist', alpha=.36)
+    s.fog('#5a1c38 #e070a4 #ffe0f0', reach=32, dens=.65, turb=1.4, cell=60, layer='mist', alpha=.36)
 
 
 # --- Hunter ------------------------------------------------------------------
@@ -481,7 +478,7 @@ def bm(s):
     s.braid(LEATHER, WOOD, 9, 4, 5, 8)
     s.grow(band_fn(LEATHER, 18, 30), 172, layer='front', seed=5, n=4, spin=3, corner=0, jitter=.1)
     s.grow(thorn(BONE, 26, 10), 86, layer='front', seed=9, n=9)
-    s.fog('#4a2404 #d08018 #ffd880', reach=36, dens=.7, turb=1.4, cell=60, seed=6, layer='mist', alpha=.42)
+    s.fog('#4a2404 #d08018 #ffd880', reach=36, dens=.7, turb=1.4, cell=60, layer='mist', alpha=.42)
 
 
 def shaft(p, l=112):
@@ -521,7 +518,7 @@ def mm(s):
     s.rail(SILVER, 13, 17, 2, 5, bevel=2.5)
     s.grow(band_fn(LEATHER, 26, 30), 129.25, layer='front', seed=5, n=5, spin=2, corner=0, jitter=0)
     s.grow(lambda p, g: p(gem(16, 26), SILVER, 4), 129.25, layer='front', seed=6, n=5, jitter=.02, spin=0, size=(1, 1), corner=1.3)
-    s.fog('#1c3448 #7ab0d8 #f0faff', reach=32, dens=.65, turb=1.4, cell=60, seed=6, layer='mist', alpha=.35)
+    s.fog('#1c3448 #7ab0d8 #f0faff', reach=32, dens=.65, turb=1.4, cell=60, layer='mist', alpha=.35)
 
 
 def sv_cap(p, side):
@@ -549,7 +546,7 @@ def sv(s):
     s.rail(WOOD, -6, 14, 4, 8, bevel=9)
     s.braid(Mat('#120b05 #453219 #856840 #d0b483', 'fur', 1, .1), Mat('#0e0804 #35260f #6a5130 #b0926a', 'fur', 1, .1), 11, 5, 6, 12)
     s.grow(thorn(RUST, 24, 11), 86, layer='front', seed=9, n=9)
-    s.fog('#4a1c04 #d86818 #ffc070', reach=34, dens=.7, turb=1.4, cell=60, seed=6, layer='mist', alpha=.42)
+    s.fog('#4a1c04 #d86818 #ffc070', reach=34, dens=.7, turb=1.4, cell=60, layer='mist', alpha=.42)
 
 
 def hu_cap(p, side):
@@ -567,7 +564,7 @@ def hunter_d(s):
     s.rail(WOOD, -6, 16, 3, 7, bevel=9)
     s.strand(LEATHER, 9, 4, 5, 7)
     s.strand(VINE, 6, 5, 7, 5, 1)
-    s.fog('#1c3a0c #7cb040 #e8ffc0', reach=30, dens=.65, turb=1.4, cell=60, seed=6, layer='mist', alpha=.35)
+    s.fog('#1c3a0c #7cb040 #e8ffc0', reach=30, dens=.65, turb=1.4, cell=60, layer='mist', alpha=.35)
 
 
 # --- Priest ------------------------------------------------------------------
@@ -593,7 +590,7 @@ def disc(s):
     s.rail(GOLD, 13, 18, 1, 5, bevel=2.5)
     s.rail(ICE, 1, 8, 0, 5, bevel=3)
     s.grow(lambda p, g: p(gem(20, 24), GOLD, 4)(gem(11, 14), ICE, 4, shadow=0), 103.4, layer='front', seed=7, n=5, jitter=0, spin=0, size=(1, 1))
-    s.fog('#1c4a70 #70bcf0 #ffffff', reach=38, dens=.78, turb=1.3, cell=64, seed=6, layer='mist', alpha=.5)
+    s.fog('#1c4a70 #70bcf0 #ffffff', reach=38, dens=.78, turb=1.3, cell=64, layer='mist', alpha=.5)
 
 
 def hp_cap(p, side):
@@ -621,7 +618,7 @@ def pr_holy(s):
     s.rail(GOLD, -6, 15, 2, 6, bevel=8)
     s.rail(HOLY, 2, 6, 0, 6, bevel=3, shadow=.5)
     s.strand(GOLD, 6, 6, 6, 6)
-    s.fog('#7a5a14 #ffd060 #ffffff', reach=46, dens=.88, turb=1.3, cell=66, seed=6, layer='mist', alpha=.6)
+    s.fog('#7a5a14 #ffd060 #ffffff', reach=46, dens=.88, turb=1.3, cell=66, layer='mist', alpha=.6)
 
 
 def void_eye(q, k=1.0):
@@ -648,12 +645,12 @@ def sp_crest(s):
 @wrap('PRIEST_SHADOW', cap=sp_cap, crest=sp_crest, rail=VOIDSKIN)
 def shadow(s):
     s.halo('#8a10a0', 36, .5)
-    s.fog('#030106 #100720 #2a1248 #5a2c88', reach=46, dens=1.1, turb=1.1, up=.35, cell=58)
+    s.fog('#030106 #100720 #2a1248 #5a2c88', reach=46, dens=1.1, turb=1.1, cell=58)
     s.grow(tentacle(VOIDSKIN, SHADOWLIGHT, 62, 18), 52, seed=4, n=4, spin=16, bottom=.7)
     s.rail(VOIDSKIN, -6, 15, 5, 9, bevel=10)
     s.strand(VOIDSKIN, 10, 6, 7, 5)
     s.grow(lambda p, g: p(circle(0, 0, 7), VOIDSKIN, 5)(circle(0, 0, 4), SHADOWLIGHT, 4, shadow=0), 62, layer='front', seed=9, n=7, size=(.7, 1.2))
-    s.fog('#3a0650 #c028c8 #ffa0f0', reach=44, dens=.85, turb=1.4, cell=60, seed=6, layer='mist', alpha=.55)
+    s.fog('#3a0650 #c028c8 #ffa0f0', reach=44, dens=.85, turb=1.4, cell=60, layer='mist', alpha=.55)
 
 
 def pt_cap(p, side):
@@ -672,7 +669,7 @@ def priest_d(s):
     s.strand(SILVER, 6, 4, 5, 6)
     s.strand(SILVER, 6, 4, 5, 6, math.pi)
     s.grow(stud(PEARL, 5), 86, layer='front', seed=1, n=4, jitter=0, size=(1, 1))
-    s.fog('#4a4a54 #c0c0d0 #ffffff', reach=32, dens=.65, turb=1.4, cell=60, seed=6, layer='mist', alpha=.36)
+    s.fog('#4a4a54 #c0c0d0 #ffffff', reach=32, dens=.65, turb=1.4, cell=60, layer='mist', alpha=.36)
 
 
 # --- Shaman ------------------------------------------------------------------
@@ -700,12 +697,12 @@ def el_crest(s):
 @wrap('SHAMAN_ELEMENTAL', cap=el_cap, crest=el_crest, rail=BASALT)
 def elem(s):
     s.halo('#3c9cff', 34, .5)
-    s.fog('#04060a #101823 #26364a #587490', reach=44, dens=1.05, turb=1.1, up=.35, cell=58)
+    s.fog('#04060a #101823 #26364a #587490', reach=44, dens=1.05, turb=1.1, cell=58)
     s.grow(lightning_part(58, 7), 66, seed=4, n=6, spin=24, bottom=.7)
     s.grow(rock(BASALT, STORM, 19), 40, seed=2, n=10, size=(.6, 1.15))
     s.rail(BASALT, -6, 15, 6, 11, bevel=9)
     s.strand(STORM, 3.2, 5, 6, 11, vary=.7, bevel=1.5, shadow=.3, outline=.3)
-    s.fog('#0c3a78 #48a8ff #f0faff', reach=46, dens=.85, turb=1.5, cell=60, seed=6, layer='mist', alpha=.6)
+    s.fog('#0c3a78 #48a8ff #f0faff', reach=46, dens=.85, turb=1.5, cell=60, layer='mist', alpha=.6)
 
 
 def en_cap(p, side):
@@ -732,7 +729,7 @@ def enh(s):
     s.rail(BRONZE, 12, 17, 2, 6, bevel=3)
     s.grow(band_fn(BRONZE, 26, 30), 129.25, layer='front', seed=5, n=5, spin=0, corner=0, jitter=0)
     s.grow(rune(TIDE, None, 10), 43, layer='front', seed=8, n=10, spin=0, jitter=.1, size=(.9, 1))
-    s.fog('#04504a #20c8b0 #c0fff0', reach=36, dens=.75, turb=1.4, cell=60, seed=6, layer='mist', alpha=.48)
+    s.fog('#04504a #20c8b0 #c0fff0', reach=36, dens=.75, turb=1.4, cell=60, layer='mist', alpha=.48)
 
 
 def wave_part(l=46):
@@ -770,7 +767,7 @@ def rsham(s):
     s.rail(CORAL, -6, 15, 5, 9, bevel=9)
     s.braid(Mat('#021418 #08505c #1c9aa0 #b0fff0', 'cloth', .6, .9), KELP, 11, 6, 7, 5)
     s.grow(stud(PEARL, 6), 86, layer='front', seed=8, n=8, size=(.6, 1.1))
-    s.fog('#045058 #28d0c8 #e0fff8', reach=42, dens=.82, turb=1.3, cell=64, seed=6, layer='mist', alpha=.58)
+    s.fog('#045058 #28d0c8 #e0fff8', reach=42, dens=.82, turb=1.3, cell=64, layer='mist', alpha=.58)
 
 
 def sh_cap(p, side):
@@ -787,7 +784,7 @@ def shaman_d(s):
     s.rail(WOOD, -6, 16, 4, 8, bevel=9)
     s.strand(LEATHER, 8, 4, 5, 8)
     s.grow(rune(STORM, None, 10), 86, layer='front', seed=8, n=9, spin=0, jitter=.05, size=(.9, 1))
-    s.fog('#0c2c70 #3c8cf0 #d0e8ff', reach=32, dens=.68, turb=1.4, cell=60, seed=6, layer='mist', alpha=.4)
+    s.fog('#0c2c70 #3c8cf0 #d0e8ff', reach=32, dens=.68, turb=1.4, cell=60, layer='mist', alpha=.4)
 
 
 # --- Mage --------------------------------------------------------------------
@@ -821,7 +818,7 @@ def arcane(s):
     s.rail(Mat('#06030c #190d30 #3a2068 #8c68d0', 'crystal', .8, .8), -6, 17, 2, 6, bevel=8)
     s.rail(GOLD, 14, 18, 2, 6, bevel=2.5)
     s.grow(rune(ARCANE, None, 11), 34.5, layer='front', seed=8, n=10, spin=0, jitter=0, size=(1, 1.05))
-    s.fog('#4a0c90 #b050ff #ffd8ff', reach=46, dens=.86, turb=1.4, cell=62, seed=6, layer='mist', alpha=.6)
+    s.fog('#4a0c90 #b050ff #ffd8ff', reach=46, dens=.86, turb=1.4, cell=62, layer='mist', alpha=.6)
 
 
 def fi_cap(p, side):
@@ -839,12 +836,12 @@ def fi_crest(s):
 @wrap('MAGE_FIRE', cap=fi_cap, crest=fi_crest, rail=BASALT)
 def firem(s):
     s.halo('#ff5a08', 42, .75)
-    s.fog('#0a0302 #2a0a04 #5c1c08 #a84414', reach=44, dens=.95, turb=1.2, up=.5, cell=54)
+    s.fog('#0a0302 #2a0a04 #5c1c08 #a84414', reach=44, dens=.95, turb=1.2, cell=54)
     s.grow(fire((FLAMEMAT, MOLTEN), 64, 27), 21, seed=3, n=4, spin=16, bottom=.55, ring=lambda a: 1.1 - abs(a) / 330)
     s.rail(BASALT, -6, 15, 5, 10, bevel=9)
     s.strand(MOLTEN, 4, 5, 6, 9, vary=.7, bevel=2, shadow=.3, outline=.3)
     s.strand(MOLTEN, 3, 6, 5, 7, 2, vary=.7, bevel=1.5, shadow=.3, outline=.3)
-    s.fog('#7a1402 #ff6810 #fff0a0', reach=52, dens=.95, turb=1.5, up=.6, cell=54, seed=6, layer='mist', alpha=.75)
+    s.fog('#7a1402 #ff6810 #fff0a0', reach=52, dens=.95, turb=1.5, cell=54, layer='mist', alpha=.75)
 
 
 def fr_cap(p, side):
@@ -869,7 +866,7 @@ def frost(s):
     s.rail(DEEPICE, -6, 15, 5, 10, bevel=9)
     s.grow(shard((ICE,), 24, 13, 2), 40, layer='front', seed=9, n=7, spin=30)
     s.drips(ICE, 52, (14, 30), 9, 8, seed=8, point=True, top=False)
-    s.fog('#1c5488 #78c8ff #ffffff', reach=44, dens=.84, turb=1.3, cell=64, seed=6, layer='mist', alpha=.52)
+    s.fog('#1c5488 #78c8ff #ffffff', reach=44, dens=.84, turb=1.3, cell=64, layer='mist', alpha=.52)
 
 
 def ma_cap(p, side):
@@ -886,7 +883,7 @@ def mage_d(s):
     s.rail(SILVER, 13, 18, 3, 6, bevel=2.5)
     s.grow(lambda p, g: p(star(4, 4, 13), SILVER, 3), 86, layer='front', seed=8, n=6, jitter=0, spin=0, size=(1, 1))
     s.grow(rune(STORM, None, 9), 86, layer='front', seed=9, n=10, spin=0, jitter=.5, size=(.8, .9), corner=0)
-    s.fog('#0c4470 #40b8f0 #e0f8ff', reach=34, dens=.7, turb=1.4, cell=60, seed=6, layer='mist', alpha=.42)
+    s.fog('#0c4470 #40b8f0 #e0f8ff', reach=34, dens=.7, turb=1.4, cell=60, layer='mist', alpha=.42)
 
 
 # --- Warlock -----------------------------------------------------------------
@@ -921,13 +918,13 @@ def af_crest(s):
 @wrap('WARLOCK_AFFLICTION', cap=af_cap, crest=af_crest, rail=WITHERED)
 def affl(s):
     s.halo('#8030d8', 34, .45)
-    s.fog('#040305 #150d1c #30203e #5e4478', reach=42, dens=1.05, turb=1.2, up=.3, cell=58)
+    s.fog('#040305 #150d1c #30203e #5e4478', reach=42, dens=1.05, turb=1.2, cell=58)
     s.grow(briar(WITHERED, 58), 50, seed=4, n=5, spin=26, bottom=.75)
     s.rail(WITHERED, -6, 14, 5, 9, bevel=9)
     s.braid(WITHERED, Mat('#0a0410 #2c1444 #5a3482 #a880d8', 'grain', 1, .3), 11, 6, 8, 6)
     s.grow(thorn(WITHERED, 18, 8), 40, layer='front', seed=9, n=9, spin=40)
     s.drips(WITHER, 104, (10, 30), 6)
-    s.fog('#30106a #9040e8 #e0b0ff', reach=44, dens=.84, turb=1.4, cell=60, seed=6, layer='mist', alpha=.55)
+    s.fog('#30106a #9040e8 #e0b0ff', reach=44, dens=.84, turb=1.4, cell=60, layer='mist', alpha=.55)
 
 
 def ramhorn(p, k=1.0, mat=OLDBONE):
@@ -957,13 +954,13 @@ def dm_crest(s):
 @wrap('WARLOCK_DEMONOLOGY', cap=dm_cap, crest=dm_crest, rail=SOOT)
 def demo(s):
     s.halo('#48d010', 36, .5)
-    s.fog('#030503 #0c140a #1c3014 #3c6024', reach=38, dens=1, turb=1.2, up=.4, cell=54)
+    s.fog('#030503 #0c140a #1c3014 #3c6024', reach=38, dens=1, turb=1.2, cell=54)
     s.grow(fire((Mat('#0a3002 #2c8a0a #6cf020 #e8ffb0', 'cloth', .5, .3),), 46, 21), 46, seed=6, n=5, bottom=0, ring=lambda a: 0)
     s.grow(spike(OLDBONE, 46, 17, 18, SOOT), 69, seed=4, n=6, spin=8, bottom=.7, ring=lambda a: 1 if abs(a) > 118 else .4)
     s.rail(SOOT, -6, 16, 5, 9, bevel=9)
     s.strand(FEL, 3.4, 5, 6, 8, vary=.7, bevel=1.5, shadow=.3, outline=.3)
     s.grow(stud(OLDBONE, 7), 103.4, layer='front', seed=1, n=5, jitter=.05)
-    s.fog('#185a04 #60e818 #e0ffa0', reach=46, dens=.88, turb=1.4, up=.45, cell=56, seed=6, layer='mist', alpha=.6)
+    s.fog('#185a04 #60e818 #e0ffa0', reach=46, dens=.88, turb=1.4, cell=56, layer='mist', alpha=.6)
 
 
 MAGMA = Mat('#060201 #1e0f0b #3e221a #7c4a38', 'stone', 1.2, .2)
@@ -988,13 +985,13 @@ def ds_crest(s):
 @wrap('WARLOCK_DESTRUCTION', cap=ds_cap, crest=ds_crest, rail=MAGMA)
 def destro(s):
     s.halo('#ff3a04', 38, .65)
-    s.fog('#040202 #160806 #3a130b #7a2c14', reach=44, dens=1.05, turb=1.1, up=.5, cell=56)
+    s.fog('#040202 #160806 #3a130b #7a2c14', reach=44, dens=1.05, turb=1.1, cell=56)
     s.grow(fire((FLAMEMAT, MOLTEN), 46, 22), 64, seed=3, n=8, bottom=0, side=.8, ring=lambda a: 1.1 if -20 < a < 130 else 0)
     s.grow(rock(MAGMA, MOLTEN, 21), 33, seed=2, n=9, size=(.6, 1.2), ring=lambda a: .8)
     s.rail(MAGMA, -6, 15, 7, 12, bevel=9)
     s.strand(MOLTEN, 4.4, 5, 7, 10, vary=.8, bevel=2, shadow=.3, outline=.3)
     s.drips(MOLTEN, 58, (14, 42), 8)
-    s.fog('#6a0c02 #ff4a0c #ffd070', reach=48, dens=.9, turb=1.5, up=.5, cell=56, seed=6, layer='mist', alpha=.7)
+    s.fog('#6a0c02 #ff4a0c #ffd070', reach=48, dens=.9, turb=1.5, cell=56, layer='mist', alpha=.7)
 
 
 def wk_cap(p, side):
@@ -1011,7 +1008,7 @@ def warlock_d(s):
     s.grow(spike(IRON, 28, 14, 8), 86, seed=2, n=10, spin=6)
     s.rail(IRON, -6, 16, 4, 8, bevel=9)
     s.strand(WITHER, 3, 5, 6, 7, vary=.6, bevel=1.5, shadow=.3, outline=.3)
-    s.fog('#28206a #8078f0 #e0e0ff', reach=36, dens=.72, turb=1.4, cell=60, seed=6, layer='mist', alpha=.42)
+    s.fog('#28206a #8078f0 #e0e0ff', reach=36, dens=.72, turb=1.4, cell=60, layer='mist', alpha=.42)
 
 
 # --- Druid: Balance and class default ----------------------------------------
@@ -1064,7 +1061,7 @@ def balance(s):
     s.rail(NIGHTBARK, -6, 15, 4, 8, bevel=9)
     s.braid(NIGHTBARK, SILVER, 8, 5, 6, 5)
     s.grow(lambda p, g: p(star(4, 3.4, 13), MOONLIGHT, 2, shadow=.4), 52, layer='front', seed=9, n=11, spin=40, size=(.6, 1.15))
-    s.fog('#182c78 #7098ff #f4f8ff', reach=46, dens=.86, turb=1.3, cell=64, seed=6, layer='mist', alpha=.56)
+    s.fog('#182c78 #7098ff #f4f8ff', reach=46, dens=.86, turb=1.3, cell=64, layer='mist', alpha=.56)
 
 
 def dr_cap(p, side):
@@ -1080,4 +1077,4 @@ def druid_d(s):
     s.grow(leaves((DEADLEAF, LEAF), 32, 18, 2), 62, seed=2, n=7)
     s.rail(WOOD, -6, 15, 4, 8, bevel=9)
     s.braid(WOOD, BARK, 9, 5, 6, 6)
-    s.fog('#4a1c04 #e07818 #ffd8a0', reach=32, dens=.68, turb=1.4, cell=60, seed=6, layer='mist', alpha=.4)
+    s.fog('#4a1c04 #e07818 #ffd8a0', reach=32, dens=.68, turb=1.4, cell=60, layer='mist', alpha=.4)

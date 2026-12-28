@@ -33,8 +33,7 @@ for key, path in pairs(theme.textures) do bar[key]=path end
 bar.barBack = "not a texture"
 assert(not t:Register("MAGE","FROST",{name="Bar",colors=theme.colors,textures=bar}))
 bar.barBack = "Interface/AddOns/PythonUI/test.tga"
-assert(not t:Register("MAGE","FROST",{name="Bar",motion="SPIN",colors=theme.colors,textures=bar}))
-assert(t:Register("MAGE","FROST",{name="Bar",motion="BLEND",colors=theme.colors,textures=bar}))
+assert(t:Register("MAGE","FROST",{name="Bar",colors=theme.colors,textures=bar}))
 local db = {enabled=false,scale=12,mode="bad",extra=2}
 PythonUIDB = {characters={player1={components={test=db,other={x=1}},slots={[1]={override="FIRE"}}}}}
 c:event("ADDON_LOADED","Other")

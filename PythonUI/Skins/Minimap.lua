@@ -37,11 +37,13 @@ local component = {
 		enabled = true,
 		scale = 1,
 		ornament = true,
+		motion = true,
 		fadeAddonButtons = true,
 		force = false,
 	},
 	options = {
 		{ key = "ornament", label = "Show ornament", type = "toggle" },
+		{ key = "motion", label = "Moving smoke", type = "toggle" },
 		{ key = "fadeAddonButtons", label = "Fade addon buttons", type = "toggle" },
 		{ key = "force", label = "Use even if another addon changes the minimap", type = "toggle" },
 	},
@@ -57,7 +59,13 @@ local conflict -- nil: not checked yet, false: none
 local conflictReported = false
 local hooksInstalled = false
 
-local art -- { frame, ring, ornament }
+-- Two copies of the smoke turn at different speeds: one behind the ring, a thinner one over it.
+local SMOKE = {
+	{ layer = 0, alpha = 1, seconds = 80 },
+	{ layer = 2, alpha = 0.55, seconds = 47, mirrored = true },
+}
+
+local art -- { frame, ring, ornament, smoke }
 local plaques = setmetatable({}, { __mode = "k" }) -- parent frame -> plaque
 local clockColor
 
@@ -237,6 +245,16 @@ local function Paint()
 	local ornament = db.ornament and Skin.Texture(theme, "minimapOrnament") or nil
 	art.ornament:SetTexture(ornament)
 	art.ornament:SetShown(ornament ~= nil)
+	local smokePath = Skin.Texture(theme, "minimapSmoke")
+	for _, smoke in ipairs(art.smoke) do
+		smoke.texture:SetTexture(smokePath)
+		smoke.texture:SetShown(smokePath ~= nil)
+		if smokePath and db.motion then
+			if not smoke.turn:IsPlaying() then smoke.turn:Play() end
+		else
+			smoke.turn:Stop()
+		end
+	end
 
 	for _, plaque in pairs(plaques) do PaintPlaque(plaque) end
 	PaintClock()
@@ -247,15 +265,31 @@ end
 
 -- Geometry. Everything below runs out of combat only.
 
+local function CreateSmoke(frame, style)
+	local texture = frame:CreateTexture(nil, "ARTWORK", nil, style.layer)
+	texture:SetAllPoints()
+	texture:SetAlpha(style.alpha)
+	if style.mirrored then texture:SetTexCoord(1, 0, 0, 1) end
+	local turn = texture:CreateAnimationGroup()
+	turn:SetLooping("REPEAT")
+	local rotation = turn:CreateAnimation("Rotation")
+	rotation:SetOrigin("CENTER", 0, 0)
+	rotation:SetDegrees(-360) -- clockwise, like the smoke on the action bar
+	rotation:SetDuration(style.seconds)
+	return { texture = texture, turn = turn }
+end
+
 local function CreateArt()
 	local frame = CreateFrame("Frame", nil, Minimap)
 	frame:EnableMouse(false)
 	frame:SetPoint("CENTER", Minimap, "CENTER")
-	local ring = frame:CreateTexture(nil, "ARTWORK", nil, 0)
+	local ring = frame:CreateTexture(nil, "ARTWORK", nil, 1)
 	ring:SetAllPoints()
-	local ornament = frame:CreateTexture(nil, "ARTWORK", nil, 1)
+	local ornament = frame:CreateTexture(nil, "ARTWORK", nil, 3)
 	ornament:SetAllPoints()
-	return { frame = frame, ring = ring, ornament = ornament }
+	local smoke = {}
+	for i, style in ipairs(SMOKE) do smoke[i] = CreateSmoke(frame, style) end
+	return { frame = frame, ring = ring, ornament = ornament, smoke = smoke }
 end
 
 -- Same level as MinimapBackdrop: its compass textures are in OVERLAY, so the north

@@ -4,16 +4,24 @@
 
 Python UI for WoW Forever 1.60.1 selects a theme and stat priorities from the character’s committed talents. A unique positive leader wins. A tie or an empty build selects the class default. The addon supports all nine classes and 27 specializations.
 
-The addon wraps the main action bar, and every bar stacked on it, in themed art with moving smoke, from black smoke and blood to vines or ice. Side bars, bags, micro menu, chat windows, experience bars, the player portrait and the minimap match it, and so do the controller bars of the game. A movable window lists the stats your specialization wants, why each one matters and which ones to skip, for PvE and PvP, and a third page shows where your class farms gold. It ships with 27 specialization themes and nine class defaults. See [the whole interface](tools/art/preview/F_interface_subtlety.jpg), [preview the themes](tools/art/preview/D_stacked.png) or see [the smoke move](tools/art/preview/E_motion_subtlety.gif).
+The addon wraps the main action bar, and every bar stacked on it, in themed art with moving smoke, from black smoke and blood to vines or ice. Side bars, bags, micro menu, chat windows, experience bars, the player portrait and the minimap match it, and so do the controller bars of the game. A movable window lists the stats your specialization wants, why each one matters and which ones to skip, for PvE and PvP, and a third page shows where your class farms gold. It ships with 27 specialization themes and nine class defaults. See [the whole interface](tools/art/preview/F_interface_subtlety.jpg), [preview the 0.5.0 themes](tools/art/preview/D_stacked.png) or see [the smoke move](tools/art/preview/E_motion_subtlety.gif).
+
+## Crownforged Warriors
+
+Arms carries the greatsword and crimson standards, Fury pairs twin axes with a berserker helm, and Protection raises the lion shield over sapphire battlements. The original Warrior default still appears on a tie or an empty build.
+
+![Crownforged Warrior minimaps, portrait frames, button states and stacked bars](tools/art/preview/Crownforged.png)
+
+[Compare with 0.5.0](tools/art/preview/Before-after.jpg) · [Full HUD](tools/art/preview/Crownforged-hud.jpg) · [Controller](tools/art/preview/Crownforged-controller.jpg) · [Window pages](tools/art/preview/Crownforged-windows.png) · [Motion](tools/art/preview/Crownforged-fury.gif)
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 0.5.0 release notes](docs/release/0.5.0.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 0.6.0 release notes](docs/release/0.6.0.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
 - Open **Settings → AddOns → Python UI** with `/pythonui`. Select Automatic, Class default or a specialization. The choice follows the current dual-spec slot. You can also adjust or disable the action bars, minimap, portrait, window and the art around bags, menu, chat and experience bars independently.
-- With a controller, turn on the interface of the game under **Options → Gameplay → Gamepad**. Its action bars take the theme by themselves; **Themed controller bars** in the action bar settings switches that off. See [the controller bars in all themes](tools/art/preview/G_controller.jpg).
+- With a controller, turn on the interface of the game under **Options → Gameplay → Gamepad**. Its action bars take the theme by themselves; **Themed controller bars** in the action bar settings switches that off. See [the 0.5.0 controller overview](tools/art/preview/G_controller.jpg).
 - The stat window opens in the upper left corner, or below the button list of the controller interface. Its − button folds it into its title, + opens it again.
 - The tabs **PvE**, **PvP** and **Gold** switch its pages. The window remembers the last one.
 - Unlock the Spec Window to drag its header outside combat. Reset position restores automatic placement. Component preferences and positions follow the character.
@@ -27,6 +35,7 @@ From the repository root with Python 3.10+ and Lua 5.1 on PATH, run the core and
 ```sh
 python3 .github/ws1/validate.py
 tools/art/.venv/bin/python tools/art/validate.py
+tools/art/.venv/bin/python tools/art/test_crownforged.py
 ```
 
 The optional `--stage /tmp/python-ui-ws1` argument to the core test script creates two isolated **core-only** test copies. Neither includes the production skins or artwork. The QA copy includes temporary manifests and a simulated identity selector. Use `/pythonuiqa all` for the matrix and `/pythonuiqa stop` to return to live detection.

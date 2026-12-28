@@ -9,9 +9,10 @@ from functools import lru_cache
 from pathlib import Path
 import numpy as np
 from lupa import lua51
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 from build import ROOT, WORKERS, cap, folder, light
 from pyart.kit import KEYS
+from pyart.render import rgb
 from themes import load
 from themes.styles import STYLES
 
@@ -93,6 +94,7 @@ def art(i):
     for a in A.values():
         a[..., :3] *= a[..., 3:]
     A['style'] = STYLES[t.id]
+    A['accent'] = rgb(t.colors['accent'])
     return A
 
 
@@ -125,23 +127,55 @@ def paint(im, a, x, y, w, h, coords=(0, 0, 0, 1, 1, 0, 1, 1), fade=None, repeat=
 
 
 def ground(w, h):
-    y, x = np.mgrid[0:h, 0:w]
+    y, x = np.ogrid[0:h, 0:w]
     v = .5 + .5 * np.sin(x / 57 + np.sin(y / 49)) * np.cos(y / 61)
     return (np.stack([72 + 40 * v, 84 + 42 * v, 62 + 28 * v], 2) / 255).astype(np.float32)
 
 
-def button(im, A, cx, cy, b, z, state=None, k=1.0):
+@lru_cache(120)
+def ability(b, binding=False):
+    """Synthetic skill glyphs and optional cooldown, stack and key indicators."""
+    y, x = np.mgrid[-1:1:128j, -1:1:128j]
+    color = rgb(('#cf4926', '#8949ba', '#167396', '#308767', '#ce7b18', '#934041')[b % 6])
+    icon = image((1.1 - .56 * np.hypot(x, y))[..., None] * color)
+    d = ImageDraw.Draw(icon)
+    motifs = (
+        [(14, 102), (35, 81), (24, 58), (48, 69), (90, 22), (111, 16), (105, 38), (59, 80), (69, 104), (46, 94), (25, 115)],
+        [(64, 15), (103, 26), (97, 81), (64, 113), (31, 81), (25, 26)],
+        [(66, 14), (101, 14), (67, 55), (94, 55), (30, 116), (52, 69), (28, 69)],
+        [(48, 20), (80, 20), (80, 48), (108, 48), (108, 80), (80, 80), (80, 108), (48, 108), (48, 80), (20, 80), (20, 48), (48, 48)],
+    )
+    shape = motifs[b % 4]
+    d.polygon(shape, '#fff3c2', '#1d1722', width=4)
+    d.polygon([(64 + (x - 64) * .68, 64 + (y - 64) * .68) for x, y in shape], '#333042')
+    if binding:
+        if b == 2:
+            ImageDraw.Draw(icon, 'RGBA').pieslice((-28, -28, 156, 156), -90, 135, fill=(0, 0, 0, 170))
+        style = dict(fill='white', font=ImageFont.load_default(33), stroke_width=4, stroke_fill='black')
+        d.text((124, 7), '1234567890-='[b % 12], anchor='rt', **style)
+        if b == 5:
+            d.text((124, 122), '12', anchor='rb', **style)
+    return np.asarray(icon.convert('RGBA'), np.float32) / 255
+
+
+def button(im, A, cx, cy, b, z, state=None, k=1.0, binding=False):
     """k: size of the button as a part of the default size."""
     s = BUTTON * z * k
     paint(im, A['buttonBackdrop'], cx - s / 2, cy - s / 2, s, s)
-    n = round(s * OPENING)
-    g = np.mgrid[0:n, 0:n] / n
-    icon = np.stack([60 + 90 * g[0] + 12 * (b % 5), 50 + 60 * g[1] + 9 * (b % 4), 100 - 40 * g[0], np.full((n, n), 255)], 2).astype(np.float32) / 255
-    paint(im, icon, cx - n / 2, cy - n / 2, n, n)
+    if state == 'empty':
+        paint(im, A['buttonBorder'], cx - s / 2, cy - s / 2, s, s, alpha=.45)
+        return
+    n = s * OPENING
+    paint(im, ability(b, binding), cx - n / 2, cy - n / 2, n, n)
     paint(im, A['buttonBorder'], cx - s / 2, cy - s / 2, s, s)
     if state:
         q = s * (1.25 if state == 'buttonGlow' else 1)
-        paint(im, A[state], cx - q / 2, cy - q / 2, q, q, add=state != 'buttonPressed')
+        if state == 'checked':
+            checked = A['buttonHover'].copy()
+            checked[..., :3] = checked[..., :3].mean(2, keepdims=True) * A['accent']
+            paint(im, checked, cx - q / 2, cy - q / 2, q, q, add=True)
+        else:
+            paint(im, A[state], cx - q / 2, cy - q / 2, q, q)
 
 
 def bars(A, rects, times, size, origin, z=2.0, scale=1):
@@ -157,7 +191,7 @@ def bars(A, rects, times, size, origin, z=2.0, scale=1):
         for x, y, c, r, k in rects:
             for j in range(r):
                 for i in range(c):
-                    button(im, A, origin[0] + (x + (i * PITCH + BUTTON / 2) * k) * z, origin[1] - (y + (j * PITCH + BUTTON / 2) * k) * z, n, z, None, k)
+                    button(im, A, origin[0] + (x + (i * PITCH + BUTTON / 2) * k) * z, origin[1] - (y + (j * PITCH + BUTTON / 2) * k) * z, n, z, None, k, n < 12)
                     n += 1
         out.append(im)
     return joined, out
@@ -165,7 +199,8 @@ def bars(A, rects, times, size, origin, z=2.0, scale=1):
 
 def turn(a, degrees, mirrored=False):
     """Rotate a premultiplied square texture clockwise."""
-    b = Image.fromarray((a.clip(0, 1) * 255).astype(np.uint8), 'RGBA')
+    # Rotate the four premultiplied channels directly, without applying alpha again.
+    b = Image.fromarray((a.clip(0, 1) * 255).astype(np.uint8), 'RGBa')
     if mirrored:
         b = b.transpose(Image.FLIP_LEFT_RIGHT)
     return np.asarray(b.rotate(-degrees, Image.BILINEAR), np.float32) / 255
@@ -176,23 +211,48 @@ def shared(name, color):
     return np.dstack([a * np.array(color, np.float32), a])
 
 
-def minimap(im, A, x, y, size, time=0, color=(1, .8, .4)):
+def pulse(style, time):
+    """Approximate IN_OUT with a cosine, bouncing every style.seconds."""
+    return style['low'] + (style['high'] - style['low']) * (.5 - .5 * np.cos(np.pi * time / style['seconds']))
+
+
+@lru_cache
+def terrain():
+    """Offline map with a river, a road, markers and a player arrow."""
+    y, x = np.mgrid[-1:1:384j, -1:1:384j]
+    river = abs(x + .22 * np.sin(y * 4) + .35)
+    road = abs(y + .24 * np.cos(3 * x) - .42)
+    rgba = ground(384, 384) * 1.15
+    rgba[river < .13] = (.23, .42, .52)
+    rgba[road < .037] = (.76, .64, .48)
+    m = image(rgba)
+    d = ImageDraw.Draw(m)
+    d.polygon([(192, 166), (209, 211), (192, 201), (175, 211)], 'white', '#18191b', width=3)
+    for px, py in ((83, 92), (131, 173), (298, 255), (170, 321)):
+        d.ellipse((px - 8, py - 8, px + 8, py + 8), '#ffd138', '#18191b', width=3)
+    return np.dstack([np.asarray(m, np.float32) / 255, np.ones_like(x)]) * (np.hypot(x, y) <= 1)[..., None]
+
+
+def minimap(im, A, x, y, size, time=0, color=(1, .8, .4), crown=True):
     """x, y, size: the ring. The outer art is larger, as in PythonUI/Skins/Minimap.lua."""
     def put(a, k, add=False, alpha=1, dx=0):
         s = size * k
         paint(im, a, x + (size - s) / 2 + dx * size, y + (size - s) / 2, s, s, add=add, alpha=alpha)
     q = A['style']
     k = .62 * q['smoke']
-    put(shared('Halo', color), 1.32 * 1.1, True, (q['low'] + q['high']) / 2)
-    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 80), 1, q['add'], k)
+    put(terrain(), 368 / 512)
+    put(shared('Halo', color), 1.32 * 1.1, True, pulse(q, time))
     if q['sigils']:
         put(turn(A['minimapSigils'], -360 * time / 140), 1.32, True, .6)
-    put(A['minimapCrown'], 1.32)
+    if crown:
+        put(A['minimapCrown'], 1.32)
+    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 80), 1, q['add'], k)
     put(A['minimapRing'], 1)
     put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 47, True), 1, q['add'], .55 * k)
     put(A['minimapOrnament'], 1)
-    for side in (0, 1):
-        put(A['minimapFlanks'][:, side * 256:(side + 1) * 256], .36, dx=.5 if side else -.5)
+    if crown:
+        for side in (0, 1):
+            put(A['minimapFlanks'][:, side * 256:(side + 1) * 256], .36, dx=.5 if side else -.5)
 
 
 def image(im):
@@ -207,9 +267,9 @@ def animate(a):
     i = next(i for i, t in enumerate(load()) if t.id == tid)
     A = art(i)
     times = np.arange(48) / 12
-    joined, frames = bars(A, STACK, times, (1000, 330), (152, 275), 1.24)
+    joined, frames = bars(A, STACK, times, (1290, 330), (410, 256), 1.24)
     for im, t in zip(frames, times):
-        minimap(im, A, 23, 23, 116, t, [float(v) for v in light(load()[i])])
+        minimap(im, A, 48, 61, 208, t, [float(v) for v in light(load()[i])])
     ims = [image(f).quantize(128, dither=0) for f in frames]
     ims[0].save(out / f'{tid}.gif', save_all=True, append_images=ims[1:], duration=83, loop=0)
     return tid, joined

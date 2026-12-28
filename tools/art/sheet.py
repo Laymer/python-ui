@@ -51,7 +51,7 @@ def tile(i, k=1.0):
     d = ImageDraw.Draw(im)
     c, r = s(165), 184 * 300 / 512
     d.ellipse([c - s(r) - 1, s(152) - s(r) - 1, c + s(r) + 1, s(152) + s(r) + 1], fill=(96, 122, 74))
-    comp(im, A['minimapSmoke'], s(15), s(2), (s(300), s(300)))
+    comp(im, A['minimapSmoke'], s(15), s(2), (s(300), s(300)), add=scene.STYLES[t.id]['add'])
     comp(im, A['minimapRing'], s(15), s(2), (s(300), s(300)))
     comp(im, A['minimapOrnament'], s(15), s(2), (s(300), s(300)))
     comp(im, nine(A['barPlate'], 32, s(322), s(92), .75 * k), s(4), s(304))
@@ -66,7 +66,7 @@ def tile(i, k=1.0):
         comp(im, A['buttonBorder'], *pos, full)
         if n:
             g = z * 128 / 104 * (1.25 if n == 3 else 1)
-            comp(im, A[('', 'buttonHover', 'buttonPressed', 'buttonGlow')[n]], s(x0 + z / 2 - g / 2), s(y0 + z / 2 - g / 2), (s(g), s(g)), add=n != 2)
+            comp(im, A[('', 'buttonHover', 'buttonPressed', 'buttonGlow')[n]], s(x0 + z / 2 - g / 2), s(y0 + z / 2 - g / 2), (s(g), s(g)))
     comp(im, nine(A['windowPanel'], 48, s(290), s(150), .8 * k), s(20), s(406))
     comp(im, A['windowHeader'], s(33), s(398), (s(264), s(33)))
     f = ImageFont.load_default(max(7, s(13)))

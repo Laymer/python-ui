@@ -1,0 +1,110 @@
+{
+  "units": "px",
+  "width": 416,
+  "height": 784,
+  "ring": {
+    "file": "Ring.png",
+    "left": 0,
+    "top": 0,
+    "width": 416,
+    "height": 416
+  },
+  "rasterControls": {
+    "file": "Controls.png",
+    "left": 0,
+    "top": 416,
+    "width": 416,
+    "height": 368
+  },
+  "icons": [
+    {
+      "left": 29,
+      "top": 442,
+      "width": 64,
+      "height": 64
+    },
+    {
+      "left": 127,
+      "top": 442,
+      "width": 64,
+      "height": 64
+    },
+    {
+      "left": 225,
+      "top": 442,
+      "width": 64,
+      "height": 64
+    },
+    {
+      "left": 323,
+      "top": 442,
+      "width": 64,
+      "height": 64
+    }
+  ],
+  "items": [
+    {
+      "theme": "Crownforged",
+      "class": "Warrior",
+      "specialization": "Arms",
+      "assets": "01-Crownforged/Warrior-Arms",
+      "hero": "Heroes/Warrior-Arms",
+      "accent": [
+        "#ff983c",
+        "#e63127"
+      ],
+      "portrait": {
+        "centerX": 209,
+        "centerY": 246,
+        "radius": 112
+      },
+      "sha256": {
+        "Ring.png": "25db407764a7614a169bd447bfe3ffb888225265d421f09885eed85211c5f07e",
+        "Controls.png": "932168eb12f8fab6d771ec91b9160c98d1aab85ab7c9da1a49055eb58fb3c8a1",
+        "Sigil.svg": "fd53a62de2ad1ee72ea0865dcf9f907449365bca6540a49b4a7d59c735f19ed9"
+      }
+    },
+    {
+      "theme": "Crownforged",
+      "class": "Warrior",
+      "specialization": "Fury",
+      "assets": "01-Crownforged/Warrior-Fury",
+      "hero": "Heroes/Warrior-Fury",
+      "accent": [
+        "#ff3844",
+        "#ff7f36"
+      ],
+      "portrait": {
+        "centerX": 209,
+        "centerY": 246,
+        "radius": 112
+      },
+      "sha256": {
+        "Ring.png": "90b639b078d7f388c25b3cf220266f371c0600a61ea8c6bf01abf9864f562414",
+        "Controls.png": "017bc7b0aa5eaf6103b270ab3e4f3584f6e3baef1760e28e947ca7ffabdffbc8",
+        "Sigil.svg": "29bb3868f237e7f790e655609a567fd88b712b0863f0812eadbd25cfd4505eb3"
+      }
+    },
+    {
+      "theme": "Crownforged",
+      "class": "Warrior",
+      "specialization": "Protection",
+      "assets": "01-Crownforged/Warrior-Protection",
+      "hero": "Heroes/Warrior-Protection",
+      "accent": [
+        "#3497ff",
+        "#ffbe47"
+      ],
+      "portrait": {
+        "centerX": 210,
+        "centerY": 245,
+        "radius": 111
+      },
+      "sha256": {
+        "Ring.png": "d819afc1fef8d08f85a09487ab7976f902cf664b8981def292ac71db98517930",
+        "Controls.png": "52ca27e64d012b1b98678674be6f83b4980ffa67b04288b4255be75d28196f22",
+        "Sigil.svg": "bd506f607b9fe9c1ca59219e1cba2818ac3b0162d9abb0b8256a327b3ff04dbd"
+      }
+    }
+  ]
+}

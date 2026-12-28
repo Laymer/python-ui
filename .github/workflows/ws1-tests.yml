@@ -18,6 +18,7 @@ jobs:
           python-version: "3.13"
       - run: pip install -r tools/art/requirements.txt
       - run: python tools/art/validate.py
+      - run: python tools/art/test_crownforged.py
   version:
     # Every change is released, so every pull request needs a new version and its notes.
     if: github.event_name == 'pull_request'

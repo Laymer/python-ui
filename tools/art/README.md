@@ -15,3 +15,21 @@
 - `controller.py DIR [THEME_ID ...]` draws the controller bars. `pyart/pad.py` bends their art from the bar and button art of each theme.
 - `preview.py shapes DIR` draws quick silhouettes without building the addon.
 - Fixed seeds make builds repeatable. See `PROVENANCE.md` for the origin of the art.
+
+## Crownforged Warriors
+
+Run these commands from `tools/art` with the pinned environment above.
+
+```sh
+.venv/bin/python build.py --out out/warriors --theme WARRIOR_ARMS --theme WARRIOR_FURY --theme WARRIOR_PROTECTION
+.venv/bin/python build.py --out out/class warrior
+.venv/bin/python validate.py
+.venv/bin/python test_crownforged.py
+.venv/bin/python review.py out/review
+```
+
+Repeat `--theme` for exact IDs. It writes only the selected textures and works with `--group`. The class command also writes registrations, shared assets and XML. To check a candidate outside the tree, copy the complete addon to a scratch directory, overlay the selected textures and generated Warrior.lua, then pass the scratch addon directory to `validate.py`.
+
+[Source details](PROVENANCE.md) include the original layer locations. The test compares two isolated renders with the checked-in textures and checks the 0.5.0 hashes for the 729 unaffected textures and 33 unaffected registrations. A future intentional redesign will need a reviewed update to these baselines.
+
+`review.py` draws the three Warriors by default. It runs the Lua layout code and renders synthetic gameplay at 1920 × 1080, 2560 × 1440 and 3840 × 2160 at 0.64, 0.8 and 1.0 UI scale. Each theme also gets focused component views, an optional dragon example and a motion GIF. These simulations cannot check client texture loading, taint or compatibility with other addons.

@@ -149,5 +149,25 @@ db.wrap = true
 skin.Layout(theme, db, function() end)
 assert(wrap.shown and wrap.parent.shown and border(square).shown)
 
+-- Repaint the same groups with the three real Warrior texture sets.
+local _, addon = ...
+assert(loadfile("PythonUI/Themes/Warrior.lua"))("PythonUI", addon)
+for _, key in ipairs({"ARMS", "FURY", "PROTECTION"}) do
+    local warrior = addon.Themes:Get("WARRIOR", key)
+    skin.Paint(warrior, db)
+    for bar, art in pairs(wraps) do
+        assert(art.path == warrior.textures.padWrap)
+        for i, button in ipairs(bar.actionButtons) do
+            local edge = border(button)
+            assert(edge.path == (i <= 4 and warrior.textures.buttonBorder or warrior.textures.padButton))
+            assert(edge.coords[2] == (i <= 4 and 1 or .5))
+        end
+    end
+    ActionButtonSpellAlertManager:ShowAlert(round)
+    assert(glow.shown and glow.path == warrior.textures.padButton and glow.coords[1] == .5)
+    ActionButtonSpellAlertManager:HideAlert(round)
+end
+assert(#textures == count)
+
 object.CreateTexture = createTexture
 for _, name in ipairs({"CreateFrame", "hooksecurefunc", "InputUtil", "ActionButtonSpellAlertManager", "GamepadMainActionBarFrame"}) do _G[name] = kept[name] end

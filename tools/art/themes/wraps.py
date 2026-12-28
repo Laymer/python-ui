@@ -264,7 +264,7 @@ def arms(s):
     s.rail(IRON, -6, 3, 0, 4, bevel=3)
     s.grow(band_fn(LEATHER), 104, layer='front', seed=5, n=6, spin=4, corner=0, side=.9)
     s.grow(stud(IRON, 5.5), 52, layer='front', seed=1, n=10, jitter=0, size=(1, 1), side=0)
-    s.fog('#3a3020 #8c7c60 #fff0c8', reach=30, dens=.6, turb=1.4, cell=60, layer='mist', alpha=.3)
+    s.fog('#58050d #e63127 #ff983c #ffe598', reach=30, dens=.6, turb=1.4, cell=60, layer='mist', alpha=.3)
 
 
 def waraxe(p):
@@ -292,7 +292,7 @@ def fury(s):
     s.strand(EMBER, 3.4, 6, 6, 9, vary=.7, bevel=1.5, shadow=.3, outline=.4)
     s.strand(IRON, 7, 5, 4, 3, 1, layer='front')
     s.drips(BLOOD, 74, (12, 34), 7)
-    s.fog('#3a0202 #b80c08 #ff4a30', reach=42, dens=.85, turb=1.4, cell=60, layer='mist', alpha=.6)
+    s.fog('#4b0006 #c3071e #ff3844 #ff7f36', reach=42, dens=.85, turb=1.4, cell=60, layer='mist', alpha=.6)
 
 
 def pr_cap(p, side):
@@ -319,7 +319,7 @@ def prot(s):
     s.rail(BRONZE, -2, 9, 0, 4, bevel=5, layer='back')
     s.grow(stud(IRON, 5), 34.5, layer='front', seed=1, n=3.5, jitter=0, size=(1, 1))
     s.grow(band_fn(IRON, 16, 34), 206.8, layer='front', seed=5, n=6, spin=0, corner=0, jitter=0)
-    s.fog('#3a2408 #a87438 #ffe0a0', reach=30, dens=.6, turb=1.4, cell=60, layer='mist', alpha=.32)
+    s.fog('#061840 #1356d1 #3497ff #b7eeff', reach=30, dens=.6, turb=1.4, cell=60, layer='mist', alpha=.32)
 
 
 def wa_cap(p, side):

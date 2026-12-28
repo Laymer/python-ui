@@ -46,6 +46,17 @@ def decode(p):
     return a if desc & 32 else a[::-1]
 
 
+def seam(a, period):
+    # Compare six samples across both cuts. Vertical repeats are fractional.
+    near = a.shape[1] / 2 - period / 2 + np.arange(-3, 3)
+
+    def sample(x):
+        j = np.floor(x).astype(int)
+        return a[:, j] + (a[:, j + 1] - a[:, j]) * (x - j)[None, :, None]
+
+    return np.abs(sample(near + period) - sample(near)).mean()
+
+
 def check(item):
     (tok, key), theme = item
     err, A = [], {}
@@ -66,6 +77,7 @@ def check(item):
     y, x = np.mgrid[0:128, 0:128] - 63.5
     m, mn = np.maximum(abs(x), abs(y)), np.minimum(abs(x), abs(y))
     b = A['buttonBorder'][..., 3]
+    square = b > .4
     if b[m < HALF].any():
         err.append('buttonBorder covers the icon')
     if (b[(m > HALF + 9.5) & (mn < 28)] > .05).any():
@@ -94,15 +106,10 @@ def check(item):
         e = a[..., 3]
         if max(v.max() for v in (e[0], e[-1], e[:, 0], e[:, -1])) > .2:
             err.append(k + ' is cut off at the edge')
-        z = a.shape[1] / 1024
         a = a[..., :3] * a[..., 3:]
-        u = np.arange(a.shape[1])
-        i = 512 * z - P * z / 2 + np.arange(-3, 3)
-        far = np.stack([[np.interp(i + P * z, u, a[r, :, c]) for c in range(3)] for r in range(a.shape[0])])
-        near = np.stack([[np.interp(i, u, a[r, :, c]) for c in range(3)] for r in range(a.shape[0])])
-        d = np.abs(far - near).mean()
-        if d > .02:
-            err.append(f'{k}: visible seam between repeats ({d:.3f})')
+        for direction, d in (('horizontal', seam(a, P)), ('vertical', seam(a.transpose(1, 0, 2), Q))):
+            if d > .02:
+                err.append(f'{k}: visible {direction} seam between repeats ({d:.3f})')
     # Smoke: both rows end softly, repeat sideways and are thick enough to be seen moving.
     a = A['barSmoke'][..., :3] * A['barSmoke'][..., 3:]
     if A['barSmoke'][..., 3][[0, 127, 128, 255]].max() > .02:
@@ -151,6 +158,27 @@ def check(item):
         err.append('frameBorder is not hollow')
     if A['barCaps'][..., 3][:, 236 + ICON + 1:512 - 236 - ICON - 1].any():
         err.append('barCaps covers the icons')
+    if tok == 'WARRIOR' and key != 'DEFAULT':
+        # Composite in minimap ring coordinates, including each flank atlas cell.
+        y, x = np.mgrid[:256, :256] - 127.5
+        for side, cell in zip((-1, 1), np.hsplit(A['minimapFlanks'], 2)):
+            d = np.hypot(x * .72 + side * 256, y * .72)
+            if cell[..., 3][d < 184].any():
+                err.append('minimapFlanks covers the map')
+        for k, distance, opening in (
+            ('portraitRing', np.hypot(x, y), 58), ('minimapRing', r, 184),
+            ('minimapCrown', r * 1.32, 184), ('minimapSigils', q * 1.32, 184),
+            ('minimapSmoke', q, 184),
+        ):
+            alpha = A[k][..., 3]
+            if alpha[distance < opening].any():
+                err.append(f'{k}: overlap inside the final opening')
+            if k in ('portraitRing', 'minimapRing') and (alpha[(distance >= opening + 2) & (distance < opening + 7)] < .5).any():
+                err.append(f'{k}: gap in the reconstructed rim')
+        for k in ('barCaps', 'minimapFlanks', 'padButton'):
+            mid = A[k].shape[1] // 2
+            if A[k][:, mid - 1:mid + 1, 3].any():
+                err.append(f'{k}: alpha crosses atlas boundary')
     t = lum(np.array(theme['colors']['text'][:3]))
     con = min((t + .05) / (lum(z[..., :3] * z[..., 3:] + (1 - z[..., 3:])).max() + .05)
               for z in (A['windowPanel'][52:204, 52:204], A['windowHeader'][22:42, 80:432]))
@@ -163,8 +191,16 @@ def check(item):
         err.append(f'text contrast {con:.1f}')
     ring = np.maximum(A['minimapRing'][..., 3], A['minimapOrnament'][..., 3]) > .4
     small = lambda c: (c[..., :3] * c[..., 3:] + .3 * (1 - c[..., 3:])).reshape(64, c.shape[0] // 64, 64, c.shape[1] // 64, 3).mean((1, 3))
-    look = small(over(A['minimapOrnament'], A['minimapRing'])), small(A['buttonBorder'])
-    return tok, key, err, (ring & (r > 208), b > .4, look, con)
+    # Keep the original round-outline/square-color test and compare each
+    # actual frame independently. Controller glow is in the right atlas cell.
+    button = small(A['buttonBorder'])
+    looks = (
+        (ring & (r > 208), small(over(A['minimapOrnament'], A['minimapRing']))),
+        (b > .4, button),
+        (square, button),
+        (b > .4, small(A['padButton'][:, :128])),
+    )
+    return tok, key, err, (looks, con)
 
 
 def main():
@@ -197,24 +233,34 @@ def main():
             bad.append(f'{c}/{s}: bad color')
         if not all(v.startswith(PREFIX) for v in t['textures'].values()):
             bad.append(f'{c}/{s}: bad path')
-        used |= {v[len(PREFIX):].replace('\\', '/') for v in t['textures'].values()}
+        for field, path in t['textures'].items():
+            file = field[0].upper() + field[1:] + '.tga'
+            if path != PREFIX + f'Media\\{c.title()}\\{s.title()}\\{file}':
+                bad.append(f'{c}/{s}: wrong texture for {field}')
+            used.add(path[len(PREFIX):].replace('\\', '/'))
     have = {p.relative_to(ROOT).as_posix() for p in (ROOT / 'Media').rglob('*') if p.is_file()}
     have -= (common := {p for p in have if p.startswith('Media/Shared/')})
     if common != {f'Media/Shared/{k}.tga' for k in SHARED}:
         bad.append(f'wrong shared files: {sorted(common)}')
+    for file in common:
+        expected = (256, 512 if file.endswith('/PadGround.tga') else 256, 4)
+        if decode(ROOT / file).shape != expected:
+            bad.append(f'{file}: wrong size')
     if used != have:
         bad.append(f'file mismatch: {sorted(used ^ have)[:6]}')
     with ProcessPoolExecutor(WORKERS) as p:
         res = list(p.map(check, list(reg.items())))
     bad += [f'{c}/{s}: {e}' for c, s, er, _ in res for e in er]
-    m = [(c + '/' + s, *d[:3]) for c, s, _, d in res if d and s != 'DEFAULT']
+    m = [(c + '/' + s, d[0]) for c, s, _, d in res if d and s != 'DEFAULT']
     iou = lambda a, b: (a & b).sum() / max(1, (a | b).sum())
     # Solid frames share much of their outline. Two themes are too similar when both the
     # outline and the colors (mean difference over the shared area, 0..1) are close.
-    for i, lim, n in ((0, .55, 'ring'), (1, .85, 'button border')):
+    for i, lim, n in ((0, .55, 'ring'), (1, .85, 'button border'),
+                      (2, .85, 'square button'), (3, .85, 'round button')):
         close = []
         for a, b in itertools.combinations(m, 2):
-            shape, (p, q) = iou(a[1 + i], b[1 + i]), (a[3][i], b[3][i])
+            (mask, p), (other, q) = a[1][i], b[1][i]
+            shape = iou(mask, other)
             used = (abs(p - .3).max(2) > .02) | (abs(q - .3).max(2) > .02)
             if shape > lim:
                 close.append((abs(p - q)[used].mean(), shape, a[0] + ' - ' + b[0]))
@@ -228,7 +274,7 @@ def main():
     size = sum((ROOT / f).stat().st_size for f in have | common) / 1e6
     if size > 100:
         bad.append(f'{size:.1f} MB is over 100 MB')
-    print(f'{len(reg)} themes, {len(have)} textures, {size:.1f} MB, lowest text contrast {min(d[3] for *_, d in res if d):.1f}:1')
+    print(f'{len(reg)} themes, {len(have)} theme + {len(common)} shared textures, {size:.1f} MB, lowest text contrast {min(d[1] for *_, d in res if d):.1f}:1')
     print('\n'.join('FAIL ' + b for b in bad) or 'All checks passed.')
     return bool(bad)
 

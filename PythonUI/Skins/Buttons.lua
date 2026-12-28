@@ -229,7 +229,7 @@ local function ShowGlow(button, state, path, withBurst)
 	end
 end
 
-local function HasDefaultAlert(button)
+function ButtonSkin.HasDefaultAlert(button)
 	local manager = ActionButtonSpellAlertManager
 	if not manager then return false end
 	local hasAlert, alertType = manager:HasAlert(button)
@@ -238,7 +238,7 @@ end
 
 local function SyncAlert(button, state, withBurst)
 	local path = state.active and config.db.glow and Skin.Texture(config.theme, "buttonGlow")
-	local ours = path and HasDefaultAlert(button)
+	local ours = path and ButtonSkin.HasDefaultAlert(button)
 	local alert = button.SpellActivationAlert
 	if alert and ours then
 		alert:SetAlpha(0)

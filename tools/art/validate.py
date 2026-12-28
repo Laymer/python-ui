@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 from lupa import lua51
 from build import WORKERS
+from pyart import pad
 from pyart.kit import KEYS, SIZES, lum
 from pyart.render import over
 from pyart.theme import HALF
@@ -17,7 +18,7 @@ SPECS = dict(WARRIOR='ARMS FURY PROTECTION', PALADIN='HOLY PROTECTION RETRIBUTIO
              ROGUE='ASSASSINATION COMBAT SUBTLETY', PRIEST='DISCIPLINE HOLY SHADOW', SHAMAN='ELEMENTAL ENHANCEMENT RESTORATION',
              MAGE='ARCANE FIRE FROST', WARLOCK='AFFLICTION DEMONOLOGY DESTRUCTION', DRUID='BALANCE FERAL RESTORATION')
 COLOR = .06
-SHARED = ('Halo', 'Motes')
+SHARED = ('Halo', 'Motes', 'PadGround')
 STYLE = {'smoke', 'speed', 'sway', 'low', 'high', 'seconds', 'sigils', 'motes', 'add'}
 PREFIX = 'Interface\\AddOns\\PythonUI\\'
 
@@ -128,6 +129,24 @@ def check(item):
     e = A['minimapFlanks'][..., 3]
     if max(e[0].max(), e[-1].max(), e[:, 0].max(), e[:, -1].max(), e[:, 254:258].max()) > .2:
         err.append('minimapFlanks is cut off at the edge')
+    # Controller bars: the buttons stay clear, nothing is cut off, the edging is all around.
+    e = A['padWrap'][..., 3]
+    y, x = np.mgrid[0:pad.SIZE[1], 0:pad.SIZE[0]] + .5
+    x, y = (x / pad.SIZE[0] - .5) * pad.COVER[0], (y / pad.SIZE[1] - .5) * pad.COVER[1]
+    for cx, cy in pad.SQUARES + pad.CIRCLES:
+        if e[np.hypot(x - cx, y - cy) < 13].max() > .05:
+            err.append('padWrap covers a button')
+    if max(v.max() for v in (e[0], e[-1], e[:, 0], e[:, -1])) > .2:
+        err.append('padWrap is cut off at the edge')
+    pts = pad.outline()[0]
+    u, v = (pts[:, 0] / pad.COVER[0] + .5) * pad.SIZE[0], (pts[:, 1] / pad.COVER[1] + .5) * pad.SIZE[1]
+    near = np.max([e[np.clip(v + j, 0, 255).astype(int), np.clip(u + i, 0, 511).astype(int)] for i in range(-9, 10, 3) for j in range(-9, 10, 3)], 0)
+    if (near > .3).mean() < .9:
+        err.append(f'padWrap has gaps ({(near > .3).mean():.2f})')
+    b = A['padButton'][:, :128, 3]
+    y, x = np.mgrid[0:128, 0:128] - 63.5
+    if b[np.hypot(x, y) < HALF - 1].any() or b[(np.hypot(x, y) > HALF) & (np.hypot(x, y) < HALF + 6)].mean() < .3:
+        err.append('padButton is not a round frame')
     if A['frameBorder'][64:192, 64:192, 3].max() > .05:
         err.append('frameBorder is not hollow')
     if A['barCaps'][..., 3][:, 236 + ICON + 1:512 - 236 - ICON - 1].any():
@@ -203,9 +222,12 @@ def main():
             d, shape, pair = min(close)
             print(f'{n}: {len(close)} pairs with outline overlap over {lim}, closest in color {d:.3f} ({pair}), limit {COLOR}')
         bad += [f'{n} too similar, outline {v[1]:.3f}, color {v[0]:.3f}: {v[2]}' for v in sorted(close) if v[0] < COLOR]
+    code = (ROOT / 'Skins/Gamepad.lua').read_text('utf-8')
+    if f'COVER_X, COVER_Y = {pad.COVER[0]} / {pad.BAR[0]}, {pad.COVER[1]} / {pad.BAR[1]}\n' not in code:
+        bad.append('Gamepad.lua and pyart/pad.py disagree on the size of the art')
     size = sum((ROOT / f).stat().st_size for f in have | common) / 1e6
-    if size > 96:
-        bad.append(f'{size:.1f} MB is over 96 MB')
+    if size > 100:
+        bad.append(f'{size:.1f} MB is over 100 MB')
     print(f'{len(reg)} themes, {len(have)} textures, {size:.1f} MB, lowest text contrast {min(d[3] for *_, d in res if d):.1f}:1')
     print('\n'.join('FAIL ' + b for b in bad) or 'All checks passed.')
     return bool(bad)

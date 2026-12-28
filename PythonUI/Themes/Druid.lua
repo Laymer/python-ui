@@ -32,6 +32,8 @@ ns.Themes:Register("DRUID", "BALANCE", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\PadButton.tga",
     },
 })
 
@@ -66,6 +68,8 @@ ns.Themes:Register("DRUID", "FERAL", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\PadButton.tga",
     },
 })
 
@@ -100,6 +104,8 @@ ns.Themes:Register("DRUID", "RESTORATION", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\PadButton.tga",
     },
 })
 
@@ -134,5 +140,7 @@ ns.Themes:Register("DRUID", "DEFAULT", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\PadButton.tga",
     },
 })

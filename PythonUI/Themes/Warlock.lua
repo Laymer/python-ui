@@ -32,6 +32,8 @@ ns.Themes:Register("WARLOCK", "AFFLICTION", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\PadButton.tga",
     },
 })
 
@@ -66,6 +68,8 @@ ns.Themes:Register("WARLOCK", "DEMONOLOGY", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\PadButton.tga",
     },
 })
 
@@ -100,6 +104,8 @@ ns.Themes:Register("WARLOCK", "DESTRUCTION", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\PadButton.tga",
     },
 })
 
@@ -134,5 +140,7 @@ ns.Themes:Register("WARLOCK", "DEFAULT", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\PadButton.tga",
     },
 })

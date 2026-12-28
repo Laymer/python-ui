@@ -32,6 +32,8 @@ ns.Themes:Register("SHAMAN", "ELEMENTAL", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\PadButton.tga",
     },
 })
 
@@ -66,6 +68,8 @@ ns.Themes:Register("SHAMAN", "ENHANCEMENT", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\PadButton.tga",
     },
 })
 
@@ -100,6 +104,8 @@ ns.Themes:Register("SHAMAN", "RESTORATION", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\PadButton.tga",
     },
 })
 
@@ -134,5 +140,7 @@ ns.Themes:Register("SHAMAN", "DEFAULT", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\PadButton.tga",
     },
 })

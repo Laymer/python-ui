@@ -4,6 +4,7 @@
 	<Script file="Smoke.lua"/>
 	<Script file="Aura.lua"/>
 	<Script file="BarWrap.lua"/>
+	<Script file="Gamepad.lua"/>
 	<Script file="ActionBars.lua"/>
 	<Script file="Minimap.lua"/>
 	<Script file="MinimapButtons.lua"/>

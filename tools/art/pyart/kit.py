@@ -3,6 +3,7 @@ import zlib
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
+from . import pad
 from .render import Canvas, over, rgb
 from .shapes import Shape, T, poly
 from .theme import HALF, Pen, render_border
@@ -13,7 +14,7 @@ SIZES = dict(buttonBorder=(128, 128), buttonBackdrop=(128, 128), buttonHover=(12
              windowPanel=(256, 256), windowHeader=(512, 64),
              barBack=(1024, 512), barFront=(1024, 512), barSmoke=(512, 256), barCaps=(512, 256), minimapSmoke=(256, 256),
              minimapCrown=(512, 512), minimapFlanks=(512, 256), minimapSigils=(256, 256), portraitRing=(256, 256),
-             frameBorder=(256, 256))
+             frameBorder=(256, 256), padWrap=(512, 256), padButton=(256, 128))
 GLOW = 1.25  # the proc glow is shown this much larger than the frame
 KEYS = tuple(SIZES)
 
@@ -197,6 +198,7 @@ def shared():
         q, k, s = (i + g.uniform(-.35, .35)) * 2 * np.pi / 13, g.uniform(.64, .86), g.uniform(.9, 1.5)
         a = np.maximum(a, g.uniform(.2, .42) * np.exp(-(((x - k * np.sin(q)) * 128) ** 2 + ((y + k * np.cos(q)) * 128) ** 2) / (2 * s * s)))
     out['Motes'] = flat((1, 1, 1), a)
+    out['PadGround'] = pad.ground()
     return out
 
 
@@ -205,7 +207,7 @@ def render_group(th, w, group, kind='smoke'):
     if group == 'small':
         b = render_border(th, w.rail)
         d = dict(buttonBorder=b, buttonBackdrop=backdrop(th), buttonHover=hover(th, b), buttonPressed=pressed(th, b),
-                 buttonGlow=glow(th, b), barPlate=plate(th, 512, 128, 32, 16, .78, 9, w.rail),
+                 buttonGlow=(g := glow(th, b)), padButton=pad.buttons(b, g), barPlate=plate(th, 512, 128, 32, 16, .78, 9, w.rail),
                  windowPanel=plate(th, 256, 256, 48, 27, 1.25, 8), windowHeader=header(th),
                  frameBorder=plate(th, 256, 256, 48, 27, 1.25, 8, w.rail, True))
     elif group == 'smoke':
@@ -228,4 +230,5 @@ def render_group(th, w, group, kind='smoke'):
             d = dict(zip(('minimapRing', 'minimapOrnament'), s.finish()))
         else:
             d = dict(zip(('barBack', 'barFront'), s.finish()))
+            d['padWrap'] = pad.wrap(th, d['barBack'], d['barFront'])
     return {k: v if k == 'barSmoke' else bleed(v) for k, v in d.items()}

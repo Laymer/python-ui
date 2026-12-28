@@ -32,6 +32,8 @@ ns.Themes:Register("PALADIN", "HOLY", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\PadButton.tga",
     },
 })
 
@@ -66,6 +68,8 @@ ns.Themes:Register("PALADIN", "PROTECTION", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\PadButton.tga",
     },
 })
 
@@ -100,6 +104,8 @@ ns.Themes:Register("PALADIN", "RETRIBUTION", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\PadButton.tga",
     },
 })
 
@@ -134,5 +140,7 @@ ns.Themes:Register("PALADIN", "DEFAULT", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\PadButton.tga",
     },
 })

@@ -69,7 +69,7 @@ No licence is stated in its files and none was found online, so no code or art i
 | Let the game engine switch hover, pressed and active by retexturing Blizzard's own state textures | Own overlays driven by scripts: more code and more combat paths |
 | Themed end caps on Blizzard's cap frames, so Edit Mode position and hiding still work | Own frames beside the bar: in Forever the right cap belongs to the bags bar |
 | Step aside per component when another addon owns the area, with a "force" option | Skinning Bartender4 or Dominos buttons |
-| Gamepad bars out of scope | Skinning a second, differently shaped bar system |
+| Gamepad bars out of scope until 0.5.0, see [the notes](/docs/research/ws2-controller.md) | Skinning a second, differently shaped bar system |
 
 ## File tree
 ```

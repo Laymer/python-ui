@@ -32,6 +32,8 @@ ns.Themes:Register("MAGE", "ARCANE", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\PadButton.tga",
     },
 })
 
@@ -66,6 +68,8 @@ ns.Themes:Register("MAGE", "FIRE", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\PadButton.tga",
     },
 })
 
@@ -100,6 +104,8 @@ ns.Themes:Register("MAGE", "FROST", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\PadButton.tga",
     },
 })
 
@@ -134,5 +140,7 @@ ns.Themes:Register("MAGE", "DEFAULT", {
         minimapSigils = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\MinimapSigils.tga",
         portraitRing = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\PortraitRing.tga",
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\FrameBorder.tga",
+        padWrap = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\PadWrap.tga",
+        padButton = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\PadButton.tga",
     },
 })

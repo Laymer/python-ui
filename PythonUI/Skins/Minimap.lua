@@ -150,6 +150,16 @@ local function SkinSmallButton(button)
 	if button then SetPlaqueShown(GetPlaque(button, button, 1), true) end
 end
 
+-- Remember the most recent hover/pressed state even if the skin is disabled
+-- before Blizzard receives the next mouse event.
+local headerAlpha
+local function HideHeaderHighlight(button)
+	local alpha = button.AddTexture:GetAlpha()
+	if Skin.IsSecret(alpha) then return end
+	headerAlpha = alpha
+	button.AddTexture:SetAlpha(0)
+end
+
 local function SkinHeader()
 	local button = MinimapCluster.ZoneTextButton
 	if button then
@@ -160,8 +170,7 @@ local function SkinHeader()
 			ledger:Save(button.StateTexture, "alpha")
 			button.StateTexture:SetAlpha(0)
 		end
-		-- Not in the ledger: Blizzard sets this alpha again on every state change.
-		if button.AddTexture then button.AddTexture:SetAlpha(0) end
+		if button.AddTexture then HideHeaderHighlight(button) end
 	end
 
 	if MinimapZoneText then
@@ -260,8 +269,10 @@ end
 
 local function PlaceZoomButton(button, x, y)
 	if not button then return end
+	local width, height = button:GetWidth(), button:GetHeight()
+	if Skin.IsSecret(width) or Skin.IsSecret(height) then return end
 	ledger:Save(button, "points")
-	local extent = math.max(button:GetWidth(), button:GetHeight()) / 2
+	local extent = math.max(width, height) / 2
 	local factor = (Minimap:GetWidth() / 2 - extent - ZOOM_GAP) / math.sqrt(x * x + y * y)
 	button:ClearAllPoints()
 	button:SetPoint("CENTER", Minimap, "CENTER", x * factor, y * factor)
@@ -288,8 +299,10 @@ end
 local function PlaceDial()
 	local dial = MinimapCluster.DielFrame
 	if not dial then return end
+	local scale = dial:GetScale()
+	if Skin.IsSecret(scale) or scale <= 0 then return end
 	local radius = Minimap:GetWidth() / 2 * BAND_MIDDLE_RATIO * mapScale
-	local factor = radius / math.sqrt(DIAL_X * DIAL_X + DIAL_Y * DIAL_Y) / dial:GetScale()
+	local factor = radius / math.sqrt(DIAL_X * DIAL_X + DIAL_Y * DIAL_Y) / scale
 	dial:ClearAllPoints()
 	dial:SetPoint("CENTER", Minimap, "CENTER", DIAL_X * factor, DIAL_Y * factor)
 end
@@ -298,6 +311,7 @@ local function RestoreDial()
 	local dial = MinimapCluster.DielFrame
 	if not dial then return end
 	local scale = dial:GetScale()
+	if Skin.IsSecret(scale) or scale <= 0 then return end
 	dial:ClearAllPoints()
 	dial:SetPoint("CENTER", Container(), "CENTER", DIAL_X / scale, DIAL_Y / scale)
 end
@@ -314,12 +328,16 @@ local function Fit()
 	local container = Container()
 	local x, y = container:GetCenter()
 	local left, bottom, width, height = UIParent:GetRect()
-	if Skin.IsSecret(x) or Skin.IsSecret(left) then return true end
-	if not x or not left then return false end
+	if Skin.IsSecret(x) or Skin.IsSecret(y) or Skin.IsSecret(left) or Skin.IsSecret(bottom)
+		or Skin.IsSecret(width) or Skin.IsSecret(height) then return true end
+	if not (x and y and left and bottom and width and height) then return false end
 
 	local screenScale = UIParent:GetEffectiveScale()
-	local toScreen = container:GetEffectiveScale() / screenScale
-	local minimapScale = Minimap:GetEffectiveScale() / screenScale
+	local containerScale, mapEffective = container:GetEffectiveScale(), Minimap:GetEffectiveScale()
+	if Skin.IsSecret(screenScale) or Skin.IsSecret(containerScale) or Skin.IsSecret(mapEffective) then return true end
+	if screenScale <= 0 or containerScale <= 0 or mapEffective <= 0 then return false end
+	local toScreen = containerScale / screenScale
+	local minimapScale = mapEffective / screenScale
 	local half = Minimap:GetWidth() / 2 * ART_RATIO * minimapScale
 	local dx = Overflow(x * toScreen, half, left, left + width)
 	local dy = Overflow(y * toScreen, half, bottom, bottom + height)
@@ -331,7 +349,7 @@ end
 
 local function Layout()
 	-- EditMode.Exit asks for a new layout when the user is done.
-	if MinimapCluster.isDragging then return end
+	if MinimapCluster.isDragging or Skin.IsSecret(Minimap:GetWidth()) then return end
 
 	ledger:Save(Minimap, "scale", "points")
 	Minimap:SetScale(mapScale)
@@ -393,7 +411,7 @@ local function InstallHooks()
 	local header = MinimapCluster.ZoneTextButton
 	if header and header.OnButtonStateChanged and header.AddTexture then
 		hooksecurefunc(header, "OnButtonStateChanged", function()
-			if active then header.AddTexture:SetAlpha(0) end
+			if active then HideHeaderHighlight(header) end
 		end)
 	end
 	if MiniMapMailIcon then hooksecurefunc(MiniMapMailIcon, "SetShown", UpdateMailRim) end
@@ -417,6 +435,9 @@ local function Deactivate()
 	art.frame:Hide()
 	for _, plaque in pairs(plaques) do SetPlaqueShown(plaque, false) end
 	RestoreClock()
+	local header = MinimapCluster.ZoneTextButton
+	if headerAlpha and header and header.AddTexture then header.AddTexture:SetAlpha(headerAlpha) end
+	headerAlpha = nil
 	ledger:RestoreAll()
 	RestoreZoomLevel(Minimap.ZoomIn)
 	RestoreZoomLevel(Minimap.ZoomOut)

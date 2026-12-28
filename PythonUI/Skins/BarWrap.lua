@@ -7,6 +7,8 @@
 --                                           Fits the art, returns the set of joined bars.
 --   BarWrap.Paint(theme, db)                textures and options
 --   BarWrap.IsActive()                      true if theme and options allow the art
+--   BarWrap.SetNeighbor(frame, wanted, changed)  micro menu and bags: may become part of the block
+--   BarWrap.Embraces(frame)                 true while the art runs around that neighbor
 --
 -- Stack and Paint are safe in combat: the frame is our own.
 local _, ns = ...
@@ -83,6 +85,66 @@ local function Join(rects, unit)
 	return outline, set
 end
 BarWrap.Join = Join
+
+-- Blizzard's own layout puts a second bar, the micro menu and the bags right beside the main bar.
+-- Together they fill the height of the block, so the frame runs around all of it, as Blizzard's
+-- gryphons do. others: rects that are not joined yet. Returns the wider outline and their indices.
+local MIN_FILL = 0.55     -- of the added area, otherwise the picture would have a hole
+local function Extend(outline, others, unit)
+	local result, found = { unpack(outline) }, {}
+	local height = outline[4] - outline[2]
+	-- direction 1: to the right, -1: to the left. Mirrored positions make both the same.
+	for direction = 1, -1, -2 do
+		local start = direction == 1 and outline[3] or -outline[1]
+		local edge, area, set, changed = start, 0, {}, true
+		while changed do
+			changed = false
+			for i, rect in ipairs(others) do
+				local near = direction == 1 and rect[1] or -rect[3]
+				local far = direction == 1 and rect[3] or -rect[1]
+				if not set[i] and not found[i] and near >= start - MAX_OVERLAP * unit and near <= edge + MAX_GAP * unit
+					and rect[2] >= outline[2] - MAX_OVERLAP * unit and rect[4] <= outline[4] + MAX_OVERLAP * unit then
+					set[i], changed = true, true
+					edge = math.max(edge, far)
+					area = area + (far - near) * (rect[4] - rect[2])
+				end
+			end
+		end
+		if edge > start and area >= MIN_FILL * (edge - start) * height then
+			for i in pairs(set) do found[i] = true end
+			if direction == 1 then result[3] = edge else result[1] = -edge end
+		end
+	end
+	return result, found
+end
+BarWrap.Extend = Extend
+
+local neighbors = {}      -- frame -> function to call when the art takes it in or lets it go
+local embraced = {}
+
+function BarWrap.Embraces(frame)
+	return embraced[frame] == true
+end
+
+-- BarWrap.OnNeighbor is set by the action bars and starts a new Stack.
+function BarWrap.NeighborChanged()
+	if BarWrap.OnNeighbor then BarWrap.OnNeighbor() end
+end
+
+function BarWrap.SetNeighbor(frame, isWanted, changed)
+	local new = isWanted and changed or nil
+	if neighbors[frame] == new then return end
+	neighbors[frame] = new
+	BarWrap.NeighborChanged()
+end
+
+local function SetEmbraced(new)
+	local old = embraced
+	embraced = new
+	for frame, changed in pairs(neighbors) do
+		if old[frame] ~= new[frame] then changed() end
+	end
+end
 
 ---------------------------------------------------------------------------
 -- Back, front and end pieces
@@ -221,6 +283,7 @@ end
 function BarWrap.Stack(bars)
 	wanted = false
 	local own
+	local taken = {}
 	local rects, found = {}, {}
 	if wrap and BarWrap.IsActive() then
 		for _, entry in ipairs(bars) do
@@ -254,9 +317,31 @@ function BarWrap.Stack(bars)
 			local own = found[i].container:GetFrameLevel()
 			level = math.min(level or own, own)
 		end
+		local others, sources = {}, {}
+		for i, entry in ipairs(found) do
+			if not set[i] then
+				others[#others + 1], sources[#sources + 1] = rects[i], entry
+			end
+		end
+		for frame in pairs(neighbors) do
+			local rect = frame:IsVisible() and BarWrap.ScreenRect(frame)
+			if rect then others[#others + 1], sources[#sources + 1] = rect, frame end
+		end
+		local more
+		outline, more = Extend(outline, others, unit)
+		for i in pairs(more) do
+			local source = sources[i]
+			if source.bar then
+				joined[source.bar] = true
+				level = math.min(level, source.container:GetFrameLevel())
+			else
+				taken[source] = true
+			end
+		end
 		Place(outline, own, level)
 	end
 	-- Without readable positions the last layout stays.
+	if own or not wanted then SetEmbraced(taken) end
 	UpdateShown()
 	return joined
 end

@@ -202,6 +202,7 @@ local function UpdatePlates()
 	end
 end
 local RequestPlateUpdate = Skin.Debounce(UpdatePlates)
+BarWrap.OnNeighbor = function() if active then RequestPlateUpdate() end end
 
 local function OnButtonToggled()
 	if active then RequestPlateUpdate() end
@@ -304,10 +305,17 @@ local function LayoutCap(cap)
 	texture:SetSize(END_CAP_SIZE * artScale, END_CAP_SIZE * artScale)
 end
 
+-- With the wraparound art, its end pieces stand in for Blizzard's gryphons. Without it, the same
+-- pieces are drawn where the gryphons are.
 local function PaintCap(cap, mirrored)
 	local own = caps[cap]
 	if not own then return end
 	local path = db.endCaps and Skin.Texture(theme, "endCap")
+	local left, right = mirrored and 1 or 0, mirrored and 0 or 1
+	if db.endCaps and not path and not BarWrap.IsActive() then
+		path = Skin.Texture(theme, "barCaps") -- both ends side by side in one picture
+		left, right = mirrored and 0.5 or 0, mirrored and 1 or 0.5
+	end
 	if db.endCaps then
 		HideRegion(cap.Texture)
 	else
@@ -315,7 +323,7 @@ local function PaintCap(cap, mirrored)
 	end
 	if path then
 		own:SetTexture(path)
-		own:SetTexCoord(mirrored and 1 or 0, mirrored and 0 or 1, 0, 1)
+		own:SetTexCoord(left, right, 0, 1)
 	end
 	own:SetShown(path and true or false)
 end

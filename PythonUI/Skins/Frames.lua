@@ -1,6 +1,6 @@
 -- Component "frames": art around the bag bar, micro menu, chat windows and experience bars.
 local _, ns = ...
-local Skin, Aura = ns.Skin, ns.Aura
+local Skin, Aura, BarWrap = ns.Skin, ns.Aura, ns.BarWrap
 
 local LAYOUT_KEY = "frames.layout"
 local CHAT_CHECK = 1 -- seconds between looks for new chat windows
@@ -180,17 +180,43 @@ local function Create()
 			end
 		end
 	end
+	for _, target in ipairs({ MicroMenu or false, BagsBar or false }) do
+		local entry = target and auras[target]
+		if entry and not entry.update then
+			entry.update = function() entry.aura:SetShown(Wanted(entry.group) and not BarWrap.Embraces(target)) end
+			for _, event in ipairs({ "OnSizeChanged", "OnShow", "OnHide" }) do
+				target:HookScript(event, BarWrap.NeighborChanged)
+			end
+		end
+	end
 	if db.chat then FindChat() end
+end
+
+-- In a vehicle the menu moves somewhere else.
+local function MenuAway()
+	return MicroMenu ~= nil and MicroMenu:GetParent() ~= MicroMenuContainer
+end
+
+-- The art of the main bar runs around menu and bags that lie beside it: no second frame then.
+local function UpdateNeighbors()
+	for _, target in ipairs({ MicroMenu or false, BagsBar or false }) do
+		local entry = target and auras[target]
+		if entry then
+			local away = target == MicroMenu and MenuAway()
+			local wanted = Wanted(entry.group) and not away
+			entry.aura:SetShown(wanted and not BarWrap.Embraces(target))
+			BarWrap.SetNeighbor(target, wanted, entry.update)
+		end
+	end
 end
 
 -- Textures and visibility of our own frames only: allowed in combat.
 local function Paint()
 	for target, entry in pairs(auras) do
 		PaintAura(entry)
-		-- In a vehicle the menu moves somewhere else.
-		local away = target == MicroMenu and MicroMenu:GetParent() ~= MicroMenuContainer
-		entry.aura:SetShown(Wanted(entry.group) and not away)
+		if not entry.update then entry.aura:SetShown(Wanted(entry.group)) end
 	end
+	UpdateNeighbors()
 	local path = Skin.Texture(theme, "buttonBorder")
 	for _, border in pairs(borders) do
 		border.holder:SetShown(Wanted(border.group) and path ~= nil)

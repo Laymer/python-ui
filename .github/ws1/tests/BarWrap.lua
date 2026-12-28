@@ -14,6 +14,7 @@ function object:Hide() self.shown = false end
 function object:SetShown(v) assert(type(v) == "boolean"); self.shown = v end
 function object:SetFrameLevel(v) self.level = v end
 function object:SetFrameStrata(v) self.strata = v end
+function object:IsVisible() return self.shown ~= false end
 function object:GetFrameLevel() return self.level end
 function object:GetEffectiveScale() return self.scale end
 function object:GetRect() return unpack(self.rect, 1, 4) end
@@ -179,6 +180,50 @@ db.hideGround = false
 wrap.Paint(theme, db)
 wrap.Stack({one, two, three})
 assert(#shown("b") == 16)
+
+-- Blizzard's own layout, measured on the screen: two bars, a third one beside them, menu and bags.
+local function fill(expected, right, left, outline, ...)
+    local wide, found = wrap.Extend(outline, {...}, 47)
+    local n = 0
+    for _ in pairs(found) do n = n + 1 end
+    assert(n == expected, n)
+    assert(near(wide[3], right) and near(wide[1], left) and wide[2] == outline[2] and wide[4] == outline[4])
+end
+local block = {0, 0, 578, 108}
+local beside, menu, bags = {603, 69, 1163, 108}, {566, 3, 856, 35}, {870, 0, 1184, 39}
+fill(3, 1184, 0, block, beside, menu, bags)
+fill(3, 1184, 0, block, bags, menu, beside, {1500, 0, 1545, 562}) -- in any order, without a side bar
+fill(0, 578, 0, block, menu, bags)                  -- only one row: it would leave a hole
+fill(0, 578, 0, block, {603, 69, 1163, 108})        -- too far away and too low
+fill(2, 1184, 0, {0, 0, 578, 39}, menu, bags)       -- a single main bar
+fill(2, 578, -606, block, {-606, 0, -10, 50}, {-606, 60, -10, 108}) -- on the left
+do
+    local menuFrame, bagsFrame, calls, asked = new(), new(), 0, 0
+    local changed = function() calls = calls + 1 end
+    wrap.OnNeighbor = function() asked = asked + 1 end
+    local third = bar(675, 71, 2)
+    menuFrame.rect, bagsFrame.rect = {665, 22, 270, 40}, {940, 20, 300, 45}
+    wrap.SetNeighbor(menuFrame, true, changed)
+    wrap.SetNeighbor(bagsFrame, true, changed)
+    wrap.SetNeighbor(bagsFrame, true, changed)
+    assert(asked == 2)
+    for _, frame in ipairs({menuFrame, bagsFrame}) do frame.scale = 0.5 end
+    third.bar.scale = 0.5
+    joined = wrap.Stack({one, two, third})
+    assert(joined[third.bar] and wrap.Embraces(menuFrame) and wrap.Embraces(bagsFrame) and calls == 2)
+    assert(near(frame.points.BOTTOMRIGHT[1], 578) and frame.level == 2)
+    wrap.Stack({one, two, third})
+    assert(calls == 2) -- nothing new
+    bagsFrame.shown = false
+    joined = wrap.Stack({one, two, third})
+    assert(joined[third.bar] and not wrap.Embraces(bagsFrame))
+    wrap.Stack({}) -- art is off: menu and bags get their own frames back
+    assert(not wrap.Embraces(menuFrame) and calls == 4)
+    wrap.SetNeighbor(menuFrame, false, changed)
+    wrap.SetNeighbor(bagsFrame, false, changed)
+    wrap.OnNeighbor = nil
+    wrap.Stack({one, two, three})
+end
 
 -- Options.
 db.motion, db.endCaps = false, false

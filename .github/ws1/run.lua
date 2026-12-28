@@ -1,0 +1,12 @@
+local root = ".github/ws1/"
+local files = arg
+local function start()
+    local client, ns = dofile(root .. "fixtures/Client.lua"), {}
+    for _, file in ipairs(files) do assert(loadfile(file))("PythonUI", ns) end
+    return client, ns
+end
+for _, suite in ipairs({"Detection", "Core", "Window", "QA"}) do
+    local c, ns = start()
+    assert(loadfile(root .. "tests/" .. suite .. ".lua"))(c, ns, start)
+    print(suite .. " passed")
+end

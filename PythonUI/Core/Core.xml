@@ -1,0 +1,14 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Script file="Bootstrap.lua"/>
+    <Script file="Locale.lua"/>
+    <Script file="Database.lua"/>
+    <Script file="CombatQueue.lua"/>
+    <Script file="ClassSpecs.lua"/>
+    <Script file="SpecDetector.lua"/>
+    <Script file="NeutralTheme.lua"/>
+    <Script file="Themes.lua"/>
+    <Script file="Components.lua"/>
+    <Script file="Settings.lua"/>
+    <Script file="Commands.lua"/>
+    <Script file="Events.lua"/>
+</Ui>

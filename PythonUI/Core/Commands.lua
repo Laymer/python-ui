@@ -1,0 +1,19 @@
+local _, ns = ...
+SLASH_PYTHONUI1 = "/pythonui"
+SlashCmdList.PYTHONUI = function(message)
+    if message:lower():match("^%s*status%s*$") and ns.state then
+        local state = ns.state
+        local version, build = GetBuildInfo()
+        local theme, _, key = ns.Themes:GetActive()
+        ns:Report(ns.L.diagnostic:format(
+            ns:Readable(version) and version or "?", ns:Readable(build) and build or "?",
+            state.class or "?", state.slot or "?", state.config or "?",
+            state.totals and table.concat(state.totals, "/") or "?", state.spec,
+            ns.slot.override, key, theme.name, ns.Themes:Fallback(), tostring(ns:Pending()),
+            state.error or (state.preview and ns.L.staged) or "OK"))
+    elseif ns.category then
+        Settings.OpenToCategory(ns.category:GetID())
+    else
+        ns:Report(ns.L.unavailable)
+    end
+end

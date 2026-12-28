@@ -11,12 +11,16 @@ local ART_SIZE = 136       -- portraitRing: opening for the round frame in the m
 local HALO_SIZE = 170
 local SPARK_SIZE = 150
 local SMOKE = {
-	{ size = 116, seconds = 46, alpha = 1 },
-	{ size = 134, seconds = 29, alpha = 0.6, mirrored = true },
+	{ size = 116, seconds = 46, alpha = ns.Smoke.OPACITY },
+	{ size = 134, seconds = 29, alpha = 0.6 * ns.Smoke.OPACITY, mirrored = true },
 }
 local DRAGON_CHECK = 0.5
 local DRAGON_MIN = 60      -- anything smaller is a badge, not a dragon
-local DRAGON_RIM = 2.5     -- width of the glowing outline
+local DRAGON_RIM = 2       -- width of the glowing outline
+local DRAGON_LIGHT = 0.5   -- eight copies add up, more would turn every color white
+local DRAGON_FIT = 1.27    -- the art grows by this much, so that it frames the dragon
+-- The theme's side piece of the minimap as an emblem in front of the dragon, below the portrait.
+local EMBLEM = { size = 58, x = -3, y = -46 }
 
 local Portrait = {
 	id = "portrait",
@@ -25,7 +29,7 @@ local Portrait = {
 	options = {
 		{ key = "ornament", label = "Ornaments around the portrait", type = "toggle" },
 		{ key = "motion", label = "Moving smoke and light", type = "toggle" },
-		{ key = "dragon", label = "Glowing outline for a portrait dragon", type = "toggle" },
+		{ key = "dragon", label = "Outline and emblem for a portrait dragon", type = "toggle" },
 	},
 }
 
@@ -77,7 +81,7 @@ local function CreateArt()
 	end
 
 	result.ring = Centered(frame, "BACKGROUND", -6, ART_SIZE)
-	result.sparks = Centered(frame, "BACKGROUND", -4, SPARK_SIZE, "Sparks.tga")
+	result.sparks = Centered(frame, "BACKGROUND", -4, SPARK_SIZE, "Motes.tga")
 	result.sparks:SetBlendMode("ADD")
 	result.sized[#result.sized + 1] = result.ring
 	result.sized[#result.sized + 1] = result.sparks
@@ -96,6 +100,15 @@ local function CreateArt()
 		result.outline[i] = texture
 	end
 	result.rim = rim
+
+	local front = CreateFrame("Frame", nil, frame)
+	front:EnableMouse(false)
+	front:SetAllPoints(frame)
+	front:SetFrameLevel(PlayerFrame.PlayerFrameContainer:GetFrameLevel() + 1)
+	front:Hide()
+	result.front = front
+	result.emblem = front:CreateTexture(nil, "ARTWORK")
+	result.emblem:SetTexCoord(0, 0.5, 0, 1) -- the left one of two
 	result.groups[#result.groups + 1] = Aura.Pulse(rim, 0.6, 1, 1.4)
 	return result
 end
@@ -133,14 +146,21 @@ local function CopyPicture(from, to)
 	to:SetTexCoord(from:GetTexCoord()) -- may be mirrored
 end
 
+-- Everything sits around the middle of the portrait, wider around a dragon.
+local function Size()
+	local scale = artScale * (dragon and DRAGON_FIT or 1)
+	for _, texture in ipairs(art.sized) do
+		texture:SetSize(texture.baseSize * scale, texture.baseSize * scale)
+	end
+end
+
 local function UpdateDragon(force)
 	local found = active and db.dragon and FindDragon() or nil
 	if found == dragon and not force then return end
 	dragon = found
 	art.rim:SetShown(found ~= nil)
-	-- With a dragon the light behind it gets stronger and wider.
-	local size = HALO_SIZE * artScale * (found and 1.25 or 1)
-	art.halo:SetSize(size, size)
+	art.front:SetShown(found ~= nil and db.ornament)
+	Size()
 	if not found then return end
 	local r, g, b = Skin.Color(theme, "glow")
 	for i, texture in ipairs(art.outline) do
@@ -150,7 +170,7 @@ local function UpdateDragon(force)
 		texture:ClearAllPoints()
 		texture:SetPoint("TOPLEFT", found, "TOPLEFT", x, y)
 		texture:SetPoint("BOTTOMRIGHT", found, "BOTTOMRIGHT", x, y)
-		texture:SetVertexColor(r, g, b)
+		texture:SetVertexColor(r, g, b, DRAGON_LIGHT)
 	end
 end
 
@@ -171,11 +191,14 @@ local function Paint()
 	art.ring:SetTexture(Skin.Texture(theme, "portraitRing"))
 	art.ring:SetShown(db.ornament)
 	for _, texture in ipairs(art.sized) do
-		local size = texture.baseSize * artScale
-		texture:SetSize(size, size)
 		texture:ClearAllPoints()
 		texture:SetPoint("CENTER", PlayerFrame.PlayerFrameContainer, "TOPLEFT", CENTER_X, CENTER_Y)
 	end
+	art.emblem:SetTexture(Skin.Texture(theme, "minimapFlanks"))
+	art.emblem:SetSize(EMBLEM.size * artScale, EMBLEM.size * artScale)
+	art.emblem:ClearAllPoints()
+	art.emblem:SetPoint("CENTER", PlayerFrame.PlayerFrameContainer, "TOPLEFT",
+		CENTER_X + EMBLEM.x * artScale, CENTER_Y + EMBLEM.y * artScale)
 	for _, group in ipairs(art.groups) do Aura.Play(group, db.motion) end
 	UpdateDragon(true)
 end

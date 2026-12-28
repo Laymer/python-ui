@@ -16,6 +16,8 @@ local MICRO = {
 	"StoreMicroButton", "MainMenuMicroButton",
 }
 
+local STATUS_BARS = { "MainStatusTrackingBarContainer", "SecondaryStatusTrackingBarContainer" }
+
 local Frames = {
 	id = "frames",
 	title = "Bags, Menu, Chat and Experience",
@@ -149,6 +151,14 @@ end
 -- Layout
 ---------------------------------------------------------------------------
 
+-- Blizzard's container is larger than the bar in it, and not evenly on all sides.
+local function StatusBarBox(container)
+	local _, bar = next(container.bars or {})
+	return bar or container -- all bars of a container share one place
+end
+
+local BAR_OUTSET = 2.4 -- the rim of the hollow frame then touches the bar
+
 local function Create()
 	if BagsBar and db.bags then
 		Surround(BagsBar, "bags", BagsBar, { 3, 3, 3, 3 }, { smoke = 0.55, plate = true })
@@ -160,9 +170,12 @@ local function Create()
 		for _, name in ipairs(MICRO) do AddBorder(_G[name], "micro", { 2, 2 }) end
 	end
 	if db.experience then
-		for _, name in ipairs({ "MainStatusTrackingBarContainer", "SecondaryStatusTrackingBarContainer" }) do
+		for _, name in ipairs(STATUS_BARS) do
 			local bar = _G[name]
-			if bar then Surround(bar, "experience", bar, { 3, 3, 3, 3 }, { smoke = 0.5, border = 0.32 }) end
+			if bar then
+				local o = BAR_OUTSET
+				Surround(StatusBarBox(bar), "experience", bar, { o, o, o, o }, { smoke = 0.42, border = 0.32 })
+			end
 		end
 	end
 	if db.chat then FindChat() end
@@ -189,6 +202,8 @@ local function Paint()
 	HideArt(MicroMenu and MicroMenu.BorderArt, Wanted("micro"))
 	HideArt(MicroMenu and MicroMenu.BackgroundArt, Wanted("micro"))
 	HideDividers()
+	-- Its own frame would show as a second outline inside ours.
+	for _, name in ipairs(STATUS_BARS) do HideArt(_G[name] and _G[name].BarFrameTexture, Wanted("experience")) end
 end
 
 local hooked = false

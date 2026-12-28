@@ -116,6 +116,25 @@ for step = 1, 200 do
     end
 end
 for i, t in ipairs(smoke) do assert(t.coords[1] ~= before[i]) end
+-- At most 30 pictures per second, whatever the frame rate, and no garbage.
+do
+	local old, drawn = ns.Smoke.Draw, 0
+	ns.Smoke.Draw = function(...) drawn = drawn + 1; return old(...) end
+	for _ = 1, 200 do frame.scripts.OnUpdate(frame, 1 / 200) end
+	ns.Smoke.Draw = old
+	assert(drawn >= 28 and drawn <= 31, "smoke is drawn " .. drawn .. " times a second")
+	local texture = { SetTexCoord = function() end }
+	local piece = { texture = texture, used = true, number = 1, from = 0, to = 1,
+		style = { speed = 1, sway = 1, swayTime = 1, billow = 1, billowTime = 1, row = 0 }, edge = { order = { 1, 2, 3, 4 } } }
+	local bare = setmetatable({ pieces = { piece, piece, piece } }, ns.Smoke)
+	bare:Draw(0)
+	collectgarbage() collectgarbage("stop")
+	local kb = collectgarbage("count")
+	for i = 1, 1000 do bare:Draw(i) end
+	kb = collectgarbage("count") - kb
+	collectgarbage("restart")
+	assert(kb < 1, "smoke makes garbage: " .. kb .. " KB")
+end
 
 -- Bars come and go, also in combat.
 joined = wrap.Stack({one})

@@ -179,11 +179,11 @@ def minimap(im, A, x, y, size, time=0, color=(1, .8, .4)):
         s = size * k
         paint(im, a, x + (size - s) / 2 + dx * size, y + (size - s) / 2, s, s, add=add, alpha=alpha)
     put(shared('Halo', color), 1.32 * 1.1, True, .75)
-    put(turn(A['minimapSmoke'], 360 * time / 80), 1)
+    put(turn(A['minimapSmoke'], 360 * time / 80), 1, alpha=.78)
     put(turn(A['minimapSigils'], -360 * time / 140), 1.32, True, .6)
     put(A['minimapCrown'], 1.32)
     put(A['minimapRing'], 1)
-    put(turn(A['minimapSmoke'], 360 * time / 47, True), 1, alpha=.55)
+    put(turn(A['minimapSmoke'], 360 * time / 47, True), 1, alpha=.55 * .78)
     put(A['minimapOrnament'], 1)
     put(turn(shared('Sparks', color), 360 * time / 64), 1.32, True)
     for side in (0, 1):

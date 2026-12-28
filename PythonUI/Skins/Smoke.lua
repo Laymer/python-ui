@@ -10,6 +10,8 @@ local Smoke = {}
 Smoke.__index = Smoke
 ns.Smoke = Smoke
 
+Smoke.OPACITY = 0.78       -- of all smoke: bars, frames, minimap and portrait
+
 local PX = 2.2            -- texture pixels per unit (tools/art/pyart/wrap.py)
 -- Smoke: two rows in one texture, seamless along the bar. Units, seconds.
 local SMOKE_PERIOD = 5 * 47
@@ -61,7 +63,7 @@ function Smoke.New(frame)
 end
 
 local function Fade(piece)
-	local from, to = piece.part == 1 and 0 or 1, piece.part == 3 and 0 or 1
+	local from, to = piece.part == 1 and 0 or Smoke.OPACITY, piece.part == 3 and 0 or Smoke.OPACITY
 	if piece.edge.flipped then from, to = to, from end
 	piece.texture:SetGradient(piece.edge.gradient, CreateColor(1, 1, 1, from), CreateColor(1, 1, 1, to))
 end
@@ -98,23 +100,28 @@ function Smoke:Hide()
 end
 
 local TAU = 2 * math.pi
+local sin = math.sin
+local us, vs = { 0, 0, 0, 0 }, { 0, 0, 0, 0 } -- reused: this runs all the time and must not make garbage
 
 function Smoke:Draw(time)
-	for _, piece in ipairs(self.pieces) do
+	local pieces = self.pieces
+	for i = 1, #pieces do
+		local piece = pieces[i]
 		if piece.used then
 			local style = piece.style
 			local shift = (time * style.speed / SMOKE_PERIOD) % 1
 			local phase = piece.number * 1.7
 			-- Outer end leans over and back, the whole strip swells a little.
-			local lean = style.sway / SMOKE_PERIOD * math.sin(TAU * time / style.swayTime + phase)
-			local swell = style.billow * PX / 256 * math.sin(TAU * time / style.billowTime + phase)
+			local lean = style.sway / SMOKE_PERIOD * sin(TAU * time / style.swayTime + phase)
+			local swell = style.billow * PX / 256 * sin(TAU * time / style.billowTime + phase)
 			local top = style.row / 2 + GUARD + swell
 			local bottom = (style.row + 1) / 2 - GUARD + swell
 			local from, to = piece.from - shift, piece.to - shift
-			local corners = { { from - lean, top }, { from, bottom }, { to - lean, top }, { to, bottom } }
+			us[1], us[2], us[3], us[4] = from - lean, from, to - lean, to
+			vs[1], vs[2], vs[3], vs[4] = top, bottom, top, bottom
 			local order = piece.edge.order
-			local a, b, c, d = corners[order[1]], corners[order[2]], corners[order[3]], corners[order[4]]
-			piece.texture:SetTexCoord(a[1], a[2], b[1], b[2], c[1], c[2], d[1], d[2])
+			local a, b, c, d = order[1], order[2], order[3], order[4]
+			piece.texture:SetTexCoord(us[a], vs[a], us[b], vs[b], us[c], vs[c], us[d], vs[d])
 		end
 	end
 end

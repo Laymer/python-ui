@@ -3,6 +3,7 @@ menu, experience bar and minimap. Bars, smoke and the text of the stat window co
 addon's own Lua files; the rest is placed with the same numbers as in PythonUI/Skins.
 
 hud.py OUTDIR [--open] [THEME_ID ...]    --open: without the background behind the buttons
+hud.py OUTDIR --pages THEME_ID ...       only the stat window, all of its pages
 """
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -180,17 +181,22 @@ def wrap(text, name, width):
     return [l for l in lines if l]
 
 
-def stats(t):
-    """What StatPriority.lua writes for a level 60: a list of pieces and the height."""
+PAGES = ('StatPriority', 'PvpPage', 'GoldPage')
+TABS = ('PvE', 'PvP', 'Gold')
+TAB_ROW = 24              # height of the tabs with their gap
+
+
+def stats(t, page=0):
+    """What a page of the window shows for a level 60: a list of pieces and the height."""
     rt = lua51.LuaRuntime(unpack_returned_tuples=True)
     items = rt.eval('function(s, m) return assert(loadstring(s))(m) end')(STAT, lambda s, f, w: len(wrap(s, f, w)) * (FONTS[f] + 2))
-    ns = rt.table(L=rt.eval('setmetatable({skip="Stats you can skip", more="Show source", choose="Choose a variant"}, {__index=function(_, k) return k end})'),
-                  Stats=rt.table(), slot=rt.table(override='AUTO', variants=rt.table()), state=rt.table(), Readable=lambda *a: True)
+    ns = rt.table(Stats=rt.table(), slot=rt.table(override='AUTO', variants=rt.table()), state=rt.table(), Readable=lambda *a: True)
     ns.SpecWindow = rt.table(CONTENT=WINDOW - 2 * RIM, RegisterModule=lambda *a: None)
     load_ = rt.eval('function(s, n, ns) assert(loadstring(s, n))("PythonUI", ns) end')
-    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'StatPriority'):
+    load_((ROOT / 'Core/Locale.lua').read_text('utf-8'), 'Locale', ns)
+    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'Data/Pvp', 'Data/Gold', 'StatPriority', 'Pages'):
         load_((ROOT / f'Modules/{f}.lua').read_text('utf-8'), f, ns)
-    s = ns.StatPriority
+    s = ns[PAGES[page]]
     colors = rt.table(**{k: rt.table(*(float(v) for v in (light(t) if k == 'accent' else rgb(t.colors[k])))) for k in ('accent', 'text')})
     s.Create(s, rt.eval('CreateFrame()'))
     s.ApplyTheme(s, rt.table(colors=colors))
@@ -202,17 +208,23 @@ def stats(t):
     return [q for q in items.values() if q.shown is True], s.y
 
 
-def window(im, A, t, x, y, limit=230):
+def window(im, A, t, x, y, limit=230, page=0):
     """The stat window at x, y (pixels). limit: height of the visible part in units."""
     c = [float(v) for v in light(t)]
-    pieces, total = stats(t)
+    pieces, total = stats(t, page)
     view = min(limit, total)
-    h = 37 + view + RIM + 3
+    h = 37 + TAB_ROW + view + RIM + 3
     aura(im, A, c, x + 14 * Z, y + 14 * Z, (WINDOW - 28) * Z, (h - 28) * Z, .45)
     nine(im, A['windowPanel'], 48, x, y, WINDOW * Z, h * Z, .5 * Z)
     paint(im, A['windowHeader'], x, y + 2 * Z, WINDOW * Z, 31 * Z)
     layer = im.copy()
-    x0, y0 = x + RIM * Z, y + 37 * Z
+    x0, y0 = x + RIM * Z, y + (37 + TAB_ROW) * Z
+    width = (WINDOW - 2 * RIM + 3) / 3 - 3
+    for i in range(3):
+        at, ty = x0 + i * (width + 3) * Z, y + 37 * Z
+        for a, b, k in ((ty, ty + 20 * Z, .3 if i == page else .08), (ty + 18 * Z, ty + 20 * Z, 1 if i == page else .25)):
+            q = slice(int(a), int(b)), slice(int(at), int(at + width * Z))
+            layer[q] = layer[q] * (1 - k) + np.array(c) * k
     for q in pieces:
         if q.kind == 'card':
             col = list(q.color.values())
@@ -237,6 +249,9 @@ def window(im, A, t, x, y, limit=230):
             py = y0 + (q.y + i * (FONTS[q.font] + 2)) * Z
             d.text((px + 1, py + 1), line, fill=(0, 0, 0), font=f)
             d.text((px, py), line, fill=fill, font=f)
+    for i, tab in enumerate(TABS):
+        col = c if i == page else rgb(t.colors['text'])
+        d.text((x0 + (i * (width + 3) + width / 2) * Z, y + 47 * Z), tab, fill=tuple(int(255 * v) for v in col), font=font('GameFontNormal', Z), anchor='mm')
     name = ' '.join(t.name.split())
     d.text((x + WINDOW * Z / 2, y + 17.5 * Z), name, fill=tuple(int(255 * v) for v in rgb(t.colors['text'])), font=font('GameFontNormal', Z), anchor='mm')
     d.rectangle([x + 202 * Z, y + 9.5 * Z, x + 218 * Z, y + 25.5 * Z], fill=(60, 48, 20), outline=(220, 180, 70), width=2)
@@ -314,7 +329,19 @@ def hud(tid, opened=False):
     return image(im)
 
 
+def pages(out, ids):
+    """All three pages of the window, long enough to read all of the text."""
+    im = ground(3 * len(ids) * 370, 1130)
+    for n, tid in enumerate(ids):
+        i = next(i for i, t in enumerate(load()) if t.id == tid)
+        for page in range(3):
+            window(im, art(i), load()[i], (3 * n + page) * 370 + 10, 8, 700, page)
+    image(im).save(out / 'pages.png')
+
+
 def job(a):
+    if len(a) == 2:
+        return pages(*a)
     tid, out, opened = a
     im = hud(tid, opened)
     im.save(out / f'{tid}{"_open" if opened else ""}.png')
@@ -323,9 +350,9 @@ def job(a):
 if __name__ == '__main__':
     args = sys.argv[1:]
     opened = '--open' in args
-    args = [a for a in args if a != '--open']
+    args = [a for a in args if not a.startswith('--')]
     out = Path(args[0])
     out.mkdir(parents=True, exist_ok=True)
     ids = args[1:] or [t.id for t in load() if t.key != 'DEFAULT']
     with ProcessPoolExecutor(min(WORKERS, 8)) as p:
-        list(p.map(job, [(i, out, opened) for i in ids]))
+        list(p.map(job, [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))

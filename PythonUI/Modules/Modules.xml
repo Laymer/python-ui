@@ -9,6 +9,9 @@
     <Script file="Data/Warlock.lua"/>
     <Script file="Data/Druid.lua"/>
     <Script file="Data/Reasons.lua"/>
+    <Script file="Data/Pvp.lua"/>
+    <Script file="Data/Gold.lua"/>
     <Script file="SpecWindow.lua"/>
     <Script file="StatPriority.lua"/>
+    <Script file="Pages.lua"/>
 </Ui>

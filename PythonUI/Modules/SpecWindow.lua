@@ -1,16 +1,18 @@
 local _, ns = ...
 local L = ns.L
 local window = {
-    id = "specWindow", title = L.window, defaults = { locked = true },
+    id = "specWindow", title = L.window, defaults = { locked = true, minimized = false },
     options = { {type = "toggle", key = "locked", label = L.locked} },
     modules = {}, selected = 1,
 }
 ns.SpecWindow = window
 
--- The rim of windowPanel reaches 35 units into the window. Nothing may be written on it.
-local WIDTH, RIM = 360, 39
-local HEADER_TOP, HEADER_HEIGHT = 8, 45
-local MAX_VIEW = 430 -- longer lists scroll
+-- The rim of windowPanel is 35 pixels wide, drawn at half size. Nothing may be written on it.
+local WIDTH, RIM, PANEL_SCALE = 250, 20, 0.5
+local HEADER_TOP, HEADER_HEIGHT = 2, 31
+local MAX_VIEW = 230 -- longer lists scroll
+local CORNER = 4     -- distance from the upper left corner of the screen
+local BUTTONS = "Interface\\Buttons\\UI-"
 window.CONTENT = WIDTH - 2 * RIM
 
 local function number(v)
@@ -36,7 +38,7 @@ end
 function window:Place()
     local width, height = UIParent:GetSize()
     local w, h = WIDTH * self.scale, self.root:GetHeight() * self.scale
-    local x, y, pos = 16, 16, self.db.position
+    local x, y, pos = CORNER, CORNER, self.db.position
     if pos then
         x, y = pos.x * width, pos.y * height
     else
@@ -116,12 +118,13 @@ function window:OnInitialize(db)
     root:SetMovable(true)
     root:SetClampedToScreen(true)
     if ns.Aura then
-        self.aura = ns.Aura.New(root, { smoke = 0.7 })
+        self.aura = ns.Aura.New(root, { smoke = 0.45 })
         self.aura.frame:SetFrameLevel(root:GetFrameLevel())
-        self.aura.frame:SetPoint("TOPLEFT", root, "TOPLEFT", 28, -28)
-        self.aura.frame:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", -28, 28)
+        self.aura.frame:SetPoint("TOPLEFT", root, "TOPLEFT", 14, -14)
+        self.aura.frame:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", -14, 14)
     end
     self.panel = CreateFrame("Frame", nil, root)
+    self.panel:SetScale(PANEL_SCALE)
     self.panel:SetAllPoints()
     self.surface = self.panel:CreateTexture(nil, "BACKGROUND")
     self.surface:SetAllPoints()
@@ -141,13 +144,21 @@ function window:OnInitialize(db)
     header:SetScript("OnEvent", function() self:FinishDrag() end)
     self.banner = header:CreateTexture(nil, "ARTWORK")
     self.banner:SetAllPoints()
-    self.name = header:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    self.name = header:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     self.name:SetPoint("CENTER")
-    self.name:SetWidth(WIDTH - 110) -- between the emblem and the ornament
+    self.name:SetWidth(WIDTH - 104) -- between the emblem and the button
     self.name:SetWordWrap(false)
+    self.toggle = CreateFrame("Button", nil, header)
+    self.toggle:SetSize(16, 16)
+    self.toggle:SetPoint("RIGHT", -32, 0) -- left of the ornament
+    self.toggle:SetHighlightTexture(BUTTONS .. "PlusButton-Hilight", "ADD")
+    self.toggle:SetScript("OnClick", function()
+        self.db.minimized = not self.db.minimized
+        self:Layout() -- only frames of our own, also fine in combat
+    end)
     self.nav = CreateFrame("Button", nil, root, "UIPanelButtonTemplate")
-    self.nav:SetPoint("TOP", 0, -HEADER_TOP - HEADER_HEIGHT - 6)
-    self.nav:SetSize(self.CONTENT, 24)
+    self.nav:SetPoint("TOP", 0, -HEADER_TOP - HEADER_HEIGHT - 4)
+    self.nav:SetSize(self.CONTENT, 20)
     self.nav:SetScript("OnClick", function()
         self.selected = self.selected % #self.modules + 1
         self:ApplyTheme(ns.Themes:GetActive())
@@ -179,17 +190,36 @@ function window:UpdateBar()
     self.bar:SetPoint("TOPRIGHT", self.scroll, "TOPRIGHT", 0, -clamp(at, 1) * (height - size))
 end
 
+-- Minimized, only the header with the name and the button stays.
+function window:UpdateMinimized()
+    local open = not self.db.minimized
+    local sign = open and "MinusButton-" or "PlusButton-"
+    self.toggle:SetNormalTexture(BUTTONS .. sign .. "Up")
+    self.toggle:SetPushedTexture(BUTTONS .. sign .. "Down")
+    self.panel:SetShown(open)
+    self.scroll:SetShown(open)
+    self.nav:SetShown(open and #self.modules > 1)
+    if self.aura then self.aura:SetShown(open and self.theme ~= ns.Neutral) end
+    if not open then
+        self.bar:Hide()
+        self.root:SetHeight(HEADER_HEIGHT + 2 * HEADER_TOP)
+        self:Place()
+    end
+    return open
+end
+
 function window:Layout()
+    if not self:UpdateMinimized() then return end
     local item = self.modules[self.selected]
     local content = item.container:GetHeight()
-    local offset = HEADER_TOP + HEADER_HEIGHT + (#self.modules > 1 and 36 or 6)
-    local height = math.min(content, MAX_VIEW, math.max(32, UIParent:GetHeight() / self.scale - offset - RIM - 5))
+    local offset = HEADER_TOP + HEADER_HEIGHT + (#self.modules > 1 and 28 or 4)
+    local height = math.min(content, MAX_VIEW, math.max(32, UIParent:GetHeight() / self.scale - offset - RIM - 3))
     self.host:SetHeight(content)
     self.scroll:ClearAllPoints()
     self.scroll:SetPoint("TOP", 0, -offset)
     self.scroll:SetHeight(height)
     self.scroll:SetVerticalScroll(0)
-    self.root:SetHeight(math.max(110, offset + height + RIM + 5)) -- room for both rims
+    self.root:SetHeight(math.max(60, offset + height + RIM + 3)) -- room for both rims
     self:UpdateBar()
     self:Place()
 end
@@ -212,11 +242,7 @@ function window:ApplyTheme(theme, class, key)
             self.surface:SetVertexColor(1, 1, 1, 1)
         end
         self.bar:SetColorTexture(unpack(theme.colors.glow or theme.colors.accent))
-        if self.aura then
-            self.aura:SetShown(not neutral)
-            if not neutral then self.aura:Paint(theme, { motion = true }) end
-        end
-        self.nav:SetShown(#self.modules > 1)
+        if self.aura and not neutral then self.aura:Paint(theme, { motion = true }) end
         self.nav:SetText(self.modules[self.selected].module.title .. "  >")
         for i, item in ipairs(self.modules) do
             item.container:SetShown(i == self.selected)

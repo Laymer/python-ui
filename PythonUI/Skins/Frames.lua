@@ -105,9 +105,27 @@ local function PaintAura(entry)
 	entry.aura:Paint(theme, { motion = db.motion, plate = true })
 end
 
-local function AddChat(window, outset)
-	if auras[window] then return end
-	local entry = Surround(window, "chat", window, outset, { smoke = 0.7, border = 0.5 })
+-- What is painted on the screen. The window itself also holds tabs, buttons and the edit box.
+local function ChatBox(window)
+	return window.background or window.backdrop or window.visuals and window.visuals.backgroundTex
+		or window.ScrollingMessagesWrapper or window.Background or window
+end
+
+-- The rim of the hollow frame then starts right outside the box.
+local CHAT_OUTSET = 2.5
+
+local function AddChat(window)
+	local entry, box = auras[window], ChatBox(window)
+	if entry and entry.box == box then return end
+	if not entry then
+		entry = Surround(window, "chat", window, { 0, 0, 0, 0 }, { smoke = 0.5, border = 0.4 })
+	end
+	entry.box = box -- another skin of the chat addon may bring another box
+	local frame = entry.aura.frame
+	frame:ClearAllPoints()
+	frame:SetPoint("TOPLEFT", box, "TOPLEFT", -CHAT_OUTSET, CHAT_OUTSET)
+	frame:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", CHAT_OUTSET, -CHAT_OUTSET)
+	entry.aura:RaiseBorder(window:GetFrameStrata(), window:GetFrameLevel() + 10)
 	PaintAura(entry)
 	entry.aura:SetShown(Wanted("chat"))
 end
@@ -116,14 +134,14 @@ local function FindChat()
 	local host = ChattynatorHyperlinkHandler
 	if host then
 		for _, child in ipairs({ host:GetChildren() }) do
-			if child.ScrollingMessages and child.TabsBar then AddChat(child, { 6, 4, 6, 6 }) end
+			if child.ScrollingMessages and child.TabsBar then AddChat(child) end
 		end
 		return
 	end
 	for i = 1, NUM_CHAT_WINDOWS or 10 do
 		local window = _G["ChatFrame" .. i]
 		-- Docked windows take turns, so only the visible one shows its art.
-		if window and window:IsShown() then AddChat(window, { 8, 9, 8, 12 }) end
+		if window and window:IsShown() then AddChat(window) end
 	end
 end
 

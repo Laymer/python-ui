@@ -8,11 +8,12 @@ The addon wraps the main action bar, and every bar stacked on it, in themed art 
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 0.4.0 release notes](docs/release/0.4.0.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 0.4.1 release notes](docs/release/0.4.1.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
 - Open **Settings → AddOns → Python UI** with `/pythonui`. Select Automatic, Class default or a specialization. The choice follows the current dual-spec slot. You can also adjust or disable the action bars, minimap, portrait, window and the art around bags, menu, chat and experience bars independently.
+- The stat window opens in the upper left corner. Its − button folds it into its title, + opens it again.
 - Unlock the Spec Window to drag its header outside combat. Reset position restores automatic placement. Component preferences and positions follow the character.
 - Choose a variant when prompted. Scroll with the mouse wheel for the full list. Select **Show source** for the date, game version and guide. The level-60 preview is optional when no leveling list applies.
 - Run `/pythonui status` for the build, class, active configuration, totals, override, theme, fallback and pending state. During combat the last requested settings take effect once combat ends.

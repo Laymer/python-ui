@@ -19,7 +19,7 @@ from themes import load
 
 Z = 1080 / 768            # pixels per unit at 1080p
 W, H = 1920, 1080
-WINDOW, RIM = 360, 39     # PythonUI/Modules/SpecWindow.lua
+WINDOW, RIM = 250, 20     # PythonUI/Modules/SpecWindow.lua
 FONTS = {'GameFontHighlight': 12, 'GameFontNormal': 12, 'GameFontNormalLarge': 16, 'GameFontHighlightSmall': 10}
 font = lambda name, z=1: ImageFont.load_default(FONTS[name] * z)
 
@@ -182,17 +182,17 @@ def stats(t):
     return [q for q in items.values() if q.shown is True], s.y
 
 
-def window(im, A, t, x, y, limit=430):
+def window(im, A, t, x, y, limit=230):
     """The stat window at x, y (pixels). limit: height of the visible part in units."""
     c = [float(v) for v in light(t)]
     pieces, total = stats(t)
     view = min(limit, total)
-    h = 59 + view + RIM + 5
-    aura(im, A, c, x + 28 * Z, y + 28 * Z, (WINDOW - 56) * Z, (h - 56) * Z, .7)
-    nine(im, A['windowPanel'], 48, x, y, WINDOW * Z, h * Z, Z)
-    paint(im, A['windowHeader'], x, y + 8 * Z, WINDOW * Z, 45 * Z)
+    h = 37 + view + RIM + 3
+    aura(im, A, c, x + 14 * Z, y + 14 * Z, (WINDOW - 28) * Z, (h - 28) * Z, .45)
+    nine(im, A['windowPanel'], 48, x, y, WINDOW * Z, h * Z, .5 * Z)
+    paint(im, A['windowHeader'], x, y + 2 * Z, WINDOW * Z, 31 * Z)
     layer = im.copy()
-    x0, y0 = x + RIM * Z, y + 59 * Z
+    x0, y0 = x + RIM * Z, y + 37 * Z
     for q in pieces:
         if q.kind == 'card':
             col = list(q.color.values())
@@ -205,7 +205,7 @@ def window(im, A, t, x, y, limit=430):
     d = ImageDraw.Draw(p)
     for q in pieces:
         if q.kind == 'button':
-            d.text((x0 + (q.x + q.w / 2) * Z, y0 + (q.y + 12) * Z), q.text, fill=(255, 210, 60), font=font('GameFontNormal', Z), anchor='mm')
+            d.text((x0 + (q.x + q.w / 2) * Z, y0 + (q.y + 10) * Z), q.text, fill=(255, 210, 60), font=font('GameFontNormal', Z), anchor='mm')
         if q.kind != 'text':
             continue
         col = list(q.color.values())
@@ -218,9 +218,11 @@ def window(im, A, t, x, y, limit=430):
             d.text((px + 1, py + 1), line, fill=(0, 0, 0), font=f)
             d.text((px, py), line, fill=fill, font=f)
     name = ' '.join(t.name.split())
-    d.text((x + WINDOW * Z / 2, y + 30.5 * Z), name, fill=tuple(int(255 * v) for v in rgb(t.colors['text'])), font=font('GameFontNormalLarge', Z), anchor='mm')
+    d.text((x + WINDOW * Z / 2, y + 17.5 * Z), name, fill=tuple(int(255 * v) for v in rgb(t.colors['text'])), font=font('GameFontNormal', Z), anchor='mm')
+    d.rectangle([x + 202 * Z, y + 9.5 * Z, x + 218 * Z, y + 25.5 * Z], fill=(60, 48, 20), outline=(220, 180, 70), width=2)
+    d.line([x + 206 * Z, y + 17.5 * Z, x + 214 * Z, y + 17.5 * Z], fill=(255, 225, 110), width=3)
     done = np.asarray(p, np.float32) / 255
-    a, b = slice(int(y + 8 * Z), int(y0 + view * Z)), slice(int(x), int(x + WINDOW * Z))
+    a, b = slice(int(y), int(y0 + view * Z)), slice(int(x), int(x + WINDOW * Z))
     im[a, b] = done[a, b]
     if total > view:
         s = view * view / total
@@ -234,7 +236,7 @@ def hud(tid, opened=False):
     c = [float(v) for v in light(t)]
     im = ground(W, H)
     portrait(im, A, c, 60, 60)
-    window(im, A, t, 590, 10, 380)
+    window(im, A, t, 6, 230)
     # main bars
     ox, oy = W / 2 - 281 * Z, H - 60
     _, (draw,) = layout([(x, y, (n * PITCH - 2) * k, (r * PITCH - 2) * k) for x, y, n, r, k in STACK], [2.0], 1, dict(hideGround=opened))
@@ -259,7 +261,7 @@ def hud(tid, opened=False):
             button(im, A, x + (b * PITCH + 22.5) * k * Z, y + (n * PITCH + 22.5) * k * Z, n + b, Z, None, k)
     # chat
     x, y, w, h = 60, H - 215, 330 * Z, 120 * Z
-    aura(im, A, c, x, y, w, h, .7, border=.5)
+    aura(im, A, c, x - 2.5 * Z, y - 2.5 * Z, w + 5 * Z, h + 5 * Z, .5, border=.4)
     view = im[int(y):int(y + h), int(x):int(x + w)]
     view[:] = view * .45
     p = image(im)

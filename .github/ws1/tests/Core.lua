@@ -48,6 +48,24 @@ assert(db.extra==2 and ns.records.other.x==1)
 db.nested.flag=false
 assert(component.defaults.nested.flag)
 local controls = c.controls
+-- Settings: a page for each component, all of them short enough for a controller, and only stock rows.
+local pages, main = c.pages, c.pages[1]
+assert(#pages == 1 + #ns.Components.ordered and main.controls == 1)
+for i = 2, #pages do
+    assert(pages[i].name == ns.Components.ordered[i-1].component.title and pages[i].controls <= 14)
+    main.rows[i+1].data.buttonClick()
+    assert(not c.opened) -- not in combat
+end
+for _, page in ipairs(pages) do
+    for _, row in ipairs(page.rows) do
+        assert(rawget(row, "InitFrame") == nil and rawget(row, "Resetter") == nil and rawget(row, "customNameUpdateFunc") == nil)
+    end
+end
+local reset
+for _, page in ipairs(pages) do
+    for _, row in ipairs(page.rows) do reset = reset or row.data.buttonText == ns.L.reset end
+end
+assert(reset, "no button to reset the window")
 controls.PythonUI_test_scale.set(1.3)
 controls.PythonUI_test_enabled.set(true)
 controls.PythonUI_test_mode.set("b")
@@ -62,6 +80,9 @@ ns:RunOutOfCombat("x",function() ran=ran+1 end)
 ns:RunOutOfCombat("bad",error)
 c.combat=false
 c:event("PLAYER_REGEN_ENABLED")
+assert(c.opened == #pages) -- the last one that was asked for
+main.rows[3].data.buttonClick()
+assert(c.opened == 2 and main.rows[2].data.name:find("Protection", 1, true) == nil)
 assert(ran==1 and component.enabled and component.scale==1.3 and component.key=="ARMS")
 assert(not ns:Pending())
 assert(c:flush()==5) -- One invalidated login timer plus the new bounded series.

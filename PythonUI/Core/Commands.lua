@@ -12,7 +12,7 @@ SlashCmdList.PYTHONUI = function(message)
             ns.slot.override, key, theme.name, ns.Themes:Fallback(), tostring(ns:Pending()),
             state.error or (state.preview and ns.L.staged) or "OK"))
     elseif ns.category then
-        Settings.OpenToCategory(ns.category:GetID())
+        ns:OpenSettings(ns.category)
     else
         ns:Report(ns.L.unavailable)
     end

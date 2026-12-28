@@ -16,7 +16,7 @@ from build import ROOT, WORKERS, light
 from pyart.motifs import Mat, T, blob, circle, poly, taper, wing
 from pyart.render import Canvas, rgb
 from pyart.theme import Pen
-from scene import PITCH, STACK, STUB, art, button, ground, image, layout, minimap, paint, pulse, turn
+from scene import CROWN, PITCH, STACK, STUB, art, button, ground, image, layout, minimap, paint, pulse, turn
 from themes import load
 
 Z = 1080 / 768            # pixels per unit at 1080p
@@ -346,7 +346,7 @@ def hud(tid, opened=False, size=(W, H), ui_scale=1, with_dragon=True):
         nine(im, A['buttonBorder'], 40, bx + 2 * Z, y + 2 * Z, 24 * Z, 36 * Z, 30 / 128 * Z)
     # minimap
     size = 198 * Z * 512 / 368
-    m = size * 1.32
+    m = size * CROWN
     cx, cy = W - m / 2 - 4 * Z, m / 2
     minimap(im, A, cx - size / 2, cy - size / 2, size, 9, c)
     return image(im)

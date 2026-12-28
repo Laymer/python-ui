@@ -13,6 +13,7 @@ function object:Show() self.shown = true end
 function object:Hide() self.shown = false end
 function object:SetShown(v) assert(type(v) == "boolean"); self.shown = v end
 function object:SetFrameLevel(v) self.level = v end
+function object:SetFrameStrata(v) self.strata = v end
 function object:GetFrameLevel() return self.level end
 function object:GetEffectiveScale() return self.scale end
 function object:GetRect() return unpack(self.rect, 1, 4) end
@@ -87,7 +88,8 @@ assert(#frames == 1 and not frame.shown and frame.parent == one.container)
 
 local joined = wrap.Stack({three, two, one})
 assert(joined[one.bar] and joined[two.bar] and joined[three.bar] and frame.shown)
-assert(frame.level == 3) -- below the buttons of every joined bar
+assert(frame.level == 3)
+assert(frame.strata == "BACKGROUND") -- below the buttons, and below an experience bar between them (LOW)
 assert(near(frame.points.TOPLEFT[1], 0) and near(frame.points.TOPLEFT[2], 102))
 assert(near(frame.points.BOTTOMRIGHT[1], 0) and near(frame.points.BOTTOMRIGHT[2], 0))
 local function shown(path)

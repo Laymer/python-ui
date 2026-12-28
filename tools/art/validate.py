@@ -6,6 +6,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
 from lupa import lua51
+import scene
 from build import WORKERS
 from pyart import pad
 from pyart.kit import KEYS, SIZES, lum
@@ -162,12 +163,12 @@ def check(item):
         # Composite in minimap ring coordinates, including each flank atlas cell.
         y, x = np.mgrid[:256, :256] - 127.5
         for side, cell in zip((-1, 1), np.hsplit(A['minimapFlanks'], 2)):
-            d = np.hypot(x * .72 + side * 256, y * .72)
+            d = np.hypot(x * 2 * scene.FLANK + side * 512 * scene.FLANK_X, y * 2 * scene.FLANK)
             if cell[..., 3][d < 184].any():
                 err.append('minimapFlanks covers the map')
         for k, distance, opening in (
             ('portraitRing', np.hypot(x, y), 58), ('minimapRing', r, 184),
-            ('minimapCrown', r * 1.32, 184), ('minimapSigils', q * 1.32, 184),
+            ('minimapCrown', r * scene.CROWN, 184), ('minimapSigils', q * scene.CROWN, 184),
             ('minimapSmoke', q, 184),
         ):
             alpha = A[k][..., 3]

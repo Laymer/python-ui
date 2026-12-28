@@ -53,7 +53,7 @@ local function Surround(target, group, parent, outset, style)
 		style.smoke = style.smoke * artScale
 		local aura = Aura.New(parent, style)
 		-- Behind everything else on the screen, so no text or button is ever covered.
-		aura.frame:SetFrameStrata("BACKGROUND")
+		aura.frame:SetFrameStrata(Skin.GROUND)
 		local left, top, right, bottom = unpack(outset)
 		aura.frame:SetPoint("TOPLEFT", target, "TOPLEFT", -left, top)
 		aura.frame:SetPoint("BOTTOMRIGHT", target, "BOTTOMRIGHT", right, -bottom)
@@ -158,6 +158,7 @@ local function StatusBarBox(container)
 end
 
 local BAR_OUTSET = 1
+local BAR_LEVEL = 100 -- its edging shows on top of the art of action bars around it
 
 local function Create()
 	if BagsBar and db.bags then
@@ -174,7 +175,8 @@ local function Create()
 			local bar = _G[name]
 			if bar then
 				local o = BAR_OUTSET
-				Surround(StatusBarBox(bar), "experience", bar, { o, o, o, o }, { smoke = 0.42, edge = 0.36 })
+				local entry = Surround(StatusBarBox(bar), "experience", bar, { o, o, o, o }, { smoke = 0.42, edge = 0.36 })
+				entry.aura.frame:SetFrameLevel(BAR_LEVEL)
 			end
 		end
 	end

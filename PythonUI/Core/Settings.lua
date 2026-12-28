@@ -1,7 +1,7 @@
 local _, ns = ...
 local L = ns.L
 local overrideKey = "PythonUI_OVERRIDE"
-local statusFrame
+local statusHeader
 
 local function status()
     local state, theme = ns.state, ns.Themes:GetActive()
@@ -13,9 +13,15 @@ end
 function ns:UpdateSettings()
     if not self.category then return end
     Settings.NotifyUpdate(overrideKey)
-    if statusFrame and statusFrame.customNameUpdateFunc == status then
-        statusFrame.Title:SetTextToFit(status())
-    end
+    -- Only our own data. The rows on the screen are Blizzard's and shared by all pages: code or
+    -- fields of an addon on them stop the controller navigation of the whole panel.
+    if statusHeader and statusHeader.data then statusHeader.data.name = status() end
+end
+
+-- An addon may not open the panel in combat.
+function ns:OpenSettings(category)
+    if InCombatLockdown() then self:Report(L.later) end
+    self:RunOutOfCombat("settings.open", function() Settings.OpenToCategory(category:GetID()) end)
 end
 
 function ns:SetOverride(value)
@@ -26,20 +32,20 @@ function ns:SetOverride(value)
     self:QueueRefresh()
 end
 
-local function control(variable, option, getter, setter)
-    local setting = Settings.RegisterProxySetting(ns.category, variable, type(option.default),
+local function control(category, variable, option, getter, setter)
+    local setting = Settings.RegisterProxySetting(category, variable, type(option.default),
         option.label, option.default, getter, setter)
     if option.type == "toggle" then
-        Settings.CreateCheckbox(ns.category, setting)
+        Settings.CreateCheckbox(category, setting)
     elseif option.type == "slider" then
         local options = Settings.CreateSliderOptions(option.min, option.max, option.step)
         if option.key == "scale" then
             options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right,
                 function(v) return math.floor(v * 100 + .5) .. "%" end)
         end
-        Settings.CreateSlider(ns.category, setting, options)
+        Settings.CreateSlider(category, setting, options)
     else
-        Settings.CreateDropdown(ns.category, setting, function()
+        Settings.CreateDropdown(category, setting, function()
             local choices = Settings.CreateControlTextContainer()
             local items = type(option.choices) == "function" and option.choices() or option.choices
             for _, item in ipairs(items) do choices:Add(item.value, item.label) end
@@ -48,17 +54,20 @@ local function control(variable, option, getter, setter)
     end
 end
 
-local function addComponent(layout, entry)
+-- One short page for each component. A controller moves from row to row, and a single list of all
+-- options was so long that it did not get to the end.
+local function addComponent(main, entry)
     local c = entry.component
-    layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(c.title))
+    local category, layout = Settings.RegisterVerticalLayoutSubcategory(ns.category, c.title)
+    main:AddInitializer(CreateSettingsButtonInitializer(c.title, L.open, function() ns:OpenSettings(category) end, nil, false))
     for _, option in ipairs(entry.options) do
         local key = option.key
-        control("PythonUI_" .. c.id .. "_" .. key, option,
+        control(category, "PythonUI_" .. c.id .. "_" .. key, option,
             function() return entry.db[key] end,
             function(v) ns.Components:Set(c.id, key, v) end)
     end
     if c == ns.SpecWindow then
-        layout:AddInitializer(CreateSettingsButtonInitializer("", L.reset, function() c:Reset() end))
+        layout:AddInitializer(CreateSettingsButtonInitializer(L.window, L.reset, function() c:Reset() end, nil, true))
     end
 end
 
@@ -74,21 +83,11 @@ function ns:SetupSettings()
         end
         return result
     end
-    control(overrideKey, {type = "select", default = "AUTO", label = L.override, choices = choices},
+    control(category, overrideKey, {type = "select", default = "AUTO", label = L.override, choices = choices},
         function() return self.slot.override end, function(v) self:SetOverride(v) end)
 
-    local header = CreateSettingsListSectionHeaderInitializer(status())
-    header.customNameUpdateFunc = status
-    local init, reset = header.InitFrame, header.Resetter
-    function header:InitFrame(frame)
-        init(self, frame)
-        statusFrame = frame
-    end
-    function header:Resetter(frame)
-        statusFrame, frame.customNameUpdateFunc = nil, nil
-        reset(self, frame)
-    end
-    layout:AddInitializer(header)
+    statusHeader = CreateSettingsListSectionHeaderInitializer(status())
+    layout:AddInitializer(statusHeader)
     for _, entry in ipairs(self.Components.ordered) do
         self:Try(entry.component.id, addComponent, layout, entry)
     end

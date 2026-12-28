@@ -59,10 +59,24 @@ function client:event(event, ...)
     self.events.scripts.OnEvent(self.events, event, ...)
 end
 
+client.pages = {}
+function client:page(name)
+    local page = {name=name, rows={}, controls=0}
+    local id = #self.pages + 1
+    page.category = {GetID=function() return id end}
+    self.pages[id] = page
+    return page.category, {AddInitializer=function(_, row) page.rows[#page.rows+1] = row end}
+end
 MinimalSliderWithSteppersMixin = {Label={Right=1}}
 Settings = {
-    RegisterVerticalLayoutCategory = function() return {}, {AddInitializer=noop} end,
-    RegisterProxySetting = function(_,id,t,_,default,get,set)
+    RegisterVerticalLayoutCategory = function(name) return client:page(name) end,
+    RegisterVerticalLayoutSubcategory = function(parent, name)
+        assert(parent == client.pages[1].category)
+        return client:page(name)
+    end,
+    OpenToCategory = function(id) client.opened = id end,
+    RegisterProxySetting = function(category,id,t,_,default,get,set)
+        client.pages[category:GetID()].controls = client.pages[category:GetID()].controls + 1
         assert(type(get()) == t and type(default) == t)
         client.controls[id] = {get=get,set=set}
     end,
@@ -70,8 +84,14 @@ Settings = {
     CreateSlider=noop, CreateDropdown=noop, CreateCheckbox=noop,
     NotifyUpdate=noop, RegisterAddOnCategory=noop,
 }
-function CreateSettingsListSectionHeaderInitializer() return {} end
-CreateSettingsButtonInitializer = noop
+-- Like Blizzard's: rows are shared by all pages, so nothing of ours may be on them.
+local stock = {InitFrame=noop, Resetter=noop}
+function client:row(data) return setmetatable({data=data}, {__index=stock}) end
+function CreateSettingsListSectionHeaderInitializer(name) return client:row({name=name}) end
+function CreateSettingsButtonInitializer(name, text, click, tooltip, addSearchTags)
+    assert(addSearchTags ~= nil)
+    return client:row({name=name, buttonText=text, buttonClick=click, tooltip=tooltip})
+end
 Enum = {TraitConfigType={CamelotCombat=4, Combat=1}}
 C_SpecializationInfo = {
     GetActiveSpecGroup=function() return client.slot end,

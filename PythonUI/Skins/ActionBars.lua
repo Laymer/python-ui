@@ -167,7 +167,7 @@ local function PlaceAuras(bars, wrapped)
 		end
 		aura.style.smoke = SIDE_SMOKE * artScale
 		local frame, own = aura.frame, left[1].rect
-		frame:SetFrameStrata(seed.container:GetFrameStrata())
+		frame:SetFrameStrata(Skin.GROUND)
 		frame:SetFrameLevel(level)
 		local s = frame:GetEffectiveScale()
 		frame:ClearAllPoints()
@@ -213,7 +213,7 @@ local function CreatePlate(parent, buttons)
 	local frame = CreateFrame("Frame", nil, parent)
 	frame:EnableMouse(false)
 	frame:SetScale(PLATE_SCALE)
-	-- Level with the parent, so one below the buttons.
+	frame:SetFrameStrata(Skin.GROUND)
 	frame:SetFrameLevel(parent:GetFrameLevel())
 	-- Bars may get their final size and place after the first layout.
 	frame:SetScript("OnSizeChanged", OnButtonToggled)

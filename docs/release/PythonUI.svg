@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <radialGradient id="stone" cx=".46" cy=".35" r=".7">
+   <stop stop-color="#215263"/><stop offset=".64" stop-color="#0b2433"/><stop offset="1" stop-color="#050d1c"/>
+ </radialGradient>
+ <linearGradient id="metal" x1=".26" x2=".7" y1="0" y2="1">
+   <stop stop-color="#ffe9a4"/><stop offset=".26" stop-color="#eeb657"/><stop offset=".44" stop-color="#a76929"/><stop offset=".57" stop-color="#ffe0a2"/><stop offset=".8" stop-color="#d69744"/><stop offset="1" stop-color="#83461e"/>
+ </linearGradient>
+ <linearGradient id="body" x1=".18" x2=".8" y1="0" y2="1">
+   <stop stop-color="#8efcdb"/><stop offset=".4" stop-color="#15c6ae"/><stop offset=".72" stop-color="#08878a"/><stop offset="1" stop-color="#075067"/>
+ </linearGradient>
+ <path id="coil" d="M142 439Q166 403 166 345V181L215 143V342Q215 415 142 439ZM111 188L161 117Q202 85 282 85C367 85 414 130 414 199Q414 300 290 329L222 337V276L286 266Q349 253 349 199C349 160 324 142 274 142L203 149L151 196Z"/>
+ <path id="arc" d="M75 186A194 194 0 0 1 437 186" fill="none" stroke="#35818c" stroke-width="3"/>
+ <g id="facet">
+   <path d="M256 9L285 44L256 72L227 44Z" fill="url(#metal)" stroke="#071621" stroke-width="5"/>
+   <path d="M256 21L274 43L256 62L238 43Z" fill="#065361"/>
+   <path d="M256 21L256 45L238 43Z" fill="#c6ffdd"/><path d="M256 21L274 43L256 45Z" fill="#6ef9cf"/>
+   <path d="M256 45L256 62L238 43Z" fill="#10b3a3"/>
+ </g>
+</defs>
+<rect width="512" height="512" fill="url(#stone)"/>
+<circle cx="256" cy="256" r="220" fill="none" stroke="url(#metal)" stroke-width="10"/>
+<circle cx="256" cy="256" r="207" fill="none" stroke="#8c6437" stroke-width="3"/>
+<use xlink:href="#arc"/><use xlink:href="#arc" transform="rotate(180 256 256)"/>
+<use xlink:href="#facet"/><use xlink:href="#facet" transform="rotate(90 256 256)"/>
+<use xlink:href="#facet" transform="rotate(180 256 256)"/><use xlink:href="#facet" transform="rotate(270 256 256)"/>
+<path d="M148 431L172 365L179 140L229 118V356L205 404L167 440Z" fill="url(#metal)" stroke="#061218" stroke-width="9"/>
+<use xlink:href="#coil" fill="url(#body)" stroke="#02131c" stroke-width="10" stroke-linejoin="round"/>
+<path d="M165 173L217 135V342Q217 417 142 439" stroke="#ffe0a2" stroke-width="6" fill="none"/>
+<path d="M181 174V358L166 402L196 368L196 157" fill="#a4ffe2" opacity=".58"/>
+<path d="M192 116Q224 86 283 91Q364 90 396 149Q345 93 237 118L200 139Z" fill="#bdffe9"/>
+<path d="M362 180Q385 257 288 287L220 300V342L302 322Q422 282 402 173L380 229Z" fill="#076176"/>
+<path d="M133 285L181 249L258 257L313 249L337 238Q319 285 273 301L191 314L156 305Z" fill="url(#metal)" stroke="#05141f" stroke-width="10" stroke-linejoin="round"/>
+<path d="M146 284L185 259L248 265L302 257L265 280L183 299Z" fill="#087d80"/>
+<path d="M129 175L172 116L217 100L260 121L247 171L203 206L135 230L91 211Z" fill="url(#body)" stroke="#06121c" stroke-width="9" stroke-linejoin="round"/>
+<path d="M100 210L167 194L209 167L246 126L216 107L178 124L143 168Z" fill="#82f7ce"/>
+<path d="M123 193L174 131L231 117L211 153L161 171Z" fill="#065366"/>
+<path d="M152 159L173 134L208 127L187 154Z" fill="#ffda79"/>
+<path d="M174 135L184 151L187 132Z" fill="#10212a"/>
+<path d="M115 209L174 201L219 176L199 202L137 225Z" fill="#ffda84"/>
+<path d="M194 303L272 283L324 251L294 285L250 299Z" fill="#ffd47a"/>
+<path d="M166 284L188 270L202 284L184 293Z" fill="#102933"/>
+</svg>

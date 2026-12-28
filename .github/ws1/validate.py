@@ -22,7 +22,8 @@ for folder in ("Core", "Modules"):
     files.extend(manifest.parent / item.attrib["file"] for item in ET.parse(manifest).getroot())
     owned = list(manifest.parent.rglob("*.lua"))
     assert sorted(owned) == sorted(p for p in files if manifest.parent in p.parents)
-for path in files + list(suite.rglob("*.lua")):
+skins = [p for f in ("Skins", "Themes") for p in (root / f).rglob("*.lua")]
+for path in files + skins + list(suite.rglob("*.lua")):
     subprocess.run(["luac5.1", "-p", path], check=True)
 result = subprocess.run(["lua5.1", suite / "run.lua", *files], text=True, stdout=subprocess.PIPE)
 for line in result.stdout.splitlines():

@@ -3,6 +3,7 @@ local _, ns = ...
 
 ns.Themes:Register("ROGUE", "ASSASSINATION", {
     name = "Assassination",
+    motion = "ADD",
     colors = {
         primary = { 0.247, 0.553, 0.424, 1 },
         secondary = { 0.169, 0.137, 0.125, 1 },
@@ -20,11 +21,16 @@ ns.Themes:Register("ROGUE", "ASSASSINATION", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\BarCaps.tga",
     },
 })
 
 ns.Themes:Register("ROGUE", "COMBAT", {
     name = "Combat",
+    motion = "ADD",
     colors = {
         primary = { 0.596, 0.631, 0.671, 1 },
         secondary = { 0.769, 0.553, 0.188, 1 },
@@ -42,16 +48,21 @@ ns.Themes:Register("ROGUE", "COMBAT", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\BarCaps.tga",
     },
 })
 
 ns.Themes:Register("ROGUE", "SUBTLETY", {
     name = "Subtlety",
+    motion = "BLEND",
     colors = {
-        primary = { 0.184, 0.145, 0.286, 1 },
-        secondary = { 0.706, 0.725, 0.831, 1 },
-        accent = { 0.647, 0.400, 1.000, 1 },
-        text = { 0.925, 0.910, 0.980, 1 },
+        primary = { 0.478, 0.063, 0.094, 1 },
+        secondary = { 0.165, 0.149, 0.173, 1 },
+        accent = { 1.000, 0.227, 0.196, 1 },
+        text = { 0.984, 0.925, 0.918, 1 },
     },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\ButtonBorder.tga",
@@ -64,11 +75,16 @@ ns.Themes:Register("ROGUE", "SUBTLETY", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\BarCaps.tga",
     },
 })
 
 ns.Themes:Register("ROGUE", "DEFAULT", {
     name = "Rogue",
+    motion = "BLEND",
     colors = {
         primary = { 1.000, 0.957, 0.408, 1 },
         secondary = { 0.290, 0.251, 0.220, 1 },
@@ -86,5 +102,9 @@ ns.Themes:Register("ROGUE", "DEFAULT", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\BarCaps.tga",
     },
 })

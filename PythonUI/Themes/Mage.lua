@@ -3,6 +3,7 @@ local _, ns = ...
 
 ns.Themes:Register("MAGE", "ARCANE", {
     name = "Arcane",
+    motion = "ADD",
     colors = {
         primary = { 0.490, 0.282, 0.784, 1 },
         secondary = { 0.847, 0.737, 0.447, 1 },
@@ -20,11 +21,16 @@ ns.Themes:Register("MAGE", "ARCANE", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\BarCaps.tga",
     },
 })
 
 ns.Themes:Register("MAGE", "FIRE", {
     name = "Fire",
+    motion = "ADD",
     colors = {
         primary = { 1.000, 0.478, 0.071, 1 },
         secondary = { 0.227, 0.157, 0.125, 1 },
@@ -42,11 +48,16 @@ ns.Themes:Register("MAGE", "FIRE", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\BarCaps.tga",
     },
 })
 
 ns.Themes:Register("MAGE", "FROST", {
     name = "Frost",
+    motion = "ADD",
     colors = {
         primary = { 0.706, 0.886, 0.980, 1 },
         secondary = { 0.122, 0.251, 0.463, 1 },
@@ -64,11 +75,16 @@ ns.Themes:Register("MAGE", "FROST", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\BarCaps.tga",
     },
 })
 
 ns.Themes:Register("MAGE", "DEFAULT", {
     name = "Mage",
+    motion = "ADD",
     colors = {
         primary = { 0.247, 0.780, 0.922, 1 },
         secondary = { 0.141, 0.251, 0.486, 1 },
@@ -86,5 +102,9 @@ ns.Themes:Register("MAGE", "DEFAULT", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\BarCaps.tga",
     },
 })

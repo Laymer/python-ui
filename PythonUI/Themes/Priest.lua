@@ -3,6 +3,7 @@ local _, ns = ...
 
 ns.Themes:Register("PRIEST", "DISCIPLINE", {
     name = "Discipline",
+    motion = "ADD",
     colors = {
         primary = { 0.576, 0.804, 0.933, 1 },
         secondary = { 0.722, 0.604, 0.361, 1 },
@@ -20,11 +21,16 @@ ns.Themes:Register("PRIEST", "DISCIPLINE", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\BarCaps.tga",
     },
 })
 
 ns.Themes:Register("PRIEST", "HOLY", {
     name = "Holy",
+    motion = "ADD",
     colors = {
         primary = { 1.000, 0.957, 0.863, 1 },
         secondary = { 0.937, 0.753, 0.353, 1 },
@@ -42,11 +48,16 @@ ns.Themes:Register("PRIEST", "HOLY", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\BarCaps.tga",
     },
 })
 
 ns.Themes:Register("PRIEST", "SHADOW", {
     name = "Shadow",
+    motion = "ADD",
     colors = {
         primary = { 0.337, 0.165, 0.502, 1 },
         secondary = { 0.416, 0.392, 0.455, 1 },
@@ -64,11 +75,16 @@ ns.Themes:Register("PRIEST", "SHADOW", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\BarCaps.tga",
     },
 })
 
 ns.Themes:Register("PRIEST", "DEFAULT", {
     name = "Priest",
+    motion = "ADD",
     colors = {
         primary = { 1.000, 1.000, 1.000, 1 },
         secondary = { 0.549, 0.529, 0.580, 1 },
@@ -86,5 +102,9 @@ ns.Themes:Register("PRIEST", "DEFAULT", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\BarCaps.tga",
     },
 })

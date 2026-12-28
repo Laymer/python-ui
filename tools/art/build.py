@@ -3,14 +3,19 @@
 build.py [--out DIR] [class ...]   DIR defaults to the repository's PythonUI folder.
 """
 import argparse
+import os
 import time
-from multiprocessing import get_context
+from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
+from io import BytesIO
 from pathlib import Path
-from pyart.kit import KEYS, render_all
+from pyart.kit import GROUPS, KEYS, render_group
 from pyart.render import rgb, to_image
 from themes import CLASSES, load
+from themes.wraps import WRAPS
 
 ROOT = Path(__file__).resolve().parents[2] / 'PythonUI'
+WORKERS = max(1, min(12, (os.cpu_count() or 2) - 4))
 cap = lambda s: s[0].upper() + s[1:]
 
 
@@ -18,13 +23,33 @@ def folder(t):
     return Path('Media') / t.token.title() / t.key.title()
 
 
+def write(path, data):
+    """Leave unchanged files alone. Windows may lock a new file for a moment, so try again."""
+    if path.exists() and path.read_bytes() == data:
+        return
+    for wait in (.2, 1, 3, None):
+        try:
+            return path.write_bytes(data)
+        except OSError:
+            if wait is None:
+                raise
+            time.sleep(wait)
+
+
+@lru_cache
+def themes_by_id():
+    return {t.id: t for t in load()}
+
+
 def job(a):
-    t, out = ALL[a[0]], a[1]
+    tid, group, out = a
+    t = themes_by_id()[tid]
     d = out / folder(t)
     d.mkdir(parents=True, exist_ok=True)
-    for k, v in render_all(t).items():
-        to_image(v).save(d / f'{cap(k)}.tga', compression='tga_rle', orientation=-1)
-    return t.id
+    for k, v in render_group(t, WRAPS[tid], group).items():
+        b = BytesIO()
+        to_image(v).save(b, 'TGA', compression='tga_rle', orientation=-1)
+        write(d / f'{cap(k)}.tga', b.getvalue())
 
 
 def lua(themes):
@@ -32,6 +57,7 @@ def lua(themes):
     for t in themes:
         L.append(f'ns.Themes:Register("{t.token}", "{t.key}", {{')
         L.append(f'    name = "{t.name}",')
+        L.append(f'    motion = "{"BLEND" if WRAPS[t.id].smoky else "ADD"}",')
         L.append('    colors = {')
         for k in ('primary', 'secondary', 'accent', 'text'):
             L.append(f'        {k} = {{ ' + ', '.join(f'{v:.3f}' for v in rgb(t.colors[k])) + ', 1 },')
@@ -48,12 +74,12 @@ if __name__ == '__main__':
     ap.add_argument('--out', type=Path, default=ROOT)
     ap.add_argument('classes', nargs='*')
     o = ap.parse_args()
-    t0, ALL = time.time(), load(o.classes or CLASSES)
-    with get_context('fork').Pool(12) as p:
-        p.map(job, [(i, o.out) for i in range(len(ALL))], chunksize=1)
+    t0, todo = time.time(), load(o.classes or CLASSES)
+    with ProcessPoolExecutor(WORKERS) as p:
+        list(p.map(job, [(t.id, g, o.out) for g in GROUPS for t in todo]))
     (o.out / 'Themes').mkdir(parents=True, exist_ok=True)
     for c in o.classes or CLASSES:
         (o.out / 'Themes' / f'{c.title()}.lua').write_text(lua(load([c])), newline='\n')
     x = ['<Ui xmlns="http://www.blizzard.com/wow/ui/">'] + [f'    <Script file="{c.title()}.lua"/>' for c in CLASSES] + ['</Ui>', '']
     (o.out / 'Themes' / 'Themes.xml').write_text('\n'.join(x), newline='\n')
-    print(f'{len(ALL)} themes in {time.time() - t0:.0f}s')
+    print(f'{len(todo)} themes in {time.time() - t0:.0f}s')

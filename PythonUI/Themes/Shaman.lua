@@ -3,6 +3,7 @@ local _, ns = ...
 
 ns.Themes:Register("SHAMAN", "ELEMENTAL", {
     name = "Elemental",
+    motion = "ADD",
     colors = {
         primary = { 0.322, 0.353, 0.400, 1 },
         secondary = { 0.812, 0.455, 0.251, 1 },
@@ -20,11 +21,16 @@ ns.Themes:Register("SHAMAN", "ELEMENTAL", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\BarCaps.tga",
     },
 })
 
 ns.Themes:Register("SHAMAN", "ENHANCEMENT", {
     name = "Enhancement",
+    motion = "ADD",
     colors = {
         primary = { 0.694, 0.510, 0.216, 1 },
         secondary = { 0.522, 0.314, 0.102, 1 },
@@ -42,11 +48,16 @@ ns.Themes:Register("SHAMAN", "ENHANCEMENT", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\BarCaps.tga",
     },
 })
 
 ns.Themes:Register("SHAMAN", "RESTORATION", {
     name = "Restoration",
+    motion = "ADD",
     colors = {
         primary = { 0.208, 0.722, 0.729, 1 },
         secondary = { 0.541, 0.502, 0.447, 1 },
@@ -64,11 +75,16 @@ ns.Themes:Register("SHAMAN", "RESTORATION", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\BarCaps.tga",
     },
 })
 
 ns.Themes:Register("SHAMAN", "DEFAULT", {
     name = "Shaman",
+    motion = "ADD",
     colors = {
         primary = { 0.165, 0.525, 0.933, 1 },
         secondary = { 0.427, 0.298, 0.200, 1 },
@@ -86,5 +102,9 @@ ns.Themes:Register("SHAMAN", "DEFAULT", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\BarCaps.tga",
     },
 })

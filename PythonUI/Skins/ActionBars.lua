@@ -1,6 +1,6 @@
 -- Component "actionBars": which buttons are skinned, bar plates, end caps, main bar art.
 local _, ns = ...
-local Skin, ButtonSkin = ns.Skin, ns.ButtonSkin
+local Skin, ButtonSkin, BarWrap = ns.Skin, ns.ButtonSkin, ns.BarWrap
 
 local LAYOUT_KEY = "actionBars.layout"
 local PLATE_MARGIN = 8
@@ -24,12 +24,14 @@ local ActionBars = {
 	title = "Action Bars",
 	defaults = {
 		enabled = true, scale = 1, glow = true, rangeTint = true, platesMainOnly = false,
-		endCaps = true, macroNames = false, force = false,
+		endCaps = true, wrap = true, motion = true, macroNames = false, force = false,
 	},
 	options = {
 		{ key = "glow", label = "Themed proc glow", type = "toggle" },
 		{ key = "rangeTint", label = "Red icons when out of range", type = "toggle" },
 		{ key = "platesMainOnly", label = "Bar background on main bar only", type = "toggle" },
+		{ key = "wrap", label = "Wraparound art on the main bar", type = "toggle" },
+		{ key = "motion", label = "Moving smoke and glow", type = "toggle" },
 		{ key = "endCaps", label = "Themed end caps", type = "toggle" },
 		{ key = "macroNames", label = "Show macro names", type = "toggle" },
 		{ key = "force", label = "Use with other bar addons", type = "toggle" },
@@ -123,6 +125,11 @@ local function UpdatePlates()
 	local path = active and Skin.Texture(theme, "barPlate")
 	for bar, plate in pairs(plates) do
 		local wanted = path and (bar == MainActionBar or not db.platesMainOnly)
+		if bar == MainActionBar then
+			BarWrap.SetShown(active and AnyShown(plate.buttons))
+			-- The wraparound art brings its own ground.
+			if BarWrap.IsActive() then wanted = false end
+		end
 		plate.frame:SetShown(wanted and AnyShown(plate.buttons) or false)
 	end
 end
@@ -250,6 +257,19 @@ local function LayoutMainBar()
 	LayoutCap(endCaps.RightEndCap)
 end
 
+local function LayoutWrap()
+	local bar = MainActionBar
+	local first = bar and bar.actionButtons and bar.actionButtons[1]
+	if not first then return end
+	BarWrap.Layout(bar, first.container, first, artScale)
+	-- The page arrows sit where the end pieces are and must stay clickable and visible.
+	local page = bar.ActionBarPageNumber
+	if page and db.wrap then
+		ledger:Save(page, "level")
+		page:SetFrameLevel(math.max(page:GetFrameLevel(), BarWrap.TopLevel() + 1))
+	end
+end
+
 local function PaintMainBar()
 	local bar = MainActionBar
 	if not bar then return end
@@ -292,6 +312,8 @@ local function Layout()
 	AttachAll()
 	LayoutPlates()
 	LayoutMainBar()
+	LayoutWrap()
+	BarWrap.Paint(theme, db)
 	PaintPlates()
 	PaintMainBar()
 end
@@ -304,6 +326,7 @@ end
 local function Repaint()
 	ButtonSkin.Configure(theme, db, artScale)
 	ButtonSkin.ThemeAll()
+	BarWrap.Paint(theme, db)
 	PaintPlates()
 	PaintMainBar()
 end

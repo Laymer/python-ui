@@ -1,0 +1,97 @@
+local _, ns = ...
+local registry = { ordered = {}, byID = {} }
+ns.Components = registry
+
+function ns:Valid(option, value)
+    if not self:Readable(value) then return false end
+    if option.type == "toggle" then return type(value) == "boolean" end
+    if option.type == "slider" then
+        if type(value) ~= "number" or type(option.min) ~= "number" or type(option.max) ~= "number"
+            or type(option.step) ~= "number" or option.step <= 0 then return false end
+        local steps = (value - option.min) / option.step
+        return value >= option.min and value <= option.max and math.abs(steps - math.floor(steps + .5)) < .00001
+    end
+    if option.type ~= "select" or type(option.choices) ~= "table"
+        or (type(value) ~= "string" and type(value) ~= "number") then return false end
+    local found = false
+    for _, item in ipairs(option.choices) do
+        if type(item) ~= "table" or type(item.label) ~= "string" or type(item.value) ~= type(value) then return false end
+        if value == item.value then found = true end
+    end
+    return found
+end
+
+local function describe(c)
+    if type(c) ~= "table" or type(c.id) ~= "string" or c.id == "" or registry.byID[c.id]
+        or type(c.title) ~= "string" then return end
+    for _, method in ipairs({"OnInitialize", "ApplyTheme", "SetScale", "SetEnabled"}) do
+        if type(c[method]) ~= "function" then return end
+    end
+    if c.defaults ~= nil and type(c.defaults) ~= "table" then return end
+    local defaults = c.defaults or {}
+    local options = {
+        { key = "enabled", type = "toggle", label = ns.L.enabled, default = true },
+        { key = "scale", type = "slider", label = ns.L.scale, min = .75, max = 1.5, step = .05, default = 1 },
+    }
+    for _, option in ipairs(c.options or {}) do options[#options + 1] = option end
+    local keys = {}
+    for index, option in ipairs(options) do
+        local key = option.key
+        if type(key) ~= "string" or keys[key] or type(option.label) ~= "string" then return end
+        local copy = {}
+        for k, v in pairs(option) do copy[k] = v end
+        copy.choices = option.choices or option.values
+        if defaults[key] ~= nil then copy.default = defaults[key] end
+        if not ns:Valid(copy, copy.default) then return end
+        options[index], keys[key] = copy, copy
+    end
+    return { component = c, options = options, keys = keys, dirty = {} }
+end
+
+function registry:Register(c)
+    local ok, entry = pcall(describe, c)
+    if not ok or not entry or ns.started then
+        ns:Report(ns.L.invalid, type(c) == "table" and c.id or "?")
+        return false
+    end
+    self.byID[c.id], self.ordered[#self.ordered + 1] = entry, entry
+    return true
+end
+
+local function call(entry, method, ...)
+    local c = entry.component
+    return ns:Try(c.id .. "." .. method, c[method], c, ...)
+end
+
+function registry:Initialize()
+    for _, entry in ipairs(self.ordered) do
+        entry.db = ns:ComponentDB(entry)
+        entry.ready = call(entry, "OnInitialize", entry.db)
+    end
+end
+
+function registry:Set(id, key, value)
+    local entry = self.byID[id]
+    if not entry or not entry.keys[key] or not ns:Valid(entry.keys[key], value) then return false end
+    entry.db[key] = value
+    entry.dirty[key == "enabled" and "enabled" or key == "scale" and "scale" or "theme"] = true
+    ns:QueueRefresh()
+    return true
+end
+
+function ns:ApplyChanges(initial)
+    local changed = self.Themes:Resolve()
+    local refreshWindow = self.refreshWindow
+    self.refreshWindow = nil
+    for _, entry in ipairs(registry.ordered) do
+        if entry.ready then
+            local dirty = entry.dirty
+            entry.dirty = {}
+            if initial or dirty.scale then call(entry, "SetScale", entry.db.scale) end
+            if initial or dirty.enabled then call(entry, "SetEnabled", entry.db.enabled) end
+            if initial or changed or dirty.theme or (refreshWindow and entry.component == self.SpecWindow) then
+                call(entry, "ApplyTheme", self.Themes:GetActive())
+            end
+        end
+    end
+end

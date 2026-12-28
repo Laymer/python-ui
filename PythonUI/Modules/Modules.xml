@@ -1,0 +1,13 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Script file="Data/Warrior.lua"/>
+    <Script file="Data/Paladin.lua"/>
+    <Script file="Data/Hunter.lua"/>
+    <Script file="Data/Rogue.lua"/>
+    <Script file="Data/Priest.lua"/>
+    <Script file="Data/Shaman.lua"/>
+    <Script file="Data/Mage.lua"/>
+    <Script file="Data/Warlock.lua"/>
+    <Script file="Data/Druid.lua"/>
+    <Script file="SpecWindow.lua"/>
+    <Script file="StatPriority.lua"/>
+</Ui>

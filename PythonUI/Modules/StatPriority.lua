@@ -4,7 +4,7 @@ local stats = { id = "statPriority", title = L.stats }
 ns.StatPriority = stats
 
 local WIDTH = ns.SpecWindow.CONTENT
-local INDENT, INSET = 32, 8 -- text beside the rank, space to the right
+local INDENT, INSET = 22, 10 -- text beside the rank, space to the right
 local TOP = 3               -- the most important lines get a brighter card
 
 function stats:Create(parent)
@@ -39,12 +39,13 @@ function stats:Text(text, style, y)
 end
 
 function stats:Line(text, style)
-    self.y = self.y + self:Text(text, style or {}, self.y) + 6
+    self.y = self.y + self:Text(text, style or {}, self.y) + 4
 end
 
 local HEADING = { font = "GameFontNormal", color = "accent", align = "CENTER", width = WIDTH }
 local CENTERED = { align = "CENTER", width = WIDTH }
 local SMALL = { font = "GameFontHighlightSmall", dim = 0.8 }
+local REASON = { font = "GameFontHighlightSmall", x = INDENT }
 
 function stats:Card(y, height, strength)
     self.c = self.c + 1
@@ -66,17 +67,17 @@ end
 
 -- A card with a rank, the name of the stat and the reason below it.
 function stats:Stat(mark, name, reasons, strength)
-    local top, y = self.y, self.y + 6
-    self:Text(mark, { font = "GameFontNormalLarge", color = "accent", dim = math.max(0.75, strength), x = 6, width = 24, align = "CENTER" }, y)
-    y = y + self:Text(name, { font = "GameFontNormalLarge", color = strength > 0 and "accent" or "text", x = INDENT }, y) + 3
+    local top, y = self.y, self.y + 4
+    self:Text(mark, { font = "GameFontNormal", color = "accent", dim = math.max(0.75, strength), x = 4, width = 18, align = "CENTER" }, y)
+    y = y + self:Text(name, { font = "GameFontNormal", color = strength > 0 and "accent" or "text", x = INDENT }, y) + 2
     for _, item in ipairs(reasons) do
         if item.reason then
             local text = #reasons > 1 and item.label .. ": " .. item.reason or item.reason
-            y = y + self:Text(text, { x = INDENT }, y) + 3
+            y = y + self:Text(text, REASON, y) + 2
         end
     end
-    self:Card(top, y + 3 - top, strength)
-    self.y = y + 3 + 5
+    self:Card(top, y + 2 - top, strength)
+    self.y = y + 2 + 3
 end
 
 function stats:Button(label, fn)
@@ -84,7 +85,7 @@ function stats:Button(label, fn)
     local button = self.buttons[self.b]
     if not button then
         button = CreateFrame("Button", nil, self.parent, "UIPanelButtonTemplate")
-        button:SetSize(WIDTH, 24)
+        button:SetSize(WIDTH, 20)
         self.buttons[self.b] = button
     end
     button:SetText(label)
@@ -96,7 +97,7 @@ function stats:Button(label, fn)
         ns.SpecWindow:Layout()
     end)
     button:Show()
-    self.y = self.y + 30
+    self.y = self.y + 24
 end
 
 local function applicable(entries, level)
@@ -147,7 +148,7 @@ function stats:Render(entries, level)
         end
         self:Button(selected.variant .. "  >", function() self.selecting = true end)
     end
-    if selected.condition then self:Line(selected.condition, { align = "CENTER", x = INSET, dim = 0.85 }) end
+    if selected.condition then self:Line(selected.condition, { font = "GameFontHighlightSmall", align = "CENTER", x = INSET, dim = 0.85 }) end
 
     self.y = self.y + 2
     for i, group in ipairs(selected.stats) do

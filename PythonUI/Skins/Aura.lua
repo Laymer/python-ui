@@ -55,7 +55,7 @@ local function CreateSliced(parent, scale, rim, margin, layer)
 	holder:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", rim, -rim)
 	local texture = holder:CreateTexture(nil, layer)
 	texture:SetAllPoints(holder)
-	return { texture = texture, margin = margin }
+	return { holder = holder, texture = texture, margin = margin }
 end
 
 local function PaintSliced(sliced, path)
@@ -117,6 +117,12 @@ function Aura:Paint(theme, options)
 		end
 	end or nil)
 	self:Fit()
+end
+
+-- Lifts only the hollow frame, so that it stays whole next to tabs and buttons.
+function Aura:RaiseBorder(strata, level)
+	self.border.holder:SetFrameStrata(strata)
+	self.border.holder:SetFrameLevel(level)
 end
 
 function Aura:SetShown(shown)

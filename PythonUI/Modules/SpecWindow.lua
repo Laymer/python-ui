@@ -186,7 +186,7 @@ function window:ApplyTheme(theme, class, key)
         self.surface:SetTexture(theme.textures.windowPanel)
         if neutral then
             self.surface:ClearTextureSlice()
-            self.surface:SetVertexColor(unpack(theme.colors.background))
+            self.surface:SetVertexColor(unpack(theme.colors.secondary))
         else
             self.surface:SetTextureSliceMargins(48, 48, 48, 48)
             self.surface:SetVertexColor(1, 1, 1, 1)

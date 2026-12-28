@@ -5,7 +5,7 @@ ns.Neutral = {
     colors = {
         primary = { .45, .52, .6, 1 },
         accent = { .96, .77, .44, 1 },
-        background = { .07, .09, .12, .96 },
+        secondary = { .07, .09, .12, .96 },
         text = { .96, .97, 1, 1 },
     },
     textures = {

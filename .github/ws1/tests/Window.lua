@@ -60,3 +60,15 @@ assert(w:RegisterModule(module) and not w:RegisterModule(module))
 assert(w.nav.shown and module.theme==ns.Neutral and module.key=="FERAL")
 w.nav.scripts.OnClick()
 assert(w.selected==2 and root.h*root.scale<=768)
+
+-- Match the WS3 recipe contract independently of the neutral field names.
+local art = {name="Test Feral", colors={
+    primary={.2,.3,.4,1}, secondary={.1,.2,.3,1}, accent={1,.8,.2,1}, text={1,1,1,1},
+}, textures={}}
+for key in ("buttonBackdrop buttonBorder buttonPressed buttonHover buttonGlow barPlate minimapRing minimapOrnament windowPanel windowHeader endCap"):gmatch("%S+") do
+    art.textures[key]="Interface\\AddOns\\PythonUI\\Themes\\DRUID\\" .. key .. ".tga"
+end
+assert(ns.Themes:Register("DRUID","FERAL",art))
+assert(module.theme==art and ns.Themes:GetActive()==art)
+ns:SetOverride("DEFAULT")
+assert(module.theme==ns.Neutral)

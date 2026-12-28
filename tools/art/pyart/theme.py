@@ -40,7 +40,6 @@ class Theme:
     edge: Callable        # t in px along a side -> rim width 0..8
     corner: Callable      # (pen) origin at the icon corner, -y points out
     emblem: Callable      # (pen) about 60 px tall, base at the origin
-    ring: Callable        # (ring_canvas, ornament_canvas)
     cut: float = 50       # half length of a straight side
     extra: dict = field(default_factory=dict)
 
@@ -78,14 +77,10 @@ def cut_opening(a):
     return a
 
 
-def render_ring(th, ss=2):
-    r, o = (Canvas(512, 512, ss, th.id + k, soft=(224, 29)) for k in ('', 'o'))
-    th.ring(r, o)
-    return cut_opening(r.finish()), cut_opening(o.finish())
-
-
-def render_border(th, ss=5):
+def render_border(th, rail=None, ss=5):
     c = Canvas(128, 128, ss, th.id + 'b')
+    if rail:  # solid ground under the finer themed edge
+        c.add(frame(lambda t: 5 + .4 * th.edge(t), th.cut), rail, bevel=5, outline=1.4)
     c.add(frame(th.edge, th.cut), th.lead, bevel=4, outline=1)
     corners(c, th)
     a = c.finish()

@@ -3,6 +3,7 @@ local _, ns = ...
 
 ns.Themes:Register("DRUID", "BALANCE", {
     name = "Balance",
+    motion = "ADD",
     colors = {
         primary = { 0.180, 0.267, 0.518, 1 },
         secondary = { 0.941, 0.722, 0.220, 1 },
@@ -20,11 +21,16 @@ ns.Themes:Register("DRUID", "BALANCE", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\BarCaps.tga",
     },
 })
 
 ns.Themes:Register("DRUID", "FERAL", {
     name = "Feral",
+    motion = "ADD",
     colors = {
         primary = { 0.431, 0.318, 0.220, 1 },
         secondary = { 0.816, 0.541, 0.204, 1 },
@@ -42,11 +48,16 @@ ns.Themes:Register("DRUID", "FERAL", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\BarCaps.tga",
     },
 })
 
 ns.Themes:Register("DRUID", "RESTORATION", {
     name = "Restoration",
+    motion = "ADD",
     colors = {
         primary = { 0.424, 0.722, 0.235, 1 },
         secondary = { 0.400, 0.502, 0.243, 1 },
@@ -64,11 +75,16 @@ ns.Themes:Register("DRUID", "RESTORATION", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\BarCaps.tga",
     },
 })
 
 ns.Themes:Register("DRUID", "DEFAULT", {
     name = "Druid",
+    motion = "ADD",
     colors = {
         primary = { 1.000, 0.486, 0.039, 1 },
         secondary = { 0.353, 0.251, 0.141, 1 },
@@ -86,5 +102,9 @@ ns.Themes:Register("DRUID", "DEFAULT", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\BarCaps.tga",
     },
 })

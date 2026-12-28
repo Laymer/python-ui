@@ -1,0 +1,275 @@
+"""Art that wraps around an outline: the action bar or the minimap ring.
+
+A recipe draws on a Surface with rails, strands, growths, fog and drips. The same recipe
+runs once on the bar and once on the ring, so both look like one set.
+
+Bar layout, in texture pixels (PX per interface unit), origin at the center:
+the bar is 7 x 2 button pitches. The middle 5 x 1 pitches repeat, everything is periodic
+with that size. The game cuts the texture into corners, edges and a repeating middle.
+"""
+import math
+import numpy as np
+from scipy import ndimage as ndi
+from .render import Canvas, rgb
+from .shapes import T, Shape, taper, at, polar
+from .theme import Pen, cut_opening
+
+PX = 2.2
+PITCH = 47 * PX
+P, Q = 5 * PITCH, PITCH          # periods of the repeating middle
+HW, HH = 3.5 * PITCH, PITCH      # half size of the bar
+BAR = (1024, 512)
+CAPS = (512, 256)
+CAP_EDGE = 236                   # x of the bar's end inside a cap cell
+RING0 = 190                      # radius that counts as the outline of the minimap
+ICON = 9                         # front art may reach this far into the bar
+TAU = 2 * math.pi
+
+
+def smoothstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def fbm(x, y, sx, sy, seed, wrap=None, oct=4):
+    """Value noise at any coordinates, about -1..1. wrap: period of x and y."""
+    out = np.zeros(np.broadcast(x, y).shape, np.float32)
+    amp, tot = 1.0, 0.0
+    for o in range(oct):
+        cx, cy = sx / 2 ** o, sy / 2 ** o
+        nx, ny = 256, 256
+        if wrap:
+            nx, ny = max(1, round(wrap[0] / cx)), max(1, round(wrap[1] / cy))
+            cx, cy = wrap[0] / nx, wrap[1] / ny
+        g = np.random.default_rng([seed, o]).random((ny, nx), np.float32)
+        u, v = x / cx, y / cy
+        i, j = np.floor(u).astype(int), np.floor(v).astype(int)
+        f, h = u - i, v - j
+        f, h = f * f * (3 - 2 * f), h * h * (3 - 2 * h)
+        i0, i1, j0, j1 = i % nx, (i + 1) % nx, j % ny, (j + 1) % ny
+        out += amp * ((g[j0, i0] * (1 - f) + g[j0, i1] * f) * (1 - h) + (g[j1, i0] * (1 - f) + g[j1, i1] * f) * h)
+        tot += amp
+        amp *= .5
+    return (out / tot - .5) * 2.6
+
+
+class Surface:
+    def __init__(self, th, kind, ss=2):
+        self.th, self.kind, self.bar = th, kind, kind == 'bar'
+        w, h = BAR if self.bar else (512, 512)
+        kw = dict(wrap=(P, Q)) if self.bar else dict(soft=(226, 28))
+        self.back, self.front, self.mist = (Canvas(w, h, s, th.id + kind + k, **kw) for k, s in (('b', ss), ('f', ss), ('m', 1)))
+        self.w, self.h = w, h
+        if self.bar:  # solid ground behind the buttons
+            n = self.field(self.back)[0]
+            a = np.clip(1 - n, 0, 1)
+            tone = 1 + self.back.noise(30, 24, 30, 3)[..., None] * .35
+            self.back.a = (a * .97).astype(np.float32)
+            c = th.base.ramp[1] / max(.01, th.base.ramp[1].max()) * .075 + .02
+            self.back.rgb = (c * tone * self.back.a[..., None]).astype(np.float32)
+
+    # --- outline -----------------------------------------------------------
+    def freq(self, f):
+        """Waves per repeat on the bar -> (top and bottom, sides, ring)."""
+        return max(1, round(f)), max(1, round(f / 5)), max(1, round(f * 2.4))
+
+    def wave(self, f, phase=0):
+        ft, fs, fr = self.freq(f)
+        if self.bar:
+            return lambda x, y, side: math.sin(TAU * (fs * y / Q if side else ft * x / P) + phase)
+        return lambda a, _y, _s: math.sin(math.radians(a) * fr + phase)
+
+    def loop(self, off, step=6):
+        """Closed outline; off(x, y, side) is the distance outward."""
+        if not self.bar:
+            return np.array([polar(a, RING0 + off(a, 0, 0)) for a in np.arange(0, 360, step / 3.6)])
+        xs, ys = np.linspace(-HW, HW, int(2 * HW / step)), np.linspace(-HH, HH, int(2 * HH / step))
+        pts = []
+
+        def corner(cx, cy, a0, n0, n1):
+            for t in np.linspace(0, 1, 9)[1:-1]:
+                n = n0 + (n1 - n0) * t
+                a = math.radians(a0 + 90 * t)
+                k = n if n > 0 else n * 1.414 * max(math.cos(math.radians(90 * t - 45)), .7)
+                pts.append((cx + math.sin(a) * k, cy - math.cos(a) * k) if n > 0 else (cx + np.sign(cx) * n, cy + np.sign(cy) * n))
+        o = off
+        pts += [(x, -HH - o(x, -HH, 0)) for x in xs]
+        corner(HW, -HH, 0, o(HW, -HH, 0), o(HW, -HH, 1))
+        pts += [(HW + o(HW, y, 1), y) for y in ys]
+        corner(HW, HH, 90, o(HW, HH, 1), o(HW, HH, 0))
+        pts += [(x, HH + o(x, HH, 0)) for x in xs[::-1]]
+        corner(-HW, HH, 180, o(-HW, HH, 0), o(-HW, HH, 1))
+        pts += [(-HW - o(-HW, y, 1), y) for y in ys[::-1]]
+        corner(-HW, -HH, 270, o(-HW, -HH, 1), o(-HW, -HH, 0))
+        return np.array(pts)
+
+    def field(self, cv, coarse=False):
+        """Distance outward from the outline, and the angle along it, per pixel."""
+        x, y = cv.coords()
+        if coarse:  # one sample per texture pixel
+            y, x = np.mgrid[0:self.h, 0:self.w].astype(np.float32) + .5
+            x, y = x - self.w / 2, y - self.h / 2
+        if not self.bar:
+            return np.hypot(x, y) - RING0, np.arctan2(x, -y), x, y
+        dx, dy = abs(x) - HW, abs(y) - HH
+        n = np.where((dx > 0) & (dy > 0), np.hypot(dx, dy), np.maximum(dx, dy))
+        return n, np.where(dx > dy, y / Q, x / P) * TAU, x, y
+
+    # --- parts -------------------------------------------------------------
+    def rail(self, mat, lo=-6, hi=15, wob=0, f=9, layer='back', bevel=9, seed=0, **kw):
+        a, b, c = self.wave(f, seed), self.wave(f * 1.7 + 1, seed * 2.3 + 1), self.wave(f * 2.6 + 2, seed + 4)
+        out = self.loop(lambda *q: hi + wob * (a(*q) * .5 + b(*q) * .35 + c(*q) * .25), 3)
+        inn = self.loop(lambda *q: lo, 3)
+        getattr(self, layer).add(Shape([out], [inn]), mat, bevel=bevel, **kw)
+
+    def strand(self, mat, width, n=4, amp=7, f=4, phase=0, layer='front', bevel=None, over=False, vary=.18, **kw):
+        w = self.wave(f, phase)
+        q = self.loop(lambda *a: n + amp * w(*a), 5)
+        q = np.vstack([q, q[:1]])
+        ws = width * (1 + vary * np.sin(np.arange(len(q)) * .9 + phase))
+        cv = getattr(self, layer)
+        fade = None
+        if over:
+            _, th, x, y = self.field(cv)
+            ft, fs, fr = self.freq(f)
+            k = np.where(abs(x) - HW > abs(y) - HH, fs, ft) if self.bar else fr
+            fade = smoothstep(-.1, .3, np.cos(th * k + phase))
+        cv.add(taper(q, ws, smooth=False), mat, bevel=bevel or width * .5, fade=fade, **kw)
+
+    def braid(self, a, b, width, n=4, amp=7, f=4, phase=0, **kw):
+        self.strand(a, width, n, amp, f, phase, **kw)
+        self.strand(b, width * .9, n, amp, f, phase + math.pi, **kw)
+        self.strand(a, width, n, amp, f, phase, over=True, **kw)
+
+    def spots(self, gap, seed=1, jitter=.3, n=0, top=1, bottom=1, side=1, corner=1, ring=None):
+        """Yield (transform, rng, size) for repeating places along the outline."""
+        if not self.bar:
+            cnt = max(1, round(TAU * RING0 / gap))
+            for i in range(cnt):
+                g = np.random.default_rng([seed, i])
+                a = (i + g.uniform(-jitter, jitter)) * 360 / cnt
+                s = ring((a + 180) % 360 - 180) if ring else 1
+                if s > .05:
+                    yield at(a, RING0 + n), g, s
+            return
+        cnt = max(1, round(P / gap))
+        for edge, s in ((0, top), (1, bottom)):
+            for i in range(cnt) if s > .05 else ():
+                x0 = ((i + .5 + np.random.default_rng([seed, edge, i]).uniform(-jitter, jitter)) / cnt - .5) * P
+                for k in (-1, 0, 1):
+                    if abs(x0 + k * P) < HW - 2:
+                        g = np.random.default_rng([seed, edge, i, 9])
+                        yield T(x0 + k * P, (HH + n) * (1 if edge else -1), 180 * edge), g, s
+        cnt = max(1, round(Q / gap))
+        for edge in (0, 1):
+            for i in range(cnt) if side > .05 else ():
+                y0 = ((i + .5 + np.random.default_rng([seed, 2 + edge, i]).uniform(-jitter, jitter)) / cnt - .5) * Q
+                for k in (-1, 0, 1):
+                    if abs(y0 + k * Q) < HH - 2:
+                        g = np.random.default_rng([seed, 2 + edge, i, 9])
+                        yield T((HW + n) * (1 if edge else -1), y0 + k * Q, 90 if edge else 270), g, side
+        if corner > .05:
+            for i, (sx, sy, r) in enumerate(((1, -1, 45), (1, 1, 135), (-1, 1, 225), (-1, -1, 315))):
+                s = corner * (top if sy < 0 else bottom)
+                if s > .05:
+                    yield T(sx * (HW + n * .7), sy * (HH + n * .7), r), np.random.default_rng([seed, 8, i]), s
+
+    def grow(self, fn, gap, layer='back', spin=10, size=(.8, 1.15), scale=1, **kw):
+        """fn(pen, rng) draws one part with its base at the origin, pointing outward."""
+        cv = getattr(self, layer)
+        for m, g, s in self.spots(gap, **kw):
+            p = Pen(cv, m).to(T(0, 0, g.uniform(-spin, spin), s * scale * g.uniform(*size), sx=g.choice([-1, 1])))
+            fn(p, g)
+
+    def drips(self, mat, gap=46, length=(14, 46), width=7, n=10, seed=5, layer='front', point=False, top=True):
+        """Liquid running down from the outline."""
+        def one(cv, x, y, g, k=1):
+            l, w = g.uniform(*length) * k, width * g.uniform(.7, 1.2)
+            cv.add(taper([(x, y - 5), (x + g.uniform(-1, 1), y + l * .5), (x, y + l)], [w * 1.25, w * .7, .8] if point else [w * (1.25 if k == 1 else .7), w * .5, w * .95]), mat, bevel=w * .5, shadow=.35, outline=.9)
+        cv = getattr(self, layer)
+        if not self.bar:
+            for m, g, s in self.spots(gap, seed=seed, ring=lambda a: abs(a) > 78):
+                one(cv, m[0, 2] * (RING0 + n) / RING0, m[1, 2] * (RING0 + n) / RING0, g)
+            return
+        for m, g, s in self.spots(gap, seed=seed, top=0, side=0, corner=0):
+            one(cv, m[0, 2], HH + n, g)
+        for m, g, s in self.spots(gap * .8, seed=seed + 1, bottom=0, side=0, corner=0) if top else ():
+            one(cv, m[0, 2], -HH - n, g, .34)
+
+    def fog(self, ramp, reach=40, dens=1.0, turb=.6, up=.35, cell=46, seed=3, layer='back', alpha=.96, inner=30, lit=.8):
+        """Volumetric smoke, mist or flame around the outline. ramp: dark to light."""
+        cv = getattr(self, layer)
+        if layer == 'mist':
+            inner = ICON
+        n, th, x, y = self.field(cv, True)
+        wrap = (P, Q) if self.bar else None
+        s = seed * 7 + cv.seed % 1000
+        o = (x + 2 * P, y + 4 * Q)
+        wx, wy = fbm(*o, cell * 1.4, cell * 1.4, s, wrap, 2), fbm(*o, cell * 1.4, cell * 1.4, s + 1, wrap, 2)
+        q = (o[0] + wx * cell * .55, o[1] + wy * cell * .55)
+        f = fbm(*q, cell * 1.15, cell * .8, s + 2, wrap, 5)
+        r = reach * (1 + up * np.clip(-y / (HH if self.bar else RING0), -1, 1))
+        prof = np.exp(-(np.clip(n, 0, None) / r) ** 1.7) * dens
+        d = prof + f * turb * .5 * (.35 + .65 * np.clip(prof * 1.6, 0, 1))
+        a = smoothstep(.22, .78, d) * smoothstep(-inner, -inner * .4, n)
+        W, H = self.w / 2, self.h / 2
+        a = a * smoothstep(1, 26, np.minimum(W - abs(x), H - abs(y))) * alpha
+        gy, gx = np.gradient(ndi.gaussian_filter(d, 1.6))
+        shade = np.clip(.34 + (gx * .5 + gy * .85) * cell * .5 * lit + f * .22, 0, 1) * 2.0
+        c = np.array([rgb(v) for v in ramp.split()])
+        i = np.minimum(shade.astype(int), len(c) - 2) if len(c) > 1 else 0
+        t = np.clip(shade - i, 0, 1)[..., None]
+        col = c[i] * (1 - t) + c[i + 1] * t
+        up = lambda v: np.repeat(np.repeat(v, cv.ss, 0), cv.ss, 1)
+        a, col = up(a), up(col)
+        a3 = a[..., None].astype(np.float32)
+        cv.rgb = (col * a3 + cv.rgb * (1 - a3)).astype(np.float32)
+        cv.a = (a + cv.a * (1 - a)).astype(np.float32)
+
+    def halo(self, color, reach=26, strength=.5, layer='back'):
+        """Soft light behind everything drawn so far."""
+        cv = getattr(self, layer)
+        n, _, x, y = self.field(cv)
+        m = np.exp(-(np.clip(n, 0, None) / reach) ** 2) * strength * smoothstep(-30, -8, n)
+        k = (m * (1 - cv.a)).astype(np.float32)
+        cv.rgb += rgb(color) * k[..., None]
+        cv.a += k
+
+    # --- output ------------------------------------------------------------
+    def clear_icons(self, cv, a, depth):
+        y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]] + .5
+        n = np.maximum(abs(x - self.w / 2) - HW, abs(y - self.h / 2) - HH)
+        a[..., 3] *= np.clip(n + depth, 0, 1)
+        return a
+
+    def finish(self):
+        b, f, m = self.back.finish(), self.front.finish(), self.mist.finish()
+        if self.bar:
+            m = m.reshape(self.h // 2, 2, self.w // 2, 2, 4)
+            al = m[..., 3:].mean((1, 3))
+            m = np.dstack([(m[..., :3] * m[..., 3:]).mean((1, 3)) / np.maximum(al, 1e-4), al])
+            return b, self.clear_icons(self.front, f, ICON), m
+        return cut_opening(b), cut_opening(f), m
+
+
+def grade(a, gain=1.0, contrast=1.12, sat=1.0):
+    a = a.copy()
+    c = a[..., :3]
+    g = c.mean(2, keepdims=True)
+    c = g + (c - g) * sat
+    a[..., :3] = np.clip((c - .32) * contrast + .32 * gain, 0, 1)
+    return a
+
+
+def render_caps(draw, seed, ss=3):
+    """Two end pieces, left and right. draw(pen, side): origin at the bar's end, -x points away from the bar."""
+    out = []
+    for side in (0, 1):
+        c = Canvas(256, 256, ss, seed + 'c' + str(side))
+        draw(Pen(c, T(CAP_EDGE - 128, 0)), side)
+        a = c.finish()
+        a[:, CAP_EDGE + ICON:, 3] = 0
+        e = np.mgrid[0:256, 0:256] + .5
+        a[..., 3] *= np.clip(np.minimum.reduce([e[0], 256 - e[0], e[1]]) / 6, 0, 1)
+        out.append(a[:, ::-1] if side else a)
+    return np.concatenate(out, 1)

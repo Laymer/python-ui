@@ -23,7 +23,8 @@ class Mat:
 
 
 class Canvas:
-    def __init__(self, w, h, ss=3, seed='x', soft=None):
+    def __init__(self, w, h, ss=3, seed='x', soft=None, wrap=None):
+        self.wrap = wrap  # (x, y) period in px: textures repeat, so tiles join without a seam
         self.soft = soft  # (start, range): bend shapes inside the canvas instead of clipping them
         self.w, self.h, self.ss = w, h, ss
         self.W, self.H = w * ss, h * ss
@@ -41,13 +42,22 @@ class Canvas:
             for o in range(oct):
                 cx, cy = max(1, sx * self.ss / 2 ** o), max(1, sy * self.ss / 2 ** o)
                 g = rng.random((int(self.H / cy) + 4, int(self.W / cx) + 4), np.float32)
+                ny, nx = g.shape[0] - 1, g.shape[1] - 1
+                if self.wrap:
+                    nx, ny = (max(1, round(q * self.ss / c)) for q, c in zip(self.wrap, (cx, cy)))
+                    cx, cy = self.wrap[0] * self.ss / nx, self.wrap[1] * self.ss / ny
+                    g = rng.random((ny, nx), np.float32)
                 yy = np.arange(self.H, dtype=np.float32) / cy + 1
                 xx = np.arange(self.W, dtype=np.float32) / cx + 1
                 iy, ix = yy.astype(int), xx.astype(int)
                 fy, fx = yy - iy, xx - ix
                 fy, fx = (fy * fy * (3 - 2 * fy))[:, None], (fx * fx * (3 - 2 * fx))[None]
-                a = g[iy][:, ix] * (1 - fx) + g[iy][:, ix + 1] * fx
-                b = g[iy + 1][:, ix] * (1 - fx) + g[iy + 1][:, ix + 1] * fx
+                if self.wrap:
+                    iy, jy, ix, jx = iy % ny, (iy + 1) % ny, ix % nx, (ix + 1) % nx
+                else:
+                    jy, jx = iy + 1, ix + 1
+                a = g[iy][:, ix] * (1 - fx) + g[iy][:, jx] * fx
+                b = g[jy][:, ix] * (1 - fx) + g[jy][:, jx] * fx
                 out += amp * (a * (1 - fy) + b * fy)
                 tot += amp
                 amp *= .5
@@ -61,15 +71,28 @@ class Canvas:
             rng = np.random.default_rng([self.seed, k, 7])
             n = int(self.w * self.h / size ** 2) + 4
             p = rng.random((n, 2)) * [self.W, self.H]
+            val = rng.random(n)
+            if self.wrap:
+                px, py = (q * self.ss for q in self.wrap)
+                n = max(3, int(self.wrap[0] * self.wrap[1] / size ** 2))
+                one, val = rng.random((n, 2)) * [px, py], rng.random(n)
+                reps = [(i, j) for i in range(-1, int(self.W / px) + 2) for j in range(-1, int(self.H / py) + 2)]
+                p, val = np.vstack([one + [i * px, j * py] for i, j in reps]), np.tile(val, len(reps))
             step = 2
             y, x = np.mgrid[0:self.H:step, 0:self.W:step]
             d, i = cKDTree(p).query(np.c_[x.ravel(), y.ravel()], k=2)
             up = lambda v: np.repeat(np.repeat(v.reshape(x.shape), step, 0), step, 1)[:self.H, :self.W].astype(np.float32)
-            self.cache[key] = (up(rng.random(n)[i[:, 0]]) * 2 - 1, up(np.clip((d[:, 1] - d[:, 0]) / self.ss / 2, 0, 1)))
+            self.cache[key] = (up(val[i[:, 0]]) * 2 - 1, up(np.clip((d[:, 1] - d[:, 0]) / self.ss / 2, 0, 1)))
         return self.cache[key]
 
     def texture(self, m):
         """Return (bump, value) fields in -1..1."""
+        key = ('t', m.tex, m.scale)
+        if key not in self.cache:
+            self.cache[key] = self.paint_texture(m)
+        return self.cache[key]
+
+    def paint_texture(self, m):
         s, n = m.scale, self.noise
         if m.tex == 'hammer':
             b = n(9 * s, 9 * s, 1, 2)
@@ -108,35 +131,44 @@ class Canvas:
             p = np.where(a > s, np.sign(p) * (s + k * np.tanh((a - s) / k)), p)
         return p
 
-    def raster(self, shape):
-        im = Image.new('L', (self.W, self.H))
+    def region(self, shape, pad):
+        """Pixel rows and columns that hold the shape, with a margin. None if it is off the canvas."""
+        p = (self.fit(np.vstack(shape.polys)) + np.array([self.w, self.h]) / 2) * self.ss
+        (x0, y0), (x1, y1) = np.floor(p.min(0)).astype(int) - pad, np.ceil(p.max(0)).astype(int) + pad + 1
+        box = slice(max(0, y0), min(self.H, y1)), slice(max(0, x0), min(self.W, x1))
+        return box if box[0].start < box[0].stop and box[1].start < box[1].stop else None
+
+    def raster(self, shape, box=None):
+        ys, xs = box or (slice(0, self.H), slice(0, self.W))
+        im = Image.new('L', (xs.stop - xs.start, ys.stop - ys.start))
         d = ImageDraw.Draw(im)
         o = np.array([self.w, self.h]) / 2
         for ps, v in ((shape.polys, 255), (shape.holes, 0)):
             for p in ps:
-                d.polygon([tuple(q) for q in (self.fit(p) + o) * self.ss], fill=v)
+                d.polygon([tuple(q) for q in (self.fit(p) + o) * self.ss - [xs.start, ys.start]], fill=v)
         return np.asarray(im) > 127
 
-    def lines(self, paths, width):
-        im = Image.new('L', (self.W, self.H))
+    def lines(self, paths, width, box):
+        ys, xs = box
+        im = Image.new('L', (xs.stop - xs.start, ys.stop - ys.start))
         d = ImageDraw.Draw(im)
         o = np.array([self.w, self.h]) / 2
         for p in paths:
-            q = [tuple(v) for v in (self.fit(p) + o) * self.ss]
+            q = [tuple(v) for v in (self.fit(p) + o) * self.ss - [xs.start, ys.start]]
             d.line(q, fill=255, width=max(1, round(width * self.ss)), joint='curve')
         return ndi.gaussian_filter(np.asarray(im, np.float32) / 255, self.ss * .45)
 
     def add(self, shape, mat, bevel=6, outline=1.3, shadow=.55, engrave=(), ewidth=1.6, raise_=1.0, fade=None):
         """bevel: width of the rounded edge. engrave: polylines cut into the surface."""
-        m = self.raster(shape)
+        ss, pad = self.ss, 14 * self.ss
+        box = self.region(shape, pad)
+        if not box:
+            return self
+        m = self.raster(shape, box)
         if not m.any():
             return self
-        ss, pad = self.ss, 14 * self.ss
-        ys, xs = np.where(m.any(1))[0], np.where(m.any(0))[0]
-        box = (slice(max(0, ys[0] - pad), ys[-1] + pad), slice(max(0, xs[0] - pad), xs[-1] + pad))
-        m = m[box]
         if shadow:
-            sh = ndi.gaussian_filter(ndi.shift(m.astype(np.float32), (3.2 * ss, 2.2 * ss), order=0), 3 * ss) * shadow
+            sh = ndi.gaussian_filter(ndi.shift(m.astype(np.float32), (3.2 * ss, 2.2 * ss), order=0), 3 * ss) * shadow * (1 if fade is None else fade[box])
             self.rgb[box] *= (1 - sh * (self.a[box] > 0))[..., None]
         d = ndi.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1].astype(np.float32) / ss
         t = np.clip(d / bevel, 0, 1)
@@ -145,7 +177,7 @@ class Canvas:
         h = h + bump * mat.amt * 1.1
         g = 0
         if len(engrave):
-            g = self.lines(engrave, ewidth)[box]
+            g = self.lines(engrave, ewidth, box)
             h = h - g * 1.8
         h = ndi.gaussian_filter(h, ss * .55)
         gy, gx = np.gradient(h, 1 / ss)
@@ -179,15 +211,18 @@ class Canvas:
         return self
 
     def glow(self, shape, color, radius=8, strength=.8, behind=True):
-        m = ndi.gaussian_filter(self.raster(shape).astype(np.float32), radius * self.ss / 2) * strength
+        box = self.region(shape, int(radius * self.ss * 2) + 2)
+        if not box:
+            return self
+        m = ndi.gaussian_filter(self.raster(shape, box).astype(np.float32), radius * self.ss / 2) * strength
         m = np.clip(m, 0, 1)
         c = rgb(color)
         if behind:
-            k = m * (1 - self.a)
-            self.rgb += c * k[..., None]
-            self.a += k
+            k = m * (1 - self.a[box])
+            self.rgb[box] += c * k[..., None]
+            self.a[box] += k
         else:
-            self.rgb = 1 - (1 - self.rgb) * (1 - c * (m * self.a)[..., None])
+            self.rgb[box] = 1 - (1 - self.rgb[box]) * (1 - c * (m * self.a[box])[..., None])
         return self
 
     def coords(self):

@@ -2,19 +2,28 @@
 import itertools
 import sys
 import time
-from multiprocessing import get_context
+from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+from build import WORKERS
+from pyart.kit import render_group
 from pyart.render import over, to_image
-from pyart.theme import render_border, render_ring
+from pyart.theme import render_border
 from themes import CLASSES, load
+from themes.wraps import WRAPS
 
 
-def job(i):
-    th = ALL[i]
-    r, o = render_ring(th)
-    return i, over(o, r), render_border(th)
+cached = lru_cache(load)
+
+
+def job(a):
+    names, i = a
+    th = cached(names)[i]
+    w = WRAPS[th.id]
+    d = render_group(th, w, 'ring')
+    return i, over(d['minimapOrnament'], d['minimapRing']), render_border(th, w.rail)
 
 
 def iou(a, b):
@@ -23,11 +32,11 @@ def iou(a, b):
 
 if __name__ == '__main__':
     t0 = time.time()
-    out, names = Path(sys.argv[2]), sys.argv[3:] or CLASSES
+    out, names = Path(sys.argv[2]), tuple(sys.argv[3:] or CLASSES)
     out.mkdir(parents=True, exist_ok=True)
     ALL = load(names)
-    with get_context('fork').Pool(12) as p:
-        res = sorted(p.map(job, range(len(ALL)), chunksize=1), key=lambda r: r[0])
+    with ProcessPoolExecutor(WORKERS) as p:
+        res = list(p.map(job, [(names, i) for i in range(len(ALL))]))
     font = ImageFont.load_default(15)
     specs = [(ALL[i], r, b) for i, r, b in res if ALL[i].key != 'DEFAULT']
     defs = [(ALL[i], r, b) for i, r, b in res if ALL[i].key == 'DEFAULT']
@@ -57,6 +66,6 @@ if __name__ == '__main__':
     outer = np.hypot(x - 255.5, y - 255.5) > 208
     m = [(t, (r[..., 3] > .4) & outer, b[..., 3] > .4) for t, r, b in specs]
     pr = [(iou(a[1], b[1]), iou(a[2], b[2]), a[0].id, b[0].id) for a, b in itertools.combinations(m, 2)]
-    print('ring overlap (limit .55):', *[f'{p[0]:.2f} {p[2]}/{p[3]}' for p in sorted(pr, reverse=True)[:8]], sep='\n  ')
-    print('button overlap (limit .85):', *[f'{p[1]:.2f} {p[2]}/{p[3]}' for p in sorted(pr, key=lambda q: -q[1])[:12]], sep='\n  ')
-    print('button pairs over limit:', sum(p[1] > .85 for p in pr), 'of', len(pr), f'| {time.time() - t0:.0f}s')
+    print('ring outline overlap (above .55 the colors must differ, see validate.py):', *[f'{p[0]:.2f} {p[2]}/{p[3]}' for p in sorted(pr, reverse=True)[:8]], sep='\n  ')
+    print('button outline overlap (above .85 the colors must differ):', *[f'{p[1]:.2f} {p[2]}/{p[3]}' for p in sorted(pr, key=lambda q: -q[1])[:12]], sep='\n  ')
+    print('button pairs over .85:', sum(p[1] > .85 for p in pr), 'of', len(pr), f'| {time.time() - t0:.0f}s')

@@ -1,15 +1,17 @@
-"""All ten contract textures for a theme."""
+"""All textures for a theme, in groups that can be rendered at the same time."""
 import copy
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 from .render import Canvas, over, rgb
 from .shapes import Shape, T, poly
-from .theme import Pen, render_border, render_ring
+from .theme import Pen, render_border
+from .wrap import Surface, render_caps
 
 SIZES = dict(buttonBorder=(128, 128), buttonBackdrop=(128, 128), buttonHover=(128, 128), buttonPressed=(128, 128),
              buttonGlow=(128, 128), barPlate=(512, 128), minimapRing=(512, 512), minimapOrnament=(512, 512),
-             windowPanel=(256, 256), windowHeader=(512, 64))
+             windowPanel=(256, 256), windowHeader=(512, 64),
+             barBack=(1024, 512), barFront=(1024, 512), barMotion=(512, 256), barCaps=(512, 256))
 KEYS = tuple(SIZES)
 
 
@@ -76,12 +78,12 @@ def rect(w, h):
     return [(-w, -h), (w, -h), (w, h), (-w, h)]
 
 
-def plate(th, w, h, margin, inset, scale, rimw):
+def plate(th, w, h, margin, inset, scale, rimw, lead=None):
     """Nine-slice panel. Edges are constant along their stretch direction."""
     ss, W, H = 3, w / 2 - inset, h / 2 - inset
     c = Canvas(w, h, ss, th.id + 'p')
     c.add(Shape([rect(W, H)]), th.base, bevel=3, outline=1)
-    c.add(Shape([rect(W, H)], [rect(W - rimw, H - rimw)]), th.lead, bevel=rimw * .55, shadow=.5)
+    c.add(Shape([rect(W, H)], [rect(W - rimw, H - rimw)]), lead or th.lead, bevel=rimw * .55, shadow=.5)
     c.add(Shape([rect(W - rimw + 1, H - rimw + 1)], [rect(W - rimw - 2.5, H - rimw - 2.5)]), th.trim, bevel=1.6, shadow=.6)
     a = c.finish()
     m = margin
@@ -171,10 +173,24 @@ def bleed(a):
     return a
 
 
-def render_all(th):
-    b = render_border(th)
-    r, o = render_ring(th)
-    d = dict(buttonBorder=b, buttonBackdrop=backdrop(th), buttonHover=hover(th, b), buttonPressed=pressed(th, b),
-             buttonGlow=glow(th, b), barPlate=plate(th, 512, 128, 32, 18, .78, 6), minimapRing=r, minimapOrnament=o,
-             windowPanel=plate(th, 256, 256, 48, 27, 1.25, 8), windowHeader=header(th))
-    return {k: bleed(d[k]) for k in KEYS}
+GROUPS = ('bar', 'ring', 'small', 'caps')  # slowest first
+
+
+def render_group(th, w, group):
+    """w: the theme's Wrap recipe from themes/wraps.py."""
+    if group == 'small':
+        b = render_border(th, w.rail)
+        d = dict(buttonBorder=b, buttonBackdrop=backdrop(th), buttonHover=hover(th, b), buttonPressed=pressed(th, b),
+                 buttonGlow=glow(th, b), barPlate=plate(th, 512, 128, 32, 16, .78, 9, w.rail),
+                 windowPanel=plate(th, 256, 256, 48, 27, 1.25, 8), windowHeader=header(th))
+    elif group == 'caps':
+        d = dict(barCaps=render_caps(w.cap, th.id))
+    else:
+        s = Surface(th, group)
+        w.wrap(s)
+        if group == 'ring':
+            w.crest(s)
+            d = dict(zip(('minimapRing', 'minimapOrnament'), s.finish()))
+        else:
+            d = dict(zip(('barBack', 'barFront', 'barMotion'), s.finish()))
+    return {k: bleed(v) for k, v in d.items()}

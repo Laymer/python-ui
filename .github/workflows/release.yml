@@ -1,0 +1,45 @@
+name: Release
+# A push to main with a new version in PythonUI.toc creates the tag, the GitHub release
+# and, when the CF_API_TOKEN secret is set, the CurseForge file.
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency: release
+env:
+  CURSEFORGE_PROJECT: "1911874"
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: version
+        run: |
+          version=$(sed -n 's/^## Version: *//p' PythonUI/PythonUI.toc | tr -d '\r')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "v$version is already released, nothing to do."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.version.outputs.new == 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y lua5.1
+          python3 .github/ws1/validate.py
+      - if: steps.version.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git archive --format=zip -9 -o "PythonUI-$VERSION.zip" HEAD PythonUI/
+          gh release create "v$VERSION" "PythonUI-$VERSION.zip" --target "$GITHUB_SHA" \
+            --title "Python UI $VERSION" --notes-file "docs/release/$VERSION.md"
+      - if: steps.version.outputs.new == 'true'
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: bash .github/release/curseforge.sh "PythonUI-$VERSION.zip" "$VERSION"

@@ -3,6 +3,7 @@ local _, ns = ...
 
 ns.Themes:Register("WARLOCK", "AFFLICTION", {
     name = "Affliction",
+    motion = "ADD",
     colors = {
         primary = { 0.435, 0.447, 0.337, 1 },
         secondary = { 0.369, 0.239, 0.471, 1 },
@@ -20,11 +21,16 @@ ns.Themes:Register("WARLOCK", "AFFLICTION", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\BarCaps.tga",
     },
 })
 
 ns.Themes:Register("WARLOCK", "DEMONOLOGY", {
     name = "Demonology",
+    motion = "ADD",
     colors = {
         primary = { 0.678, 0.604, 0.471, 1 },
         secondary = { 0.165, 0.149, 0.188, 1 },
@@ -42,11 +48,16 @@ ns.Themes:Register("WARLOCK", "DEMONOLOGY", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\BarCaps.tga",
     },
 })
 
 ns.Themes:Register("WARLOCK", "DESTRUCTION", {
     name = "Destruction",
+    motion = "ADD",
     colors = {
         primary = { 0.290, 0.165, 0.141, 1 },
         secondary = { 0.753, 0.439, 0.118, 1 },
@@ -64,11 +75,16 @@ ns.Themes:Register("WARLOCK", "DESTRUCTION", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\BarCaps.tga",
     },
 })
 
 ns.Themes:Register("WARLOCK", "DEFAULT", {
     name = "Warlock",
+    motion = "ADD",
     colors = {
         primary = { 0.529, 0.533, 0.933, 1 },
         secondary = { 0.278, 0.263, 0.302, 1 },
@@ -86,5 +102,9 @@ ns.Themes:Register("WARLOCK", "DEFAULT", {
         minimapOrnament = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\MinimapOrnament.tga",
         windowPanel = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\WindowPanel.tga",
         windowHeader = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\WindowHeader.tga",
+        barBack = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\BarBack.tga",
+        barFront = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\BarFront.tga",
+        barMotion = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\BarMotion.tga",
+        barCaps = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\BarCaps.tga",
     },
 })

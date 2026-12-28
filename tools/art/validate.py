@@ -2,16 +2,20 @@
 import itertools
 import struct
 import sys
-from multiprocessing import get_context
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
 from lupa import lua51
+from build import WORKERS
 from pyart.kit import KEYS, SIZES, lum
+from pyart.render import over
+from pyart.wrap import HH, HW, ICON, P, Q
 
 ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / 'PythonUI')
 SPECS = dict(WARRIOR='ARMS FURY PROTECTION', PALADIN='HOLY PROTECTION RETRIBUTION', HUNTER='BEASTMASTERY MARKSMANSHIP SURVIVAL',
              ROGUE='ASSASSINATION COMBAT SUBTLETY', PRIEST='DISCIPLINE HOLY SHADOW', SHAMAN='ELEMENTAL ENHANCEMENT RESTORATION',
              MAGE='ARCANE FIRE FROST', WARLOCK='AFFLICTION DEMONOLOGY DESTRUCTION', DRUID='BALANCE FERAL RESTORATION')
+COLOR = .06
 PREFIX = 'Interface\\AddOns\\PythonUI\\'
 
 
@@ -76,13 +80,36 @@ def check(item):
         d = max(np.ptp(a[:g, g:w - g], 1).max(), np.ptp(a[h - g:, g:w - g], 1).max(), np.ptp(a[g:h - g, :g], 0).max(), np.ptp(a[g:h - g, w - g:], 0).max())
         if d > .02:
             err.append(f'{k}: edge changes along its stretch direction ({d:.2f})')
+    # Wraparound bar: icons stay clear, nothing is cut off, the repeating middle has no seam.
+    y, x = np.mgrid[0:512, 0:1024] + .5
+    inside = np.maximum(abs(x - 512) - HW, abs(y - 256) - HH) < -ICON - 1
+    if A['barFront'][..., 3][inside].any():
+        err.append('barFront covers the icons')
+    for k in ('barBack', 'barFront', 'barMotion'):
+        a = A[k]
+        e = a[..., 3]
+        if max(v.max() for v in (e[0], e[-1], e[:, 0], e[:, -1])) > .2:
+            err.append(k + ' is cut off at the edge')
+        z = a.shape[1] / 1024
+        a = a[..., :3] * a[..., 3:]
+        u = np.arange(a.shape[1])
+        i = 512 * z - P * z / 2 + np.arange(-3, 3)
+        far = np.stack([[np.interp(i + P * z, u, a[r, :, c]) for c in range(3)] for r in range(a.shape[0])])
+        near = np.stack([[np.interp(i, u, a[r, :, c]) for c in range(3)] for r in range(a.shape[0])])
+        d = np.abs(far - near).mean()
+        if d > .02:
+            err.append(f'{k}: visible seam between repeats ({d:.3f})')
+    if A['barCaps'][..., 3][:, 236 + ICON + 1:512 - 236 - ICON - 1].any():
+        err.append('barCaps covers the icons')
     t = lum(np.array(theme['colors']['text'][:3]))
     con = min((t + .05) / (lum(z[..., :3] * z[..., 3:] + (1 - z[..., 3:])).max() + .05)
               for z in (A['windowPanel'][52:204, 52:204], A['windowHeader'][22:42, 80:432]))
     if con < 4.5:
         err.append(f'text contrast {con:.1f}')
     ring = np.maximum(A['minimapRing'][..., 3], A['minimapOrnament'][..., 3]) > .4
-    return tok, key, err, (ring & (r > 208), b > .4, con)
+    small = lambda c: (c[..., :3] * c[..., 3:] + .3 * (1 - c[..., 3:])).reshape(64, c.shape[0] // 64, 64, c.shape[1] // 64, 3).mean((1, 3))
+    look = small(over(A['minimapOrnament'], A['minimapRing'])), small(A['buttonBorder'])
+    return tok, key, err, (ring & (r > 208), b > .4, look, con)
 
 
 def main():
@@ -109,7 +136,7 @@ def main():
         bad.append(f'wrong theme set: {set(reg) ^ want}')
     used = set()
     for (c, s), t in reg.items():
-        if set(t) != {'name', 'colors', 'textures'} or set(t['textures']) != set(KEYS) or set(t['colors']) != {'primary', 'secondary', 'accent', 'text'}:
+        if set(t) != {'name', 'motion', 'colors', 'textures'} or set(t['textures']) != set(KEYS) or set(t['colors']) != {'primary', 'secondary', 'accent', 'text'}:
             bad.append(f'{c}/{s}: wrong fields')
         if any(v is None or not 0 <= v <= 1 for q in t['colors'].values() for v in q):
             bad.append(f'{c}/{s}: bad color')
@@ -119,20 +146,28 @@ def main():
     have = {p.relative_to(ROOT).as_posix() for p in (ROOT / 'Media').rglob('*') if p.is_file()}
     if used != have:
         bad.append(f'file mismatch: {sorted(used ^ have)[:6]}')
-    with get_context('fork').Pool(12) as p:
-        res = p.map(check, list(reg.items()), chunksize=1)
+    with ProcessPoolExecutor(WORKERS) as p:
+        res = list(p.map(check, list(reg.items())))
     bad += [f'{c}/{s}: {e}' for c, s, er, _ in res for e in er]
-    m = [(c + '/' + s, *d[:2]) for c, s, _, d in res if d and s != 'DEFAULT']
+    m = [(c + '/' + s, *d[:3]) for c, s, _, d in res if d and s != 'DEFAULT']
     iou = lambda a, b: (a & b).sum() / max(1, (a | b).sum())
-    pr = [(iou(a[1], b[1]), iou(a[2], b[2]), a[0] + ' - ' + b[0]) for a, b in itertools.combinations(m, 2)]
+    # Solid frames share much of their outline. Two themes are too similar when both the
+    # outline and the colors (mean difference over the shared area, 0..1) are close.
     for i, lim, n in ((0, .55, 'ring'), (1, .85, 'button border')):
-        top = max(pr, key=lambda q: q[i])
-        print(f'{n} overlap: highest {top[i]:.3f} ({top[2]}), limit {lim}')
-        bad += [f'{n} overlap {q[i]:.3f}: {q[2]}' for q in pr if q[i] > lim]
+        close = []
+        for a, b in itertools.combinations(m, 2):
+            shape, (p, q) = iou(a[1 + i], b[1 + i]), (a[3][i], b[3][i])
+            used = (abs(p - .3).max(2) > .02) | (abs(q - .3).max(2) > .02)
+            if shape > lim:
+                close.append((abs(p - q)[used].mean(), shape, a[0] + ' - ' + b[0]))
+        if close:
+            d, shape, pair = min(close)
+            print(f'{n}: {len(close)} pairs with outline overlap over {lim}, closest in color {d:.3f} ({pair}), limit {COLOR}')
+        bad += [f'{n} too similar, outline {v[1]:.3f}, color {v[0]:.3f}: {v[2]}' for v in sorted(close) if v[0] < COLOR]
     size = sum((ROOT / f).stat().st_size for f in have) / 1e6
-    if size > 64:
-        bad.append(f'{size:.1f} MB is over 64 MB')
-    print(f'{len(reg)} themes, {len(have)} textures, {size:.1f} MB, lowest text contrast {min(d[2] for *_, d in res if d):.1f}:1')
+    if size > 96:
+        bad.append(f'{size:.1f} MB is over 96 MB')
+    print(f'{len(reg)} themes, {len(have)} textures, {size:.1f} MB, lowest text contrast {min(d[3] for *_, d in res if d):.1f}:1')
     print('\n'.join('FAIL ' + b for b in bad) or 'All checks passed.')
     return bool(bad)
 

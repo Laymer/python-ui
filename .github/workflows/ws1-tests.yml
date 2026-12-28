@@ -9,3 +9,27 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y lua5.1
       - run: python3 .github/ws1/validate.py --stage "$RUNNER_TEMP/ws1"
+  art:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r tools/art/requirements.txt
+      - run: python tools/art/validate.py
+  version:
+    # Every change is released, so every pull request needs a new version and its notes.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          version=$(sed -n 's/^## Version: *//p' PythonUI/PythonUI.toc | tr -d '\r')
+          test -f "docs/release/$version.md" || { echo "::error::docs/release/$version.md is missing"; exit 1; }
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "::error::v$version is already released. Raise the version in PythonUI/PythonUI.toc."
+            exit 1
+          fi

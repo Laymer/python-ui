@@ -6,10 +6,10 @@ local Skin, Aura, BarWrap = ns.Skin, ns.Aura, ns.BarWrap
 local LAYOUT_KEY = "meters.layout"
 local CHECK = 0.5          -- seconds between looks for windows that opened, moved or closed
 local MAX_WINDOWS = 20
-local OUTSET = 2.5         -- the rim of the hollow frame then starts right outside the window
+local OUTSET = 2.5         -- the rim of the hollow frame then touches the window
 local JOIN = 25            -- windows this close (times 0.8) share one frame
 -- Details!: the rectangle of the window is only the part with the rows.
-local TITLE, STATUS = 20, 14
+local TITLE, STATUS = 16, 14
 
 local Meters = {
 	id = "meters",
@@ -48,8 +48,10 @@ local function FindWindows()
 		if window then
 			local instance = window.instance or {}
 			local below = instance.toolbar_side == 2
-			Add(list, window, window, below and 0 or TITLE,
-				(below and TITLE or 0) + (instance.show_statusbar and STATUS or 0))
+			local title = window.titleBar and window.titleBar:GetHeight() or TITLE
+			if Skin.IsSecret(title) then title = TITLE end
+			Add(list, window, window, below and 0 or title,
+				(below and title or 0) + (instance.show_statusbar and STATUS or 0))
 		end
 		window = _G["DamageMeterSessionWindow" .. i]
 		if window then

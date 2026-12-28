@@ -68,7 +68,7 @@ def smoke(im, a, x, y, w, h, scale, style, time=7, Z=Z):
     return out
 
 
-def edge(im, A, x, y, w, h, scale, Z=Z):
+def edge(im, A, x, y, w, h, scale, Z=Z, ground=False):
     """The theme's edging of the main bar around any rectangle, cut by BarWrap.lua."""
     rt = lua51.LuaRuntime(unpack_returned_tuples=True)
     run = rt.execute(STUB)[0]
@@ -76,11 +76,11 @@ def edge(im, A, x, y, w, h, scale, Z=Z):
     for f in ('Util', 'Smoke', 'BarWrap'):
         run((ROOT / f'Skins/{f}.lua').read_text('utf-8'), f, ns)
     b = ns.BarWrap
-    columns, rows = b.Split(w / Z, b.MARGIN_X, 1, 5, 1024, True, scale), b.Split(h / Z, b.MARGIN_Y, .5, 1, 512, True, scale)
+    columns, rows = b.Split(w / Z, b.MARGIN_X, 1, 5, 1024, not ground, scale), b.Split(h / Z, b.MARGIN_Y, .5, 1, 512, not ground, scale)
     for key in ('barBack', 'barFront'):
         for r in rows.values():
             for q in columns.values():
-                if not (r[5] and q[5]):
+                if ground or not (r[5] and q[5]):
                     paint(im, A[key], x + q[1] * Z, y + r[1] * Z, q[2] * Z, r[2] * Z, (q[3], r[3], q[3], r[4], q[4], r[3], q[4], r[4]))
 
 
@@ -125,9 +125,9 @@ def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z):
     """x, y: top left of PlayerFrame."""
     cx, cy = x + 54 * Z, y + 49 * Z
     put = lambda a, size, add=False, alpha=1: paint(im, a, cx - size * Z / 2, cy - size * Z / 2, size * Z, size * Z, add=add, alpha=alpha)
-    aura(im, A, c, x + 66 * Z, y + 21 * Z, 152.5 * Z, 57.5 * Z, .4, border=.36, Z=Z, flanks=40, left=False)
+    aura(im, A, c, x + 66 * Z, y + 22.8 * Z, 150.2 * Z, 53.4 * Z, .4, border=.36, Z=Z, flanks=40, left=False)
     # Blizzard's own frame behind the name and the bars.
-    im[int(y + 24.5 * Z):int(y + 75 * Z), int(x + 70 * Z):int(x + 215 * Z)] = (.55, .47, .33)
+    im[int(y + 24.5 * Z):int(y + 74.5 * Z), int(x + 70 * Z):int(x + 214.5 * Z)] = (.55, .47, .33)
     im[int(y + 27 * Z):int(y + 72 * Z), int(x + 70 * Z):int(x + 212 * Z)] = (.10, .09, .08)
     fit = 1.27 if with_dragon else 1
     q = A['style']
@@ -330,10 +330,9 @@ def hud(tid, opened=False, size=(W, H), ui_scale=1, with_dragon=True):
     # Fit the detached bars between the minimap and bags.
     k = min(.8, (H / Z - 500) / (12 * PITCH - 2))
     x, y, h = W - 118 * Z, 365 * Z, (12 * PITCH - 2) * k * Z
-    aura(im, A, c, x - 3 * Z, y - 3 * Z, (92 * k + 6) * Z, h + 6 * Z, .62, Z=Z)
+    aura(im, A, c, x, y, 92 * k * Z, h, .62, Z=Z)
+    edge(im, A, x, y, 92 * k * Z, h, .9 * k, Z=Z, ground=not opened)
     for b in range(2):
-        if not opened:
-            nine(im, A['barPlate'], 32, x + (b * PITCH - 8) * k * Z, y - 8 * k * Z, 61 * k * Z, h + 16 * k * Z, .5 * k * Z)
         for n in range(12):
             button(im, A, x + (b * PITCH + 22.5) * k * Z, y + (n * PITCH + 22.5) * k * Z, n + b, Z, None, k)
     # chat

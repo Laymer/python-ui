@@ -32,7 +32,7 @@ local ActionBars = {
 		{ key = "rangeTint", label = "Red icons when out of range", type = "toggle" },
 		{ key = "platesMainOnly", label = "Bar background on main bar only", type = "toggle" },
 		{ key = "wrap", label = "Wraparound art on the main bar and bars stacked on it", type = "toggle" },
-		{ key = "sideArt", label = "Effects around side bars and other bars", type = "toggle" },
+		{ key = "sideArt", label = "Border and smoke around side bars and other bars", type = "toggle" },
 		{ key = "hideGround", label = "Remove the solid background behind the buttons", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
 		{ key = "gamepad", label = "Themed controller bars", type = "toggle" },
@@ -140,9 +140,11 @@ local function VisibleBars()
 end
 
 -- Bars that touch each other, such as two side bars, share one outline.
-local SIDE_SMOKE, SIDE_OUTSET = 0.62, 3
+-- They wear the edging and the ground of the main bar, a little smaller, in the size of their buttons.
+local SIDE_SMOKE, SIDE_EDGE = 0.62, 0.9
 local function PlaceAuras(bars, wrapped)
-	local left, used = {}, 0
+	local left, used, covered = {}, 0, {}
+	local edged = Skin.Texture(theme, "barBack") ~= nil and Skin.Texture(theme, "barFront") ~= nil
 	if db.sideArt and theme then
 		for _, entry in ipairs(bars) do
 			local rect = not wrapped[entry.bar] and BarWrap.ScreenRect(entry.bar)
@@ -157,43 +159,50 @@ local function PlaceAuras(bars, wrapped)
 		local outline, set = BarWrap.Join(rects, 47 * scale)
 		local level, rest = seed.container:GetFrameLevel(), {}
 		for i, item in ipairs(left) do
-			if set[i] then level = math.min(level, item.entry.container:GetFrameLevel()) else rest[#rest + 1] = item end
+			if set[i] then
+				level = math.min(level, item.entry.container:GetFrameLevel())
+				covered[item.entry.bar] = edged
+			else
+				rest[#rest + 1] = item
+			end
 		end
 		used = used + 1
 		local aura = auras[used]
 		if not aura then
-			aura = Aura.New(UIParent, { smoke = SIDE_SMOKE * artScale })
+			aura = Aura.New(UIParent, { smoke = SIDE_SMOKE * artScale, edge = SIDE_EDGE * artScale })
 			auras[used] = aura
 		end
-		aura.style.smoke = SIDE_SMOKE * artScale
 		local frame, own = aura.frame, left[1].rect
 		frame:SetFrameStrata(Skin.GROUND)
 		frame:SetFrameLevel(level)
 		local s = frame:GetEffectiveScale()
+		aura.style.smoke, aura.style.edge = SIDE_SMOKE * artScale, SIDE_EDGE * artScale * scale / s
 		frame:ClearAllPoints()
 		frame:SetPoint("TOPLEFT", seed.bar, "TOPLEFT",
-			(outline[1] - own[1]) / s - SIDE_OUTSET, (outline[4] - own[4]) / s + SIDE_OUTSET)
+			(outline[1] - own[1]) / s, (outline[4] - own[4]) / s)
 		frame:SetPoint("BOTTOMRIGHT", seed.bar, "BOTTOMRIGHT",
-			(outline[3] - own[3]) / s + SIDE_OUTSET, (outline[2] - own[2]) / s - SIDE_OUTSET)
-		aura:Paint(theme, { motion = db.motion })
+			(outline[3] - own[3]) / s, (outline[2] - own[2]) / s)
+		aura:Paint(theme, { motion = db.motion, ground = not (db.hideGround or db.platesMainOnly) })
 		aura:SetShown(true)
 		left = rest
 	end
 	for i = used + 1, #auras do auras[i]:SetShown(false) end
+	return covered
 end
 
 local function UpdatePlates()
 	local path = active and not db.hideGround and Skin.Texture(theme, "barPlate")
-	-- The wraparound art brings its own ground.
+	-- The wraparound art and the edging of the other bars bring their own ground.
 	local bars = VisibleBars()
 	local wrapped = BarWrap.Stack(bars)
-	PlaceAuras(bars, wrapped)
+	local covered = PlaceAuras(bars, wrapped)
 	for bar, plate in pairs(plates) do
-		local wanted = path and not wrapped[bar] and (bar == MainActionBar or not db.platesMainOnly)
+		local wanted = path and not wrapped[bar] and not covered[bar] and (bar == MainActionBar or not db.platesMainOnly)
 		plate.frame:SetShown(wanted and AnyShown(plate.buttons) or false)
 	end
 end
 local RequestPlateUpdate = Skin.Debounce(UpdatePlates)
+BarWrap.OnNeighbor = function() if active then RequestPlateUpdate() end end
 
 local function OnButtonToggled()
 	if active then RequestPlateUpdate() end
@@ -296,10 +305,17 @@ local function LayoutCap(cap)
 	texture:SetSize(END_CAP_SIZE * artScale, END_CAP_SIZE * artScale)
 end
 
+-- With the wraparound art, its end pieces stand in for Blizzard's gryphons. Without it, the same
+-- pieces are drawn where the gryphons are.
 local function PaintCap(cap, mirrored)
 	local own = caps[cap]
 	if not own then return end
 	local path = db.endCaps and Skin.Texture(theme, "endCap")
+	local left, right = mirrored and 1 or 0, mirrored and 0 or 1
+	if db.endCaps and not path and not BarWrap.IsActive() then
+		path = Skin.Texture(theme, "barCaps") -- both ends side by side in one picture
+		left, right = mirrored and 0.5 or 0, mirrored and 1 or 0.5
+	end
 	if db.endCaps then
 		HideRegion(cap.Texture)
 	else
@@ -307,7 +323,7 @@ local function PaintCap(cap, mirrored)
 	end
 	if path then
 		own:SetTexture(path)
-		own:SetTexCoord(mirrored and 1 or 0, mirrored and 0 or 1, 0, 1)
+		own:SetTexCoord(left, right, 0, 1)
 	end
 	own:SetShown(path and true or false)
 end

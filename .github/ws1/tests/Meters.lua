@@ -31,10 +31,11 @@ function object:SetScale(v) self.scale = v end
 function object:GetEffectiveScale() return self.scale end
 function object:GetRect() return unpack(self.rect, 1, 4) end
 function object:GetSize() return self.w, self.h end
+function object:GetHeight() return self.h end
 function object:SetSize(w, h) assert(w > 0 and h > 0); self.w, self.h = w, h end
 function object:GetRegions() end
 function object:SetTexture(path) self.path = path end
-function object:SetTexCoord() end
+function object:SetTexCoord(...) self.coords = {...} end
 function object:SetScript(name, fn) self.scripts[name] = fn end
 function object:ClearAllPoints() self.points = {} end
 function object:SetPoint(point, to, _, x, y) self.points[point] = {x, y, to} end
@@ -95,6 +96,8 @@ end
 -- Details!: its title lies above the rows, or below them with the status bar.
 local details = window(100, 100, 200, 120)
 details.instance = {toolbar_side=1, show_statusbar=false}
+details.titleBar = new(details)
+details.titleBar.h = 20
 DetailsBaseFrame1 = details
 look()
 local art = auras(details)
@@ -138,10 +141,23 @@ assert(count == 1 and has(art[1], "frameBorder") and not has(art[1], "minimapFla
 
 -- The rim of some themes lies further out: the frame moves in, so that it still touches the window.
 local _, holder = has(art[1], "frameBorder")
-assert(near(holder.points.TOPLEFT[1], -30))
+assert(near(holder.points.TOPLEFT[1], -12) and holder.scale == 1)
+-- Eight pieces from the picture, without the middle. Nothing is sliced by the game.
+assert(#holder.textures == 8)
+local corners, area = 0, 0
+for _, t in ipairs(holder.textures) do
+    area = area + (t.coords[2] - t.coords[1]) * (t.coords[4] - t.coords[3])
+    if t.points.TOPLEFT and t.points.BOTTOMRIGHT then
+        assert(t.points.TOPLEFT[3] ~= t.points.BOTTOMRIGHT[3])
+    else
+        corners = corners + 1
+        assert(near(t.w, 19.2) and near(t.h, 19.2))
+    end
+end
+assert(corners == 4 and near(area, 1 - .625 * .625))
 theme.style = {smoke=1, speed=1, sway=1, low=.3, high=.5, seconds=3, rim=15}
 meters:ApplyTheme(theme)
-assert(near(holder.points.TOPLEFT[1], -15) and near(holder.points.BOTTOMRIGHT[1], 15))
+assert(near(holder.points.TOPLEFT[1], -6) and near(holder.points.BOTTOMRIGHT[1], 6))
 theme.style = nil
 meters:SetEnabled(false)
 assert(#auras() == 0 and not watcher.shown)

@@ -41,8 +41,8 @@ def di_ring(r, o):
     for i in (1, 2, 4, 5, 0, 3):
         a = i * 60 + 30
         w = 96
-        Pen(r, at(a, 170))(poly((-w, 0), (-w * .92, -40), (-w * .3, -78), (w * .3, -78), (w * .92, -40), (w, 0)), AGOLD, 6, shadow=.7)
-        Pen(r, at(a, 170))(poly((-w * .9, 0), (-w * .82, -38), (-w * .26, -70), (w * .26, -70), (w * .82, -38), (w * .9, 0)), ICE, 9, shadow=0, eng=[[(0, -30), (0, -74)]])
+        Pen(r, at(a, 170))(poly((-w, 0), (-w * .9, -34), (-w * .2, -74), (w * .2, -74), (w * .9, -34), (w, 0)), AGOLD, 6, shadow=.7)
+        Pen(r, at(a, 170))(poly((-w * .9, 0), (-w * .8, -32), (-w * .16, -66), (w * .16, -66), (w * .8, -32), (w * .9, 0)), ICE, 9, shadow=0, eng=[[(0, -30), (0, -74)]])
     rim(r, ALA, AGOLD, 206)
     for a in range(0, 360, 60):
         Pen(o, at(a, 184))(hexa(19).tf(T(0, -26)), AGOLD, 5)(hexa(11).tf(T(0, -26)), ICEG, 5, shadow=0)
@@ -72,7 +72,7 @@ def ho_ring(r, o):
                 x, y = polar(a, 196)
                 d = 14 + 62 * t ** .8 + row * 7
                 sx, cy = math.sin(math.radians(d)), math.cos(math.radians(d))
-                l = min((252 - x) / max(sx, .05), (y + 252) / max(cy, .05), 190) * k * (.84 + .16 * math.sin(i * 2.4))
+                l = min((252 - x) / max(sx, .05), (y + 252) / max(cy, .05), 150) * k * (.84 + .16 * math.sin(i * 2.4))
                 Pen(r, T(f * x, y, f * d, 1, sx=f))(feather(max(l, 24), w, -5), m, 7, eng=[[(0, -8), (-4, -l * .88)]], shadow=.5)
     r.glow(Shape(circle(0, -224, 74, 25).polys, circle(0, -226, 58, 13).polys), '#ffd878', 8, .4)
     r.add(Shape(circle(0, -230, 78, 24).polys, circle(0, -230, 63, 13).polys), HONEY, bevel=5)

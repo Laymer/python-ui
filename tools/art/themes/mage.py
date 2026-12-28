@@ -85,7 +85,10 @@ def fi_ring(r, o):
     rim(r, CHAR, MOLT, 207)
     for a in range(0, 360, 30):
         o.add(taper([polar(a + 5, 191), polar(a + 11, 200), polar(a + 16, 193), polar(a + 22, 201)], [1, 4.5, 4.5, 1], False), FL2, bevel=2, shadow=0)
-    phoenix(Pen(o, T(0, -186, 0, 1.0, sx=1.25)))
+    for f in (1, -1):
+        for k, (a, l) in enumerate(((88, 118), (74, 112), (60, 98), (46, 80))):
+            Pen(o, T(f * 16, -196, f * a))(feather(l, 25, -8 * f), (MOLT, FL1)[k % 2], 6, eng=[[(0, -14), (-5 * f, -l * .85)]], shadow=.6)
+    phoenix(Pen(o, T(0, -184, 0, 1.12, sx=1.2)))
     p = Pen(o, at(180, 184))
     p(poly((-58, 0), (-40, -28), (-14, -34), (0, -62), (14, -34), (40, -28), (58, 0)), CHAR, 8)(circle(0, -26, 14), MOLT, 6)(circle(0, -26, 8), FL2, 6, shadow=0)
 
@@ -107,7 +110,7 @@ def fr_ring(r, o):
     for i in range(6):
         a = 30 + 60 * i
         L = 256 / max(abs(math.sin(math.radians(a))), abs(math.cos(math.radians(a)))) - 192
-        for da, k, w, m in ((-15, .5, 26, ICE), (15, .5, 26, ICE), (-8, .76, 32, ICE), (8, .76, 32, ICE), (0, 1, 42, ICE2)):
+        for da, k, w, m in ((-15, .42, 24, ICE), (15, .42, 24, ICE), (-8, .76, 32, ICE), (8, .76, 32, ICE), (0, 1, 42, ICE2)):
             Pen(r, at(a + da, 192, rot=da * .8))(crystal(L * k, w, .05 if da == 0 else .2), m, 9)
     rim(r, NAVY, ICE2, 205)
     for i in range(48):

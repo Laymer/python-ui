@@ -33,6 +33,10 @@ def arms_ring(r, o):
     sword(p, STEEL, IVORY, TAN, l=152, w=52)
     p = Pen(r, at(225, 206))
     hilt(p, STEEL, IVORY, TAN, l=92, guard=176)
+    for a, l in ((0, 50), (90, 50), (180, 50), (270, 50), (315, 74), (135, 74)):
+        Pen(r, at(a, 198))(blade(l, 30, .8), STEEL, 7, eng=[[(0, -8), (0, -l * .7)]])
+        Pen(r, at(a, 206))(poly((-22, 0), (-17, -11), (17, -11), (22, 0)), IVORY, 4)
+    r.add(band(180, 215), STEEL, bevel=6)
     rim(r, IRON, STEEL, 209)
     for a in (120, 135, 150, 300, 315, 330):
         Pen(o, at(a, 184))(poly((-11, 2), (-11, -29), (11, -29), (11, 2)), TAN, 5, eng=[[(-7, -3), (-7, -25)], [(7, -3), (7, -25)]])

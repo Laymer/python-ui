@@ -4,7 +4,7 @@ from pyart.theme import Theme, Pen
 BIRON = Mat('#060607 #211f24 #47434d #8d8896', 'hammer', .8, .5)
 PARCH = Mat('#3a2c18 #8f7448 #c9ae78 #f3e2b8', 'leather', .5, .2)
 PERI = Mat('#232458 #5557a8 #8788ee #dcdcff', amt=.4, spec=.8)
-WITH = Mat('#12120d #3c3d2e #6f7256 #aeb38c', 'grain', 1, .2)
+WITH = Mat('#1c1c13 #57593f #92966e #cdd3a4', 'grain', 1, .2)
 SICK = Mat('#160a22 #452a5c #7c5798 #c8a8dc', 'stone', .7, .3)
 SVIO = emit('#6a24a8', '#cf86ff')
 BONE = Mat('#241c14 #6e5c44 #ad9a78 #e8dcbc', 'grain', .6, .4)

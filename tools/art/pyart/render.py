@@ -84,8 +84,8 @@ class Canvas:
             b = n(3.2 * s, 34 * s, 8, 3)
             return b * .9, b * .7 + n(20, 30, 9) * .3
         if m.tex == 'fur':
-            b = n(2.2 * s, 13 * s, 10, 3)
-            return b * 1.6, b * .8
+            b = n(1.5 * s, 5.5 * s, 10, 2) * .6 + n(6 * s, 9 * s, 18, 2) * .5
+            return b * .8, b * .75
         if m.tex == 'cloth':
             b = n(9 * s, 44 * s, 11, 2)
             return b * 1.6, b * .5 + n(2, 2, 12, 1) * .15

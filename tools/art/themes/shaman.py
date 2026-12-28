@@ -104,7 +104,7 @@ def shell(p):
 def re_ring(r, o):
     ang = lambda t: 212 + t * 196
     sm = lambda x: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, x)))
-    wv = lambda k, a: 206 + (38 * sm((a - 206) / 75) + 58 * sm((a - 290) / 30) * (1 - sm((a - 325) / 32)) + 66 * sm((a - 366) / 42)) * k
+    wv = lambda k, a: 206 + (31 * sm((a - 206) / 75) + 58 * sm((a - 290) / 30) * (1 - sm((a - 325) / 32)) + 66 * sm((a - 366) / 42)) * k
     r.add(band(186, lambda a: wv(1, a), 206, 408), TURQ, bevel=20, engrave=[[polar(a, 200 + (wv(1, a) - 200) * k) for a in np.linspace(222, 402, 60)] for k in (.35, .6, .82)], ewidth=2.5)
     r.add(taper([polar(a, wv(1, a) - 3) for a in range(214, 409, 12)], [3, 12, 16, 20]), FOAM, bevel=6)
     r.add(taper([polar(42, 286), (228, -178), (230, -122), (198, -104), (188, -134), (207, -146)], [44, 36, 28, 20, 12, 3]), TURQ, bevel=10)

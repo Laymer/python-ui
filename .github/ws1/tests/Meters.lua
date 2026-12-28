@@ -1,0 +1,169 @@
+-- Art around the damage meters and around the bars of the player frame, with its own frame stub.
+local c = ...
+local function near(a, b) return math.abs(a - b) < 0.01 end
+
+local object = {}
+object.__index = object
+local function new(parent)
+    return setmetatable({parent=parent, shown=true, level=1, scale=1, w=200, h=100, points={}, scripts={}, textures={}}, object)
+end
+for name in ([[EnableMouse SetAllPoints SetBlendMode SetLooping SetSmoothing SetFromAlpha SetToAlpha SetDuration
+    SetOrigin SetDegrees SetVertexColor SetDesaturated SetTextureSliceMargins SetTextureSliceMode SetGradient SetAlpha SetAtlas]]):gmatch("%S+") do
+    object[name] = function() end
+end
+function object:CreateTexture() local t = new(self); self.textures[#self.textures+1] = t; return t end
+function object:CreateAnimationGroup() return new(self) end
+function object:CreateAnimation() return new(self) end
+function object:Play() self.playing = true end
+function object:Stop() self.playing = false end
+function object:IsPlaying() return self.playing end
+function object:Show() self.shown = true end
+function object:Hide() self.shown = false end
+function object:SetShown(v) assert(type(v) == "boolean"); self.shown = v end
+function object:IsShown() return self.shown end
+function object:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
+function object:GetParent() return self.parent end
+function object:SetParent(v) self.parent = v end
+function object:SetFrameStrata(v) self.strata = v end
+function object:SetFrameLevel(v) self.level = v end
+function object:GetFrameLevel() return self.level end
+function object:SetScale(v) self.scale = v end
+function object:GetEffectiveScale() return self.scale end
+function object:GetRect() return unpack(self.rect, 1, 4) end
+function object:GetSize() return self.w, self.h end
+function object:SetSize(w, h) assert(w > 0 and h > 0); self.w, self.h = w, h end
+function object:GetRegions() end
+function object:SetTexture(path) self.path = path end
+function object:SetTexCoord() end
+function object:SetScript(name, fn) self.scripts[name] = fn end
+function object:ClearAllPoints() self.points = {} end
+function object:SetPoint(point, to, _, x, y) self.points[point] = {x, y, to} end
+
+local kept = {CreateFrame=CreateFrame, CreateColor=CreateColor, UIParent=UIParent, Enum=Enum}
+local frames = {}
+CreateFrame = function(_, _, parent) local f = new(parent); frames[#frames+1] = f; return f end
+CreateColor = function(...) return {...} end
+UIParent, Enum = new(), {UITextureSliceMode={Stretched=0}}
+local parts = {}
+local ns = {Components={}}
+function ns.Components:Register(part) parts[part.id] = part end
+function ns:RunOutOfCombat(_, fn) fn() end
+for _, file in ipairs({"Util", "Smoke", "Aura", "BarWrap", "Portrait", "Meters"}) do
+    assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", ns)
+end
+local theme = {colors={accent={1, 0, 0, 1}}, textures={}}
+for _, key in ipairs({"frameBorder", "barSmoke", "minimapFlanks", "minimapSmoke", "portraitRing"}) do theme.textures[key] = key end
+local function start(part, extra)
+    local db = {}
+    for key, value in pairs(part.defaults) do db[key] = value end
+    part:OnInitialize(db)
+    part:SetScale(1)
+    part:SetEnabled(true)
+    part:ApplyTheme(theme)
+    return db
+end
+-- An aura: the only frames of ours that follow their own size and carry a border.
+local function auras(parent)
+    local list = {}
+    for _, f in ipairs(frames) do
+        if f.scripts.OnSizeChanged and f:IsVisible() and (not parent or f.parent == parent) then list[#list+1] = f end
+    end
+    return list
+end
+local function has(frame, path)
+    for _, f in ipairs(frames) do
+        if f.parent == frame then
+            for _, t in ipairs(f.textures) do if t.shown and t.path == path then return true, f end end
+        end
+    end
+    return false
+end
+
+-- Meters: no window yet, none is needed.
+local meters = parts.meters
+local db = start(meters)
+assert(#auras() == 0)
+local watcher
+for _, f in ipairs(frames) do if f.scripts.OnUpdate and not f.parent then watcher = f end end
+local function look() watcher.scripts.OnUpdate(watcher, 1) end
+
+local function window(x, y, w, h)
+    local f = new(UIParent)
+    f.rect = {x, y, w, h}
+    return f
+end
+-- Details!: its title lies above the rows, or below them with the status bar.
+local details = window(100, 100, 200, 120)
+details.instance = {toolbar_side=1, show_statusbar=false}
+DetailsBaseFrame1 = details
+look()
+local art = auras(details)
+assert(#art == 1 and art[1].strata == "BACKGROUND")
+assert(near(art[1].points.TOPLEFT[1], -2.5) and near(art[1].points.TOPLEFT[2], 22.5) and near(art[1].points.BOTTOMRIGHT[2], -2.5))
+assert(has(art[1], "frameBorder") and has(art[1], "minimapFlanks"))
+details.instance = {toolbar_side=2, show_statusbar=true}
+look()
+assert(near(art[1].points.TOPLEFT[2], 2.5) and near(art[1].points.BOTTOMRIGHT[2], -36.5))
+details.instance = {toolbar_side=1}
+look()
+
+-- Two windows side by side share one frame. One far away gets its own.
+DetailsBaseFrame2 = window(302, 100, 200, 120)
+DetailsBaseFrame2.instance = {toolbar_side=1}
+DamageMeterSessionWindow1 = window(900, 100, 400, 200)
+DamageMeterSessionWindow1.MinimizeContainer = new(DamageMeterSessionWindow1)
+DamageMeterSessionWindow1.Header = new(DamageMeterSessionWindow1)
+DamageMeterSessionWindow1.Header.rect = {900, 268, 400, 32}
+look()
+assert(#auras() == 2 and #auras(details) == 1 and near(art[1].points.BOTTOMRIGHT[1], 204.5))
+local game = auras(DamageMeterSessionWindow1)[1]
+assert(game.points.TOPLEFT[3] == DamageMeterSessionWindow1)
+-- Folded to its title.
+DamageMeterSessionWindow1.MinimizeContainer.shown = false
+look()
+assert(game.points.TOPLEFT[3] == DamageMeterSessionWindow1.Header)
+-- A place that may not be read, a closed window.
+DamageMeterSessionWindow1.Header.rect = {c.secret, c.secret, c.secret, c.secret}
+DetailsBaseFrame2.shown = false
+look()
+assert(#auras() == 1 and near(art[1].points.BOTTOMRIGHT[1], 2.5))
+-- Nothing moves: nothing is laid out again.
+local count = 0
+art[1].ClearAllPoints = function(self) count = count + 1; self.points = {} end
+look() look()
+assert(count == 0)
+db.emblems = false
+meters:ApplyTheme(theme)
+assert(count == 1 and has(art[1], "frameBorder") and not has(art[1], "minimapFlanks"))
+
+-- The rim of some themes lies further out: the frame moves in, so that it still touches the window.
+local _, holder = has(art[1], "frameBorder")
+assert(near(holder.points.TOPLEFT[1], -30))
+theme.style = {smoke=1, speed=1, sway=1, low=.3, high=.5, seconds=3, rim=15}
+meters:ApplyTheme(theme)
+assert(near(holder.points.TOPLEFT[1], -15) and near(holder.points.BOTTOMRIGHT[1], 15))
+theme.style = nil
+meters:SetEnabled(false)
+assert(#auras() == 0 and not watcher.shown)
+meters:SetEnabled(true)
+assert(#auras() == 1)
+meters:ApplyTheme({colors={}, textures={}}) -- no theme of ours
+assert(#auras() == 0)
+DetailsBaseFrame1, DetailsBaseFrame2, DamageMeterSessionWindow1 = nil, nil, nil
+
+-- The player frame: the art joins the portrait and lies behind the name and the bars.
+PlayerFrame = new(UIParent)
+PlayerFrame.level = 5
+PlayerFrame.PlayerFrameContainer = new(PlayerFrame)
+PlayerFrame.PlayerFrameContainer.level = 6
+db = start(parts.portrait)
+local own
+for _, f in ipairs(frames) do if f.parent == PlayerFrame then own = f end end
+local bars = auras(own)[1]
+assert(bars and bars.strata == "BACKGROUND" and has(bars, "frameBorder") and has(bars, "minimapFlanks"))
+assert(bars.points.TOPLEFT[1] < 87 and bars.points.BOTTOMRIGHT[1] > 211) -- around both bars
+db.bars = false
+parts.portrait:ApplyTheme(theme)
+assert(#auras(own) == 0 and own.shown)
+PlayerFrame = nil
+for name, value in pairs(kept) do _G[name] = value end

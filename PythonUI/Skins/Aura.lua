@@ -2,7 +2,8 @@
 --
 --   local aura = ns.Aura.New(parent, { smoke = 0.6, border = 0.4, plate = true })
 --       smoke: size of the smoke, border: size of the hollow frame (nil: none),
---       plate: dark ground inside, edge: size of the edging that the main bar has (nil: none)
+--       plate: dark ground inside, edge: size of the edging that the main bar has (nil: none),
+--       flanks: size of the emblems at the sides (nil: none), noLeft: only the right one
 --   aura.frame            our own frame: anchor it, its rectangle is the outline
 --   aura:Paint(theme, { motion = true, plate = true })
 --   aura:SetShown(shown)
@@ -16,6 +17,7 @@ ns.Aura = Aura
 Aura.MEDIA = "Interface\\AddOns\\PythonUI\\Media\\Shared\\"
 
 local BORDER_SLICE, BORDER_RIM = 48, 30 -- the rim of the hollow frame starts 27 px inside
+local FLANK_OUT = 12      -- middle of an emblem outside the rectangle
 local PLATE_SCALE, PLATE_SLICE, PLATE_RIM = 0.5, 32, 16
 local STEP = 1 / 20       -- small, slow smoke does not need more pictures than this
 
@@ -69,17 +71,24 @@ local function Slice(texture, margin)
 	texture:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
 end
 
+local function Outset(sliced, rim)
+	local holder, parent = sliced.holder, sliced.holder:GetParent()
+	holder:ClearAllPoints()
+	holder:SetPoint("TOPLEFT", parent, "TOPLEFT", -rim, rim)
+	holder:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", rim, -rim)
+end
+
 -- A nine-slice picture draws its margins one unit per pixel, so its size is set by a scale.
 local function CreateSliced(parent, scale, rim, margin, layer)
 	local holder = CreateFrame("Frame", nil, parent)
 	holder:EnableMouse(false)
 	holder:SetScale(scale)
 	holder:SetFrameLevel(parent:GetFrameLevel())
-	holder:SetPoint("TOPLEFT", parent, "TOPLEFT", -rim, rim)
-	holder:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", rim, -rim)
 	local texture = holder:CreateTexture(nil, layer)
 	texture:SetAllPoints(holder)
-	return { holder = holder, texture = texture, margin = margin }
+	local sliced = { holder = holder, texture = texture, margin = margin }
+	Outset(sliced, rim)
+	return sliced
 end
 
 local function PaintSliced(sliced, path)
@@ -101,6 +110,21 @@ function Aura.New(parent, style)
 	if style.border then self.border = CreateSliced(frame, style.border, BORDER_RIM, BORDER_SLICE, "OVERLAY") end
 
 	if style.edge then self.edge = { back = {}, front = {} } end
+	if style.flanks then
+		-- In front of the hollow frame: the side pieces of the minimap, two in one picture.
+		local holder = CreateFrame("Frame", nil, frame)
+		holder:EnableMouse(false)
+		holder:SetAllPoints(frame)
+		holder:SetFrameLevel(frame:GetFrameLevel() + 1)
+		self.flanks = {}
+		for side = style.noLeft and 2 or 1, 2 do
+			local texture = holder:CreateTexture(nil, "OVERLAY")
+			texture:SetTexCoord((side - 1) / 2, side / 2, 0, 1)
+			texture:SetSize(style.flanks, style.flanks)
+			texture:SetPoint("CENTER", holder, side == 1 and "LEFT" or "RIGHT", (side == 1 and -1 or 1) * FLANK_OUT, 0)
+			self.flanks[#self.flanks + 1] = texture
+		end
+	end
 
 	frame:SetScript("OnSizeChanged", function() self:Fit() end)
 	frame:SetScript("OnShow", function() self:Fit() end)
@@ -140,7 +164,15 @@ function Aura:Paint(theme, options)
 		self.edgePaths = { back = Skin.Texture(theme, "barBack"), front = Skin.Texture(theme, "barFront") }
 	end
 	if self.plate then PaintSliced(self.plate, options.plate and Skin.Texture(theme, "barPlate") or nil) end
-	if self.border then PaintSliced(self.border, Skin.Texture(theme, "frameBorder")) end
+	if self.border then
+		PaintSliced(self.border, Skin.Texture(theme, "frameBorder"))
+		Outset(self.border, BORDER_RIM - (Skin.Style(theme).rim or 0))
+	end
+	local flanks = options.flanks and Skin.Texture(theme, "minimapFlanks") or nil
+	for _, texture in ipairs(self.flanks or {}) do
+		texture:SetTexture(flanks)
+		texture:SetShown(flanks ~= nil)
+	end
 
 	self.frame:SetScript("OnUpdate", options.motion and self.smokePath and function(_, elapsed)
 		self.time, self.wait = self.time + elapsed, self.wait + elapsed

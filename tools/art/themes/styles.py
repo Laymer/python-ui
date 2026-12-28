@@ -9,6 +9,7 @@ pulse    light behind portrait and minimap: darkest, brightest, seconds
 sigils   glowing signs that turn around the minimap: only for those who use runes or magic circles
 motes    a few faint motes around the portrait
 add      made of light, brightens what is behind it
+rim      how much further out the hollow frame has its rim, in pixels (Crownforged)
 """
 
 
@@ -21,9 +22,9 @@ CALM, HEART, FURY, FLICKER, HOLY, STORM = (.35, .5, 4), (.2, .65, .85), (.35, .9
 
 STYLES = {
     # Crownforged: embers, a rolling red haze, and a steady sapphire glow.
-    'WARRIOR_ARMS': style('flame', .42, .42, .5, (.24, .48, 5), motes=True),
-    'WARRIOR_FURY': style('smoke', .78, .95, 1.45, (.32, .76, 2.4), motes=True),
-    'WARRIOR_PROTECTION': style('mist', .4, .25, .2, (.34, .44, 6), sigils=True, motes=True, add=True),
+    'WARRIOR_ARMS': style('flame', .42, .42, .5, (.24, .48, 5), motes=True) | dict(rim=15),
+    'WARRIOR_FURY': style('smoke', .78, .95, 1.45, (.32, .76, 2.4), motes=True) | dict(rim=15),
+    'WARRIOR_PROTECTION': style('mist', .4, .25, .2, (.34, .44, 6), sigils=True, motes=True, add=True) | dict(rim=15),
     'WARRIOR_DEFAULT': style('mist', .4, .5, .4, CALM),
     # Light: shafts for Holy, a steady shine for Protection, golden fire for Retribution.
     'PALADIN_HOLY': style('rays', .85, .25, .8, HOLY, sigils=True, add=True),

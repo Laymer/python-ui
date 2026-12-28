@@ -1,6 +1,6 @@
 local _, ns = ...
 local L = ns.L
-local stats = { id = "statPriority", title = L.stats }
+local stats = { id = "statPriority", title = L.stats, tab = "PvE" }
 ns.StatPriority = stats
 
 local WIDTH = ns.SpecWindow.CONTENT
@@ -45,6 +45,10 @@ end
 local HEADING = { font = "GameFontNormal", color = "accent", align = "CENTER", width = WIDTH }
 local CENTERED = { align = "CENTER", width = WIDTH }
 local SMALL = { font = "GameFontHighlightSmall", dim = 0.8 }
+stats.styles = {
+    heading = HEADING, small = SMALL,
+    note = { font = "GameFontHighlightSmall", align = "CENTER", x = INSET, dim = 0.85 },
+}
 local REASON = { font = "GameFontHighlightSmall", x = INDENT }
 
 function stats:Card(y, height, strength)
@@ -78,6 +82,15 @@ function stats:Stat(mark, name, reasons, strength)
     end
     self:Card(top, y + 2 - top, strength)
     self.y = y + 2 + 3
+end
+
+-- list, skipped: { { label =, reason = }, ... }
+function stats:Stats(list, skipped)
+    for i, item in ipairs(list) do self:Stat(i, item.label, { item }, i <= TOP and 1 or 0.45) end
+    if #skipped == 0 then return end
+    self.y = self.y + 6
+    self:Line(L.skip, HEADING)
+    for _, item in ipairs(skipped) do self:Stat("x", item.label, { item }, 0) end
 end
 
 function stats:Button(label, fn)
@@ -148,24 +161,23 @@ function stats:Render(entries, level)
         end
         self:Button(selected.variant .. "  >", function() self.selecting = true end)
     end
-    if selected.condition then self:Line(selected.condition, { font = "GameFontHighlightSmall", align = "CENTER", x = INSET, dim = 0.85 }) end
+    if selected.condition then self:Line(selected.condition, self.styles.note) end
 
     self.y = self.y + 2
     for i, group in ipairs(selected.stats) do
         self:Stat(i, group, ns:StatReasons(self.class, self.key, selected, group), i <= TOP and 1 or 0.45)
     end
-    local skipped = ns:SkippedStats(self.class, self.key, selected)
-    if #skipped > 0 then
-        self.y = self.y + 6
-        self:Line(L.skip, HEADING)
-        for _, item in ipairs(skipped) do self:Stat("x", item.label, { item }, 0) end
-    end
+    self:Stats({}, ns:SkippedStats(self.class, self.key, selected))
     self.y = self.y + 4
     self:Button(self.expanded and L.less or L.more, function() self.expanded = not self.expanded end)
     if self.expanded then
         self:Line(selected.date .. "  ·  " .. selected.gameVersion, SMALL)
         self:Line(selected.source, SMALL)
     end
+end
+
+function stats:Draw(level)
+    self:Render((ns.Stats[self.class] or {})[self.key] or {}, level)
 end
 
 function stats:Refresh(class, key)
@@ -182,7 +194,7 @@ function stats:Refresh(class, key)
         card.edge:Hide()
     end
     self.n, self.b, self.c, self.y = 0, 0, 0, 0
-    self:Render((ns.Stats[class] or {})[key] or {}, level)
+    self:Draw(level)
     self.parent:SetHeight(math.max(1, self.y))
 end
 

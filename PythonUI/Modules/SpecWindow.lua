@@ -1,9 +1,9 @@
 local _, ns = ...
 local L = ns.L
 local window = {
-    id = "specWindow", title = L.window, defaults = { locked = true, minimized = false },
+    id = "specWindow", title = L.window, defaults = { locked = true, minimized = false, page = "statPriority" },
     options = { {type = "toggle", key = "locked", label = L.locked} },
-    modules = {}, selected = 1,
+    modules = {}, tabs = {}, selected = 1,
 }
 ns.SpecWindow = window
 
@@ -100,6 +100,7 @@ function window:RegisterModule(module)
     self.modules[#self.modules + 1] = item
     if self.host then
         item.container = createModule(module)
+        self:PlaceTabs()
         self:ApplyTheme(ns.Themes:GetActive())
     end
     return true
@@ -156,13 +157,9 @@ function window:OnInitialize(db)
         self.db.minimized = not self.db.minimized
         self:Layout() -- only frames of our own, also fine in combat
     end)
-    self.nav = CreateFrame("Button", nil, root, "UIPanelButtonTemplate")
+    self.nav = CreateFrame("Frame", nil, root) -- one tab for each page
     self.nav:SetPoint("TOP", 0, -HEADER_TOP - HEADER_HEIGHT - 4)
     self.nav:SetSize(self.CONTENT, 20)
-    self.nav:SetScript("OnClick", function()
-        self.selected = self.selected % #self.modules + 1
-        self:ApplyTheme(ns.Themes:GetActive())
-    end)
 
     local scroll = CreateFrame("ScrollFrame", nil, root)
     self.scroll = scroll
@@ -177,6 +174,57 @@ function window:OnInitialize(db)
     self.host:SetSize(self.CONTENT, 1)
     scroll:SetScrollChild(self.host)
     for _, item in ipairs(self.modules) do item.container = createModule(item.module) end
+    self:PlaceTabs()
+end
+
+local function createTab(index)
+    local tab = CreateFrame("Button", nil, window.nav)
+    tab.ground = tab:CreateTexture(nil, "BACKGROUND")
+    tab.ground:SetAllPoints()
+    tab.line = tab:CreateTexture(nil, "BORDER")
+    tab.line:SetPoint("BOTTOMLEFT")
+    tab.shine = tab:CreateTexture(nil, "HIGHLIGHT") -- shows under the mouse
+    tab.shine:SetAllPoints()
+    tab.shine:SetColorTexture(1, 1, 1, 0.1)
+    tab.label = tab:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    tab.label:SetPoint("CENTER")
+    tab:SetScript("OnClick", function() window:Select(index) end)
+    return tab
+end
+
+function window:PlaceTabs()
+    local gap = 3
+    local width = (self.CONTENT + gap) / #self.modules - gap
+    for i, item in ipairs(self.modules) do
+        local tab = self.tabs[i] or createTab(i)
+        self.tabs[i] = tab
+        tab:SetSize(width, 20)
+        tab:ClearAllPoints()
+        tab:SetPoint("TOPLEFT", self.nav, "TOPLEFT", (i - 1) * (width + gap), 0)
+        tab.line:SetSize(width, 2)
+        tab.label:SetWidth(width - 4)
+        tab.label:SetWordWrap(false)
+        tab.label:SetText(item.module.tab or item.module.title)
+        if item.module.id == self.db.page then self.selected = i end
+    end
+end
+
+function window:UpdatePage()
+    local r, g, b = unpack(self.theme.colors.glow or self.theme.colors.accent)
+    for i, item in ipairs(self.modules) do
+        local tab, open = self.tabs[i], i == self.selected
+        item.container:SetShown(open)
+        tab.ground:SetColorTexture(r, g, b, open and 0.3 or 0.08)
+        tab.line:SetColorTexture(r, g, b, open and 1 or 0.25)
+        tab.label:SetTextColor(unpack(open and { r, g, b, 1 } or self.theme.colors.text))
+    end
+end
+
+-- Only frames of our own, also fine in combat.
+function window:Select(index)
+    self.selected, self.db.page = index, self.modules[index].module.id
+    self:UpdatePage()
+    self:Layout()
 end
 
 function window:UpdateBar()
@@ -243,9 +291,8 @@ function window:ApplyTheme(theme, class, key)
         end
         self.bar:SetColorTexture(unpack(theme.colors.glow or theme.colors.accent))
         if self.aura and not neutral then self.aura:Paint(theme, { motion = true }) end
-        self.nav:SetText(self.modules[self.selected].module.title .. "  >")
-        for i, item in ipairs(self.modules) do
-            item.container:SetShown(i == self.selected)
+        self:UpdatePage()
+        for _, item in ipairs(self.modules) do
             item.module:ApplyTheme(theme)
             item.module:Refresh(class, key)
         end

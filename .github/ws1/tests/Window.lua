@@ -4,7 +4,7 @@ c:event("ADDON_LOADED","PythonUI")
 c:event("PLAYER_LOGIN")
 local w, stats = ns.SpecWindow, ns.StatPriority
 local root = w.root
-assert(root.shown and root.x==4 and root.y==-4 and not w.nav.shown)
+assert(root.shown and root.x==4 and root.y==-4 and w.nav.shown and #w.tabs==3 and w.selected==1)
 local function occupy(x,y,width,height)
     local f=CreateFrame()
     f.left,f.bottom=x,768-y-height
@@ -71,8 +71,47 @@ for class, specs in pairs(ns.Stats) do
         end
     end
 end
+-- PvP: an order, reasons and stats to skip for every specialization. Gold: places for every class.
+local function short(text, max, where) assert(type(text)=="string" and #text >= 3 and #text <= max, where .. tostring(text)) end
+for class, specs in pairs(ns.Stats) do
+    for key in pairs(specs) do
+        local where, seen = "PvP " .. class .. " " .. key .. ": ", {}
+        local info = assert(ns:PvpStats(class, key), where)
+        assert(#info.stats >= 4 and #info.skip >= 1 and info.source:match("^https://[%w%./%-]+$"), where)
+        for _, list in ipairs({ info.stats, info.skip }) do
+            for _, item in ipairs(list) do
+                short(item.label, 30, where)
+                short(item.reason, 95, where .. item.label .. " ")
+                assert(not seen[item.label], where .. item.label .. " twice")
+                seen[item.label] = true
+            end
+        end
+    end
+    local farms = assert(ns.Gold.classes[class], class)
+    assert(#farms == 3)
+end
+assert(not ns:PvpStats("ROGUE", "DEFAULT"))
+local function farm(f, where)
+    short(f[1], 30, where) short(f.where, 60, where) short(f.how, 95, where)
+    assert(f[2] <= f[3] and f[3] <= 60 and (f.pays or 1) > 0, where .. f[1])
+end
+for class, farms in pairs(ns.Gold.classes) do for _, f in ipairs(farms) do farm(f, class .. " ") end end
+for _, name in ipairs({ "world", "gathering" }) do for _, f in ipairs(ns.Gold[name]) do farm(f, name .. " ") end end
+for level = 10, 60 do -- there is always a place to go
+    local found
+    for _, f in ipairs(ns.Gold.world) do found = found or level >= f[2] and level <= f[3] end
+    assert(found, "no farm at level " .. level)
+end
+local stat, names = ns.GoldPage.Stat, {}
+ns.GoldPage.Stat = function(self, mark, name, ...) names[#names + 1] = mark .. " " .. name return stat(self, mark, name, ...) end
+ns.GoldPage:Refresh("MAGE", "FROST")
+ns.GoldPage.Stat = nil
+assert(names[1]=="1 Maraudon Scepter run" and names[2]=="2 Whip Lashers", names[1]) -- best paid first
 -- Nothing is wider than the space inside the painted rim.
-for _, line in ipairs(stats.lines) do assert(line.x + line.w <= w.CONTENT) end
+for _, page in ipairs({ stats, ns.PvpPage, ns.GoldPage }) do
+    assert(#page.lines > 0 and page.lines ~= (page == stats and {} or stats.lines))
+    for _, line in ipairs(page.lines) do assert(line.x + line.w <= w.CONTENT) end
+end
 assert(w.CONTENT + 2 * 35 * w.panel.scale <= root.w)
 c.class="DRUID"
 c:event("PLAYER_ENTERING_WORLD")
@@ -90,9 +129,17 @@ local module={id="test",title="Test",Create=function(self,parent) parent:SetHeig
     ApplyTheme=function(self,theme) self.theme=theme end,
     Refresh=function(self,_,key) self.key=key end}
 assert(w:RegisterModule(module) and not w:RegisterModule(module))
-assert(w.nav.shown and module.theme==ns.Neutral and module.key=="FERAL")
-w.nav.scripts.OnClick()
-assert(w.selected==2 and root.h*root.scale<=768)
+assert(w.nav.shown and #w.tabs==4 and module.theme==ns.Neutral and module.key=="FERAL")
+w.tabs[4].scripts.OnClick()
+assert(w.selected==4 and w.db.page=="test" and root.h*root.scale<=768)
+-- Tabs also switch in combat, and the page is remembered.
+c.combat=true
+w.tabs[2].scripts.OnClick()
+c.combat=false
+assert(w.selected==2 and w.db.page=="pvpStats" and w.modules[2].container.shown and not w.modules[4].container.shown)
+w.selected=1
+w:PlaceTabs()
+assert(w.selected==2)
 
 -- Match the WS3 recipe contract independently of the neutral field names.
 local art = {name="Test Feral", colors={

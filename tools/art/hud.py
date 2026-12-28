@@ -66,7 +66,7 @@ def smoke(im, a, x, y, w, h, scale, time=7):
 
 def aura(im, A, c, x, y, w, h, scale, plate=False, border=None):
     g = 20 * Z
-    nine(im, tint(shared('Glow'), c, .85), 28, x - g, y - g, w + 2 * g, h + 2 * g, Z)
+    nine(im, tint(shared('Glow'), c, .85), 26, x - g, y - g, w + 2 * g, h + 2 * g, Z)
     parts = smoke(im, A['barSmoke'], x, y, w, h, scale)
     for front, p in parts:
         if not front:
@@ -101,16 +101,17 @@ def portrait(im, A, c, x, y, time=9):
     """x, y: top left of PlayerFrame."""
     cx, cy = x + 54 * Z, y + 49 * Z
     put = lambda a, size, add=False, alpha=1: paint(im, a, cx - size * Z / 2, cy - size * Z / 2, size * Z, size * Z, add=add, alpha=alpha)
-    put(tint(shared('Halo'), c, .9), 170 * 1.25, True)
-    put(turn(A['minimapSmoke'], 360 * time / 46), 116)
-    put(A['portraitRing'], 136)
-    put(turn(A['minimapSmoke'], 360 * time / 29, True), 134, alpha=.6)
-    put(tint(shared('Sparks'), c), 150, True)
+    fit = 1.27  # with a dragon
+    put(tint(shared('Halo'), c, .9), 170 * fit, True)
+    put(turn(A['minimapSmoke'], 360 * time / 46), 116 * fit, alpha=.78)
+    put(A['portraitRing'], 136 * fit)
+    put(turn(A['minimapSmoke'], 360 * time / 29, True), 134 * fit, alpha=.6 * .78)
+    put(tint(shared('Motes'), c), 150 * fit, True)
     d = dragon()
     for i in range(8):
-        o = 2.5 * Z
+        o = 2 * Z
         lum = d[..., :3].mean(2, keepdims=True)
-        paint(im, np.dstack([lum * np.array(c, np.float32), d[..., 3:]]), cx - 62 * Z + np.cos(i * np.pi / 4) * o, cy - 64 * Z + np.sin(i * np.pi / 4) * o, 128 * Z, 128 * Z, add=True)
+        paint(im, np.dstack([lum * np.array(c, np.float32), d[..., 3:]]), cx - 62 * Z + np.cos(i * np.pi / 4) * o, cy - 64 * Z + np.sin(i * np.pi / 4) * o, 128 * Z, 128 * Z, add=True, alpha=.5)
     g = np.mgrid[-1:1:160j, -1:1:160j]
     r = np.hypot(*g)
     face = np.dstack([np.full_like(r, .30) + .2 * g[0], .26 - .1 * g[1], .34 - .1 * g[0], np.ones_like(r)]) * (r < .98)[..., None]
@@ -120,6 +121,7 @@ def portrait(im, A, c, x, y, time=9):
     for dy, h, col in ((46, 15, (.1, .55, .12)), (61, 10, (.1, .25, .7))):
         im[int(y + dy * Z):int(y + (dy + h) * Z), int(x + 87 * Z):int(x + 211 * Z)] = col
     paint(im, d, cx - 62 * Z, cy - 64 * Z, 128 * Z, 128 * Z)
+    paint(im, A['minimapFlanks'][:, :256], cx - 32 * Z, cy + 17 * Z, 58 * Z, 58 * Z)
 
 
 STAT = '''
@@ -150,10 +152,10 @@ return list
 
 
 def wrap(text, name, width):
-    f, lines = font(name), ['']
+    f, lines = font(name, Z), ['']  # measured at the size it is drawn
     for word in text.split(' '):
         q = (lines[-1] + ' ' + word).strip()
-        if f.getlength(q) <= width:
+        if f.getlength(q) <= width * Z:
             lines[-1] = q
         else:
             lines.append(word)
@@ -249,7 +251,7 @@ def hud(tid, opened=False):
             button(im, A, ox + (n * PITCH + 22.5) * Z, oy - (r * 51 + 22.5) * Z, n + r, Z)
     # experience bar above them
     x, y, w = W / 2 - 281 * Z, H - 60 - 200 * Z, 562 * Z
-    aura(im, A, c, x - 3 * Z, y - 3 * Z, w + 6 * Z, 17 * Z, .5, border=.32)
+    aura(im, A, c, x - 2.4 * Z, y - 2.4 * Z, w + 4.8 * Z, 15.8 * Z, .42, border=.32)
     im[int(y):int(y + 11 * Z), int(x):int(x + w)] = .03
     im[int(y):int(y + 11 * Z), int(x):int(x + w * .6)] = (.42, .1, .5)
     # two side bars

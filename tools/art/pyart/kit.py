@@ -190,8 +190,9 @@ def shared():
     y, x = np.mgrid[0:64, 0:64] + .5 - 32
     dx, dy = abs(x) - 12, abs(y) - 12  # the outline lies 20 px inside the edge
     n = np.where((dx > 0) & (dy > 0), np.hypot(dx, dy), np.maximum(dx, dy))
-    a = np.where(n > 0, np.exp(-(n.clip(0) / 7.5) ** 1.3), np.exp(n / 2.2)) * np.clip((20 - n) / 6, 0, 1)
-    out['Glow'] = flat((1, 1, 1), a * .85)
+    inside = np.clip(1 + n / 6, 0, 1)  # fades to nothing 6 px inside, without a crease along the outline
+    a = np.exp(-(n.clip(0) / 7.5) ** 1.5) * inside ** 2 * (3 - 2 * inside) * np.clip((20 - n) / 6, 0, 1)
+    out['Glow'] = flat((1, 1, 1), a * .7)
     y, x = (np.mgrid[0:256, 0:256] + .5 - 128) / 128
     r, t = np.hypot(x, y), np.arctan2(x, -y)
     rays = .75 + .25 * np.sin(t * 9 + np.sin(t * 4) * 2) * np.sin(t * 5 + 1)
@@ -206,6 +207,11 @@ def shared():
         if s > 1.9:
             a = np.maximum(a, .8 * (np.exp(-abs(dx) / 5 - dy ** 2 / 1.2) + np.exp(-abs(dy) / 5 - dx ** 2 / 1.2)) * (np.hypot(dx, dy) < 14))
     out['Sparks'] = flat((1, 1, 1), a.clip(0, 1) * np.clip((r - .575) / .03, 0, 1))
+    g, a = np.random.default_rng(5), np.zeros((256, 256))
+    for i in range(13):  # a few faint motes for the small portrait
+        q, k, s = (i + g.uniform(-.35, .35)) * 2 * np.pi / 13, g.uniform(.64, .86), g.uniform(.9, 1.5)
+        a = np.maximum(a, g.uniform(.2, .42) * np.exp(-(((x - k * np.sin(q)) * 128) ** 2 + ((y + k * np.cos(q)) * 128) ** 2) / (2 * s * s)))
+    out['Motes'] = flat((1, 1, 1), a)
     return out
 
 

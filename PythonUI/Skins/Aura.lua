@@ -15,10 +15,10 @@ ns.Aura = Aura
 
 Aura.MEDIA = "Interface\\AddOns\\PythonUI\\Media\\Shared\\"
 
-local GLOW_OUT, GLOW_SLICE = 20, 28
+local GLOW_OUT, GLOW_SLICE = 20, 26 -- bars from 12 units on keep the glow whole
 local BORDER_SLICE, BORDER_RIM = 48, 30 -- the rim of the hollow frame starts 27 px inside
 local PLATE_SCALE, PLATE_SLICE, PLATE_RIM = 0.5, 32, 16
-local STEP = 1 / 40       -- smoke does not need more pictures than this
+local STEP = 1 / 20       -- small, slow smoke does not need more pictures than this
 
 -- A soft light that breathes.
 function Aura.Pulse(region, low, high, seconds)
@@ -70,7 +70,7 @@ function Aura.New(parent, style)
 	local frame = CreateFrame("Frame", nil, parent)
 	frame:EnableMouse(false)
 	frame:Hide()
-	local self = setmetatable({ frame = frame, style = style, time = math.random() * 60, wait = 0 }, Aura)
+	local self = setmetatable({ frame = frame, style = style, time = math.random() * 60, wait = math.random() * STEP }, Aura)
 
 	local glow = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
 	glow:SetPoint("TOPLEFT", frame, "TOPLEFT", -GLOW_OUT, GLOW_OUT)
@@ -112,7 +112,7 @@ function Aura:Paint(theme, options)
 	self.frame:SetScript("OnUpdate", options.motion and self.smokePath and function(_, elapsed)
 		self.time, self.wait = self.time + elapsed, self.wait + elapsed
 		if self.wait >= STEP and self.fitted then
-			self.wait = 0
+			self.wait = self.wait % STEP -- so that the auras keep taking turns
 			self.smoke:Draw(self.time)
 		end
 	end or nil)

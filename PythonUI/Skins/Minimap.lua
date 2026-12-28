@@ -69,8 +69,8 @@ local hooksInstalled = false
 
 -- Two copies of the smoke turn at different speeds: one behind the ring, a thinner one over it.
 local SMOKE = {
-	{ layer = 0, alpha = 1, seconds = 80 },
-	{ layer = 2, alpha = 0.55, seconds = 47, mirrored = true },
+	{ layer = 0, alpha = ns.Smoke.OPACITY, seconds = 80 },
+	{ layer = 2, alpha = 0.55 * ns.Smoke.OPACITY, seconds = 47, mirrored = true },
 }
 
 local art -- { frame, ring, ornament, smoke }

@@ -160,8 +160,12 @@ local function UpdateCaps()
 	end
 end
 
+local STEP = 1 / 30 -- smoke pictures per second, however fast the game runs
+local wait = 0
 local function OnUpdate(_, elapsed)
-	time = time + elapsed
+	time, wait = time + elapsed, wait + elapsed
+	if wait < STEP then return end
+	wait = wait % STEP
 	wrap.smoke:Draw(time)
 end
 

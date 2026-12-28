@@ -2,6 +2,7 @@
 	<Script file="Util.lua"/>
 	<Script file="Buttons.lua"/>
 	<Script file="Smoke.lua"/>
+	<Script file="Outline.lua"/>
 	<Script file="Aura.lua"/>
 	<Script file="BarWrap.lua"/>
 	<Script file="Gamepad.lua"/>

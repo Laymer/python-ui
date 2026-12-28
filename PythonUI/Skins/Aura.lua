@@ -1,8 +1,8 @@
--- Glow, moving smoke and a themed border around any rectangle of the interface.
+-- Moving smoke and a themed border around any rectangle of the interface.
 --
 --   local aura = ns.Aura.New(parent, { smoke = 0.6, border = 0.4, plate = true })
 --       smoke: size of the smoke, border: size of the hollow frame (nil: none),
---       plate: dark ground inside
+--       plate: dark ground inside, edge: size of the edging that the main bar has (nil: none)
 --   aura.frame            our own frame: anchor it, its rectangle is the outline
 --   aura:Paint(theme, { motion = true, plate = true })
 --   aura:SetShown(shown)
@@ -15,21 +15,45 @@ ns.Aura = Aura
 
 Aura.MEDIA = "Interface\\AddOns\\PythonUI\\Media\\Shared\\"
 
-local GLOW_OUT, GLOW_SLICE = 20, 26 -- bars from 12 units on keep the glow whole
 local BORDER_SLICE, BORDER_RIM = 48, 30 -- the rim of the hollow frame starts 27 px inside
 local PLATE_SCALE, PLATE_SLICE, PLATE_RIM = 0.5, 32, 16
 local STEP = 1 / 20       -- small, slow smoke does not need more pictures than this
 
--- A soft light that breathes.
-function Aura.Pulse(region, low, high, seconds)
+local moves = setmetatable({}, { __mode = "k" }) -- animation group -> its animation
+
+-- A soft light that breathes, flickers or beats like a heart: see SetPulse.
+function Aura.Pulse(region)
 	local group = region:CreateAnimationGroup()
 	group:SetLooping("BOUNCE")
 	local alpha = group:CreateAnimation("Alpha")
+	alpha:SetSmoothing("IN_OUT")
+	moves[group] = alpha
+	return group
+end
+
+function Aura.SetPulse(group, low, high, seconds)
+	group:Stop()
+	local alpha = moves[group]
 	alpha:SetFromAlpha(low)
 	alpha:SetToAlpha(high)
 	alpha:SetDuration(seconds)
-	alpha:SetSmoothing("IN_OUT")
+end
+
+-- anticlockwise: negative seconds for one turn
+function Aura.Turn(texture, seconds)
+	local group = texture:CreateAnimationGroup()
+	group:SetLooping("REPEAT")
+	local rotation = group:CreateAnimation("Rotation")
+	rotation:SetOrigin("CENTER", 0, 0)
+	rotation:SetDegrees(seconds > 0 and -360 or 360)
+	rotation:SetDuration(math.abs(seconds))
+	moves[group] = rotation
 	return group
+end
+
+function Aura.SetTurn(group, seconds)
+	group:Stop()
+	moves[group]:SetDuration(math.abs(seconds))
 end
 
 function Aura.Play(group, on)
@@ -72,26 +96,32 @@ function Aura.New(parent, style)
 	frame:Hide()
 	local self = setmetatable({ frame = frame, style = style, time = math.random() * 60, wait = math.random() * STEP }, Aura)
 
-	local glow = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
-	glow:SetPoint("TOPLEFT", frame, "TOPLEFT", -GLOW_OUT, GLOW_OUT)
-	glow:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", GLOW_OUT, -GLOW_OUT)
-	glow:SetTexture(Aura.MEDIA .. "Glow.tga")
-	Slice(glow, GLOW_SLICE)
-	self.glow, self.pulse = glow, Aura.Pulse(glow, 0.55, 1, 2.6)
-
 	self.smoke = ns.Smoke.New(frame)
 	if style.plate then self.plate = CreateSliced(frame, PLATE_SCALE, PLATE_RIM, PLATE_SLICE, "BORDER") end
 	if style.border then self.border = CreateSliced(frame, style.border, BORDER_RIM, BORDER_SLICE, "OVERLAY") end
+
+	if style.edge then self.edge = { back = {}, front = {} } end
 
 	frame:SetScript("OnSizeChanged", function() self:Fit() end)
 	frame:SetScript("OnShow", function() self:Fit() end)
 	return self
 end
 
+-- The edging of the main bar in small, without its ground. It never changes, so it costs nothing.
+function Aura:PlaceEdge(width, height)
+	local wrap, scale = ns.BarWrap, self.style.edge
+	local columns = wrap.Split(width, wrap.MARGIN_X, 1, 5, wrap.TEX_W, true, scale)
+	local rows = wrap.Split(height, wrap.MARGIN_Y, 0.5, 1, wrap.TEX_H, true, scale)
+	for layer, pool in pairs(self.edge) do
+		wrap.PlacePieces(self.frame, pool, layer, self.edgePaths[layer], columns, rows, true)
+	end
+end
+
 function Aura:Fit()
 	local width, height = self.frame:GetSize()
 	if Skin.IsSecret(width) or Skin.IsSecret(height) then return end
 	self.fitted = width > 1 and height > 1
+	if self.edge and self.fitted and self.edgePaths then self:PlaceEdge(width, height) end
 	if self.fitted and self.smokePath then
 		self.smoke:Place(width, height, self.style.smoke)
 		self.smoke:Draw(self.time)
@@ -102,13 +132,16 @@ end
 
 function Aura:Paint(theme, options)
 	self.smokePath = Skin.Texture(theme, "barSmoke")
-	if self.smokePath then self.smoke:SetTexture(self.smokePath) end
-	local r, g, b = Skin.Color(theme, "glow")
-	self.glow:SetVertexColor(r, g, b)
+	if self.smokePath then
+		self.smoke:SetTexture(self.smokePath)
+		self.smoke:SetStyle(Skin.Style(theme))
+	end
+	if self.edge then
+		self.edgePaths = { back = Skin.Texture(theme, "barBack"), front = Skin.Texture(theme, "barFront") }
+	end
 	if self.plate then PaintSliced(self.plate, options.plate and Skin.Texture(theme, "barPlate") or nil) end
 	if self.border then PaintSliced(self.border, Skin.Texture(theme, "frameBorder")) end
 
-	Aura.Play(self.pulse, options.motion)
 	self.frame:SetScript("OnUpdate", options.motion and self.smokePath and function(_, elapsed)
 		self.time, self.wait = self.time + elapsed, self.wait + elapsed
 		if self.wait >= STEP and self.fitted then

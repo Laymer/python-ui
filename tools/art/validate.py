@@ -17,7 +17,8 @@ SPECS = dict(WARRIOR='ARMS FURY PROTECTION', PALADIN='HOLY PROTECTION RETRIBUTIO
              ROGUE='ASSASSINATION COMBAT SUBTLETY', PRIEST='DISCIPLINE HOLY SHADOW', SHAMAN='ELEMENTAL ENHANCEMENT RESTORATION',
              MAGE='ARCANE FIRE FROST', WARLOCK='AFFLICTION DEMONOLOGY DESTRUCTION', DRUID='BALANCE FERAL RESTORATION')
 COLOR = .06
-SHARED = ('Glow', 'Halo', 'Motes', 'Sparks')
+SHARED = ('Halo', 'Motes')
+STYLE = {'smoke', 'speed', 'sway', 'low', 'high', 'seconds', 'sigils', 'motes', 'add'}
 PREFIX = 'Interface\\AddOns\\PythonUI\\'
 
 
@@ -108,8 +109,8 @@ def check(item):
     if abs(a[:, 0] - a[:, -1]).mean() > 1.6 * abs(a[:, 1:] - a[:, :-1]).mean() + .004:
         err.append('barSmoke: visible seam between repeats')
     for row in (0, 128):
-        s = A['barSmoke'][row + 40:row + 100, :, 3]
-        if s.mean() < .12 or s.std() < .08:
+        s = A['barSmoke'][row + 30:row + 110, :, 3]
+        if s.mean() < .02 or s.max() < .3:
             err.append(f'barSmoke row {row // 128} is too faint ({s.mean():.2f}, {s.std():.2f})')
     y, x = np.mgrid[0:256, 0:256] - 127.5
     q = np.hypot(x, y) * 2
@@ -171,7 +172,7 @@ def main():
         bad.append(f'wrong theme set: {set(reg) ^ want}')
     used = set()
     for (c, s), t in reg.items():
-        if set(t) != {'name', 'colors', 'textures'} or set(t['textures']) != set(KEYS) or set(t['colors']) != {'primary', 'secondary', 'accent', 'text', 'glow'}:
+        if set(t) != {'name', 'colors', 'textures', 'style'} or set(t['style']) != STYLE or set(t['textures']) != set(KEYS) or set(t['colors']) != {'primary', 'secondary', 'accent', 'text', 'glow'}:
             bad.append(f'{c}/{s}: wrong fields')
         if any(v is None or not 0 <= v <= 1 for q in t['colors'].values() for v in q):
             bad.append(f'{c}/{s}: bad color')

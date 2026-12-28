@@ -31,7 +31,7 @@ local ActionBars = {
 		{ key = "rangeTint", label = "Red icons when out of range", type = "toggle" },
 		{ key = "platesMainOnly", label = "Bar background on main bar only", type = "toggle" },
 		{ key = "wrap", label = "Wraparound art on the main bar and bars stacked on it", type = "toggle" },
-		{ key = "sideArt", label = "Glow and smoke around side bars and other bars", type = "toggle" },
+		{ key = "sideArt", label = "Effects around side bars and other bars", type = "toggle" },
 		{ key = "hideGround", label = "Remove the solid background behind the buttons", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
 		{ key = "endCaps", label = "Themed end caps", type = "toggle" },

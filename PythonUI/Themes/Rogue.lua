@@ -10,6 +10,7 @@ ns.Themes:Register("ROGUE", "ASSASSINATION", {
         text = { 0.933, 0.984, 0.886, 1 },
         glow = { 0.557, 0.902, 0.118, 1 },
     },
+    style = { smoke = 0.95, speed = 0.5, sway = 1.6, low = 0.35, high = 0.75, seconds = 1.8, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\ButtonBackdrop.tga",
@@ -43,6 +44,7 @@ ns.Themes:Register("ROGUE", "COMBAT", {
         text = { 0.973, 0.941, 0.863, 1 },
         glow = { 1.000, 0.776, 0.353, 1 },
     },
+    style = { smoke = 0.4, speed = 2.6, sway = 0.3, low = 0.2, high = 0.35, seconds = 2, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\ButtonBackdrop.tga",
@@ -76,6 +78,7 @@ ns.Themes:Register("ROGUE", "SUBTLETY", {
         text = { 0.984, 0.925, 0.918, 1 },
         glow = { 1.000, 0.371, 0.345, 1 },
     },
+    style = { smoke = 1.0, speed = 0.6, sway = 1.3, low = 0.2, high = 0.65, seconds = 0.85, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\ButtonBackdrop.tga",
@@ -109,6 +112,7 @@ ns.Themes:Register("ROGUE", "DEFAULT", {
         text = { 0.984, 0.973, 0.902, 1 },
         glow = { 1.000, 0.957, 0.408, 1 },
     },
+    style = { smoke = 0.8, speed = 0.7, sway = 1.0, low = 0.35, high = 0.5, seconds = 4, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\ButtonBackdrop.tga",

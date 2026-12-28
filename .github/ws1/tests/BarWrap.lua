@@ -22,6 +22,7 @@ function object:ClearAllPoints() self.points = {} end
 function object:SetPoint(point, _, _, x, y) self.points[point] = {x, y} end
 function object:SetTexCoord(...) self.coords = {...} end
 function object:SetTexture(path, mode) self.path, self.wrapMode = path, mode end
+function object:SetBlendMode() end
 function object:SetGradient(way, from, to) self.fade = {way, from[4], to[4]} end
 
 local frames, originalFrame, originalColor = {}, CreateFrame, CreateColor

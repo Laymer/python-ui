@@ -157,7 +157,7 @@ local function StatusBarBox(container)
 	return bar or container -- all bars of a container share one place
 end
 
-local BAR_OUTSET = 2.4 -- the rim of the hollow frame then touches the bar
+local BAR_OUTSET = 1
 
 local function Create()
 	if BagsBar and db.bags then
@@ -174,7 +174,7 @@ local function Create()
 			local bar = _G[name]
 			if bar then
 				local o = BAR_OUTSET
-				Surround(StatusBarBox(bar), "experience", bar, { o, o, o, o }, { smoke = 0.42, border = 0.32 })
+				Surround(StatusBarBox(bar), "experience", bar, { o, o, o, o }, { smoke = 0.42, edge = 0.36 })
 			end
 		end
 	end

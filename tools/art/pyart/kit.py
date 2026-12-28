@@ -187,26 +187,11 @@ GROUPS = ('bar', 'ring', 'crown', 'portrait', 'small', 'smoke', 'caps', 'signs')
 def shared():
     """White light for all themes, colored in the game. Premultiplying is not needed: color is constant."""
     out = {}
-    y, x = np.mgrid[0:64, 0:64] + .5 - 32
-    dx, dy = abs(x) - 12, abs(y) - 12  # the outline lies 20 px inside the edge
-    n = np.where((dx > 0) & (dy > 0), np.hypot(dx, dy), np.maximum(dx, dy))
-    inside = np.clip(1 + n / 6, 0, 1)  # fades to nothing 6 px inside, without a crease along the outline
-    a = np.exp(-(n.clip(0) / 7.5) ** 1.5) * inside ** 2 * (3 - 2 * inside) * np.clip((20 - n) / 6, 0, 1)
-    out['Glow'] = flat((1, 1, 1), a * .7)
     y, x = (np.mgrid[0:256, 0:256] + .5 - 128) / 128
     r, t = np.hypot(x, y), np.arctan2(x, -y)
     rays = .75 + .25 * np.sin(t * 9 + np.sin(t * 4) * 2) * np.sin(t * 5 + 1)
     a = np.clip((r - .5) / .09, 0, 1) * np.exp(-(np.clip(r - .57, 0, None) / .17) ** 1.5) * rays * np.clip((1 - r) / .1, 0, 1)
     out['Halo'] = flat((1, 1, 1), a * .8)
-    g, a = np.random.default_rng(12), np.zeros((256, 256))
-    for _ in range(46):  # drifting sparks, a few of them stars
-        q, k, s = g.uniform(0, 2 * np.pi), g.uniform(.64, .94), g.uniform(.9, 2.3)
-        dx, dy = (x - k * np.sin(q)) * 128, (y + k * np.cos(q)) * 128
-        a = np.maximum(a, g.uniform(.5, 1) * np.exp(-(dx ** 2 + dy ** 2) / (2 * s * s)))
-        a = np.maximum(a, .35 * np.exp(-(dx ** 2 + dy ** 2) / (2 * (s * 2.6) ** 2)))
-        if s > 1.9:
-            a = np.maximum(a, .8 * (np.exp(-abs(dx) / 5 - dy ** 2 / 1.2) + np.exp(-abs(dy) / 5 - dx ** 2 / 1.2)) * (np.hypot(dx, dy) < 14))
-    out['Sparks'] = flat((1, 1, 1), a.clip(0, 1) * np.clip((r - .575) / .03, 0, 1))
     g, a = np.random.default_rng(5), np.zeros((256, 256))
     for i in range(13):  # a few faint motes for the small portrait
         q, k, s = (i + g.uniform(-.35, .35)) * 2 * np.pi / 13, g.uniform(.64, .86), g.uniform(.9, 1.5)
@@ -215,8 +200,8 @@ def shared():
     return out
 
 
-def render_group(th, w, group):
-    """w: the theme's Wrap recipe from themes/wraps.py."""
+def render_group(th, w, group, kind='smoke'):
+    """w: the theme's Wrap recipe from themes/wraps.py, kind: from themes/styles.py."""
     if group == 'small':
         b = render_border(th, w.rail)
         d = dict(buttonBorder=b, buttonBackdrop=backdrop(th), buttonHover=hover(th, b), buttonPressed=pressed(th, b),
@@ -226,7 +211,7 @@ def render_group(th, w, group):
     elif group == 'smoke':
         s, seed = SmokeOnly('bar'), zlib.crc32(th.id.encode()) % 100000
         w.wrap(s)
-        d = dict(barSmoke=strip_smoke(s.fogs, seed), minimapSmoke=ring_smoke(s.fogs, seed))
+        d = dict(barSmoke=strip_smoke(s.fogs, seed, kind), minimapSmoke=ring_smoke(s.fogs, seed, kind))
     elif group == 'caps':
         d = dict(barCaps=render_caps(w.cap, th.id), minimapFlanks=flanks(w.cap, th.id))
     elif group == 'crown':

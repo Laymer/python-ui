@@ -32,6 +32,12 @@ function Skin.Color(theme, key, alpha)
 	return r, g, b, alpha or color[4] or color.a or 1
 end
 
+-- How the effects of a theme look and move (tools/art/themes/styles.py).
+local PLAIN = { smoke = 0.8, speed = 1, sway = 1, low = 0.35, high = 0.6, seconds = 3 }
+function Skin.Style(theme)
+	return theme and theme.style or PLAIN
+end
+
 -- Ledger: remembers the original value of a property before the first change and
 -- puts it back on restore. One ledger per component, so each restores on its own.
 --

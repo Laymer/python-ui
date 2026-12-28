@@ -292,7 +292,7 @@ def fury(s):
     s.strand(EMBER, 3.4, 6, 6, 9, vary=.7, bevel=1.5, shadow=.3, outline=.4)
     s.strand(IRON, 7, 5, 4, 3, 1, layer='front')
     s.drips(BLOOD, 74, (12, 34), 7)
-    s.fog('#5a0a02 #e03808 #ffb050', reach=42, dens=.85, turb=1.4, cell=60, layer='mist', alpha=.6)
+    s.fog('#3a0202 #b80c08 #ff4a30', reach=42, dens=.85, turb=1.4, cell=60, layer='mist', alpha=.6)
 
 
 def pr_cap(p, side):

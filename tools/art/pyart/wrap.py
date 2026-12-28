@@ -347,13 +347,13 @@ def sigils(th):
     return half(np.dstack([np.broadcast_to(c, al.shape + (3,)) * (1 - core) + core, al]))
 
 
-def two_smokes(fogs):
+def two_smokes(fogs, kind='smoke'):
     """Body and wisps. Themes without a body get a darker, thinner one in the color of the wisps."""
     get = {f['layer']: f for f in fogs}
     wisps = get['mist']
     body = get.get('back')
     if not body:
-        dark = ' '.join('#' + ''.join(f'{int(v * 255 * .5):02x}' for v in rgb(c)) for c in wisps['ramp'].split())
+        dark = ' '.join('#' + ''.join(f'{int(v * 255 * (.5 if kind == 'smoke' else .8)):02x}' for v in rgb(c)) for c in wisps['ramp'].split())
         body = dict(wisps, ramp=dark, dens=.85, turb=1.2, alpha=.75)
     return dict(body, alpha=min(.95, body['alpha'])), dict(wisps, alpha=min(.92, max(.62, wisps['alpha'] * 1.35)))
 
@@ -385,20 +385,73 @@ def smoke(f, s, n, seed, period, limit, wisps):
     return np.dstack([ramp[i] * (1 - t) + ramp[i + 1] * t, a])
 
 
-def strip_smoke(fogs, seed):
+def effect(kind, f, s, n, seed, period, limit, wisps):
+    """The other shapes: flame, mist, rays, bolt, wave, wind. Arguments as for smoke, which is the default."""
+    if kind == 'smoke' or kind == 'bolt' and not wisps:
+        a = smoke(f, s, n, seed, period, limit, wisps)
+        a[..., 3] *= .55 if kind == 'bolt' else 1
+        return a
+    c, wrap, y, reach = f['cell'], (period, 1024), n + 512, f['reach'] * 1.25
+    line = lambda size, k, oct=2: fbm(s, y * 0 + 7, size, 99, seed + k, wrap, oct)  # changes along the edge only
+    big, out = fbm(s, y, c, c * .8, seed + 2, wrap, 4), np.clip(n, 0, None)
+    if kind == 'flame':  # tongues that end in a point, hot at the root
+        w = c * (.5 if wisps else .85)
+        bent = s + fbm(s, y, c * 1.3, c, seed, wrap, 2) * out * .5
+        h = fbm(bent, y * 0 + 7, w, 99, seed + 3, wrap, 2)
+        v = 1 - out / (reach * (1.0 if wisps else 1.35) * (.22 + .95 * np.clip(h * .95 + .35, 0, 1)))
+        d, t = smoothstep(0, .5, v) * (.75 + .5 * big), np.clip(v * 1.05 + big * .15, 0, 1)
+        # Tongues stand apart and start at different heights, so their roots never form a line.
+        d *= smoothstep(-.45, .2, h) * smoothstep(-6 + 10 * h, 24 + 16 * line(c * .7, 12), n + 10 * big)
+    elif kind == 'mist':  # round puffs with gaps, never a strip along the edge
+        bank = fbm(s, y, c * (1.1 if wisps else 1.6), c * .9, seed + 4, wrap, 3)
+        far = reach * (.95 + .5 * line(c * 1.2, 11))
+        d = np.exp(-(out / np.maximum(far, 8)) ** 2) * smoothstep(-.25, .75, bank + .25 * big + (0 if wisps else .2))
+        d *= smoothstep(-6, 16 + 16 * line(c * .9, 12), n)
+        t = np.clip(.45 + bank * .4 + big * .15, 0, 1)
+    elif kind == 'rays':  # shafts of light, straight out
+        shaft = np.clip(fbm(s - n * .12, y * 0 + 7, c * (.4 if wisps else 1.1), 99, seed + 5, wrap, 2) * 1.25 + .1, 0, 1) ** 1.5
+        d = shaft * np.exp(-(out / (reach * (1 + .6 * line(c * 1.7, 6)))) ** 1.15) * (1.15 if wisps else .7)
+        t = .25 + .75 * shaft
+    elif kind == 'bolt':  # thin jagged arcs that come and go along the edge
+        d = 0 * n
+        for i, base in enumerate((.12, .42, .8)):
+            path = reach * (base + .42 * line(c * 1.1, 20 + i, 5))
+            on = smoothstep(-.15, .25, line(c * 2.6, 30 + i))
+            d = np.maximum(d, on * (1 - .2 * i) * (np.exp(-((n - path) / 1.7) ** 2) + .4 * np.exp(-abs(n - path) / 6)))
+        t = np.clip(d * 1.1, 0, 1)
+    elif kind == 'wave':  # crests that roll along, one behind the other
+        k, d = max(2, round(period / (c * 2.1))), 0 * n
+        for i in range(4):
+            crest = reach * (.08 + .27 * i) + reach * .15 * np.sin(TAU * k * s / period + i * 1.9 + line(c * 3, 8) * 1.4)
+            back = np.where(n < crest, np.exp(-(crest - n) / 9) * .5, 0)
+            d = np.maximum(d, (1 - .21 * i) * np.maximum(np.exp(-((n - crest) / 2.6) ** 2), back))
+        d, t = d * (.85 if wisps else .5), np.clip(d * 1.05, 0, 1)
+    else:  # wind: ribbons that curl away from the edge
+        curl = 34 * line(c * 1.5, 9) + .35 * out * line(c * 2.2, 13)
+        streak = np.clip(fbm(s, y + curl, c * 2, c * (.22 if wisps else .5), seed + 7, wrap, 2) * 1.8 + (0 if wisps else .15), 0, 1)
+        streak *= smoothstep(-.4, .2, line(c * 1.4, 14))
+        d, t = streak * np.exp(-(out / (reach * .9)) ** 1.6), .35 + .65 * streak
+    ramp = np.array([rgb(k) for k in f['ramp'].split()])
+    a = np.clip(d, 0, 1) * smoothstep(limit, limit * .5, n) * np.clip(f['alpha'] * 1.25, .6, .95)
+    t = np.clip(t, 0, 1) * (len(ramp) - 1)
+    i = np.minimum(t.astype(int), len(ramp) - 2)
+    return np.dstack([ramp[i] * (1 - (t - i)[..., None]) + ramp[i + 1] * (t - i)[..., None], a])
+
+
+def strip_smoke(fogs, seed, kind='smoke'):
     """Two rows of 128 pixels, outside up: body and wisps. Repeats sideways after five buttons."""
     w, h, rows = 512, 128, []
     k = (SMOKE_OUT + SMOKE_IN) * PX / (h - 12)
-    for row, f in enumerate(two_smokes(fogs)):
+    for row, f in enumerate(two_smokes(fogs, kind)):
         y, x = np.mgrid[0:h, -w:2 * w].astype(np.float32) + .5  # neighbors for a seamless shading
         n = SMOKE_OUT * PX - (y - 6) * k
-        a = smoke(f, x * P / w, n, seed + 40 * row, P, SMOKE_OUT * PX, row == 1)[:, w:2 * w]
-        a[..., 3] *= smoothstep(-SMOKE_IN * PX, 0, n[:, w:2 * w]) * smoothstep(6, 16, y[:, w:2 * w])
+        a = effect(kind, f, x * P / w, n, seed + 40 * row, P, SMOKE_OUT * PX, row == 1)[:, w:2 * w]
+        a[..., 3] *= smoothstep(-SMOKE_IN * PX, 5 * PX, n[:, w:2 * w]) * smoothstep(6, 16, y[:, w:2 * w])  # no visible inner edge
         rows.append(a)
     return np.concatenate(rows)
 
 
-def ring_smoke(fogs, seed, size=256):
+def ring_smoke(fogs, seed, kind='smoke', size=256):
     """Smoke around the minimap. It turns in the game, so it looks the same in all directions."""
     z = size * 2
     y, x = (np.mgrid[0:z, 0:z] + .5 - z / 2) * 512 / z
@@ -406,8 +459,8 @@ def ring_smoke(fogs, seed, size=256):
     turn = TAU * RING0
     s = (np.arctan2(x, -y) % TAU) * RING0
     out = np.zeros((z, z, 4))
-    for row, f in enumerate(two_smokes(fogs)):
-        a = smoke(dict(f, reach=min(f['reach'], 44)), s, r - RING0, seed + 40 * row, turn, 58, row == 1)
+    for row, f in enumerate(two_smokes(fogs, kind)):
+        a = effect(kind, dict(f, reach=min(f['reach'], 44)), s, r - RING0, seed + 40 * row, turn, 58, row == 1)
         k = a[..., 3:]
         al = k + out[..., 3:] * (1 - k)
         out = np.dstack([(a[..., :3] * k + out[..., :3] * out[..., 3:] * (1 - k)) / np.maximum(al, 1e-4), al])

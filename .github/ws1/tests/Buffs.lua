@@ -1,6 +1,6 @@
 -- The buff reminder: what counts as missing, when it stays quiet, and how it comes and goes.
 local c, ns = ...
-local kept = {CreateFrame=CreateFrame, UIParent=UIParent, Enum=Enum}
+local kept = {CreateFrame=CreateFrame, UIParent=UIParent, Enum=Enum, UnitGUID=UnitGUID, UnitClass=UnitClass}
 local object = {}
 object.__index = function(_, k) return object[k] or type(k) == "string" and k:match("^%u") and function() end or nil end
 local made = {}
@@ -21,13 +21,14 @@ CreateFrame, UIParent = function(_, _, parent) return new(parent) end, new()
 
 -- The world
 local clock, book, buffs, bag, secret = 1000, {}, {}, {}, false
+local members = {}
 local names = {}
 for id, name in pairs({[1459]="Intellect", [10157]="Intellect", [23028]="Brilliance", [168]="Frost Armor", [7302]="Ice Armor", [10220]="Ice Armor", [6117]="Mage Armor", [22783]="Mage Armor",
-    [6673]="Battle Shout", [2842]="Poisons", [19740]="Might", [19742]="Wisdom", [465]="Devotion", [25780]="Righteous Fury", [25782]="Greater Might"}) do names[id] = name end
+    [6673]="Battle Shout", [2842]="Poisons", [19740]="Might", [19742]="Wisdom", [465]="Devotion", [25780]="Righteous Fury", [25782]="Greater Might", [20217]="Kings", [1243]="Fortitude", [14752]="Spirit", [1126]="Mark", [467]="Thorns"}) do names[id] = name end
 GetTime = function() return clock end
 C_SpellBook = {IsSpellKnown=function(id) return book[id] or false end}
 C_Spell = {GetSpellName=function(id) return names[id] end, GetSpellTexture=function(id) return id end}
-C_UnitAuras = {GetAuraDataByIndex=function(unit, i, filter) assert(unit == "player" and filter == "HELPFUL" and not c.combat); return buffs[i] end}
+C_UnitAuras = {GetAuraDataByIndex=function(unit, i, filter) assert(filter == "HELPFUL" and not c.combat); return (unit == "player" and buffs or members[unit].buffs)[i] end}
 C_Secrets = {ShouldAurasBeSecret=function() return secret end}
 Enum = {WeaponSlot={MainHand=0, OffHand=1}, ItemEnchantType={Permanent=1}}
 local weapons = {}
@@ -54,7 +55,7 @@ part:SetEnabled(true)
 part:ApplyTheme(theme, "MAGE", "FROST")
 local root, events, text
 for _, f in ipairs(made) do
-    if f.scripts.OnEvent then events = f end
+    if f.scripts.OnEvent then events = events or f end
     if f.icons then root = f end
 end
 text = root.text
@@ -148,6 +149,112 @@ wait(1, "UNIT_INVENTORY_CHANGED") assert(not told())
 root.go.playing = false
 weapons = {[16]={sort=20}}
 wait(100) assert(not told())
+
+-- The party: who misses what, only those who can be buffed right now, and no reminder twice for the same.
+weapons, state.IsInGroup, state.IsMounted = {}, true, false
+local function flag(name) return function(unit) return members[unit] and members[unit][name] or false end end
+UnitExists, UnitIsPlayer = function(unit) return members[unit] ~= nil end, function(unit) return members[unit] ~= nil end
+UnitIsConnected, UnitIsVisible = flag("on"), flag("near")
+UnitIsDeadOrGhost = function(unit) return members[unit] and members[unit].dead or false end
+UnitCanAssist = function(me, unit) assert(me == "player"); return not members[unit].foe end
+UnitName = function(unit) return members[unit].name end
+UnitGUID = function(unit) return members[unit] and members[unit].name end
+UnitClass = function(unit) if members[unit] then return "x", members[unit].class end end
+UnitGroupRolesAssigned = function(unit) return members[unit].role or "NONE" end
+C_Spell.IsSpellInRange = function(_, unit) return members[unit].reach end
+RAID_CLASS_COLORS = {WARRIOR={r=1, g=0, b=0}}
+local specs = {}
+world.Inspect = {Spec=function(_, unit) return specs[unit] end}
+local function member(name, class, ...)
+    local list = {}
+    for _, buff in ipairs({...}) do list[#list+1] = {name=buff, expirationTime=0, duration=0} end
+    return {name=name, class=class, on=true, near=true, buffs=list}
+end
+local partyEvents = {}
+for _, f in ipairs(made) do if f.scripts.OnEvent and f ~= events then partyEvents[#partyEvents+1] = f end end
+assert(#partyEvents == 4)
+local function party(class, key, spells, own, group)
+    part:ApplyTheme(theme, class, key)
+    book = {}
+    for _, id in ipairs(spells) do book[id] = true end
+    has(unpack(own))
+    members, root.go.playing = group, false
+    wait(100) wait(2)
+    return told()
+end
+local anna, ben, cora = "Anna", "|cffff0000Ben|r", "Cora"
+local function group() return {party1=member("Anna", "MAGE"), party2=member("Ben", "WARRIOR"), party3=member("Cora", "HUNTER")} end
+assert(party("MAGE", "FROST", {1459}, {"Intellect"}, group()) == "Buff " .. anna .. ", " .. cora .. ": Intellect") -- no mana, no need
+assert(party("PRIEST", "HOLY", {1243, 14752}, {"Fortitude", "Spirit"}, group())
+    == "Buff " .. anna .. ", " .. ben .. ", " .. cora .. ": Fortitude\nBuff " .. anna .. ", " .. cora .. ": Spirit")
+assert(root.icons[1][1].shown and root.icons[2][1].shown and not root.icons[3][1].shown)
+-- Own buffs first
+assert(party("PRIEST", "HOLY", {1243}, {}, {party1=member("Anna", "MAGE")}) == "Rebuff: Fortitude\nBuff Anna: Fortitude")
+-- Somebody got the buff: the others stay on the screen. All have it: it leaves.
+party("PRIEST", "HOLY", {1243}, {"Fortitude"}, group())
+members.party1 = member("Anna", "MAGE", "Fortitude")
+for _ = 1, 5 do for _, f in ipairs(partyEvents) do f.scripts.OnEvent(f, "UNIT_AURA", c.secret) end end
+local looks = 0
+for _, timer in ipairs(c.timers) do if timer[1] == 1 then looks = looks + 1 end end
+assert(looks == 1, "one look for many changes")
+clock = clock + 1 run()
+assert(told() == "Buff " .. ben .. ", Cora: Fortitude")
+members.party2, members.party3 = member("Ben", "WARRIOR", "Fortitude"), nil
+wait(1, "GROUP_ROSTER_UPDATE") assert(not told())
+-- A ready check is answered even if a member gets a buff at the same moment.
+party("PRIEST", "HOLY", {1243}, {"Fortitude"}, {party1=member("Anna", "MAGE")})
+wait(11) root.go.scripts.OnFinished() root.go.playing = false
+partyEvents[1].scripts.OnEvent(partyEvents[1], "UNIT_AURA")
+events.scripts.OnEvent(events, "READY_CHECK")
+clock = clock + 1 run() assert(told(), "lost ready check")
+-- A member who leaves and returns is not told about again at once, a new one is, once it is sure.
+party("PRIEST", "HOLY", {1243}, {"Fortitude"}, {party1=member("Anna", "MAGE")})
+wait(11) root.go.scripts.OnFinished() root.go.playing = false
+members.party1.near = false wait(5, "GROUP_ROSTER_UPDATE")
+members.party1.near = true wait(1, "GROUP_ROSTER_UPDATE") wait(3) assert(not told())
+members.party2 = member("Ben", "WARRIOR")
+wait(1, "GROUP_ROSTER_UPDATE") assert(not told())
+wait(2) assert(told() == "Buff Anna, " .. ben .. ": Fortitude")
+-- Nobody who cannot be buffed, and never a guess
+for field, value in pairs({on=false, near=false, dead=true, foe=true, reach=false, name=c.secret, class=c.secret}) do
+    local one = member("Anna", "MAGE")
+    one[field] = value
+    assert(not party("PRIEST", "HOLY", {1243}, {"Fortitude"}, {party1=one}), field)
+end
+local hidden = member("Anna", "MAGE") hidden.buffs = {{name=c.secret}}
+assert(not party("PRIEST", "HOLY", {1243}, {"Fortitude"}, {party1=hidden}))
+local unknown = member("Anna", "MAGE") unknown.reach = c.secret
+assert(party("PRIEST", "HOLY", {1243}, {"Fortitude"}, {party1=unknown}))
+-- Running out
+local late = member("Anna", "MAGE") late.buffs = {{name="Fortitude", expirationTime=clock + 170, duration=3600}}
+assert(party("PRIEST", "HOLY", {1243}, {"Fortitude"}, {party1=late}) == "Running out on Anna: Fortitude")
+-- Thorns for tanks, by role or by talents. A blessing that suits, and any other one is fine.
+local tank = member("Ben", "WARRIOR", "Mark") tank.role = "TANK"
+assert(party("DRUID", "BALANCE", {1126, 467}, {"Mark"}, {party1=member("Anna", "MAGE", "Mark"), party2=tank}) == "Buff " .. ben .. ": Thorns")
+tank.role, specs = c.secret, {party2="PROTECTION"}
+assert(party("DRUID", "BALANCE", {1126, 467}, {"Mark"}, {party2=tank}) == "Buff " .. ben .. ": Thorns")
+specs = {}
+assert(not party("DRUID", "BALANCE", {1126, 467}, {"Mark"}, {party2=tank}))
+specs = {party3="FERAL"}
+assert(party("PALADIN", "HOLY", {19742, 19740}, {"Wisdom"}, {party1=member("Anna", "MAGE"), party2=member("Ben", "WARRIOR", "Greater Might"), party3=member("Dora", "DRUID")})
+    == "Buff Anna: Wisdom\nBuff Dora: Might")
+-- Alone, turned off, in a fight, and classes without such buffs
+state.IsInGroup = false
+assert(not party("PRIEST", "HOLY", {1243}, {"Fortitude"}, group()))
+state.IsInGroup, db.party = true, false
+assert(not party("PRIEST", "HOLY", {1243}, {"Fortitude"}, group()))
+db.party = true
+assert(party("PRIEST", "HOLY", {1243}, {"Fortitude"}, group()))
+c.combat = true
+events.scripts.OnEvent(events, "PLAYER_REGEN_DISABLED")
+partyEvents[1].scripts.OnEvent() clock = clock + 100 run() assert(not root.shown)
+c.combat = false
+assert(not party("ROGUE", "COMBAT", {}, {}, group()))
+for class, rules in pairs(ns.PartyBuffs) do
+    assert(ns.Classes[class])
+    for _, rule in ipairs(rules) do assert(rule.spells or rule.tank and rule.melee and rule.caster) end
+end
+members = {}
 part:SetEnabled(false)
 assert(not root.shown)
 -- Every class has something, and only one timer is ever due.
@@ -156,5 +263,5 @@ for class, entry in pairs(ns.Classes) do
     for key in pairs(ns.Buffs[class]) do assert(key == "all" or key == "DEFAULT" or ns:Spec(class, key), class .. key) end
 end
 c.timers = {}
-for name in ("GetTime C_SpellBook C_Spell C_UnitAuras C_Secrets GetInventoryItemID C_Item IsInGroup IsInInstance UnitIsDeadOrGhost IsMounted UnitOnTaxi UnitInVehicle IsResting"):gmatch("%S+") do _G[name] = nil end
+for name in ("GetTime C_SpellBook C_Spell C_UnitAuras C_Secrets GetInventoryItemID C_Item IsInGroup IsInInstance UnitIsDeadOrGhost IsMounted UnitOnTaxi UnitInVehicle IsResting UnitExists UnitIsPlayer UnitIsConnected UnitIsVisible UnitCanAssist UnitName UnitGroupRolesAssigned RAID_CLASS_COLORS"):gmatch("%S+") do _G[name] = nil end
 for name, value in pairs(kept) do _G[name] = value end

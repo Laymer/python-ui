@@ -21,6 +21,7 @@ function ns:Valid(option, value)
     return found
 end
 
+-- An option may have presets: { [value] = { otherKey = value } }. Choosing the value sets the others, too.
 local function describe(c)
     if type(c) ~= "table" or type(c.id) ~= "string" or c.id == "" or registry.byID[c.id]
         or type(c.title) ~= "string" then return end
@@ -64,17 +65,22 @@ local function call(entry, method, ...)
 end
 
 function registry:Initialize()
+    local saved = ns.character and ns.character.brightness
+    ns.brightness = ns:Valid(ns.BRIGHTNESS, saved) and saved or 1
     for _, entry in ipairs(self.ordered) do
         entry.db = ns:ComponentDB(entry)
         entry.ready = call(entry, "OnInitialize", entry.db)
     end
 end
 
-local function put(id, key, value)
+local put
+function put(id, key, value)
     local entry = registry.byID[id]
     if not entry or not entry.keys[key] or not ns:Valid(entry.keys[key], value) then return false end
     entry.db[key] = value
     entry.dirty[key == "enabled" and "enabled" or key == "scale" and "scale" or "theme"] = true
+    local presets = entry.keys[key].presets
+    for other, chosen in pairs(presets and presets[value] or {}) do put(id, other, chosen) end
     return true
 end
 
@@ -90,6 +96,16 @@ function registry:SetAll(values)
         for key, value in pairs(options) do put(id, key, value) end
     end
     ns:QueueRefresh()
+end
+
+-- Glow and smoke of the whole addon, 1: as they were drawn (Skin.Style)
+ns.BRIGHTNESS = { key = "brightness", type = "slider", min = .25, max = 1.25, step = .05, default = 1, percent = true }
+
+function ns:SetBrightness(value)
+    if not self:Valid(self.BRIGHTNESS, value) or value == self.brightness then return end
+    self.brightness, self.character.brightness = value, value
+    for _, entry in ipairs(registry.ordered) do entry.dirty.theme = true end
+    self:QueueRefresh()
 end
 
 function ns:ApplyChanges(initial)

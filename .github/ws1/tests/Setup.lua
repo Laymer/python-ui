@@ -3,7 +3,7 @@ local c, ns, start = ...
 
 -- Every option that a style changes exists in the component of that name.
 local function read(path) local f = assert(io.open(path)); local s = f:read("*a"); f:close(); return s end
-local files = {actionBars="ActionBars", minimap="Minimap", portrait="Portrait", targetFrame="TargetArt", frames="Frames",
+local files = {actionBars="ActionBars", minimap="Minimap", portrait="Portrait", targetFrame="TargetArt", focusFrame="TargetArt", party="SmallArt", pet="SmallArt", targetOfTarget="SmallArt", frames="Frames",
     meters="Meters", loot="Loot", castBar="CastBar", wheel="Wheel", buffReminder="BuffReminder"}
 local function noop() end
 local function fake(space)
@@ -33,6 +33,7 @@ assert(setup:Current() == "calm" and PythonUIDB.setup.style == "calm")
 assert(not db("minimap").motion and not db("minimap").crown and db("minimap").ornament and db("actionBars").wrap)
 setup.cards.minimal.scripts.OnClick()
 assert(setup:Current() == "minimal" and not db("actionBars").wrap and db("actionBars").hideGround and not db("frames").smoke)
+assert(not db("party").enabled and not db("pet").enabled and db("focusFrame").enabled)
 assert(db("actionBars").enabled and db("portrait").bars and db("frames").chat)
 setup.cards.full.scripts.OnClick() -- everything back to how it was
 for id in pairs(files) do
@@ -78,4 +79,12 @@ assert(not other.Setup.root and other.Setup:Current() == "minimal")
 saved = {schemaVersion=1, characters={player1={components={}}}}
 other = login("player1")
 assert(not other.Setup.root and other.Setup:Current() == "full")
+-- Parts that come with an update follow the style of a player who already has the addon.
+for style, wanted in pairs({minimal=false, calm=true, full=true}) do
+    local records = {actionBars={enabled=true}, castBar={enabled=true, motion=true}}
+    saved = {schemaVersion=1, setup={style=style, stats=true}, characters={player1={components=records}}}
+    other = login("player1")
+    assert(not other.Setup.root and other.Components.byID.party.db.enabled == wanted and other.Components.byID.pet.db.enabled == wanted)
+    assert(other.Components.byID.party.db.motion == (style ~= "calm") and records.castBar.motion) -- known parts stay
+end
 UISpecialFrames, PythonUISetupFrame = nil, nil

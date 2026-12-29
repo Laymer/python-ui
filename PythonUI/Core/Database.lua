@@ -61,6 +61,7 @@ local function fill(db, defaults)
 end
 
 function ns:ComponentDB(entry)
+    entry.fresh = self.records[entry.component.id] == nil -- this character has not met this part before
     local db = ensure(self.records, entry.component.id)
     fill(db, entry.component.defaults or {})
     for _, option in ipairs(entry.options) do

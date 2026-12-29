@@ -13,7 +13,9 @@
 	<Script file="UnitArt.lua"/>
 	<Script file="Portrait.lua"/>
 	<Script file="MonsterThemes.lua"/>
+	<Script file="UnitThemes.lua"/>
 	<Script file="TargetArt.lua"/>
+	<Script file="SmallArt.lua"/>
 	<Script file="BuffReminder.lua"/>
 	<Script file="Frames.lua"/>
 	<Script file="Loot.lua"/>

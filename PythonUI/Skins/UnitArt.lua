@@ -6,7 +6,11 @@
 --       place.size         the portrait's size compared with the player's
 --       place.bars         { left =, top =, right =, bottom = } around name, health and mana
 --       place.mirrored     the portrait is at the right end
+--       place.small        for a small frame: thinner border, no dragon, no motes. Its portrait lies in the
+--                          unit frame itself, so the art is one level lower
 --   art:Paint(theme, { bars =, ornament =, smoke =, motion = }, scale)
+--       small frames also: emblem (as ornament, for the end of the bars), glow = false, light and halo
+--       (strength and size of the glow, 1), border (thickness, 1), gray (dead or offline)
 --   art:SetBottom(y)       another lower end of the frame around the bars, nil: as in place.bars
 --   art:Resize(scale)      without the frame around the bars, which always fits
 --   art:Outline(dragon, r, g, b)   a glowing outline around a picture of the frame, nil: none
@@ -28,6 +32,7 @@ local SMOKE = {
 local BAR_SMOKE = 0.4
 local DRAGON_RIM = 2       -- width of the glowing outline
 local DRAGON_LIGHT = 0.5   -- eight copies add up, more would turn every color white
+local GRAY = 0.7           -- strength of the art around somebody who is dead or offline
 UnitArt.DRAGON_FIT = 1.27  -- the art grows by this much, so that it frames the dragon
 
 function UnitArt.New(host, place)
@@ -35,7 +40,7 @@ function UnitArt.New(host, place)
 	local frame = CreateFrame("Frame", nil, host)
 	frame:EnableMouse(false)
 	frame:SetAllPoints(host)
-	frame:SetFrameLevel(host:GetFrameLevel())
+	frame:SetFrameLevel(math.max(0, host:GetFrameLevel() - (place.small and 1 or 0)))
 	local self = setmetatable({ frame = frame, host = host, place = place, sized = {}, smoke = {}, turns = {} }, UnitArt)
 
 	local function Centered(level, size, file)
@@ -62,12 +67,13 @@ function UnitArt.New(host, place)
 
 	-- One strata lower: never in front of the portrait's own art or anything of the game.
 	local bars, box = Aura.New(frame, {
-		smoke = BAR_SMOKE, border = 0.36, flanks = 40, noLeft = not place.mirrored, noRight = place.mirrored,
+		smoke = BAR_SMOKE, border = place.small and 0.24 or 0.36, flanks = place.small and 22 or 40, noLeft = not place.mirrored, noRight = place.mirrored,
 	}), place.bars
 	Skin.ToGround(bars.frame)
 	bars.frame:SetPoint("TOPLEFT", host, "TOPLEFT", box.left, box.top)
 	bars.frame:SetPoint("BOTTOMRIGHT", host, "TOPLEFT", box.right, box.bottom)
 	self.bars = bars
+	if place.small then return self end
 
 	-- The dragon's own shape, shifted in eight directions, forms the outline.
 	local rim = CreateFrame("Frame", nil, frame)
@@ -109,7 +115,8 @@ end
 
 function UnitArt:Resize(scale)
 	for _, texture in ipairs(self.sized) do
-		texture:SetSize(texture.baseSize * scale, texture.baseSize * scale)
+		local size = texture.baseSize * scale * (texture == self.halo and self.haloFit or 1)
+		texture:SetSize(size, size)
 	end
 end
 
@@ -117,13 +124,19 @@ function UnitArt:Paint(theme, options, scale)
 	local style = Skin.Style(theme)
 	local r, g, b = Skin.Color(theme, "glow")
 	self.halo:SetVertexColor(r, g, b)
-	self.halo:SetAlpha((style.low + style.high) / 2)
-	Aura.SetPulse(self.pulse, style.low, style.high, style.seconds)
+	local light, gray = options.light or 1, options.gray and true or false
+	self.haloFit = options.halo
+	self.halo:SetShown(options.glow ~= false)
+	self.halo:SetAlpha(light * (style.low + style.high) / 2)
+	Aura.SetPulse(self.pulse, light * style.low, light * style.high, style.seconds)
 	Aura.Play(self.pulse, options.motion)
-	Aura.SetPulse(self.rimPulse, 0.4 + style.low / 2, 1, style.seconds)
-	Aura.Play(self.rimPulse, options.motion)
+	if self.rim then
+		self.rim:SetAlpha(Skin.Light(1))
+		Aura.SetPulse(self.rimPulse, Skin.Light(0.4) + style.low / 2, Skin.Light(1), style.seconds)
+		Aura.Play(self.rimPulse, options.motion)
+	end
 	self.sparks:SetVertexColor(r, g, b)
-	self.sparks:SetShown(options.motion and style.motes and true or false)
+	self.sparks:SetShown(options.motion and style.motes and self.rim and true or false)
 	Aura.Play(self.sparkTurn, options.motion)
 	local smoke = options.smoke ~= false and Skin.Texture(theme, "minimapSmoke") or nil
 	for i, texture in ipairs(self.smoke) do
@@ -133,12 +146,17 @@ function UnitArt:Paint(theme, options, scale)
 		Aura.SetTurn(self.turns[i], SMOKE[i].seconds / style.speed)
 		Aura.Play(self.turns[i], options.motion)
 		texture:SetShown(smoke ~= nil)
+		texture:SetDesaturated(gray)
 	end
+	self.bars:SetScale(options.border or 1)
 	self.bars.style.smoke = BAR_SMOKE * scale
-	self.bars:Paint(theme, { motion = options.motion, smoke = options.smoke, flanks = options.ornament })
+	self.bars:Paint(theme, { motion = options.motion, smoke = options.smoke, flanks = options.emblem == nil and options.ornament or options.emblem })
+	self.bars:SetGray(gray)
 	self.bars:SetShown(options.bars and Skin.Texture(theme, "frameBorder") ~= nil)
 	self.ring:SetTexture(Skin.Texture(theme, "portraitRing"))
 	self.ring:SetShown(options.ornament)
+	self.ring:SetDesaturated(gray)
+	self.frame:SetAlpha(gray and GRAY or 1)
 	for _, texture in ipairs(self.sized) do
 		texture:ClearAllPoints()
 		texture:SetPoint("CENTER", self.host, "TOPLEFT", self.place.x, self.place.y)

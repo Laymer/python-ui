@@ -39,18 +39,18 @@ local function control(category, variable, option, getter, setter)
         Settings.CreateCheckbox(category, setting, option.tooltip)
     elseif option.type == "slider" then
         local options = Settings.CreateSliderOptions(option.min, option.max, option.step)
-        if option.key == "scale" then
+        if option.key == "scale" or option.percent then
             options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right,
                 function(v) return math.floor(v * 100 + .5) .. "%" end)
         end
-        Settings.CreateSlider(category, setting, options)
+        Settings.CreateSlider(category, setting, options, option.tooltip)
     else
         Settings.CreateDropdown(category, setting, function()
             local choices = Settings.CreateControlTextContainer()
             local items = type(option.choices) == "function" and option.choices() or option.choices
             for _, item in ipairs(items) do choices:Add(item.value, item.label) end
             return choices:GetData()
-        end)
+        end, option.tooltip)
     end
 end
 
@@ -64,7 +64,13 @@ local function addComponent(main, entry)
         local key = option.key
         control(category, "PythonUI_" .. c.id .. "_" .. key, option,
             function() return entry.db[key] end,
-            function(v) ns.Components:Set(c.id, key, v) end)
+            function(v)
+                ns.Components:Set(c.id, key, v)
+                -- The rows of the options that changed along with it show their new value.
+                for other in pairs(option.presets and option.presets[v] or {}) do
+                    Settings.NotifyUpdate("PythonUI_" .. c.id .. "_" .. other)
+                end
+            end)
     end
     if c == ns.SpecWindow then
         layout:AddInitializer(CreateSettingsButtonInitializer(L.window, L.reset, function() c:Reset() end, nil, true))
@@ -85,6 +91,11 @@ function ns:SetupSettings()
     end
     control(category, overrideKey, {type = "select", default = "AUTO", label = L.override, choices = choices},
         function() return self.slot.override end, function(v) self:SetOverride(v) end)
+
+    local brightness = self.BRIGHTNESS
+    brightness.label, brightness.tooltip = L.brightness, L.brightnessNote
+    control(category, "PythonUI_brightness", brightness, function() return self.brightness end,
+        function(v) self:SetBrightness(v) end)
 
     statusHeader = CreateSettingsListSectionHeaderInitializer(status())
     layout:AddInitializer(statusHeader)

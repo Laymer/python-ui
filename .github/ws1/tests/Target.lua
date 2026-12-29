@@ -121,7 +121,7 @@ local art = setmetatable({Components={Register=function(_, part) parts[part.id] 
 }, {__index=ns})
 ns.Inspect.known = art.Inspect.known
 function art:RunOutOfCombat(key, fn) if c.combat then queue[key] = fn else fn() end end
-for _, file in ipairs({"Util", "Smoke", "Aura", "UnitArt", "MonsterThemes", "TargetArt"}) do assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", art) end
+for _, file in ipairs({"Util", "Smoke", "Aura", "UnitArt", "MonsterThemes", "UnitThemes", "TargetArt"}) do assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", art) end
 local part = parts.targetFrame
 local db = {}
 for key, value in pairs(part.defaults) do db[key] = value end

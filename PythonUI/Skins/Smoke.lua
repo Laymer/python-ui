@@ -4,6 +4,7 @@
 --   smoke:Place(width, height, scale)     fits the strips around the outline
 --   smoke:SetTexture(path)                a theme's barSmoke
 --   smoke:SetStyle(style)                 strength and movement, see Skin.Style
+--   smoke:SetCalm(part)                   1: full strength, less: fainter, as in a fight
 --   smoke:Draw(time)                      seconds
 local _, ns = ...
 
@@ -98,11 +99,18 @@ function Smoke:SetTexture(path)
 end
 
 function Smoke:SetStyle(style)
-	self.opacity, self.speed, self.sway = Smoke.OPACITY * style.smoke, style.speed, style.sway
+	self.strength, self.speed, self.sway = Smoke.OPACITY * style.smoke, style.speed, style.sway
+	self.opacity = self.strength * (self.calm or 1)
 	for _, piece in ipairs(self.pieces) do
 		piece.texture:SetBlendMode(style.add and "ADD" or "BLEND")
 		Fade(piece, self.opacity)
 	end
+end
+
+function Smoke:SetCalm(part)
+	self.calm = part
+	self.opacity = (self.strength or Smoke.OPACITY) * part
+	for _, piece in ipairs(self.pieces) do Fade(piece, self.opacity) end
 end
 
 function Smoke:Hide()

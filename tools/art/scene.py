@@ -32,6 +32,7 @@ function region:CreateTexture(_, layer, _, sub)
     list[t.n] = t
     return t
 end
+function region:SetVertexColor() end
 function region:SetBlendMode(m) self.add = m == "ADD" end
 function region:Show() self.shown = true end
 function region:Hide() self.shown = false end
@@ -188,13 +189,17 @@ def button(im, A, cx, cy, b, z, state=None, k=1.0, binding=False):
     if 'light' in A:
         paint(im, A['buttonBorder'], cx - s / 2, cy - s / 2, s, s, add=True, alpha=RIM)
     if state:
-        q = s * (1.25 if state == 'buttonGlow' else 1)
+        q = s * (1.12 if state == 'buttonGlow' else 1)
         if state == 'checked':
             checked = A['buttonHover'].copy()
-            checked[..., :3] = checked[..., :3].mean(2, keepdims=True) * A['accent']
+            checked[..., :3] = checked[..., :3].mean(2, keepdims=True) * (1 + np.array(A['accent'])) / 2
+            checked = checked * .6
             paint(im, checked, cx - q / 2, cy - q / 2, q, q, add=True)
         else:
-            paint(im, A[state], cx - q / 2, cy - q / 2, q, q)
+            a = A[state]
+            if state == 'buttonPressed':  # without the color of the theme
+                a = np.dstack([np.repeat(a[..., :3] @ np.float32([[.299], [.587], [.114]]), 3, 2) * .85, a[..., 3]])
+            paint(im, a, cx - q / 2, cy - q / 2, q, q)
 
 
 def bars(A, rects, times, size, origin, z=2.0, scale=1):

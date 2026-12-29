@@ -3,6 +3,7 @@
 --   ButtonSkin.Configure(theme, db, scale)   shared by all buttons, call it first
 --   ButtonSkin.Attach(button, options)       skin or refit a button (geometry)
 --   ButtonSkin.ThemeAll()                    textures, colours, options; safe in combat
+--   ButtonSkin.SetCalm(light)                light of the frames, less than 1 in a fight; icons keep theirs
 --   ButtonSkin.Refresh(button)               empty and range state
 --   ButtonSkin.DetachAll()                   Blizzard's look again (geometry)
 --   ButtonSkin.Sharpen(text, ledger, size)   a crisp outline and a shadow, larger if size is given
@@ -18,7 +19,10 @@ local ButtonSkin = {}
 ns.ButtonSkin = ButtonSkin
 
 local OPENING = 104 / 128 -- of the frame art
-local GLOW_SIZE = 1.25     -- the proc glow spills over the frame
+local GLOW_SIZE = 1.12     -- the proc glow lies on the frame and stays off the next button
+local PRESSED = 0.85       -- light of the frame of a pressed button, without the color of the theme
+local ACTIVE = 0.6         -- light of the ring of an active ability
+ButtonSkin.RANGE = { 0.6, 0.06, 0.06, 0.3 }
 local DEFAULT_SIZE = 45
 local DEFAULT_PADDING = 2
 local CROP = 0.07
@@ -31,7 +35,7 @@ local NO_OPTIONS = {}
 local HIDDEN_ART = { "SlotArt", "SlotBackground", "overlayTex" }
 local COOLDOWNS = { "cooldown", "lossOfControlCooldown", "chargeCooldown" }
 
-local config = { db = {}, scale = 1 }
+local config = { db = {}, scale = 1, light = 1 }
 local states = setmetatable({}, { __mode = "k" })
 
 local function ActiveState(button)
@@ -68,7 +72,15 @@ local function Retexture(button, state, region, path, blend)
 end
 
 local function StylePushed(button, state)
-	Retexture(button, state, button:GetPushedTexture(), Skin.Texture(config.theme, "buttonPressed"), "BLEND")
+	local pushed, path = button:GetPushedTexture(), Skin.Texture(config.theme, "buttonPressed")
+	if not pushed then return end
+	if path then state.ledger:Save(pushed, "vertex", "desaturated") end
+	Retexture(button, state, pushed, path, "BLEND")
+	if path then
+		-- Keys are pressed all the time in a fight: a flash in the color of the theme would melt into the art.
+		pushed:SetDesaturated(true)
+		pushed:SetVertexColor(PRESSED, PRESSED, PRESSED)
+	end
 end
 
 local function StyleChecked(button, state, path)
@@ -80,7 +92,8 @@ local function StyleChecked(button, state, path)
 		local r, g, b = Skin.Color(config.theme, "accent")
 		checked:SetDesaturated(true)
 		-- No alpha here: Blizzard's UpdateFlash controls it.
-		checked:SetVertexColor(r, g, b)
+		-- Halfway to white, so that it differs from the art around the bar.
+		checked:SetVertexColor((1 + r) / 2 * ACTIVE, (1 + g) / 2 * ACTIVE, (1 + b) / 2 * ACTIVE)
 	end
 end
 
@@ -119,7 +132,7 @@ local function CreateState(button)
 		range = button:CreateTexture(nil, "ARTWORK", nil, 0),
 		depth = ns.Depth.New(button),
 	}
-	state.range:SetColorTexture(0.8, 0.08, 0.08, 0.45)
+	state.range:SetColorTexture(unpack(ButtonSkin.RANGE))
 	state.range:Hide()
 	states[button] = state
 	return state
@@ -217,12 +230,11 @@ local function CreateGlow(button, state)
 
 	local burst = texture:CreateAnimationGroup()
 	AddAlpha(burst, 0, 1, 0.25)
-	AddScale(burst, 1.6, 1, 0.25)
+	AddScale(burst, 1.25, 1, 0.25)
 
 	local pulse = texture:CreateAnimationGroup()
 	pulse:SetLooping("BOUNCE")
-	AddAlpha(pulse, 1, 0.55, 0.6)
-	AddScale(pulse, 1, 1.15, 0.6)
+	AddAlpha(pulse, 1, 0.55, 0.8) -- it breathes but never grows over the next button
 
 	burst:SetScript("OnFinished", function() pulse:Play() end)
 	-- Runs again when a hidden bar comes back while the proc is still active.
@@ -475,7 +487,19 @@ function ButtonSkin.Configure(theme, db, scale)
 	config.theme, config.db, config.scale = theme, db, scale
 end
 
+local function Shade(state)
+	local light = config.light
+	state.border:SetVertexColor(light, light, light)
+	state.depth.rim:SetVertexColor(light, light, light)
+end
+
+function ButtonSkin.SetCalm(light)
+	config.light = light
+	for _, state in pairs(states) do Shade(state) end
+end
+
 local function Theme(button, state)
+	Shade(state)
 	PaintOwn(state.backdrop, Skin.Texture(config.theme, "buttonBackdrop"), state.options.backdrop ~= false and not config.db.hideGround)
 	PaintOwn(state.border, Skin.Texture(config.theme, "buttonBorder"), not state.options.covered)
 	state.depth:Paint(Skin.Texture(config.theme, "buttonBorder"),

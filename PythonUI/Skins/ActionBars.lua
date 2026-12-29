@@ -25,7 +25,7 @@ local ActionBars = {
 	title = "Action Bars",
 	defaults = {
 		enabled = true, scale = 1, glow = true, depth = true, rangeTint = true, platesMainOnly = false,
-		endCaps = true, wrap = true, sideArt = true, hideGround = false, motion = true, gamepad = true, clearText = true, macroNames = false, force = false,
+		endCaps = true, wrap = true, sideArt = true, hideGround = false, motion = true, calm = true, gamepad = true, clearText = true, macroNames = false, force = false,
 	},
 	options = {
 		{ key = "depth", label = "Shadow and bright rim on the buttons", type = "toggle" },
@@ -36,6 +36,7 @@ local ActionBars = {
 		{ key = "sideArt", label = "Border and smoke around side bars and other bars", type = "toggle" },
 		{ key = "hideGround", label = "Remove the solid background behind the buttons", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
+		{ key = "calm", label = "Calm the art around the bars in combat", type = "toggle" },
 		{ key = "gamepad", label = "Themed controller bars", type = "toggle" },
 		{ key = "endCaps", label = "Themed end caps", type = "toggle" },
 		{ key = "clearText", label = "Larger, sharper text on the buttons", type = "toggle" },
@@ -129,6 +130,33 @@ local function AnyShown(buttons)
 	return false
 end
 
+-- In a fight the art around the bars gets darker and its smoke fainter, and comes back afterwards.
+-- The frames of the buttons follow a little, the icons keep their full light. 0: as painted, 1: calm.
+local CALM_LIGHT, CALM_SMOKE, CALM_FRAMES, CALM_SECONDS = 0.5, 0.4, 0.65, 0.5
+local fighting, calmed = false, 0
+local fader
+
+local function ApplyCalm()
+	local light, smoke = 1 - (1 - CALM_LIGHT) * calmed, 1 - (1 - CALM_SMOKE) * calmed
+	BarWrap.SetCalm(light, smoke)
+	local frames = 1 - (1 - CALM_FRAMES) * calmed
+	ButtonSkin.SetCalm(frames)
+	GamepadSkin.SetCalm(light, smoke, frames)
+	for _, aura in ipairs(auras) do aura:SetCalm(light, smoke) end
+end
+
+local function UpdateCalm()
+	local goal = fighting and db.calm and 1 or 0
+	if calmed == goal then return end
+	fader = fader or CreateFrame("Frame")
+	fader:SetScript("OnUpdate", function(self, elapsed)
+		local step = elapsed / CALM_SECONDS
+		calmed = goal > calmed and math.min(goal, calmed + step) or math.max(goal, calmed - step)
+		ApplyCalm()
+		if calmed == goal then self:SetScript("OnUpdate", nil) end
+	end)
+end
+
 local function VisibleBars()
 	local bars = {}
 	if active then
@@ -190,6 +218,7 @@ local function PlaceAuras(bars, wrapped)
 		left = rest
 	end
 	for i = used + 1, #auras do auras[i]:SetShown(false) end
+	if calmed > 0 then ApplyCalm() end -- some may be new
 	return covered
 end
 
@@ -401,6 +430,7 @@ local function Layout()
 	BarWrap.Paint(theme, db)
 	PaintPlates()
 	PaintMainBar()
+	UpdateCalm()
 	if db.gamepad then
 		GamepadSkin.Layout(theme, db, RequestLayout)
 	else
@@ -448,6 +478,14 @@ local function WatchLayoutChanges()
 	events:RegisterEvent("UI_SCALE_CHANGED")
 	events:RegisterEvent("PLAYER_ENTERING_WORLD")
 	events:SetScript("OnEvent", request)
+	local combat = CreateFrame("Frame")
+	combat:RegisterEvent("PLAYER_REGEN_DISABLED")
+	combat:RegisterEvent("PLAYER_REGEN_ENABLED")
+	combat:SetScript("OnEvent", function(_, event)
+		fighting = event == "PLAYER_REGEN_DISABLED"
+		UpdateCalm()
+	end)
+	fighting = InCombatLockdown() and true or false
 end
 
 local hooksInstalled = false

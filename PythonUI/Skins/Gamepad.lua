@@ -5,6 +5,7 @@
 --   GamepadSkin.Layout(theme, db, request)  out of combat only. Does nothing until the player
 --                                           turns the controller interface on, then calls request.
 --   GamepadSkin.Paint(theme, db)            textures, colours, options; safe in combat
+--   GamepadSkin.SetCalm(light, smoke, frames)  1: as painted, less: darker art, fainter smoke, darker frames
 --   GamepadSkin.Restore()                   Blizzard's look again
 local _, ns = ...
 local Skin, Aura = ns.Skin, ns.Aura
@@ -24,6 +25,7 @@ local bars = {}    -- Blizzard's group -> our art
 local buttons = {} -- Blizzard's button -> our textures
 local active, watching, managerHooked = false, false, false
 local theme, db
+local calmLight, calmSmoke, calmFrames = 1, 1, 1
 
 local function IsControllerOn()
 	return InputUtil ~= nil and InputUtil.IsGamepadUIEnabled ~= nil and InputUtil.IsGamepadUIEnabled() and true or false
@@ -98,6 +100,8 @@ local function Dress(button)
 	local normal = button:GetNormalTexture()
 	if normal then normal:SetAlpha(0) end
 	for _, key in ipairs(TINTED) do Tint(button[key]) end
+	-- As on the other bars: a pressed button lights up without the color of the theme.
+	if button.PushedTexture then button.PushedTexture:SetVertexColor(0.85, 0.85, 0.85) end
 	Ring(button, own)
 end
 
@@ -168,7 +172,7 @@ local function AttachButton(button, round)
 	Outset(own.depth.rim, button, FRAME_OUTSET)
 	own.depth:Around(button, GLOW_OUTSET)
 	own.range:SetAllPoints(button)
-	own.range:SetColorTexture(0.8, 0.08, 0.08, 0.45)
+	own.range:SetColorTexture(unpack(ns.ButtonSkin.RANGE))
 	local mask = round and button.CircleMask or button.SquareMask
 	if mask then own.range:AddMaskTexture(mask) end
 	own.range:Hide()
@@ -180,7 +184,13 @@ local function AttachButton(button, round)
 	end
 end
 
+local function Shade(own)
+	own.border:SetVertexColor(calmFrames, calmFrames, calmFrames)
+	own.depth.rim:SetVertexColor(calmFrames, calmFrames, calmFrames)
+end
+
 local function PaintButton(button, own)
+	Shade(own)
 	-- One picture: the round frame on the left, its glow on the right.
 	local pair = own.round and Skin.Texture(theme, "padButton")
 	local border = pair or not own.round and Skin.Texture(theme, "buttonBorder") or nil
@@ -236,6 +246,11 @@ local function AttachBar(bar)
 	for i, button in ipairs(bar.actionButtons) do AttachButton(button, i > HALF) end
 end
 
+local function Calm(art)
+	art.wrap:SetVertexColor(calmLight, calmLight, calmLight)
+	art.aura:SetCalm(calmLight, calmSmoke)
+end
+
 local function PaintBar(bar, art)
 	local wrap = db.wrap and Skin.Texture(theme, "padWrap")
 	art.frame:Show()
@@ -248,6 +263,7 @@ local function PaintBar(bar, art)
 	art.aura:Paint(theme, { motion = db.motion })
 	art.aura:SetShown(db.sideArt)
 	Tint(bar.BackgroundFocus)
+	Calm(art)
 end
 
 ---------------------------------------------------------------------------
@@ -259,6 +275,12 @@ function GamepadSkin.Paint(newTheme, newDB)
 	if not active then return end
 	for bar, art in pairs(bars) do PaintBar(bar, art) end
 	for button, own in pairs(buttons) do PaintButton(button, own) end
+end
+
+function GamepadSkin.SetCalm(light, smoke, frames)
+	calmLight, calmSmoke, calmFrames = light, smoke, frames
+	for _, art in pairs(bars) do Calm(art) end
+	for _, own in pairs(buttons) do Shade(own) end
 end
 
 local function OnAlert(_, button)

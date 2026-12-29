@@ -67,11 +67,12 @@ main.PageUnit = {actionBars={bottomBar=bottom, topBar=group(), odd={}}}
 
 local created = {}
 local ns = {Aura={MEDIA="", Pulse=function(r) return new(r) end, SetPulse=function() end, Play=function(g, on) g.playing = on end},
-    ButtonSkin={HasDefaultAlert=function(b) return ActionButtonSpellAlertManager:HasAlert(b) end},
+    ButtonSkin={RANGE={.6, .06, .06, .3}, HasDefaultAlert=function(b) return ActionButtonSpellAlertManager:HasAlert(b) end},
     Skin={NewLedger=function() return {RestoreAll=function() end} end, GROUND="BACKGROUND", IsSecret=function(v) return v == SECRET end, Texture=function(t, k) return t.textures[k] end, Color=function() return .5, .2, .1 end,
         ToGround=function(f) f:SetFrameStrata("BACKGROUND"); f:SetFixedFrameStrata(true) end}}
 function ns.Aura.New(parent)
-    local aura = {frame=new(parent), Paint=function(self, _, o) self.motion = o.motion end, SetShown=function(self, v) self.shown = v and true or false end}
+    local aura = {frame=new(parent), Paint=function(self, _, o) self.motion = o.motion end, SetShown=function(self, v) self.shown = v and true or false end,
+        SetCalm=function(self, light, smoke) self.light, self.haze = light, smoke end}
     created[#created + 1] = aura
     return aura
 end
@@ -151,6 +152,16 @@ wrap.parent.w = SECRET
 wrap.parent.scripts.OnSizeChanged()
 assert(math.abs(wrap.w - 320) < .01, "a secret size must be ignored")
 wrap.parent.w = 266
+
+-- In a fight the art gets darker, the frames of the buttons a little. A pressed button has no color of its own.
+skin.SetCalm(.5, .4, .65)
+assert(wrap.color[1] == .5 and created[1].light == .5 and created[1].haze == .4 and border(square).color[1] == .65 and rim(round).color[1] == .65)
+assert(not square.icon.color, "icons keep their light")
+skin.Paint(theme, db)
+assert(wrap.color[1] == .5)
+skin.SetCalm(1, 1, 1)
+assert(border(square).color[1] == 1 and wrap.color[1] == 1 and created[1].light == 1)
+assert(square.PushedTexture.grey and square.PushedTexture.color[1] == square.PushedTexture.color[2])
 
 -- Blizzard resets its art; empty slots, range and procs.
 square.NormalTexture.alpha = 1

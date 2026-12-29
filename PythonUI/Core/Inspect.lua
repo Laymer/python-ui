@@ -4,16 +4,18 @@
 -- Known ones are remembered for the session.
 --
 --   ns.Inspect:Watch(callback)   start, callback runs after a new target and after something new is known about it
+--   ns.Inspect:Pending(unit)     true for a moment, while the answer of the game is on its way
 --   ns.Inspect:Spec(unit)        "SUBTLETY", "DEFAULT" (no clear one) or nil (not known yet)
 local _, ns = ...
 local Inspect = { known = {}, seen = {} }
 ns.Inspect = Inspect
 
-local FIRST, AGAIN = 0.3, 2.5 -- seconds: running through targets asks for none of them
+local GAP, AGAIN = 1, 2.5     -- seconds between questions: for a new target, for the same one
+local PATIENCE = 1            -- seconds that Pending lasts for an answer that does not come
 local MOST = 5                -- questions for one target without an answer; one too far away is looked at again
 local FRESH = 900             -- seconds until a known one is asked again
 
-local ticket = 0
+local ticket, lastAsked = 0, -math.huge
 
 local function guidOf(unit)
     local guid = UnitGUID(unit)
@@ -37,6 +39,10 @@ function Inspect:Spec(unit)
     local guid = guidOf(unit) or false
     local entry = self.known[guid]
     return entry and entry.key or guess(self.seen[guid])
+end
+
+function Inspect:Pending(unit)
+    return self.waiting ~= nil and self.waiting == guidOf(unit)
 end
 
 ---------------------------------------------------------------------------
@@ -106,16 +112,42 @@ end
 -- Asking the game
 ---------------------------------------------------------------------------
 
+local function other()
+    return yes(UnitIsPlayer("target")) and not yes(UnitIsUnit("target", "player"))
+end
+
+-- The player's own inspection comes first.
+local function reachable()
+    return not (InspectFrame and InspectFrame:IsShown()) and CanInspect and yes(CanInspect("target", false))
+end
+
 local function ask(mine, asked)
-    if mine ~= ticket or not yes(UnitIsPlayer("target")) or yes(UnitIsUnit("target", "player")) then return end
+    if mine ~= ticket or not other() then return end
     local entry = Inspect.known[guidOf("target") or false]
     if entry and GetTime() - entry.time < FRESH then return end
-    -- The player's own inspection comes first.
-    if not (InspectFrame and InspectFrame:IsShown()) and CanInspect and yes(CanInspect("target", false)) then
+    if reachable() then
         NotifyInspect("target")
+        lastAsked = GetTime()
         asked = asked + 1
     end
     if asked < MOST then C_Timer.After(AGAIN, function() ask(mine, asked) end) end
+end
+
+-- Asks at once. Whoever runs through many targets is asked about the last one only: the game answers one
+-- question after the other, and drops those that come too fast.
+function Inspect:Begin(callback)
+    ticket = ticket + 1
+    local mine, guid = ticket, guidOf("target")
+    local wait = math.max(0, lastAsked + GAP - GetTime())
+    self.waiting = guid and not self.known[guid] and other() and reachable() and guid or nil
+    if self.waiting then
+        C_Timer.After(wait + PATIENCE, function()
+            if mine ~= ticket or not self.waiting then return end
+            self.waiting = nil
+            callback()
+        end)
+    end
+    if wait > 0 then C_Timer.After(wait, function() ask(mine, 0) end) else ask(mine, 0) end
 end
 
 function Inspect:Watch(callback)
@@ -131,9 +163,7 @@ function Inspect:Watch(callback)
             return
         elseif event == "PLAYER_TARGET_CHANGED" then
             readAuras()
-            ticket = ticket + 1
-            local mine = ticket
-            C_Timer.After(FIRST, function() ask(mine, 0) end)
+            self:Begin(callback)
             return callback()
         end
         local target = guidOf("target")
@@ -141,7 +171,7 @@ function Inspect:Watch(callback)
         local _, token = UnitClass("target")
         local key = ns:Readable(token) and ns:ReadInspected(token)
         if not key then return end
-        self.known[target] = { key = key, time = GetTime() }
+        self.known[target], self.waiting = { key = key, time = GetTime() }, nil
         callback()
     end)
 end

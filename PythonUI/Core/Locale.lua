@@ -17,6 +17,8 @@ ns.L = {
     gear = "Gear upgrades", gearWorn = "You wear this", gearAhead = "You already wear the better one",
     gearAlso = "Or %s", gearNow = "Now: %s", gearLevel = ", item level %d",
     gearDone = "%d of %d slots done", gearAim = "Gear to aim for at level 60.",
+    gearNow60 = "Level 60", gearNowLevel = "Your level: %d", gearNext = "Coming up", gearNextLine = "Level %d: %s (%s)",
+    gearLevelNote = "The best you can get at your level from dungeons, quests, enemies and crafting. An estimate from your stat order.",
     gearModes = { pve = "PvE", cat = "PvE cat", tank = "PvE bear", pvp = "PvP" },
     gearStages = {
         pve = { first = "Before raids", last = "Raid gear" },

@@ -3,7 +3,7 @@ menu, experience bar and minimap. Bars, smoke and the text of the stat window co
 addon's own Lua files; the rest is placed with the same numbers as in PythonUI/Skins.
 
 hud.py OUTDIR [--open] [THEME_ID ...]    --open: without the background behind the buttons
-hud.py OUTDIR --pages THEME_ID ...       only the stat window, all of its pages
+hud.py OUTDIR --pages THEME_ID[@LEVEL] ...       only the stat window, all of its pages
 hud.py OUTDIR --loot THEME_ID ...        all five windows for loot and rolls
 """
 import sys
@@ -256,7 +256,6 @@ function region:Hide() self.shown = false end
 function region:GetStringHeight() return measure(self.text, self.font, self.w) end
 local old = CreateFrame
 function CreateFrame() local b = old(); b.kind = "button"; list[#list+1] = b; return b end
-function UnitLevel() return 60 end
 return list
 '''
 
@@ -277,15 +276,16 @@ TABS = ('PvE', 'PvP', 'Gold', 'Gear', 'Enchants')
 TAB_ROW = 24              # height of the tabs with their gap
 
 
-def stats(t, page=0, Z=Z):
-    """What a page of the window shows for a level 60: a list of pieces and the height."""
+def stats(t, page=0, Z=Z, level=60):
+    """What a page of the window shows for a character of that level: a list of pieces and the height."""
     rt = lua51.LuaRuntime(unpack_returned_tuples=True)
     items = rt.eval('function(s, m) return assert(loadstring(s))(m) end')(STAT, lambda s, f, w: len(wrap(s, f, w, Z)) * (FONTS[f] + 2))
+    rt.globals().UnitLevel = lambda *a: level
     ns = rt.table(Stats=rt.table(), slot=rt.table(override='AUTO', variants=rt.table()), state=rt.table(), Readable=lambda *a: True)
-    ns.SpecWindow = rt.table(CONTENT=WINDOW - 2 * RIM, db=rt.table(gearMode='pve', gearStage='first'), RegisterModule=lambda *a: None)
+    ns.SpecWindow = rt.table(CONTENT=WINDOW - 2 * RIM, db=rt.table(gearMode='pve', gearStage='first', gearGoal=False), RegisterModule=lambda *a: None)
     load_ = rt.eval('function(s, n, ns) assert(loadstring(s, n))("PythonUI", ns) end')
     load_((ROOT / 'Core/Locale.lua').read_text('utf-8'), 'Locale', ns)
-    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'Data/Pvp', 'Data/Gold', 'Data/Gear', 'Data/Enchants', 'StatPriority', 'Pages', 'GearPage', 'EnchantPage'):
+    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'Data/Pvp', 'Data/Gold', 'Data/Gear', 'Data/Leveling', 'Data/Enchants', 'StatPriority', 'Pages', 'GearPage', 'EnchantPage'):
         load_((ROOT / f'Modules/{f}.lua').read_text('utf-8'), f, ns)
     s = ns[PAGES[page]]
     colors = rt.table(**{k: rt.table(*(float(v) for v in (light(t) if k == 'accent' else rgb(t.colors[k])))) for k in ('accent', 'text')})
@@ -305,10 +305,10 @@ def rt_part(q):
     return q.ground
 
 
-def window(im, A, t, x, y, limit=230, page=0, Z=Z, minimized=False):
+def window(im, A, t, x, y, limit=230, page=0, Z=Z, minimized=False, level=60):
     """The stat window at x, y (pixels). limit: height of the visible part in units."""
     c = [float(v) for v in light(t)]
-    pieces, total = ([], 0) if minimized else stats(t, page, Z)
+    pieces, total = ([], 0) if minimized else stats(t, page, Z, level)
     view = min(limit, total)
     h = 35 if minimized else 37 + TAB_ROW + view + RIM + 3
     if not minimized:
@@ -566,9 +566,10 @@ def pages(out, ids):
     """All pages of the window, long enough to read all of the text."""
     im = ground(len(PAGES) * len(ids) * 370, 1130)
     for n, tid in enumerate(ids):
+        tid, _, level = tid.partition('@')
         i = next(i for i, t in enumerate(load()) if t.id == tid)
         for page in range(len(PAGES)):
-            window(im, art(i), load()[i], (len(PAGES) * n + page) * 370 + 10, 8, 700, page)
+            window(im, art(i), load()[i], (len(PAGES) * n + page) * 370 + 10, 8, 700, page, level=int(level or 60))
     image(im).save(out / 'pages.png')
 
 

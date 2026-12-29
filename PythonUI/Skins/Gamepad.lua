@@ -153,7 +153,7 @@ local function PaintButton(button, own)
 		own.border:SetTexture(border)
 		own.border:SetTexCoord(0, own.round and 0.5 or 1, 0, 1)
 	end
-	own.depth:Paint(theme, border, db.depth and border ~= nil)
+	own.depth:Paint(border, db.depth and border ~= nil)
 	if own.glowPath then
 		own.glow:SetTexture(own.glowPath)
 		own.glow:SetTexCoord(own.round and 0.5 or 0, 1, 0, 1)
@@ -258,7 +258,7 @@ function GamepadSkin.Restore()
 	end
 	for button, own in pairs(buttons) do
 		own.border:Hide()
-		own.depth:Paint(nil, nil, false)
+		own.depth:Paint(nil, false)
 		own.range:Hide()
 		SyncGlow(button)
 		local normal = button:GetNormalTexture()

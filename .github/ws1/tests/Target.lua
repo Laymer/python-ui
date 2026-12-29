@@ -158,33 +158,40 @@ target({guid="a", class="ROGUE", player=true})
 assert(frame.shown and ring().path == "DEFAULT" and ring().coords[1] == 1)
 assert(ring().points.CENTER[1] == 181.25 and ring().points.CENTER[2] == -50)
 assert(rounds(9) == 1 and asked == 0)
--- Close by: asked once, answered, remembered.
+-- Close by: asked at once and only once, answered, remembered. No wrong art until the answer is there.
 target({guid="b", class="ROGUE", player=true, near=true})
-assert(rounds(1) == 1 and asked == 1) -- nothing left of the old target
+assert(asked == 1 and not frame.shown)
 events.scripts.OnEvent(events, "INSPECT_READY", "a") -- somebody else's answer
-assert(ring().path == "DEFAULT")
 events.scripts.OnEvent(events, "INSPECT_READY", c.secret)
+assert(not frame.shown)
 events.scripts.OnEvent(events, "INSPECT_READY", "b")
-assert(ring().path == class[3].key)
+assert(frame.shown and ring().path == class[3].key)
 rounds(3)
 assert(asked == 1)
 target({guid="b", class="ROGUE", player=true, near=true})
-assert(ring().path == class[3].key)
+assert(frame.shown and ring().path == class[3].key)
 rounds(3)
 assert(asked == 1)
 -- The player's own inspection is left alone.
 InspectFrame = new()
 target({guid="d", class="ROGUE", player=true, near=true})
-assert(rounds(9) == 1 and asked == 1)
+assert(frame.shown and ring().path == "DEFAULT" and rounds(9) == 1 and asked == 1)
 InspectFrame = nil
--- No answer: a few questions, then silence.
+-- No answer: the art of the class after a moment, a few questions, then silence.
 target({guid="e", class="ROGUE", player=true, near=true})
+assert(asked == 2 and not frame.shown)
+rounds(1)
+assert(frame.shown and ring().path == "DEFAULT")
 assert(rounds(9) == 0 and asked == 6)
--- A new target makes the old question void.
+-- Running through targets: the game is not asked again right away, and a new target makes the question void.
 target({guid="g", class="ROGUE", player=true, near=true})
+assert(asked == 7)
+clock = clock - 10
+target({guid="h", class="ROGUE", player=true, near=true})
+assert(asked == 7 and not frame.shown)
 target({guid="b", class="ROGUE", player=true, near=true})
 rounds(3)
-assert(asked == 6)
+assert(asked == 7)
 
 -- An enemy that cannot be inspected gives the specialization away: by spells and by buffs of its own.
 local oldSpell, oldAuras, oldSecrets = C_Spell, C_UnitAuras, C_Secrets
@@ -298,7 +305,7 @@ target({guid="b", class=c.secret, player=true}) assert(not frame.shown)
 target({guid=c.secret, class="ROGUE", player=true}) assert(frame.shown and ring().path == "DEFAULT")
 target({guid="player1", class="ROGUE", player=true, own=true}) assert(frame.shown and ring().path == "own")
 rounds(3)
-assert(asked == 6)
+assert(asked == 7)
 target({guid="b", class="ROGUE", player=true})
 db.ornament = false
 part:ApplyTheme(own)

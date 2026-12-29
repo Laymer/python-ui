@@ -150,6 +150,13 @@ assert(w:RegisterModule(module) and not w:RegisterModule(module))
 assert(w.nav.shown and #w.tabs==6 and module.theme==ns.Neutral and module.key=="FERAL")
 w.tabs[6].scripts.OnClick()
 assert(w.selected==6 and w.db.page=="test" and root.h*root.scale<=768)
+-- A fight, a pet or a new group member draws the window again: the reader keeps the place. Another page starts at the top.
+local clip = w.scroll:GetHeight()
+w.scroll:SetVerticalScroll(20)
+w:Layout()
+assert(w.scroll:GetVerticalScroll() == math.min(20, math.max(0, w.host:GetHeight() - clip)))
+w:Layout(true)
+assert(w.scroll:GetVerticalScroll() == 0)
 -- Tabs also switch in combat, and the page is remembered.
 c.combat=true
 w.tabs[2].scripts.OnClick()

@@ -89,6 +89,15 @@ names[1], names[list.head] = "Same", "Same"
 assert(equip({[1] = 1}) == 1)
 names[1], names[list.head] = nil, nil
 assert(equip({[12] = list.ring1}) == 1)
+-- One ring never counts for two places.
+local pve, a, b, d = ns.GearList, list.head, later.head, list.chest
+assert(a ~= b and b ~= d)
+function ns:GearList(class, key, mode, stage)
+    if stage == "last" then return {ring1 = a, ring2 = b} end
+    return {ring1 = b, ring2 = d}
+end
+assert(equip({[11] = b}) == 1 and equip({[12] = a}) == 1 and equip({[11] = a, [12] = b}) == 2)
+ns.GearList = pve
 assert(list.head ~= later.head and equip({[1] = later.head}) == 1 and texts():match(ns.L.gearAhead))
 names[2] = "Old Helm"
 assert(equip({[1] = 2}) == 0 and texts():match("Now: Old Helm, item level 60"))
@@ -117,6 +126,76 @@ assert(page.s == 0 and texts():find(ns.L.pickSpec, 1, true))
 for _, pool in ipairs({page.spots, page.icons, page.choices}) do
     for _, part in ipairs(pool) do assert(not part.shown) end
 end
+-- Below 60: a pick for every level, the game's own weapon rules, and no item before its level.
+local leveling = ns.Leveling
+for class, entry in pairs(ns.Classes) do
+    for _, spec in ipairs(entry) do
+        local lines = assert(leveling.classes[class][spec.key], spec.key)
+        for i = 1, 2 do assert(lines[i] == "=" or select(2, lines[i]:gsub(";", "")) == #leveling.slots - 1) end
+        for _, side in ipairs({"Alliance", "Horde"}) do
+            faction = side
+            for at = 1, 59 do
+                local best, also, coming = ns:LevelGear(class, spec.key, at)
+                local where, count = table.concat({class, spec.key, side, at}, " "), 0
+                for _, items in ipairs({best, also}) do
+                    for _, item in pairs(items) do
+                        local name, source = leveling.items[item]:match("^([^|]+)|([^|]+)$")
+                        assert(name and #name <= 60 and #source <= 110, where .. " " .. item)
+                    end
+                end
+                for _ in pairs(best) do count = count + 1 end
+                assert(count >= (at < 10 and 1 or at < 30 and 8 or 13), where .. " has " .. count)
+                assert(at < 10 or best.main or best.two, where .. " no weapon")
+                assert(not (best.two and (best.main or best.off)), where .. " two weapons too many")
+                assert(not best.ring1 or best.ring1 ~= best.ring2, where)
+                for i, item in ipairs(coming) do
+                    assert(item[1] > at and item[1] <= at + 5 and (i == 1 or item[1] >= coming[i - 1][1]), where)
+                end
+            end
+        end
+    end
+end
+assert(not ns:LevelGear("ROGUE", "DEFAULT", 20))
+-- The page follows the level, and the lists for 60 stay one click away.
+faction = "Alliance"
+c.class, c.level = "ROGUE", 33
+c:event("PLAYER_ENTERING_WORLD")
+c:flush()
+ns:SetOverride("SUBTLETY")
+local best = ns:LevelGear("ROGUE", "SUBTLETY", 33)
+local function name(item) return leveling.items[item]:match("^[^|]*") end
+wearing = {}
+page:Redraw()
+assert(page.h == 2 and texts():find(name(best.head), 1, true) and texts():match(ns.L.gearNext) and texts():match("0 of %d+"))
+assert(equip({[5] = best.chest}) == 1 and texts():match(ns.L.gearWorn))
+c.level = 52 -- the game names the new level a moment after PLAYER_LEVEL_UP
+c:event("PLAYER_LEVEL_CHANGED")
+c:flush()
+best = ns:LevelGear("ROGUE", "SUBTLETY", 52)
+assert(texts():find(name(best.head), 1, true))
+-- Something as good that no list knows counts as done, a worse one does not.
+local worth, points = ns.ItemWorth, {}
+function ns:ItemWorth(link) return points[link] end
+points[best.head], points[901], points[902] = 50, 60, 40
+assert(equip({[1] = 901}) == 1 and texts():match(ns.L.gearAhead) and equip({[1] = 902}) == 0)
+points[best.ring1], points[best.ring2] = 50, 50
+assert(equip({[11] = 901}) == 1 and equip({[11] = 901, [12] = 902}) == 1)
+-- A two-hander against a pair
+C_Item.GetItemInfo = function(item) return names[item], item, 4, level, nil, nil, nil, nil, item == 901 and "INVTYPE_2HWEAPON" or nil end
+points[best.main], points[best.off] = 35, 20
+assert(equip({[16] = 901}) == 2)
+points[best.off] = 30
+assert(equip({[16] = 901}) == 0)
+ns.ItemWorth = worth
+page.choices[2].scripts.OnClick()
+assert(w.db.gearGoal and page.h == 6 and texts():find(gear.items[later.head]:match("^[^|]*"), 1, true))
+page.choices[1].scripts.OnClick()
+assert(not w.db.gearGoal and page.h == 2)
+c.level = 60
+c:event("PLAYER_LEVEL_UP")
+c:flush()
+assert(page.h == 4)
+wearing = {}
 -- Many items at once: one timer.
 page:Later() page:Later()
 assert(#c.timers == 1)

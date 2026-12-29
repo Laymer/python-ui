@@ -116,3 +116,28 @@ assert(not ns.SpecWindow.root.shown and ns.SpecWindow.root.scale == .85)
 c.slot = 2
 update("ACTIVE_TALENT_GROUP_CHANGED", "DEFAULT")
 assert(ns.slot.override == "DEFAULT" and char.slots[1].override == "FURY")
+
+-- Resolve actual registrations by the represented unit, even with a Warrior override.
+local classes = {player="WARRIOR", target="WARRIOR", focus="PALADIN", party1="MAGE"}
+local env = setmetatable({
+    UnitGUID = function(unit) return unit end,
+    UnitClass = function(unit) return "", classes[unit] end,
+    UnitExists = function(unit) return classes[unit] ~= nil end,
+    UnitIsPlayer = function() return true end,
+    UnitIsUnit = function(a, b) return a == b end,
+}, {__index=_G})
+local units = setmetatable({}, {__index=ns})
+for _, file in ipairs({"Core/Inspect", "Skins/Util", "Skins/UnitThemes"}) do
+    setfenv(assert(loadfile("PythonUI/" .. file .. ".lua")), env)("PythonUI", units)
+end
+local known = units.Inspect.known
+known.focus, known.party1 = {key="PROTECTION"}, {key="FROST"}
+ns:SetOverride("FURY")
+assert(units.UnitTheme("player", {}) == ns.Themes:Get("WARRIOR", "FURY"))
+assert(units.UnitTheme("target", {}) == ns.Themes:Get("WARRIOR", "DEFAULT"))
+for _, key in ipairs({"ARMS", "FURY", "PROTECTION"}) do
+    known.target = {key=key}
+    assert(units.UnitTheme("target", {wait=true}) == ns.Themes:Get("WARRIOR", key))
+    assert(units.UnitTheme("focus", {wait=true}) == ns.Themes:Get("PALADIN", "PROTECTION"))
+    assert(units.UnitTheme("party1", {}) == ns.Themes:Get("MAGE", "FROST"))
+end

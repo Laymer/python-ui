@@ -6,17 +6,17 @@ Python UI for WoW Forever 1.60.1 selects a theme and stat priorities from the ch
 
 The addon wraps the main action bar, and every bar stacked on it, in themed art with moving smoke, from black smoke and blood to vines or ice. Side bars, bags, micro menu, chat windows and the line you type in, tooltips, experience bars, damage meters (the one of the game and Details!), the whole player frame, the target and focus frames of other players, NPCs and enemies, party frames, your pet, the target of your target, your cast bar, the titles of the quest tracker, buffs and debuffs, breath bars, loot and achievement messages and the minimap match it, and so do the controller bars and the controller main menu of the game. A movable window lists the stats your specialization wants, why each one matters and which ones to skip, for PvE and PvP, a third page measures your gold per hour and shows where your class farms gold, a fourth your experience per hour and the time to your next level, a fifth recommends an item for every slot, while leveling for your exact level, a sixth the best enchants, and a seventh where to quest at your level. When a buff of your specialization is missing, a reminder fades in at the top of the screen. Priests, mages, druids and paladins also see which members of their party or raid need their buffs. When you learn a new rank of a spell, it takes the place of the old one on your action bars, and a message tells you when a new level unlocks spells at your trainer. Raid frames wear a slim frame of each member's class, a ready check lists who is not ready, abilities flash when a long cooldown is over, smoke rises around the screen at low health, and the stun alert has art of its own. If you want, the addon also sells gray items and repairs your gear at vendors. The loot window and the need and greed windows wear the same art, flash when an item is an upgrade for you, and show the vendor price when it is not. A dragon that the Mytikas addon puts around your portrait wears [decorations of your specialization](tools/art/preview/J_dragon_decorations.jpg). It ships with 27 specialization themes and nine class defaults. See [player frames and damage meters](tools/art/preview/H_frames.jpg), [the whole interface](tools/art/preview/F_interface_subtlety.jpg), [preview the 0.5.0 themes](tools/art/preview/D_stacked.png) or see [the smoke move](tools/art/preview/E_motion_subtlety.gif).
 
-## Crownforged Warriors
+## Crownforged II
 
-Arms carries the greatsword and crimson standards, Fury pairs twin axes with a berserker helm, and Protection raises the lion shield over sapphire battlements. The original Warrior default still appears on a tie or an empty build.
+**Arms — Dawnbreaker** carries the winged greatsword and sunstone. **Fury — The Ravager** pairs molten axes with wolves and broken chains. **Protection — The Last Bastion** sets a crowned lion above sapphire battlements. In Automatic mode, a tie or an empty build keeps the original Warrior default.
 
-![Crownforged Warrior minimaps, portrait frames, button states and stacked bars](tools/art/preview/Crownforged.png)
+![Crownforged II window frames with enlarged crest details for Arms, Fury and Protection](tools/art/preview/crownforged-ii/crests.png)
 
-[Compare with 0.5.0](tools/art/preview/Before-after.jpg) · [Full HUD](tools/art/preview/Crownforged-hud.jpg) · [Controller](tools/art/preview/Crownforged-controller.jpg) · [Window pages](tools/art/preview/Crownforged-windows.png) · [Motion](tools/art/preview/Crownforged-fury.gif)
+[Compare with 1.5.0](tools/art/preview/crownforged-ii/comparison.png) · [HUDs and controller](tools/art/preview/crownforged-ii/details.jpg) · [Targets and party frames](tools/art/preview/crownforged-ii/units.png) · [Slots and button states](tools/art/preview/crownforged-ii/slots.png) · [All offline previews](tools/art/preview/crownforged-ii/)
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.5.0 release notes](docs/release/1.5.0.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.6.0 release notes](docs/release/1.6.0.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 

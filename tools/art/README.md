@@ -18,7 +18,7 @@
 - `preview.py shapes DIR` draws quick silhouettes without building the addon.
 - Fixed seeds make builds repeatable. See `PROVENANCE.md` for the origin of the art.
 
-## Crownforged Warriors
+## Crownforged II
 
 Run these commands from `tools/art` with the pinned environment above.
 
@@ -27,11 +27,12 @@ Run these commands from `tools/art` with the pinned environment above.
 .venv/bin/python build.py --out out/class warrior
 .venv/bin/python validate.py
 .venv/bin/python test_crownforged.py
+.venv/bin/python test_crownforged_ii.py
 .venv/bin/python review.py out/review
 ```
 
 Repeat `--theme` for exact IDs. It writes only the selected textures and works with `--group`. The class command also writes registrations, shared assets and XML. To check a candidate outside the tree, copy the complete addon to a scratch directory, overlay the selected textures and generated Warrior.lua, then pass the scratch addon directory to `validate.py`.
 
-[Source details](PROVENANCE.md) include the original layer locations. The test compares two isolated renders with the checked-in textures and checks the 0.5.0 hashes for the 729 unaffected textures and 33 unaffected registrations. A future intentional redesign will need a reviewed update to these baselines.
+[Source details](PROVENANCE.md) describe both generations of Warrior art. The original tests retain the historical source and isolation checks and compare two independent builds of the 78 Warrior specialization textures against the installation. The Crownforged II tests check the supplied layers, malformed inputs, derived textures and minimap bounds. They freeze 972 texture files and all theme registrations against 1.5.0, including the two Fury smoke textures used by Dragonkin.
 
 `review.py` draws the three Warriors by default. It runs the Lua layout code and renders synthetic gameplay at 1920 × 1080, 2560 × 1440 and 3840 × 2160 at 0.64, 0.8 and 1.0 UI scale. Each theme also gets focused component views, an optional dragon example and a motion GIF. These simulations cannot check client texture loading, taint or compatibility with other addons.

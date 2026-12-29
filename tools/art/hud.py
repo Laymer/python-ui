@@ -132,7 +132,7 @@ def dragon():
     return np.dstack([a[..., :3] * a[..., 3:], a[..., 3:]]).astype(np.float32)
 
 
-def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z):
+def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z, rage=False):
     """x, y: top left of PlayerFrame."""
     cx, cy = x + 54 * Z, y + 49 * Z
     put = lambda a, size, add=False, alpha=1, dx=0, dy=0: paint(im, a, cx + (dx - size / 2) * Z, cy + (dy - size / 2) * Z, size * Z, size * Z, add=add, alpha=alpha)
@@ -176,7 +176,8 @@ def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z):
     put(face * (r < .98)[..., None], 60)
     rim = np.dstack([np.full_like(r, .62), np.full_like(r, .5), np.full_like(r, .28), np.ones_like(r)]) * ((r > .84) & (r < .98))[..., None]
     put(rim.astype(np.float32), 70)
-    for dy, h, col in ((46, 15, (.1, .55, .12)), (61, 10, (.1, .25, .7))):
+    power = (.86, .06, .04) if rage else (.1, .25, .7)
+    for dy, h, col in ((46, 15, (.1, .55, .12)), (61, 10, power)):
         im[int(y + dy * Z):int(y + (dy + h) * Z), int(x + 87 * Z):int(x + 211 * Z)] = col
     area = im[int(y + 29 * Z):int(y + 45 * Z), int(x + 87 * Z):int(x + 211 * Z)]
     name = image(area)
@@ -325,7 +326,7 @@ def stats(t, page=0, Z=Z, level=60):
     ns.SpecWindow = rt.table(CONTENT=WINDOW - 2 * RIM, db=rt.table(gearMode='pve', gearStage='first', gearGoal=False), RegisterModule=lambda *a: None)
     load_ = rt.eval('function(s, n, ns) assert(loadstring(s, n))("PythonUI", ns) end')
     load_((ROOT / 'Core/Locale.lua').read_text('utf-8'), 'Locale', ns)
-    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'Data/Pvp', 'Data/Gold', 'Data/Gear', 'Data/Leveling', 'Data/Enchants', 'Data/Quests', 'StatPriority', 'Pages', 'GoldTracker', 'XpTracker', 'GearPage', 'EnchantPage', 'QuestPage'):
+    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'Data/Pvp', 'Data/Gold', 'Data/Gear', 'Data/Leveling', 'Data/Enchants', 'Data/Quests', 'StatPriority', 'Pages', 'GoldTracker', 'XpTracker', 'GearPage', 'EnchantPage', 'QuestPage', 'GoldGoal'):
         load_((ROOT / f'Modules/{f}.lua').read_text('utf-8'), f, ns)
     s = ns[PAGES[page]]
     colors = rt.table(**{k: rt.table(*(float(v) for v in (light(t) if k == 'accent' else rgb(t.colors[k]))), 1.0) for k in ('accent', 'text')})
@@ -436,7 +437,7 @@ def hud(tid, opened=False, size=(W, H), ui_scale=1, with_dragon=True, other='DRU
     t, A = load()[i], art(i)
     c = [float(v) for v in light(t)]
     im = ground(W, H)
-    portrait(im, A, c, 43 * Z, 43 * Z, with_dragon=with_dragon, Z=Z)
+    portrait(im, A, c, 43 * Z, 43 * Z, with_dragon=with_dragon, Z=Z, rage=t.token == 'WARRIOR')
     target(im, other, 290 * Z, 45 * Z, Z=Z)
     window(im, A, t, 4 * Z, 164 * Z, Z=Z)
     # main bars

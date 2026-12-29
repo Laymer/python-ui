@@ -14,6 +14,7 @@ end
 function object:CreateTexture() local t = new(self); self.textures[#self.textures+1] = t; return t end
 function object:CreateAnimationGroup() local g = new(self); self.groups = self.groups or {}; table.insert(self.groups, g); return g end
 function object:RegisterEvent(event) self.events = self.events or {}; self.events[event] = true end
+function object:RegisterUnitEvent(event, unit) self.events = self.events or {}; self.events[event] = unit end
 function object:CreateAnimation() return new(self) end
 function object:Play() self.playing = true end
 function object:Stop() self.playing = false end

@@ -88,5 +88,9 @@ ns.L = {
         minimal = "Only themed buttons and slim frames. No smoke.",
     },
     open = "Open", later = "The settings open when the fight is over.",
+    speedStart = "Recording slow moments. Type /pythonui speed again to stop. It also stops when you leave this place.",
+    speedNone = "The game does not measure addons at the moment.",
+    speedEnd = "%.1f minutes, %d pictures a second. Slow moments: %d, of these without a busy addon: %d.",
+    speedAddon = "%s: %d times, longest %.1f ms.",
     diagnostic = "Build %s (%s) · class %s · slot %s · config %s · points %s · auto %s · override %s · active %s · theme %s (%s) · pending %s · detection %s",
 }

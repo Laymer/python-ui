@@ -16,7 +16,7 @@ The addon wraps the main action bar, and every bar stacked on it, in themed art 
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.6.2 release notes](docs/release/1.6.2.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.6.3 release notes](docs/release/1.6.3.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
@@ -44,6 +44,7 @@ For manual installation, close WoW and copy the **PythonUI** directory into `_fo
 - **Quest Tracker, Buffs and Alerts** has a switch for the titles of the quest tracker, the frames around buffs and debuffs, the bars for breath and fatigue, and the messages for loot, achievements and a new level.
 - Unlock the Spec Window to drag its header outside combat. Reset position restores automatic placement. Component preferences and positions follow the character.
 - Choose a variant when prompted. Scroll with the mouse wheel for the full list. Select **Show source** for the date, game version and guide. The level-60 preview is optional when no leveling list applies.
+- Run `/pythonui speed` to record short stops of the picture and which addon was busy at that moment, and once more to see the result.
 - Run `/pythonui status` for the build, class, active configuration, totals, override, theme, fallback and pending state. During combat the last requested settings take effect once combat ends.
 
 ## Testing

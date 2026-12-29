@@ -15,6 +15,8 @@ SlashCmdList.PYTHONUI = function(message)
         ns.Setup:Open()
     elseif message:lower():match("^%s*ranks%s*$") and ns.started then
         ns.OldRanks:Open()
+    elseif message:lower():match("^%s*speed%s*$") and ns.started then
+        ns.Speed:Toggle()
     elseif ns.category then
         ns:OpenSettings(ns.category)
     else

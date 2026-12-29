@@ -18,7 +18,7 @@ local COVER_X, COVER_Y = 320 / 266, 160 / 86
 local SMOKE, SMOKE_INSET = 0.42, 7
 local FRAME_OUTSET, GLOW_OUTSET = 1, 6
 local EMPTY_ALPHA = 0.55
-local COUNT_SIZE = 16
+local COUNT_SIZE = 13
 local HALF = 4 -- buttons 1 to 4 are square, 5 to 8 are round
 
 local bars = {}    -- Blizzard's group -> our art
@@ -207,7 +207,7 @@ local function PaintButton(button, own)
 	end
 	if not db.rangeTint then own.range:Hide() end
 	own.ledger:RestoreAll()
-	if db.clearText and button.Count then ns.ButtonSkin.Sharpen(button.Count, own.ledger, COUNT_SIZE) end
+	if db.clearText and button.Count then ns.ButtonSkin.Sharpen(button.Count, own.ledger, math.floor(COUNT_SIZE * (db.textSize or 1) + 0.5)) end
 	Dress(button)
 	Refresh(button)
 	SyncGlow(button)

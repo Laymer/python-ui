@@ -206,13 +206,20 @@ local function button(key, size)
 end
 local skin, options = ns.ButtonSkin, {clearText=true, macroNames=true}
 skin.Configure(theme, options, 1)
-local short, long, small = button("1", 45), button("s-F10", 45), button("1", 30)
+local short, long, small = button("1", 45), button("c-1", 45), button("1", 30)
 for _, b in ipairs({short, long, small}) do skin.Attach(b) end
-assert(short.HotKey.font[2] == 14 and short.HotKey.font[3] == "OUTLINE" and short.HotKey.shade[4] == 1 and short.Count.font[2] == 16)
-assert(long.HotKey.font[2] == 12 and small.HotKey.font[2] >= 10 and small.HotKey.font[2] < 14)
-assert(short.HotKey.h >= 14 and short.HotKey.color[1] == 1)
+assert(short.HotKey.font[2] == 12 and short.HotKey.font[3] == "OUTLINE" and short.HotKey.shade[4] == 1 and short.Count.font[2] == 13)
+assert(long.HotKey.font[2] == 10 and small.HotKey.font[2] >= 8 and small.HotKey.font[2] < 12)
+assert(short.HotKey.h >= 12 and short.HotKey.color[1] == 1)
 short:UpdateHotkeys()
-assert(short.HotKey.h >= 14 and short.HotKey.color[1] == 1 and short.HotKey.font[2] == 14)
+assert(short.HotKey.h >= 12 and short.HotKey.color[1] == 1 and short.HotKey.font[2] == 12)
+for size, wanted in pairs({[1.5]=18, [.7]=8, [1]=12}) do -- the player's own size, both ways
+    options.textSize = size
+    skin.Attach(short)
+    assert(short.HotKey.font[2] == wanted and short.HotKey.h == wanted + 2)
+end
+options.textSize = 1
+skin.Attach(short)
 short.HotKey:SetVertexColor(1, .1, .1) -- out of range
 short:Update()
 assert(short.HotKey.color[2] == .1, "a key out of range stays red")

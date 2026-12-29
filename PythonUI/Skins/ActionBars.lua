@@ -25,7 +25,7 @@ local ActionBars = {
 	title = "Action Bars",
 	defaults = {
 		enabled = true, scale = 1, glow = true, depth = true, rangeTint = true, platesMainOnly = false,
-		endCaps = true, wrap = true, sideArt = true, hideGround = false, motion = true, calm = true, gamepad = true, clearText = true, macroNames = false, force = false,
+		endCaps = true, wrap = true, sideArt = true, hideGround = false, motion = true, calm = true, gamepad = true, clearText = true, textSize = 1, macroNames = false, force = false,
 	},
 	options = {
 		{ key = "depth", label = "Shadow and bright rim on the buttons", type = "toggle" },
@@ -39,7 +39,9 @@ local ActionBars = {
 		{ key = "calm", label = "Calm the art around the bars in combat", type = "toggle" },
 		{ key = "gamepad", label = "Themed controller bars", type = "toggle" },
 		{ key = "endCaps", label = "Themed end caps", type = "toggle" },
-		{ key = "clearText", label = "Larger, sharper text on the buttons", type = "toggle" },
+		{ key = "clearText", label = "Sharper text on the buttons", type = "toggle" },
+		{ key = "textSize", label = "Size of the sharper text", type = "slider", min = 0.7, max = 1.5, step = 0.05, percent = true,
+			tooltip = "Keys, item counts and macro names on the ability buttons." },
 		{ key = "macroNames", label = "Show macro names", type = "toggle" },
 		{ key = "force", label = "Use with other bar addons", type = "toggle" },
 	},

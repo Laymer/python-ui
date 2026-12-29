@@ -25,7 +25,7 @@ local ActionBars = {
 	title = "Action Bars",
 	defaults = {
 		enabled = true, scale = 1, glow = true, depth = true, rangeTint = true, platesMainOnly = false,
-		endCaps = true, wrap = true, sideArt = true, hideGround = false, motion = true, calm = true, gamepad = true, clearText = true, textSize = 1, shortKeys = true, hideKeys = false, keyColor = "white", macroNames = false, force = false,
+		endCaps = true, wrap = true, sideArt = true, hideGround = false, motion = true, calm = true, gamepad = true, clearText = true, textSize = 1, shortKeys = true, hideKeys = false, keyColor = "white", macroNames = false, newRanks = true, force = false,
 	},
 	options = {
 		{ key = "depth", label = "Shadow and bright rim on the buttons", type = "toggle" },
@@ -49,6 +49,8 @@ local ActionBars = {
 			tooltip = "Keys still turn red when the target is out of range." },
 		{ key = "hideKeys", label = "Hide the key names", type = "toggle" },
 		{ key = "macroNames", label = "Show macro names", type = "toggle" },
+		{ key = "newRanks", label = "New spell ranks replace the old ones", type = "toggle",
+			tooltip = "When you learn a higher rank, every button with the highest rank until then changes to it. Lower ranks that you keep on purpose and macros stay as they are. Works even without the art." },
 		{ key = "force", label = "Use with other bar addons", type = "toggle" },
 	},
 }

@@ -30,9 +30,12 @@ for method in ([[
 function CreateFrame()
     local f = setmetatable({scripts={}, scale=1}, {__index=frame})
     client.events = client.events or f
+    client.made = client.made or {}
+    client.made[#client.made + 1] = f
     return f
 end
 frame.CreateTexture, frame.CreateFontString = CreateFrame, CreateFrame
+function frame:RegisterEvent(event) self.watched = self.watched or {}; self.watched[event] = true end
 function frame:SetScript(name, fn) self.scripts[name] = fn end
 function frame:SetSize(w,h) self.w,self.h=w,h end
 function frame:GetSize() return self.w,self.h end

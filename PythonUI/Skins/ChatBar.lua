@@ -15,7 +15,7 @@ local ChatBar = {
 	title = "Chat Text Bar",
 	defaults = {
 		enabled = true, scale = 1, design = "classic", ornaments = false, emblem = true, smoke = false, motion = true,
-		glow = true, dark = 0.85, textSize = 1, textColor = "channel",
+		glow = true, fill = 1, textSize = 1, textColor = "channel",
 	},
 	options = {
 		{ key = "design", label = "Design", type = "select", choices = Plaque.DESIGNS, tooltip = "Sets the three switches below.",
@@ -28,9 +28,9 @@ local ChatBar = {
 		{ key = "ornaments", label = "Large ornaments around the bar", type = "toggle" },
 		{ key = "emblem", label = "Emblems at the sides", type = "toggle" },
 		{ key = "smoke", label = "Smoke around the bar", type = "toggle" },
-		{ key = "motion", label = "Moving smoke and light", type = "toggle" },
-		{ key = "glow", label = "Glow while you type", type = "toggle" },
-		{ key = "dark", label = "Dark background", type = "slider", min = 0, max = 1, step = 0.05, percent = true },
+		{ key = "motion", label = "Moving smoke", type = "toggle" },
+		{ key = "glow", label = "Brighter while you type", type = "toggle" },
+		{ key = "fill", label = "Background", type = "slider", tooltip = "One plain color of your specialization. 100% lets nothing behind it through.", min = 0, max = 1, step = 0.05, percent = true },
 		{ key = "textSize", label = "Text size", type = "slider", min = 0.8, max = 1.4, step = 0.05, percent = true },
 		{ key = "textColor", label = "Color of your text", type = "select",
 			tooltip = "The name of the channel in front of it always keeps the channel's color.",
@@ -135,7 +135,7 @@ end
 
 local function Attach(box)
 	if bars[box] then return bars[box] end
-	local plaque = Plaque.New(box, { border = 0.36, wrap = 0.17, smoke = 0.3, flanks = 46 })
+	local plaque = Plaque.New(box, { border = 0.36, wrap = 0.17, smoke = 0.3, flanks = 46, solid = true })
 	plaque.frame:SetPoint("TOPLEFT", box, "TOPLEFT", INSET, -INSET)
 	plaque.frame:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -INSET, INSET)
 	local bar = { plaque = plaque, ledger = Skin.NewLedger(), sizes = {} }

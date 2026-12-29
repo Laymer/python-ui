@@ -6,9 +6,15 @@ local function new(parent, kind)
         points={}, scripts={}, events={}, textures={}, coords={0, 1, 0, 1}}, object)
 end
 for name in ([[EnableMouse SetLooping SetSmoothing SetFromAlpha SetToAlpha SetDuration SetOrigin SetDegrees SetTextureSliceMargins SetScale
-    SetTextureSliceMode SetGradient SetBlendMode SetDesaturated SetFrameStrata SetFixedFrameStrata]]):gmatch("%S+") do object[name] = function() end end
+    SetTextureSliceMode SetBlendMode SetDesaturated SetFrameStrata SetFixedFrameStrata]]):gmatch("%S+") do object[name] = function() end end
 function object:CreateTexture(_, layer, _, sub) local t = new(self, "texture"); t.layer, t.sub = layer, sub; self.textures[#self.textures+1] = t; return t end
-function object:CreateAnimationGroup() return new(self) end
+-- The game paints a gradient white once its own texture is animated or faded.
+function object:SetGradient() assert(not self.animated and self.alpha == 1, "an animated gradient turns white"); self.gradient = true end
+function object:CreateAnimationGroup()
+    assert(not self.gradient, "an animated gradient turns white")
+    self.animated = true
+    return new(self)
+end
 function object:CreateAnimation() return new(self) end
 function object:Play() self.playing = true end
 function object:Stop() self.playing = false end
@@ -39,9 +45,10 @@ function object:GetEffectiveScale() return 1 end
 function object:SetSize(w, h) assert(w > 0 and h > 0, "a size of nothing"); self.w, self.h = w, h end
 function object:GetSize() return self.w, self.h end
 function object:GetWidth() return self.w end
-function object:SetAlpha(v) self.alpha = v end
+function object:SetAlpha(v) assert(not self.gradient, "a faded gradient turns white"); self.alpha = v end
 function object:GetAlpha() return self.alpha end
 function object:SetTexture(v) self.path = v end
+function object:SetColorTexture(...) self.path, self.plain = "plain", {...} end
 function object:SetTexCoord(...) self.coords = {...} end
 function object:SetVertexColor(r, g, b, a) self.color = {r, g, b, a} end
 function object:SetFont(...) self.font = {...} end

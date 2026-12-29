@@ -11,6 +11,7 @@
     <Script file="Themes.lua"/>
     <Script file="Components.lua"/>
     <Script file="Settings.lua"/>
+    <Script file="Speed.lua"/>
     <Script file="Commands.lua"/>
     <Script file="Events.lua"/>
 </Ui>

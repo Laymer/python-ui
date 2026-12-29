@@ -190,7 +190,9 @@ local function Watch()
 	local state = CreateFrame("Frame")
 	for _, event in ipairs({ "UNIT_FLAGS", "UNIT_CONNECTION" }) do pcall(state.RegisterEvent, state, event) end
 	state:SetScript("OnEvent", function(_, _, unit)
-		if not enabled or Skin.IsSecret(unit) then return end
+		if not enabled or Skin.IsSecret(unit) or type(unit) ~= "string" then return end
+		-- In a large battle most of these events are about creatures and strangers.
+		if unit ~= "player" and not unit:find("^raid%d+$") and not unit:find("^party%d$") then return end
 		for host, art in pairs(members) do
 			if host.unit == unit then Paint(host, art) end
 		end

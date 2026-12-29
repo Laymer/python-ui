@@ -164,7 +164,8 @@ local function Layout()
 			wait = 0
 			UpdateDragon()
 		end)
-		for _, event in ipairs({ "UNIT_THREAT_SITUATION_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do
+		pcall(art.frame.RegisterUnitEvent, art.frame, "UNIT_THREAT_SITUATION_UPDATE", "player")
+		for _, event in ipairs({ "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do
 			art.frame:RegisterEvent(event)
 		end
 		art.frame:SetScript("OnEvent", UpdateAggro)

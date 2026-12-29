@@ -18,6 +18,7 @@
 	<Script file="UnitThemes.lua"/>
 	<Script file="TargetArt.lua"/>
 	<Script file="SmallArt.lua"/>
+	<Script file="Preload.lua"/>
 	<Script file="Resources.lua"/>
 	<Script file="BuffReminder.lua"/>
 	<Script file="Frames.lua"/>

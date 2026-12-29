@@ -4,7 +4,7 @@ local c, ns, start = ...
 -- Every option that a style changes exists in the component of that name.
 local function read(path) local f = assert(io.open(path)); local s = f:read("*a"); f:close(); return s end
 local files = {actionBars="ActionBars", minimap="Minimap", portrait="Portrait", targetFrame="TargetArt", focusFrame="TargetArt", party="SmallArt", pet="SmallArt", targetOfTarget="SmallArt", frames="Frames",
-    meters="Meters", loot="Loot", castBar="CastBar", wheel="Wheel", buffReminder="BuffReminder"}
+    meters="Meters", loot="Loot", windows="Windows", castBar="CastBar", wheel="Wheel", buffReminder="BuffReminder"}
 local function noop() end
 local function fake(space)
     for id, file in pairs(files) do
@@ -33,6 +33,7 @@ assert(setup:Current() == "calm" and PythonUIDB.setup.style == "calm")
 assert(not db("minimap").motion and not db("minimap").crown and db("minimap").ornament and db("actionBars").wrap)
 setup.cards.minimal.scripts.OnClick()
 assert(setup:Current() == "minimal" and not db("actionBars").wrap and db("actionBars").hideGround and not db("frames").smoke)
+assert(db("windows").enabled and db("windows").slots and not db("windows").ring and not db("windows").crest)
 assert(not db("party").enabled and not db("pet").enabled and db("focusFrame").enabled)
 assert(db("actionBars").enabled and db("portrait").bars and db("frames").chat)
 setup.cards.full.scripts.OnClick() -- everything back to how it was

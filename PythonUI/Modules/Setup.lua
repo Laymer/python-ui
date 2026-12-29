@@ -12,7 +12,7 @@ local CHANGES = {
         actionBars = STILL, minimap = { motion = false, crown = false, sparks = false },
         portrait = STILL, targetFrame = STILL, focusFrame = STILL, frames = STILL, meters = STILL, loot = STILL,
         castBar = STILL, wheel = { motion = false, crown = false }, buffReminder = STILL,
-        party = STILL, pet = STILL, targetOfTarget = STILL,
+        party = STILL, pet = STILL, targetOfTarget = STILL, windows = { crest = false },
     },
     minimal = {
         actionBars = { motion = false, wrap = false, sideArt = false, hideGround = true, endCaps = false },
@@ -25,6 +25,7 @@ local CHANGES = {
         meters = { motion = false, smoke = false, emblems = false },
         castBar = { motion = false, smoke = false, emblems = false },
         wheel = { motion = false, smoke = false, crown = false, emblems = false }, buffReminder = STILL,
+        windows = { ring = false, crest = false },
     },
 }
 

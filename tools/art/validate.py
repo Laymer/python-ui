@@ -145,6 +145,9 @@ def check(item):
         err.append('portraitDress is cut off at the edge')
     if (e > .3).mean() < .06:
         err.append('portraitDress is almost empty')
+    e = A['windowCrest'][..., 3]
+    if max(v.max() for v in (e[0], e[-1], e[:, 0], e[:, -1])) > .2 or (e > .5).mean() < .12:
+        err.append('windowCrest is cut off or almost empty')
     e = A['minimapFlanks'][..., 3]
     if max(e[0].max(), e[-1].max(), e[:, 0].max(), e[:, -1].max(), e[:, 254:258].max()) > .2:
         err.append('minimapFlanks is cut off at the edge')

@@ -13,6 +13,8 @@ SlashCmdList.PYTHONUI = function(message)
             state.error or (state.preview and ns.L.staged) or "OK"))
     elseif message:lower():match("^%s*setup%s*$") and ns.started then
         ns.Setup:Open()
+    elseif message:lower():match("^%s*ranks%s*$") and ns.started then
+        ns.OldRanks:Open()
     elseif ns.category then
         ns:OpenSettings(ns.category)
     else

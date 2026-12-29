@@ -388,6 +388,7 @@ function Tracker:Update()
     if self.mini then
         self.mini.text:SetText(L.goldMini:format(text, clock(session.time)) .. (session.running and "" or L.goldMiniPaused))
     end
+    ns.GoldGoal:Update()
 end
 
 -- The top of the gold page (Pages.lua)
@@ -395,6 +396,7 @@ function Tracker:Draw(page, level)
     if not self.panel then Parts.Panel(self, page.parent, { L.goldTime, L.goldCoins, L.goldItems }) end
     Parts.Dress(self.panel, ns.Themes:GetActive(), page)
     self:Update()
+    ns.GoldGoal:Draw(page)
     local compared = self:Compare(page.class, level)
     if compared then page:Line(compared, page.styles.note) end
     page:Line(L.goldCounts, page.styles.note)

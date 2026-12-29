@@ -33,4 +33,8 @@
 	<Script file="Plaque.lua"/>
 	<Script file="ChatBar.lua"/>
 	<Script file="Tooltip.lua"/>
+	<Script file="Notice.lua"/>
+	<Script file="Raid.lua"/>
+	<Script file="ReadyCheck.lua"/>
+	<Script file="Combat.lua"/>
 </Ui>

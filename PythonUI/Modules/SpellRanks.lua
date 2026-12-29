@@ -125,6 +125,37 @@ function Ranks:Look()
     if names[1] then ns:Report(L.newRanks, table.concat(names, ", ")) end
 end
 
+-- { { old =, new =, from =, to =, icon =, slots = { } }, ... }: every old rank on the bars, by name
+function Ranks:Old()
+    local list, byID = {}, {}
+    for slot = 1, SLOTS do
+        local id = spellOn(slot)
+        if id and byID[id] == nil then
+            local new = isTop(id) == false and newest(id)
+            byID[id] = new and { old = id, new = new, from = titleOf(id), to = titleOf(new), icon = read(C_Spell.GetSpellTexture, new), slots = {} } or false
+            if new then list[#list + 1] = byID[id] end
+        end
+        if id and byID[id] then table.insert(byID[id].slots, slot) end
+    end
+    table.sort(list, function(a, b) return a.from < b.from end)
+    return list
+end
+
+-- Lines of Old() that the player has chosen, out of combat. Returns the names of what is on the bars now,
+-- nil: there is something on the cursor.
+function Ranks:Replace(list)
+    if GetCursorInfo() then return end
+    local names = {}
+    for _, item in ipairs(list) do
+        local done = false
+        for _, slot in ipairs(item.slots) do
+            if spellOn(slot) == item.old and put(slot, item.new) then top[slot], done = item.new, true end
+        end
+        if done then names[#names + 1] = item.to end
+    end
+    return names
+end
+
 function Ranks:Later(seconds)
     if planned then return end
     planned = true

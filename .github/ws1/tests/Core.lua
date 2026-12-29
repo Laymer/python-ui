@@ -42,7 +42,7 @@ c:event("ADDON_LOADED","PythonUI")
 c.combat = true
 c:event("PLAYER_LOGIN")
 assert(table.concat(log,",")=="init,scale,enabled,theme")
-assert(ns:Pending() and ns.slot.override=="AUTO" and PythonUIDB.schemaVersion==1)
+assert(ns:Pending() and ns.slot.override=="AUTO" and PythonUIDB.schemaVersion==2)
 assert(component.db==db and db.mode=="a" and db.scale==1 and not db.enabled and not db.custom)
 assert(db.extra==2 and ns.records.other.x==1)
 db.nested.flag=false

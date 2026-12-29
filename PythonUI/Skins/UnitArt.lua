@@ -67,7 +67,7 @@ function UnitArt.New(host, place)
 
 	-- One strata lower: never in front of the portrait's own art or anything of the game.
 	local bars, box = Aura.New(frame, {
-		smoke = BAR_SMOKE, border = place.small and 0.24 or 0.36, flanks = place.small and 22 or 40, noLeft = not place.mirrored, noRight = place.mirrored,
+		smoke = BAR_SMOKE, border = place.small and 0.32 or 0.36, flanks = place.small and 26 or 40, noLeft = not place.mirrored, noRight = place.mirrored,
 	}), place.bars
 	Skin.ToGround(bars.frame)
 	bars.frame:SetPoint("TOPLEFT", host, "TOPLEFT", box.left, box.top)

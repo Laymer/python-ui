@@ -36,7 +36,7 @@ local function update(event, expected)
 end
 
 login(nil)
-assert(PythonUIDB.schemaVersion == 1 and ns.slot.override == "AUTO")
+assert(PythonUIDB.schemaVersion == 2 and ns.slot.override == "AUTO")
 active("DEFAULT")
 assert(ns.Themes:Get("UNKNOWN", "PROTECTION") == ns.Neutral)
 assert(ns.Themes:Get("WARRIOR", "MISSING") == ns.Themes:Get("WARRIOR", "DEFAULT"))

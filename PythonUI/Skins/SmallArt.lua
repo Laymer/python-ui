@@ -6,16 +6,18 @@ local _, ns = ...
 local Skin, UnitArt = ns.Skin, ns.UnitArt
 local Yes = Skin.Yes
 
--- The portrait is 37 x 37 in all of them, the player's 60. Party: PartyFrameTemplates.xml, 120 x 53. The others:
--- PetFrame.xml and TargetFrame.xml, 120 x 49; their picture lies one unit further left and two further up.
-local SIZE = 37 / 60
-local PARTY = { x = 25.5, y = -24.5, size = SIZE, small = true, bars = { left = 30, top = -4.5, right = 119, bottom = -40.5 } }
-local OTHER = { x = 23.5, y = -23.5, size = SIZE, small = true, bars = { left = 29, top = -2.5, right = 118, bottom = -38.5 } }
+-- Party: measured on the screen. The metal ring has the center 23, -24.6 and the radius 21.2, which is not the center
+-- of the portrait picture in PartyFrameTemplates.xml. The metal around name, health and mana ends at -5.7, 120.3 and
+-- -40.7. The rim of ours starts just below that edge. The others (PetFrame.xml, TargetFrame.xml) have a picture of
+-- the same size and shape, one unit further left and nearly two further up.
+local SIZE = 0.63
+local PARTY = { x = 23, y = -24.6, size = SIZE, small = true, bars = { left = 28, top = -4.1, right = 121.9, bottom = -42.3 } }
+local OTHER = { x = 22.5, y = -23.2, size = SIZE, small = true, bars = { left = 27, top = -2.4, right = 120.9, bottom = -40.8 } }
 
 -- size: of ring and smoke, halo: of the glow compared with them, light: strength of the glow, border: thickness
 local LOOKS = {
-	slim = { size = 0.9, halo = 0.85, light = 0.6, border = 1 },
-	medium = { size = 0.9, halo = 0.85, light = 0.6, border = 1 },
+	slim = { size = 1, halo = 0.76, light = 0.6, border = 1 },
+	medium = { size = 1, halo = 0.85, light = 0.6, border = 1 },
 	full = { size = 1, halo = 1, light = 1, border = 1.08 },
 }
 local BESIDE_PETS = 0.88   -- rings and smoke are smaller while the game shows the pets of the group
@@ -209,7 +211,8 @@ local whose = { key = "whose", label = "Whose look", type = "select", choices = 
 	{ value = "mine", label = "Your own, for everyone" },
 } }
 local party = { id = "party", title = "Party Frames", defaults = Defaults(), options = Options(whose) }
-party.defaults.whose = "spec"
+party.defaults.whose, party.defaults.style = "spec", "medium"
+for key, value in pairs(PRESETS.medium) do party.defaults[key] = value end
 Create(party, FindParty)
 
 ---------------------------------------------------------------------------

@@ -140,13 +140,13 @@ def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z):
     # Blizzard's own frame behind the name and the bars.
     im[int(y + 24.5 * Z):int(y + 74.5 * Z), int(x + 70 * Z):int(x + 214.5 * Z)] = (.55, .47, .33)
     im[int(y + 27 * Z):int(y + 72 * Z), int(x + 70 * Z):int(x + 212 * Z)] = (.10, .09, .08)
-    fit = 1.27 if with_dragon else 1
+    fit = 1.06 if with_dragon else 1  # DRESSED_FIT in Portrait.lua
     q = A['style']
     k = .62 * q['smoke']
     put(tint(shared('Halo'), c, pulse(q, time)), 170 * fit, True)
     put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 46), 116 * fit, q['add'], k)
-    behind = .55 if with_dragon else 1  # BEHIND in Portrait.lua
-    put(A['portraitRing'] * np.array([behind] * 3 + [1], np.float32), 136 * fit)
+    if not with_dragon:  # its decorations take the place of the ring
+        put(A['portraitRing'], 136)
     put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 29, True), 134 * fit, q['add'], .6 * k)
     if q['motes']:
         put(turn(tint(shared('Motes'), c), -360 * time / 38), 150 * fit, True)

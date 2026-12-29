@@ -315,8 +315,8 @@ def marksmanship(d):
 @dress('HUNTER_SURVIVAL')
 def survival(d):
     rope = Mat('#120b05 #453219 #856840 #d0b483', 'fur', 1, .1)
-    d.spine(leaves((LEAF, DEADLEAF, VINE), 46, 24, 3), range(246, 372, 12), s=.5)
-    d.bands(rope, (250, 256, 272, 278, 338, 344, 360), 5.5, 9)
+    d.spine(leaves((LEAF, DEADLEAF, VINE), 46, 24, 3), range(306, 372, 11), s=.5)
+    d.bands(rope, (250, 256, 274, 280, 338, 344), 5.5, 9)
     # Camouflage on the wing.
     for (x, y, r), m in zip(((26, 66, 8), (17, 92, 7), (30, 90, 8), (29, 118, 6), (40, 76, 6), (38, 136, 4)), (LEAF, FUR, DEADLEAF, LEAF, VINE, LEAF)):
         k = d.g.uniform(.6, 1.1, 6) * r
@@ -384,9 +384,8 @@ def priest_holy(d):
 def priest_shadow(d):
     d.membrane(veil('#07020c #1c0830 #48166a #a040d0', .85, 'smoke'))
     d.ribs(VOIDSKIN, 4.4)
-    d.spine(tentacle(VOIDSKIN, SHADOWLIGHT, 74, 19), range(244, 374, 14), s=.56, rot=-12)
-    d.tips(tentacle(VOIDSKIN, None, 50, 18), .55)
-    for a, k in ((260, .52), (284, .62), (344, .56), (12, .44)):
+    d.spine(tentacle(VOIDSKIN, SHADOWLIGHT, 70, 19), (248, 270, 292, 314, 332, 350, 368), s=.56, rot=-12)
+    for a, k in ((259, .52), (282, .6), (342, .56)):
         q = d.ring(a, MID, k, 90)
         eye(q.to(T(0, 14)), VOIDSKIN, SHADOWLIGHT, 46, 30)
     for x, k in ((-16, 1), (-8, .8), (4, .6)):
@@ -432,11 +431,11 @@ def elemental(d):
 @dress('SHAMAN_ENHANCEMENT')
 def enhancement(d):
     redfeather = Mat('#2a0604 #7a1c10 #c04a24 #ffc090', 'cloth', .6, .3)
-    d.spine(plume((redfeather, KELP, FEATHER), 54, 19), range(248, 372, 11), s=.54, rot=-18)
-    d.bands(LEATHER, (254, 274, 340, 358), 9, 5, TIDE)
+    d.spine(plume((redfeather, KELP, FEATHER), 54, 19), range(250, 372, 15), s=.54, rot=-18)
+    d.bands(LEATHER, (262, 340, 358), 9, 5, TIDE)
     for i, m in ((0, redfeather), (1, TIDE), (2, redfeather)):  # war paint
         q = spline(RIBS[i])
-        for t in (.3, .48, .66):
+        for t in (.34, .58):
             x, y = q[int(t * len(q))]
             d.at(x, y, 20)(taper([(-7, 3), (0, -2), (7, 3)], [1, 4, 1]), m, 1.5, shadow=0, outline=.5)
     # A wolf's mask between the horns.
@@ -457,13 +456,12 @@ def shaman_restoration(d):
     d.membrane(veil('#04343c #0c7c88 #38d0c8 #d0fff4', .5))
     fin = lambda p, g: p(poly((-14, 8), (-20, -20), (-9, -14), (-8, -40), (3, -22), (12, -44), (12, -16), (22, -22), (14, 8)), WATER, 5, eng=[[(-9, 4), (-14, -12)], [(0, 4), (-4, -28)], [(9, 4), (10, -28)]])
     d.spine(fin, range(248, 374, 14), s=.62, rot=-8)
-    for a in (258, 296, 336):  # coral branches
+    for a in (300, 338):  # coral branches
         q = d.ring(a, MID + 2, .5, -14)
         for x0, x1, x2, l in ((0, -4, -14, 44), (2, 8, 22, 40), (0, 2, 4, 54)):
             q(taper([(x0, 8), (x1, -l * .5), (x2, -l)], [10, 8, 5]), CORAL, 3)
     for a, r in ((250, 4), (268, 5), (276, 3.4), (286, 4.4), (314, 3.6), (322, 5), (350, 4.4), (358, 3.4)):
         d.ring(a, MID + d.g.uniform(-6, 6))(circle(0, 0, r), PEARL, r, shadow=.5)
-    d.tips(lambda p, g: p(taper([(-6, 6), (8, -14), (0, -30), (-14, -26)], [14, 12, 7, 1]), WATER, 4), .62)
     fin(d.head(-10, 2, -34, .7), d.g)
     d.eye(TIDE, 3)
     d.claws(PEARL)
@@ -507,10 +505,9 @@ def arcane(d):
 @dress('MAGE_FIRE')
 def fire_mage(d):
     d.membrane(veil('#3a0a02 #a02c04 #ff7a14 #ffe080', .55))
-    d.spine(fire((FLAMEMAT, CORE), 74, 30), range(242, 378, 8), s=.58, rot=-24)
-    d.wingline(fire((FLAMEMAT, CORE), 46, 22), 8, .5, -44)
+    d.spine(fire((FLAMEMAT, CORE), 74, 30), range(244, 378, 10), s=.58, rot=-24)
     d.tips(fire((FLAMEMAT, CORE), 46, 24), .6)
-    cracks(d, MOLTEN, (250, 263, 277, 291, 306, 332, 346, 360), 3.6)
+    cracks(d, MOLTEN, (254, 274, 294, 336, 356), 3.2)
     for x, k in ((-17, 1), (-10, .9), (-2, .7), (6, .5)):
         fire((FLAMEMAT, CORE), 70, 28)(d.head(x, 4, -38, .62 * k), d.g)
     d.eye(MOLTEN, 3.4, trail=20)
@@ -559,9 +556,9 @@ def affliction(d):
     d.membrane(veil('#0c0612 #2a1240 #5a2c86 #b478f0', .7, 'smoke'))
     for x, y, r in ((21, 84, 5), (31, 104, 5), (15, 104, 3.4), (37, 86, 3.6), (30, 72, 3)):  # rotten holes
         d.at(x, y, 15)(blob((-r, 0), (0, -r * 1.6), (r, 0), (0, r * 1.7)), DARK, 2, shadow=0, outline=.4)
-    coil(d, withered, (248, 264, 280, 296, 332, 348, 364), 6, 11)
-    d.spine(thorn(withered, 52, 15), range(246, 372, 9), s=.54, rot=-14)
-    d.spine(thorn(VIOLET, 34, 11), range(250, 372, 13), s=.54, rot=20)
+    coil(d, withered, (256, 280, 334, 356), 6, 11)
+    d.spine(thorn(withered, 52, 15), range(248, 372, 13), s=.54, rot=-14)
+    d.spine(thorn(VIOLET, 34, 11), (324, 344, 364), s=.54, rot=20)
     for a in (256, 288, 340):
         rune(WITHER, None, 12)(d.ring(a, MID - 3, .95), d.g)
     d.horns(withered, 38, 9, 1.1)
@@ -594,7 +591,7 @@ def destruction(d):
     d.membrane(veil('#140402 #4a1006 #a02c08 #ff9030', .7))
     d.spine(rock(MAGMA, MOLTEN, 22), range(246, 374, 12), s=.62)
     d.spine(fire((FLAMEMAT, CORE), 54, 24), range(252, 374, 17), s=.56, rot=-20)
-    cracks(d, MOLTEN, (250, 262, 275, 288, 302, 334, 348, 362), 4)
+    cracks(d, MOLTEN, (256, 276, 296, 338, 358), 3.6)
     for i in range(3):
         q = np.array(RIBS[i], float)
         q[1:-1] += d.g.uniform(-5, 5, (2, 2))
@@ -645,17 +642,12 @@ def balance(d):
 
 @dress('DRUID_FERAL')
 def feral(d):
-    mane(d, (FUR, FURTAN), 17, 54, 15, 262, 388)
-    d.spine(rib(BONE, 60, 15, 22), range(250, 372, 15), s=.52, rot=-10)
-    d.bands(LEATHER, (256, 276, 344), 7, 7)
+    mane(d, (FUR, FURTAN), 11, 50, 15, 316, 388)
+    d.spine(rib(BONE, 60, 15, 22), (252, 267, 282, 318, 336, 354, 372), s=.52, rot=-10)
     slashes(d.at(28, 88, 22, .72), BLOOD)
-    d.ribs(BONE, 3)
-    d.tips(rib(BONE, 34, 13, 12), .6)
     sk = shoulder(d, .56, 46).to(T(0, 32))
     cat_ = Mat('#080605 #27201c #4c4038 #8c7a68', 'fur', 1, .15)
     cat(sk, cat_, FURTAN, EMBER)
-    slashes(d.ring(330, MID, .34, 60), BLOOD)
-    d.horns(BONE, 28, 9, .7)
     d.eye(EMBER, 3.4, trail=14)
     d.claws(BLOOD)
     d.tail(FUR, 8, 4)
@@ -667,11 +659,10 @@ def feral(d):
 def druid_restoration(d):
     d.membrane(veil('#0a2a08 #20701a #58c838 #d0ffa0', .45, 'grain'))
     coil(d, BARK, (250, 268, 286, 334, 352), 6.5, 11)
-    coil(d, VINE, (259, 277, 295, 343, 361), 4.5, -11)
     d.spine(leaves((LEAF, LEAF2, VINE), 48, 25, 3), range(244, 374, 9), s=.52)
     for i in range(3):  # veins of a leaf
         d.p(taper(RIBS[i], [4, 3, .8]), VINE, 1.4, shadow=0, outline=.6)
-    d.wingline(leaves((LEAF2, LEAF), 34, 19, 2), 8, .5, -58)
+    d.wingline(leaves((LEAF2, LEAF), 34, 19, 2), 5, .46, -58)
     d.tips(leaves((LEAF, LEAF2), 40, 21, 2), .58)
     d.antlers(BARK, 36)
     for x, y in ((-18, -21), (-27, -31), (-8, -23), (-2, -14)):

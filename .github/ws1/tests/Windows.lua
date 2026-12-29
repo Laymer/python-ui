@@ -36,10 +36,27 @@ function object:GetSize() return self.width or 338, self.height or 496 end
 function object:SetSize(w, h) assert(w > 0 and h > 0); self.width, self.height = w, h end
 function object:Show() self.shown = true end
 function object:Hide() self.shown = false end
-function object:SetPoint(point, x, y) if type(x) == "number" then self.x, self.y = x, y end end
 function object:SetTexCoord(...) self.coords = {...} end
 function object:GetID() return self.id end
 function object:GetNormalTexture() end
+function object:IsShown() return self.shown end
+function object:SetPoint(point, x, y, ...)
+    if type(x) == "number" then self.x, self.y = x, y end
+    self.point = {point, x, y, ...}
+end
+function object:GetNumPoints() return self.point and 1 or 0 end
+function object:GetPoint() return unpack(self.point) end
+function object:SetTextColor(...) self.text = {...} end
+function object:GetTextColor() return unpack(self.text) end
+function object:SetDesaturated(v) self.gray = v end
+function object:IsDesaturated() return self.gray or false end
+function object:GetVertexColor() return unpack(self.color or {1, 1, 1, 1}) end
+function object:ForEachFrame(fn) for _, row in ipairs(self.children) do fn(row) end end
+function object:SetChecked(on) self.SelectedTexture:SetShown(on) end
+kept.CreateColor, kept.ScrollUtil = CreateColor, ScrollUtil
+CreateColor = function(...) return {...} end
+local acquired = {}
+ScrollUtil = {AddAcquiredFrameCallback=function(box, fn, owner) assert(owner and not acquired[box]); acquired[box] = fn end}
 UIParent = new("Frame")
 CreateFrame = function(_, _, parent) return new("Frame", parent or UIParent) end
 ITEM_QUALITY_COLORS = {[1]={r=1, g=1, b=1}, [4]={r=0.6, g=0.2, b=0.9}}
@@ -85,7 +102,40 @@ local quality = {4, 1}
 GetInventoryItemQuality = function(unit, id) assert(unit == "player"); return quality[id] end
 PaperDollItemSlotButton_Update = function() end
 local update
-hooksecurefunc = function(name, fn) assert(name == "PaperDollItemSlotButton_Update" and not update); update = fn end
+hooksecurefunc = function(name, fn, late)
+    if type(name) == "table" then
+        local old = name[fn]
+        name[fn] = function(...) old(...); late(...) end
+        return
+    end
+    assert(name == "PaperDollItemSlotButton_Update" and not update)
+    update = fn
+end
+
+-- Side tabs, the book of professions and the stats
+local function tab(parent)
+    local t = new("Frame", parent)
+    t.Icon, t.Background, t.SelectedTexture = new("Texture", t), new("Texture", t), new("Texture", t, {shown=false})
+    return t
+end
+local function pane(name)
+    local p = new("Frame", UIParent) -- apart, so that its art is counted on its own
+    p.Border, p.ClassBackground, p.ScrollBox = new("Texture", p), new("Texture", p), new("Frame", p)
+    _G[name] = p
+    return p
+end
+local function line(box, key)
+    local row = new("Frame", box)
+    row.Background, row[key] = new("Texture", row), new("Text", row, {text={1, .82, 0}})
+    return row
+end
+CharacterFrame.ModeTabs = new("Frame", CharacterFrame)
+CharacterFrame.ModeTabs.Tabs = {tab(CharacterFrame.ModeTabs), tab(CharacterFrame.ModeTabs)}
+CharacterFrame.ModeTabs.Tabs[1]:SetChecked(true)
+QuestMapFrame = new("Frame", WorldMapFrame)
+QuestMapFrame.TabButtons = {tab(QuestMapFrame)}
+local stats, pet = pane("CharacterStatsPaneScrollBox"), pane("CharacterStatsPanePetScrollBox")
+local head, value = line(stats.ScrollBox, "Title"), line(stats.ScrollBox, "Label")
 
 local part
 local waiting
@@ -93,8 +143,8 @@ local world = setmetatable({Components={Register=function(_, it) part = it end},
 local fighting = false
 function world:RunOutOfCombat(_, fn) if fighting then waiting = fn else fn() end end
 for _, file in ipairs({"Util", "Windows"}) do assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", world) end
-local textures = {frameBorder="f", windowPanel="p", portraitRing="r", padButton="o", windowCrest="c", buttonBorder="b", windowWrap="w", minimapFlanks="m"}
-local theme = {name="x", colors={accent={1, 0, 0, 1}}, textures=textures, style={}}
+local textures = {frameBorder="f", windowPanel="p", portraitRing="r", padButton="o", windowCrest="c", buttonBorder="b", windowWrap="w", minimapFlanks="m", slotFrame="s", buttonHover="h", windowHeader="t"}
+local theme = {name="x", colors={accent={1, 0, 0, 1}, glow={0, .5, 1, 1}}, textures=textures, style={}}
 local db = {}
 for k, v in pairs(part.defaults) do db[k] = v end
 part:OnInitialize(db)
@@ -176,7 +226,8 @@ WorldMapFrame.hooks.OnSizeChanged()
 assert(metal(border) == 0 and find(border, "c") == 1)
 
 -- Gear slots: a frame on each, light only for uncommon and better items.
-assert(find(CharacterHeadSlot, "b") == 2 and find(CharacterNeckSlot, "b") == 1 and find(CharacterMainHandSlot, "b") == 1)
+for _, b in ipairs({CharacterHeadSlot, CharacterNeckSlot, CharacterMainHandSlot}) do assert(find(b, "s") == 1) end
+assert(find(CharacterHeadSlot, "h") == 1 and find(CharacterNeckSlot, "h") == 0 and find(CharacterMainHandSlot, "h") == 0)
 assert(find(CharacterHeadSlot, "m/ButtonDepth.tga") == 1 and find(CharacterNeckSlot, "m/ButtonDepth.tga") == 0)
 assert(CharacterHeadSlot.IconBorder.alpha == 0 and CharacterHeadSlot.BorderFrame.regions[1].alpha == 0)
 quality[1], quality[3] = nil, 4
@@ -184,7 +235,38 @@ CharacterHeadSlot.IconBorder.alpha = 1 -- as after SetVertexColor
 update(CharacterHeadSlot)
 update(CharacterMainHandSlot)
 update(new("Frame", UIParent)) -- not one of ours
-assert(find(CharacterHeadSlot, "b") == 1 and CharacterHeadSlot.IconBorder.alpha == 0 and find(CharacterMainHandSlot, "b") == 2)
+assert(find(CharacterHeadSlot, "s") == 1 and find(CharacterHeadSlot, "h") == 0 and CharacterHeadSlot.IconBorder.alpha == 0 and find(CharacterMainHandSlot, "h") == 1)
+
+-- Side tabs: a frame on each, light on the chosen one, which changes with the game's.
+local first, second = unpack(CharacterFrame.ModeTabs.Tabs)
+local function framed(t, chosen)
+    return find(t, "s") == 1 and find(t, "h") == (chosen and 1 or 0) and t.Background.alpha == 0 and t.SelectedTexture.alpha == 0 and t.Icon.alpha == 1
+end
+local function plain(t) return find(t, "s") + find(t, "h") == 0 and t.Background.alpha == 1 and t.SelectedTexture.alpha == 1 end
+assert(framed(first, true) and framed(second) and framed(QuestMapFrame.TabButtons[1]))
+first:SetChecked(false)
+second:SetChecked(true)
+assert(framed(first) and framed(second, true))
+for _, t in ipairs(first.regions) do -- nothing of the frame lies far inside the window
+    if t.path == "s" then assert(27.5 + t.x - t.width / 2 > -5 and 27.5 + t.x + t.width / 2 < 75 and t.height / 2 < 55 - 45 / 2 + 8) end
+end
+
+-- Stats: titles and lines in the colors of the theme, also lines that the list takes up later.
+local function themed(row)
+    if row.Title then return find(row, "t") == 3 and row.Background.alpha == 0 and row.Title.text[3] > .9 end
+    return row.Background.gray and row.Background.color[2] == .5 and row.Label.text[1] == 0 and row.Background.alpha == 1
+end
+local function original(row)
+    local text = row.Title or row.Label
+    return find(row, "t") == 0 and row.Background.alpha == 1 and not row.Background.gray and text.text[2] == .82
+end
+assert(themed(head) and themed(value) and stats.Border.alpha == 0 and stats.ClassBackground.alpha == 0 and pet.Border.alpha == 0)
+assert(find(stats, "f") == 8 and find(stats, "c") == 1 and find(stats, "p") == 1)
+local more = line(new("Frame", nil), "Label") -- made while the list scrolls
+acquired[stats.ScrollBox]({}, more, {}, true)
+acquired[pet.ScrollBox]({}, value, {}, false)
+acquired[stats.ScrollBox]({}, new("Frame", nil), {}, true) -- another addon's line
+assert(themed(more) and themed(value))
 
 -- The spellbook arrives when it is first opened, and never changes during a fight.
 local events
@@ -206,6 +288,20 @@ assert(back.shown and find(PlayerSpellsFrame, "c") == 1 and covers(back, 1218, -
 local late = {ProfessionsFrame={750, 594, "professions"}, LegacySystemFrame={920, 575, "legacy"}, CollectionsJournal={703, 606, "collections"}}
 for name, it in pairs(late) do
     local window = template(new("Frame", UIParent, {width=it[1], height=it[2]}))
+    local chosen, other = tab(window), tab(window)
+    chosen:SetChecked(true)
+    if name == "ProfessionsFrame" then
+        window.ProfessionsOverviewTab, window.rightProfessionTabs = chosen, {other}
+        window.BookPage = new("Frame", window)
+        window.BookPage.ProfessionsContentFrame = {}
+        for _, key in ipairs({"PrimaryProfession1", "PrimaryProfession2", "SecondaryProfession1"}) do
+            local b = new("Frame", window.BookPage)
+            b.IconBorder, b.IconTextureOverlay, b.IconTexture, b.spellString = new("Texture", b), new("Texture", b), new("Texture", b), new("Text", b)
+            b.spellString.point = {"LEFT", b, "RIGHT", 5, 7}
+            window.BookPage.ProfessionsContentFrame[key] = {spellButtons={b}}
+        end
+    elseif name == "LegacySystemFrame" then window.Tabs = {chosen, other}
+    else window.TabContainer = {Tabs={chosen, other}} end
     _G[name] = window
     events.scripts.OnEvent()
     back, front = wraps(window, window)
@@ -213,32 +309,47 @@ for name, it in pairs(late) do
     assert(back.level < window.level and front.level > window.NineSlice.level)
     covers(back, it[1], -40, 40)
     covers(front, it[1], 49, 3)
+    assert(framed(chosen, true) and framed(other), name)
+    local spell = window.BookPage and window.BookPage.ProfessionsContentFrame.PrimaryProfession2.spellButtons[1]
+    local function book(on)
+        if not spell then return true end
+        return find(spell, "s") == (on and 1 or 0) and find(spell, "h") == 0 and spell.IconTexture.alpha == 1 and spell.IconBorder.alpha == (on and 0 or 1)
+            and spell.IconTextureOverlay.alpha == (on and 0 or 1) and (spell.spellString.point[4] > 5) == on
+    end
+    assert(book(true))
     db[it[3]] = false
     part:ApplyTheme(theme)
+    assert(plain(chosen) and plain(other) and book(false), name)
     assert(metal(window) == 8 and find(window, "p") + find(window, "w") + find(window, "c") == 0 and metal(PlayerSpellsFrame) == 0, name)
     db[it[3]] = true
     part:ApplyTheme(theme)
-    assert(metal(window) == 0, name)
+    assert(metal(window) == 0 and framed(chosen, true) and book(true), name)
 end
 
 -- Switches
-db.quest, db.ring, db.crest, db.slots = false, false, false, false
+db.quest, db.ring, db.crest, db.slots, db.tabs, db.stats = false, false, false, false, false, false
 part:ApplyTheme(theme)
 assert(metal(QuestFrame) == 8 and metal(GossipFrame) == 8 and find(QuestFrame, "p") == 0 and metal(CharacterFrame) == 0)
 assert(find(CharacterFrame, "r") == 0 and find(CharacterFrame, "o") == 1 and find(CharacterFrame, "c") == 0)
-assert(find(CharacterHeadSlot, "b") == 0 and CharacterHeadSlot.IconBorder.alpha == 1 and CharacterHeadSlot.BorderFrame.regions[1].alpha == 1)
-db.quest, db.ring, db.crest, db.slots = true, true, true, true
+assert(find(CharacterHeadSlot, "s") == 0 and CharacterHeadSlot.IconBorder.alpha == 1 and CharacterHeadSlot.BorderFrame.regions[1].alpha == 1)
+assert(plain(first) and plain(second) and original(head) and original(value) and original(more) and stats.Border.alpha == 1)
+second:SetChecked(true)
+acquired[stats.ScrollBox]({}, more, {}, false)
+assert(plain(second) and original(more))
+db.quest, db.ring, db.crest, db.slots, db.tabs, db.stats = true, true, true, true, true, true
 -- A theme without our textures, and the switch of the whole part, bring everything back.
 for _, off in ipairs({function() part:ApplyTheme({textures={}}) end, function() part:SetEnabled(false) end}) do
     part:SetEnabled(true)
     part:ApplyTheme(theme)
-    assert(metal(CharacterFrame) == 0 and find(CharacterHeadSlot, "b") > 0)
+    assert(metal(CharacterFrame) == 0 and find(CharacterHeadSlot, "s") > 0 and themed(head) and framed(second, true))
     off()
     for _, host in ipairs({CharacterFrame, QuestFrame, GossipFrame, border, PlayerSpellsFrame, ProfessionsFrame, LegacySystemFrame, CollectionsJournal}) do
         assert(metal(host) == 8 and find(host, "p") + find(host, "f") + find(host, "r") + find(host, "c") + find(host, "w") + find(host, "m") == 0)
     end
-    assert(divider.alpha == 1 and CharacterHeadSlot.IconBorder.alpha == 1 and find(CharacterHeadSlot, "b") == 0)
+    assert(divider.alpha == 1 and CharacterHeadSlot.IconBorder.alpha == 1 and find(CharacterHeadSlot, "s") == 0)
+    assert(plain(first) and plain(second) and original(head) and original(value) and original(more) and stats.ClassBackground.alpha == 1 and pet.Border.alpha == 1)
 end
+CreateColor, ScrollUtil = kept.CreateColor, kept.ScrollUtil
 for k, v in pairs(kept) do _G[k] = v end
 hooksecurefunc = kept.hooksecurefunc
-for _, name in ipairs({"CharacterFrame", "QuestFrame", "GossipFrame", "WorldMapFrame", "PlayerSpellsFrame", "ProfessionsFrame", "LegacySystemFrame", "CollectionsJournal", "CharacterHeadSlot", "CharacterNeckSlot", "CharacterMainHandSlot"}) do _G[name] = nil end
+for _, name in ipairs({"CharacterFrame", "QuestFrame", "GossipFrame", "WorldMapFrame", "PlayerSpellsFrame", "ProfessionsFrame", "LegacySystemFrame", "CollectionsJournal", "CharacterHeadSlot", "CharacterNeckSlot", "CharacterMainHandSlot", "QuestMapFrame", "CharacterStatsPaneScrollBox", "CharacterStatsPanePetScrollBox"}) do _G[name] = nil end

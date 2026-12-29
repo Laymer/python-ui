@@ -37,6 +37,7 @@ ns.Themes:Register("SHAMAN", "ELEMENTAL", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\SlotFrame.tga",
     },
 })
 
@@ -76,6 +77,7 @@ ns.Themes:Register("SHAMAN", "ENHANCEMENT", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\SlotFrame.tga",
     },
 })
 
@@ -115,6 +117,7 @@ ns.Themes:Register("SHAMAN", "RESTORATION", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\SlotFrame.tga",
     },
 })
 
@@ -154,5 +157,6 @@ ns.Themes:Register("SHAMAN", "DEFAULT", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\SlotFrame.tga",
     },
 })

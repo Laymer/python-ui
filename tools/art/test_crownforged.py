@@ -57,7 +57,7 @@ class Crownforged(unittest.TestCase):
         # 1.0.1 softened the bright themes: SOFTER and calm_pulse in themes/styles.py.
         media = {p.relative_to(ROOT) for p in (ROOT / 'Media').rglob('*.tga')}
         media = {p for p in media if p.parts[1] != 'Monsters'}  # new in 0.9.0
-        media = {p for p in media if p.name not in ('PortraitDress.tga', 'WindowCrest.tga', 'WindowWrap.tga')}  # new in 0.9.6 and 1.2
+        media = {p for p in media if p.name not in ('PortraitDress.tga', 'WindowCrest.tga', 'WindowWrap.tga', 'SlotFrame.tga')}  # newer than the source
         self.assertEqual(len(media), 796)
         media.remove(Path('Media/Shared/ButtonDepth.tga'))  # new in 0.8.0
         media = {p for p in media if p.name != 'ButtonHover.tga'}  # a ring since 0.9.5
@@ -69,7 +69,7 @@ class Crownforged(unittest.TestCase):
             for block in re.findall(rb'ns.Themes:Register\(.*?\n}\)', file.read_bytes(), re.S):
                 key = '_'.join(re.findall(r'"(\w+)"', block.decode().splitlines()[0]))
                 self.assertNotIn(key, regs)
-                regs[key] = re.sub(rb' +(portraitDress|windowCrest|windowWrap) = .*\n', b'', block)  # new in 0.9.6 and 1.2
+                regs[key] = re.sub(rb' +(portraitDress|windowCrest|windowWrap|slotFrame) = .*\n', b'', block)  # newer than the source
         self.assertEqual(len(regs), 36)
         for key in IDS:
             del regs[key]

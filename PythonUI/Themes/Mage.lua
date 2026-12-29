@@ -37,6 +37,7 @@ ns.Themes:Register("MAGE", "ARCANE", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\SlotFrame.tga",
     },
 })
 
@@ -76,6 +77,7 @@ ns.Themes:Register("MAGE", "FIRE", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\SlotFrame.tga",
     },
 })
 
@@ -115,6 +117,7 @@ ns.Themes:Register("MAGE", "FROST", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\SlotFrame.tga",
     },
 })
 
@@ -154,5 +157,6 @@ ns.Themes:Register("MAGE", "DEFAULT", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\SlotFrame.tga",
     },
 })

@@ -13,7 +13,7 @@ from pyart import dress, pad
 from pyart.kit import KEYS, SIZES, lum
 from pyart.render import over
 from pyart.theme import HALF
-from pyart.wrap import HH, HW, ICON, P, Q, Window
+from pyart.wrap import HH, HW, ICON, P, Q, Slot, Window
 
 ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / 'PythonUI')
 SPECS = dict(WARRIOR='ARMS FURY PROTECTION', PALADIN='HOLY PROTECTION RETRIBUTION', HUNTER='BEASTMASTERY MARKSMANSHIP SURVIVAL',
@@ -158,6 +158,16 @@ def check(item):
     p = a[..., :3] * a[..., 3:]
     if (d := max(seam(p, 256), seam(p.transpose(1, 0, 2), 256))) > .02:
         err.append(f'windowWrap: visible seam between repeats ({d:.3f})')
+    # Around gear slots and tabs: the icon stays clear except for its very corners, all four sides are closed.
+    e, h = A['slotFrame'][..., 3], Slot.HW / 2
+    y, x = np.mgrid[0:256, 0:256] + .5 - 128
+    m, mn = np.maximum(abs(x), abs(y)), np.minimum(abs(x), abs(y))
+    if e[(m < h - 14) | (m < h - 6) & (mn < h - 26)].any():
+        err.append('slotFrame covers the icon')
+    if (e.max(1, where=(abs(x) > h - 5) & (abs(x) < h + 8) & (x > 0), initial=0)[56:200] < .5).any() or (e.max(0, where=(abs(y) > h - 5) & (abs(y) < h + 8) & (y > 0), initial=0)[56:200] < .5).any():
+        err.append('slotFrame has gaps')
+    if max(v.max() for v in (e[0], e[-1], e[:, 0], e[:, -1])) > .2 or e[abs(y) > h + Slot.NEAR / 2 + 1].any():
+        err.append('slotFrame reaches too far')
     e = A['minimapFlanks'][..., 3]
     if max(e[0].max(), e[-1].max(), e[:, 0].max(), e[:, -1].max(), e[:, 254:258].max()) > .2:
         err.append('minimapFlanks is cut off at the edge')

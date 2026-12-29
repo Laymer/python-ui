@@ -7,7 +7,7 @@ from . import pad
 from .render import Canvas, over, rgb
 from .shapes import Shape, T, poly
 from .theme import HALF, Pen, render_border
-from .wrap import SmokeOnly, Surface, crown, flanks, medallion, portrait, render_caps, ring_smoke, sigils, strip_smoke, window
+from .wrap import SmokeOnly, Surface, crown, flanks, medallion, portrait, render_caps, ring_smoke, sigils, slot, strip_smoke, window
 
 SIZES = dict(buttonBorder=(128, 128), buttonBackdrop=(128, 128), buttonHover=(128, 128), buttonPressed=(128, 128),
              buttonGlow=(128, 128), barPlate=(512, 128), minimapRing=(512, 512), minimapOrnament=(512, 512),
@@ -15,7 +15,7 @@ SIZES = dict(buttonBorder=(128, 128), buttonBackdrop=(128, 128), buttonHover=(12
              barBack=(1024, 512), barFront=(1024, 512), barSmoke=(512, 256), barCaps=(512, 256), minimapSmoke=(256, 256),
              minimapCrown=(512, 512), minimapFlanks=(512, 256), minimapSigils=(256, 256), portraitRing=(256, 256),
              frameBorder=(256, 256), padWrap=(512, 256), padButton=(256, 128), portraitDress=(256, 256),
-             windowCrest=(256, 256), windowWrap=(512, 512))
+             windowCrest=(256, 256), windowWrap=(512, 512), slotFrame=(256, 256))
 GLOW = 1.25  # the proc glow is shown this much larger than the frame
 KEYS = tuple(SIZES)
 
@@ -226,7 +226,7 @@ def render_group(th, w, group, kind='smoke'):
     elif group == 'portrait':
         d = dict(portraitRing=portrait(th, w))
     elif group == 'window':
-        d = dict(windowWrap=window(th, w), windowCrest=medallion(th, w, ground(th), emblem(th, 162)))
+        d = dict(windowWrap=window(th, w), windowCrest=medallion(th, w, ground(th), emblem(th, 162)), slotFrame=slot(th, w))
     elif group == 'signs':
         d = dict(minimapSigils=sigils(th))
     else:

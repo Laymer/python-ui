@@ -37,6 +37,7 @@ ns.Themes:Register("ROGUE", "ASSASSINATION", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\SlotFrame.tga",
     },
 })
 
@@ -76,6 +77,7 @@ ns.Themes:Register("ROGUE", "COMBAT", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\SlotFrame.tga",
     },
 })
 
@@ -115,6 +117,7 @@ ns.Themes:Register("ROGUE", "SUBTLETY", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\SlotFrame.tga",
     },
 })
 
@@ -154,5 +157,6 @@ ns.Themes:Register("ROGUE", "DEFAULT", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\SlotFrame.tga",
     },
 })

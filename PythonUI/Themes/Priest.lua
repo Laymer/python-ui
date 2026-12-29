@@ -37,6 +37,7 @@ ns.Themes:Register("PRIEST", "DISCIPLINE", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\SlotFrame.tga",
     },
 })
 
@@ -76,6 +77,7 @@ ns.Themes:Register("PRIEST", "HOLY", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\SlotFrame.tga",
     },
 })
 
@@ -115,6 +117,7 @@ ns.Themes:Register("PRIEST", "SHADOW", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\SlotFrame.tga",
     },
 })
 
@@ -154,5 +157,6 @@ ns.Themes:Register("PRIEST", "DEFAULT", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\SlotFrame.tga",
     },
 })

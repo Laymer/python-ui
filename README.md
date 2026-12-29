@@ -16,13 +16,13 @@ Arms carries the greatsword and crimson standards, Fury pairs twin axes with a b
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.1.0 release notes](docs/release/1.1.0.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.1.1 release notes](docs/release/1.1.1.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
 - Open **Settings → AddOns → Python UI** with `/pythonui`. Select Automatic, Class default or a specialization. The choice follows the current dual-spec slot. The action bars, minimap, player frame, damage meters, cast bar, controller main menu, window and the art around bags, menu, chat and experience bars each have their own page below it, where you adjust or disable them.
 - On the first start a small window asks how much art you want: **Full**, **Calm** (nothing moves, no large ornaments) or **Minimal** (themed buttons and slim frames). New characters get the same choice. `/pythonui setup` opens it again, and the main settings page has the same three styles.
-- Party, pet and target of target frames come in three styles: **Slim**, **Medium** and **Full**. A style sets the switches for ornaments, emblem, smoke, glow and movement, and you can change each of them afterwards. To see the party frames without a group, open the Edit Mode of the game and turn on its party frames. Raid frames and raid-style party frames keep the look of the game. See [all styles](tools/art/preview/K_small_frames.jpg).
+- Party, pet and target of target frames come in three styles: **Slim**, **Medium** and **Full**. Party frames start as Medium, the others as Slim. A style sets the switches for ornaments, emblem, smoke, glow and movement, and you can change each of them afterwards. To see the party frames without a group, open the Edit Mode of the game and turn on its party frames. Raid frames and raid-style party frames keep the look of the game. See [all styles](tools/art/preview/K_small_frames.jpg).
 - **Brightness of glow and smoke** on the main settings page dims or lifts both for the whole addon.
 - With a controller, turn on the interface of the game under **Options → Gameplay → Gamepad**. Its action bars take the theme by themselves; **Themed controller bars** in the action bar settings switches that off. See [the 0.5.0 controller overview](tools/art/preview/G_controller.jpg).
 - The stat window opens in the upper left corner, or below the button list of the controller interface. Its − button folds it into its title, + opens it again.

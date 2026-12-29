@@ -87,4 +87,19 @@ for style, wanted in pairs({minimal=false, calm=true, full=true}) do
     assert(not other.Setup.root and other.Components.byID.party.db.enabled == wanted and other.Components.byID.pet.db.enabled == wanted)
     assert(other.Components.byID.party.db.motion == (style ~= "calm") and records.castBar.motion) -- known parts stay
 end
+-- The party frames of 1.1.0 started as Slim: they get the new start, unless the player has changed them.
+local function party(record)
+    saved = {schemaVersion=1, characters={player1={components={party=record}}}}
+    PythonUIDB = saved
+    start():event("ADDON_LOADED", "PythonUI")
+    return saved.characters.player1.components.party, saved.schemaVersion
+end
+local function slim(change)
+    local record = {enabled=true, scale=1.2, style="slim", ring=false, emblem=false, smoke=false, glow=true, motion=true}
+    for key, value in pairs(change) do record[key] = value end
+    return record
+end
+local record, version = party(slim({}))
+assert(version == 2 and record.style == nil and record.ring == nil and record.scale == 1.2)
+assert(party(slim({glow=false})).style == "slim" and party(slim({smoke=true})).smoke and party(slim({style="full"})).style == "full")
 UISpecialFrames, PythonUISetupFrame = nil, nil

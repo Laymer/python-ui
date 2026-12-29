@@ -7,6 +7,17 @@ end
 
 local migrations = {
     function(db) ensure(db, "characters") end,
+    -- 1.1.0 started the party frames as Slim, 1.1.1 with the ornaments of Medium. Whoever changed a switch keeps it.
+    function(db)
+        for _, character in pairs(ensure(db, "characters")) do
+            local components = type(character) == "table" and character.components
+            local party = type(components) == "table" and components.party
+            if type(party) == "table" and party.style == "slim" and party.glow and party.motion
+                and not (party.ring or party.emblem or party.smoke) then
+                party.style, party.ring, party.emblem = nil, nil, nil
+            end
+        end
+    end,
 }
 
 function ns:LoadDB()

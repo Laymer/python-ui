@@ -8,6 +8,7 @@ for _, name in ipairs(names) do kept[name] = _G[name] end
 function object:SetScale(v) assert(v > 0) self.scale = v end
 function object:GetScale() return self.scale or 1 end
 function object:SetDesaturated(v) assert(type(v) == "boolean") self.grey = v end
+function object:SetDrawLayer(layer, sub) self.layer, self.sub = layer, sub end
 function object:SetAtlas(v) self.atlas = v end
 function object:GetAtlas() return self.atlas end
 function object:GetNumPoints() local n = 0 for _ in pairs(self.points) do n = n + 1 end return n end
@@ -49,6 +50,8 @@ local function icon(kind, atlas)
     local b = new(UIParent, "Button")
     b.Icon, b.DebuffBorder, b.TempEnchantBorder = new(b, "texture"), new(b, "texture"), new(b, "texture")
     b.Icon:SetSize(30, 30)
+    b.Duration = new(b, "text")
+    b.Duration:SetPoint("TOP", b.Icon, "BOTTOM", 0, 0)
     function b:UpdateAuraType(value) self.auraType = value end
     function b:Update(info) self:UpdateAuraType(info[1]) self.DebuffBorder:SetAtlas(info[2]) end
     b:Update({ kind, atlas })
@@ -59,6 +62,13 @@ local magic, plain, hidden = icon("Debuff", "ui-debuff-border-magic-icon"), icon
 local anchor = new(UIParent, "Frame")
 anchor.isAuraAnchor, anchor.Icon = true, new(anchor, "Frame")
 BuffFrame, DebuffFrame, ExternalDefensivesFrame = { auraFrames = { buff, enchant } }, { auraFrames = { magic, plain, hidden, anchor } }, nil
+-- The game places the times again with every new layout.
+local grid = new(UIParent, "Frame")
+grid.isHorizontal, BuffFrame.AuraContainer = true, grid
+function grid:GetParent() return BuffFrame end
+function grid:UpdateGridLayout()
+    for _, b in ipairs(BuffFrame.auraFrames) do b.Duration:ClearAllPoints() b.Duration:SetPoint("TOP", b.Icon, "BOTTOM", 0, 0) end
+end
 
 -- Timers
 local timer = new(UIParent, "Frame")
@@ -118,6 +128,14 @@ assert(magic.textures[3].shown and magic.textures[3].atlas == "RaidFrame-Icon-De
 assert(find(plain, "g")[1].color[1] == 1 and find(plain, "g")[1].color[3] < .2)
 assert(#find(hidden, "b") == 0 and hidden.DebuffBorder.alpha == 1, "a secret kind keeps the game's frame")
 assert(#anchor.textures == 0)
+local function time(point) local p = buff.Duration.points[point] return p and p[2], p and p[3] end
+assert(select(2, time("TOP")) == -2 and buff.Duration.layer == "OVERLAY")
+grid:UpdateGridLayout() assert(select(2, time("TOP")) == -2)
+grid.addIconsToTop = true grid:UpdateGridLayout() assert(select(2, time("BOTTOM")) == 2)
+grid.isHorizontal = false grid:UpdateGridLayout() assert(time("RIGHT") == -4)
+grid.addIconsToRight = true grid:UpdateGridLayout() assert(time("LEFT") == 4)
+grid.isHorizontal, grid.addIconsToTop, grid.addIconsToRight = true, nil, nil
+grid:UpdateGridLayout()
 magic:Update({ "Debuff", "ui-debuff-border-poison-noicon" })
 assert(find(magic, "g")[1].color[2] > .8 and not magic.textures[3].shown)
 magic:Update({ "Debuff", c.secret })
@@ -155,7 +173,7 @@ for _, key in ipairs({ "tracker", "buffs", "timers", "alerts" }) do db[key] = fa
 part:ApplyTheme(theme)
 local function bareAgain()
     assert(#find(late.Header, "t") == 0 and #find(late.Header, "p") == 0 and late.Header.Background.scale == 1 and late.Header.Text.points.LEFT[2] == 7)
-    assert(#find(buff, "b") == 0 and enchant.TempEnchantBorder.alpha == 1 and plain.DebuffBorder.alpha == 1 and #find(plain, "g") == 0)
+    assert(#find(buff, "b") == 0 and enchant.TempEnchantBorder.alpha == 1 and select(2, time("TOP")) == 0 and buff.Duration.layer == "BACKGROUND" and plain.DebuffBorder.alpha == 1 and #find(plain, "g") == 0)
     assert(timer.Border.alpha == 1 and not timer.StatusBar.fill.grey and timer.StatusBar.fill.color[1] == 1)
     assert(loot.Background.alpha == 1 and loot.glow.scale == 1 and feat.Unlocked.ink[1] == 0)
     assert(not toast.GLine.grey and toast.GLine.color[1] == 1)

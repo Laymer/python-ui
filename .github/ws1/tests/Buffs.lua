@@ -49,6 +49,8 @@ c.timers = {}
 local theme = {name="x", colors={accent={1, 0, 0, 1}, glow={0, 1, 0, 1}}, textures={}}
 local db = {}
 for k, v in pairs(part.defaults) do db[k] = v end
+assert(db.hold and db.cities)
+db.hold, db.cities = false, false -- each is tested on its own
 part:OnInitialize(db)
 part:SetScale(1)
 part:SetEnabled(true)
@@ -87,9 +89,9 @@ wait(1, "READY_CHECK") assert(told())
 wait(11) root.go.scripts.OnFinished() root.go.playing = false
 wait(30) wait(30) assert(not told())
 wait(30) assert(told() == "Rebuff: Intellect")
-db.stay = true
-wait(60) assert(told())
-db.stay = false
+db.hold = true
+wait(60) assert(told()) wait(60) assert(told())
+db.hold = false
 -- About to run out
 has("Frost Armor", "Intellect")
 wait(1, "UNIT_AURA") assert(not told())
@@ -113,9 +115,9 @@ for _, name in ipairs({"UnitIsDeadOrGhost", "IsMounted", "UnitOnTaxi", "UnitInVe
     state[name] = false
     wait(1, "UNIT_AURA") assert(told(), name)
 end
-state.IsResting, db.resting = true, true
+state.IsResting, db.cities = true, true
 wait(1, "UNIT_AURA") assert(told())
-state.IsResting, db.resting = false, false
+state.IsResting, db.cities = false, false
 secret = true
 wait(1, "UNIT_AURA") assert(not told())
 secret = false
@@ -123,12 +125,46 @@ root.go.playing = false
 wait(100) assert(told())
 buffs = {{name=c.secret, expirationTime=1, duration=1}}
 wait(1, "UNIT_AURA") assert(not told())
+-- A hidden buff that has nothing to do with it does not silence the reminder, if the game says so.
+local open = {[1459]=true, [10157]=true, [168]=true, [23028]=true}
+C_Secrets.ShouldSpellAuraBeSecret = function(id) return not open[id] end
+part:ApplyTheme(theme, "MAGE", "FROST")
+wait(100) assert(told() == "Rebuff: Intellect") -- an armor may be the hidden one
+secret = true wait(100) assert(told() == "Rebuff: Intellect") secret = false
+C_Secrets.ShouldSpellAuraBeSecret = nil
+-- Only the time is hidden: the buff is there.
+buffs = {{name="Intellect", expirationTime=c.secret, duration=c.secret}, {name="Frost Armor", expirationTime=0, duration=0}}
+wait(100) assert(not told())
+-- A rank that our lists do not know
+root.go.playing, buffs, book = false, {}, {[99]=true}
+names[99] = "Intellect"
+C_Spell.GetSpellInfo = function(name) return name == "Intellect" and {spellID=99} or nil end
+wait(100) assert(told() == "Rebuff: Intellect")
+C_Spell.GetSpellInfo, names[99] = nil, nil
+-- It waits for the buff, also after a fight, and looks often. In a city it leaves after a while.
+db.hold, book = true, {[1459]=true}
+wait(100) assert(told()) wait(50) assert(told())
+assert(c.timers[1][1] == 5)
+c.combat = true events.scripts.OnEvent(events, "PLAYER_REGEN_DISABLED") assert(not root.shown) c.combat = false
+wait(1, "PLAYER_REGEN_ENABLED") assert(told(), "lost after a fight")
+state.IsResting, db.cities = true, true
+wait(20) assert(not told()) root.go.scripts.OnFinished() root.go.playing = false
+wait(200) assert(not told()) wait(100) assert(told())
+state.IsResting, db.cities, db.hold = false, false, false
+-- An error does not end it.
+local read, report = C_UnitAuras.GetAuraDataByIndex, world.Report
+world.Report = function() end
+C_UnitAuras.GetAuraDataByIndex = function() error("x") end
+wait(100) wait(30)
+C_UnitAuras.GetAuraDataByIndex, world.Report = read, report
+root:Hide() wait(100) assert(told())
 -- Only in a group
 root.go.playing, buffs, book = false, {}, {[6673]=true}
 part:ApplyTheme(theme, "WARRIOR", "ARMS")
 wait(100) assert(not told())
 state.IsInGroup = true
 wait(1, "GROUP_ROSTER_UPDATE") assert(told() == "Rebuff: Battle Shout")
+db.hold = true wait(20) assert(not told(), "a short one is not waited for") db.hold = false root.go.playing = false
 -- Blessings: another one is fine
 book = {[19740]=true, [465]=true, [25780]=true}
 part:ApplyTheme(theme, "PALADIN", "PROTECTION")
@@ -146,6 +182,14 @@ weapons = {[16]={on={{hasEnchant=true, enchantType=1}, {hasEnchant=true, enchant
 wait(100) assert(told() == "Rebuff: Poison on the off hand")
 weapons[17].on = {{hasEnchant=c.secret}}
 wait(1, "UNIT_INVENTORY_CHANGED") assert(not told())
+-- Weapons are read even while every buff is hidden, and from level 20 on every rogue has poisons.
+weapons[17].on, secret, root.go.playing = {}, true, false
+wait(100) assert(told() == "Rebuff: Poison on the off hand")
+local level = UnitLevel UnitLevel = function() return 10 end
+book = {} wait(100) assert(not told()) root.go.playing = false
+UnitLevel = function() return 20 end
+wait(100) assert(told() == "Rebuff: Poison on the off hand")
+UnitLevel, secret, book = level, false, {[2842]=true}
 root.go.playing = false
 weapons = {[16]={sort=20}}
 wait(100) assert(not told())
@@ -275,6 +319,14 @@ assert(not root.shown)
 -- Every class has something, and only one timer is ever due.
 for class, entry in pairs(ns.Classes) do
     assert(ns.Buffs[class], class)
+    for _, spec in ipairs(entry) do -- with every spell in the book and no buff at all, each of them has a reminder
+        part:ApplyTheme(theme, class, spec.key)
+        C_SpellBook.IsSpellKnown = function() return true end
+        C_Spell.GetSpellName = function(id) return "s" .. id end
+        weapons, buffs, state.IsInGroup = {[16]={}, [17]={}}, {}, true
+        local list = part:Missing()
+        assert(#list > 0, class .. spec.key)
+    end
     for key in pairs(ns.Buffs[class]) do assert(key == "all" or key == "DEFAULT" or ns:Spec(class, key), class .. key) end
 end
 c.timers = {}

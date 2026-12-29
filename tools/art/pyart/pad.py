@@ -120,3 +120,18 @@ def buttons(border, glow):
     y, x = np.mgrid[0:n, 0:n] + .5 - n / 2
     b[..., 3] *= np.clip(np.hypot(x, y) - HALF + .5, 0, 1)
     return np.hstack([b, bend(glow)])
+
+
+def depth():
+    """Soft light around a button, white here and colored in the game. Left square, right round.
+    The button's frame ends at 1 / 1.3 of a half (PythonUI/Skins/Depth.lua)."""
+    n = 256
+    y, x = np.mgrid[0:n, 0:n] + .5 - n / 2
+    half, edge = n / 2 / 1.3, 14
+    qx, qy = abs(x) - half + edge, abs(y) - half + edge
+    square = np.hypot(qx.clip(0), qy.clip(0)) + np.minimum(np.maximum(qx, qy), 0) - edge
+    out = []
+    for d in (square, np.hypot(x, y) - half):
+        a = (1 - d / (n / 2 - half)).clip(0, 1) ** 2.5 * smoothstep(-9, -1, d)
+        out.append(np.dstack([np.ones((n, n, 3)), a]))
+    return np.hstack(out)

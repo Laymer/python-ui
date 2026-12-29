@@ -22,12 +22,13 @@ local STATUS_BARS = { "MainStatusTrackingBarContainer", "SecondaryStatusTracking
 local Frames = {
 	id = "frames",
 	title = "Bags, Menu, Chat and Experience",
-	defaults = { enabled = true, scale = 1, bags = true, micro = true, chat = true, experience = true, motion = true },
+	defaults = { enabled = true, scale = 1, bags = true, micro = true, chat = true, experience = true, depth = true, motion = true },
 	options = {
 		{ key = "bags", label = "Art around the bags", type = "toggle" },
 		{ key = "micro", label = "Art around the micro menu", type = "toggle" },
 		{ key = "chat", label = "Art around chat windows, tabs and buttons", type = "toggle" },
 		{ key = "experience", label = "Art around experience and reputation bars", type = "toggle" },
+		{ key = "depth", label = "Shadow and soft light on the bag buttons", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
 	},
 }
@@ -78,6 +79,11 @@ local function AddBorder(button, group, inset)
 	local texture = holder:CreateTexture(nil, "OVERLAY", nil, 6)
 	texture:SetAllPoints(holder)
 	borders[button] = { holder = holder, texture = texture, group = group }
+	if group == "bags" then
+		local depth = ns.Depth.New(button)
+		depth:Around(button, width * ns.Depth.REACH)
+		borders[button].depth = depth
+	end
 end
 
 local function HideArt(region, hidden)
@@ -350,6 +356,7 @@ local function Paint()
 	local path = Skin.Texture(theme, "buttonBorder")
 	for _, border in pairs(borders) do
 		border.holder:SetShown(Wanted(border.group) and path ~= nil)
+		if border.depth then border.depth:Paint(theme, nil, Wanted(border.group) and db.depth and path ~= nil) end
 		if path then
 			border.texture:SetTexture(path)
 			border.texture:SetTextureSliceMargins(40, 40, 40, 40)

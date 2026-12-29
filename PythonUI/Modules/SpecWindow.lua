@@ -1,7 +1,8 @@
 local _, ns = ...
 local L = ns.L
 local window = {
-    id = "specWindow", title = L.window, defaults = { locked = true, minimized = false, page = "statPriority" },
+    id = "specWindow", title = L.window, defaults = { locked = true, minimized = false, page = "statPriority",
+        gearMode = "pve", gearStage = "first" },
     options = { {type = "toggle", key = "locked", label = L.locked} },
     modules = {}, tabs = {}, selected = 1,
 }

@@ -4,7 +4,7 @@ object.__index = object
 local function new(parent)
     return setmetatable({parent=parent, shown=true, level=parent and parent.level + 1 or 1, w=40, h=40, alpha=1, points={}, scripts={}, hooks={}}, object)
 end
-for name in ("EnableMouse SetPoint SetAllPoints SetColorTexture AddMaskTexture SetBlendMode SetLooping SetSmoothing SetFromAlpha SetToAlpha SetDuration SetGradient"):gmatch("%S+") do
+for name in ("EnableMouse ClearAllPoints SetPoint SetAllPoints SetColorTexture AddMaskTexture SetBlendMode SetLooping SetSmoothing SetFromAlpha SetToAlpha SetDuration SetGradient"):gmatch("%S+") do
     object[name] = function() end
 end
 function object:CreateTexture() return new(self) end
@@ -71,10 +71,11 @@ function ns.Aura.New(parent)
     created[#created + 1] = aura
     return aura
 end
+assert(loadfile("PythonUI/Skins/Depth.lua"))("PythonUI", ns)
 assert(loadfile("PythonUI/Skins/Gamepad.lua"))("PythonUI", ns)
 local skin = ns.GamepadSkin
 local theme = {textures={padWrap="wrap", padButton="round", buttonBorder="square", buttonGlow="glow"}}
-local db = {wrap=true, sideArt=true, motion=true, glow=true, rangeTint=true, hideGround=false}
+local db = {wrap=true, sideArt=true, motion=true, depth=true, glow=true, rangeTint=true, hideGround=false}
 
 -- Without the frames or without a controller, nothing happens.
 GamepadMainActionBarFrame = nil
@@ -100,9 +101,32 @@ assert(border(square).path == "square" and border(square).coords[2] == 1)
 assert(border(round).path == "round" and border(round).coords[2] == .5)
 assert(square.NormalTexture.alpha == 0 and square.HighlightTexture.grey)
 
+-- Shadow, light and rim: below the button, in its shape, quiet on an empty one, and optional.
+local rim = function(b) return find(b, "OVERLAY", 0) end
+local function lights(b)
+    local found = {}
+    for _, t in ipairs(textures) do
+        if t.parent.parent == b and t.path == "ButtonDepth.tga" then found[t.layer] = t end
+    end
+    return found.BACKGROUND, found.BORDER
+end
+for _, b in ipairs({square, round}) do
+    local shadow, light = lights(b)
+    assert(shadow.parent == light.parent and shadow.parent.level == b.level - 1 and shadow.parent.shown)
+    assert(shadow.color[1] == 0 and light.color[1] == .5 and light.color[4] < .3)
+    assert(shadow.coords[1] == (b == round and .5 or 0) and rim(b).shown and rim(b).alpha < .5)
+end
+assert(rim(round).path == "round" and rim(round).coords[2] == .5)
+db.depth = false
+skin.Layout(theme, db, function() end)
+assert(not rim(square).shown and not lights(square).parent.shown)
+db.depth = true
+skin.Layout(theme, db, function() end)
+assert(rim(square).shown and lights(square).parent.shown)
+
 -- The art lies below the buttons of every group and grows with its group.
 local wraps = {}
-for _, t in ipairs(textures) do if t.layer == "BORDER" then wraps[t.parent.parent] = t end end
+for _, t in ipairs(textures) do if t.path == "wrap" then wraps[t.parent.parent] = t end end
 local wrap = wraps[bottom]
 assert(wrap.parent.strata == "BACKGROUND" and wrap.path == "wrap" and wrap.parent.level == 2 and wrap.parent.level < square.level)
 wrap.parent.w, wrap.parent.h = 266, 86
@@ -119,9 +143,10 @@ square:SetShapeToSquare()
 assert(square.NormalTexture.alpha == 0)
 round.icon.shown = false
 round:Update()
-assert(border(round).alpha < 1)
+assert(border(round).alpha < 1 and not rim(round).shown and lights(round).parent.alpha < 1)
 round.SpecialActionIcon.shown = true
 round:Update()
+assert(rim(round).shown)
 assert(border(round).alpha == 1, "jump and interact are not empty")
 local range = find(square, "ARTWORK", 0)
 square:RefreshRange(true, false)
@@ -143,6 +168,7 @@ assert(not wrap.shown and not created[1].shown and not find(wrap.parent, "BACKGR
 ActionButtonSpellAlertManager:ShowAlert(square)
 skin.Restore()
 assert(not wrap.parent.shown and not border(square).shown and square.NormalTexture.alpha == 1)
+assert(not rim(square).shown and not lights(square).parent.shown)
 assert(square.SpellActivationAlert.alpha == 1 and square.HighlightTexture.grey == false)
 square:SetShapeToSquare()
 assert(square.NormalTexture.alpha == 1, "hooks must rest after Restore")

@@ -54,7 +54,8 @@ class Crownforged(unittest.TestCase):
     def test_isolation(self):
         # Freeze the 0.5.0 inputs outside this release's allowlist, including all defaults.
         media = {p.relative_to(ROOT) for p in (ROOT / 'Media').rglob('*.tga')}
-        self.assertEqual(len(media), 795)
+        self.assertEqual(len(media), 796)
+        media.remove(Path('Media/Shared/ButtonDepth.tga'))  # new in 0.8.0
         self.assertEqual(len(media - TARGETS), 729)
         untouched = {'PythonUI/' + p.as_posix(): (ROOT / p).read_bytes() for p in media - TARGETS}
         self.assertEqual(digest(untouched), 'e289422af256e04f485ac8fc4e28fcd0b1d252238469dc57df80385368260551')

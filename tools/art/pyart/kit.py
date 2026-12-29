@@ -199,6 +199,7 @@ def shared():
         a = np.maximum(a, g.uniform(.2, .42) * np.exp(-(((x - k * np.sin(q)) * 128) ** 2 + ((y + k * np.cos(q)) * 128) ** 2) / (2 * s * s)))
     out['Motes'] = flat((1, 1, 1), a)
     out['PadGround'] = pad.ground()
+    out['ButtonDepth'] = pad.depth()
     return out
 
 

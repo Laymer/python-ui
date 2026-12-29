@@ -19,7 +19,7 @@ SPECS = dict(WARRIOR='ARMS FURY PROTECTION', PALADIN='HOLY PROTECTION RETRIBUTIO
              ROGUE='ASSASSINATION COMBAT SUBTLETY', PRIEST='DISCIPLINE HOLY SHADOW', SHAMAN='ELEMENTAL ENHANCEMENT RESTORATION',
              MAGE='ARCANE FIRE FROST', WARLOCK='AFFLICTION DEMONOLOGY DESTRUCTION', DRUID='BALANCE FERAL RESTORATION')
 COLOR = .06
-SHARED = ('Halo', 'Motes', 'PadGround')
+SHARED = ('Halo', 'Motes', 'PadGround', 'ButtonDepth')
 STYLE = {'smoke', 'speed', 'sway', 'low', 'high', 'seconds', 'sigils', 'motes', 'add'}
 PREFIX = 'Interface\\AddOns\\PythonUI\\'
 
@@ -250,7 +250,7 @@ def main():
     if common != {f'Media/Shared/{k}.tga' for k in SHARED}:
         bad.append(f'wrong shared files: {sorted(common)}')
     for file in common:
-        expected = (256, 512 if file.endswith('/PadGround.tga') else 256, 4)
+        expected = (256, 512 if file.endswith(('/PadGround.tga', '/ButtonDepth.tga')) else 256, 4)
         if decode(ROOT / file).shape != expected:
             bad.append(f'{file}: wrong size')
     if used != have:

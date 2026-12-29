@@ -3,7 +3,7 @@
 --   local aura = ns.Aura.New(parent, { smoke = 0.6, border = 0.4, plate = true })
 --       smoke: size of the smoke, border: size of the hollow frame (nil: none),
 --       plate: dark ground inside, edge: size of the edging that the main bar has (nil: none),
---       flanks: size of the emblems at the sides (nil: none), noLeft: only the right one
+--       flanks: size of the emblems at the sides (nil: none), noLeft, noRight: only the other one
 --   aura.frame            our own frame: anchor it, its rectangle is the outline
 --   aura:Paint(theme, { motion = true, plate = true, flanks = true, ground = true })
 --       ground: the edging brings its dark ground along, as on the main bar
@@ -194,7 +194,7 @@ function Aura.New(parent, style)
 		holder:SetAllPoints(frame)
 		holder:SetFrameLevel(frame:GetFrameLevel() + 1)
 		self.flanks = {}
-		for side = style.noLeft and 2 or 1, 2 do
+		for side = style.noLeft and 2 or 1, style.noRight and 1 or 2 do
 			local texture = holder:CreateTexture(nil, "OVERLAY")
 			texture:SetTexCoord((side - 1) / 2, side / 2, 0, 1)
 			texture:SetSize(style.flanks, style.flanks)

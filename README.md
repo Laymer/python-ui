@@ -4,7 +4,7 @@
 
 Python UI for WoW Forever 1.60.1 selects a theme and stat priorities from the character’s committed talents. A unique positive leader wins. A tie or an empty build selects the class default. The addon supports all nine classes and 27 specializations.
 
-The addon wraps the main action bar, and every bar stacked on it, in themed art with moving smoke, from black smoke and blood to vines or ice. Side bars, bags, micro menu, chat windows and the line you type in, tooltips, experience bars, damage meters (the one of the game and Details!), the whole player frame, the target and focus frames of other players, NPCs and enemies, party frames, your pet, the target of your target, your cast bar and the minimap match it, and so do the controller bars and the controller main menu of the game. A movable window lists the stats your specialization wants, why each one matters and which ones to skip, for PvE and PvP, a third page shows where your class farms gold, a fourth recommends an item for every slot, while leveling for your exact level, and a fifth the best enchants. When a buff of your specialization is missing, a reminder fades in at the top of the screen. The loot window and the need and greed windows wear the same art, flash when an item is an upgrade for you, and show the vendor price when it is not. A dragon that the Mytikas addon puts around your portrait wears [decorations of your specialization](tools/art/preview/J_dragon_decorations.jpg). It ships with 27 specialization themes and nine class defaults. See [player frames and damage meters](tools/art/preview/H_frames.jpg), [the whole interface](tools/art/preview/F_interface_subtlety.jpg), [preview the 0.5.0 themes](tools/art/preview/D_stacked.png) or see [the smoke move](tools/art/preview/E_motion_subtlety.gif).
+The addon wraps the main action bar, and every bar stacked on it, in themed art with moving smoke, from black smoke and blood to vines or ice. Side bars, bags, micro menu, chat windows and the line you type in, tooltips, experience bars, damage meters (the one of the game and Details!), the whole player frame, the target and focus frames of other players, NPCs and enemies, party frames, your pet, the target of your target, your cast bar, the titles of the quest tracker, buffs and debuffs, breath bars, loot and achievement messages and the minimap match it, and so do the controller bars and the controller main menu of the game. A movable window lists the stats your specialization wants, why each one matters and which ones to skip, for PvE and PvP, a third page measures your gold per hour and shows where your class farms gold, a fourth recommends an item for every slot, while leveling for your exact level, a fifth the best enchants, and a sixth where to quest at your level. When a buff of your specialization is missing, a reminder fades in at the top of the screen. The loot window and the need and greed windows wear the same art, flash when an item is an upgrade for you, and show the vendor price when it is not. A dragon that the Mytikas addon puts around your portrait wears [decorations of your specialization](tools/art/preview/J_dragon_decorations.jpg). It ships with 27 specialization themes and nine class defaults. See [player frames and damage meters](tools/art/preview/H_frames.jpg), [the whole interface](tools/art/preview/F_interface_subtlety.jpg), [preview the 0.5.0 themes](tools/art/preview/D_stacked.png) or see [the smoke move](tools/art/preview/E_motion_subtlety.gif).
 
 ## Crownforged Warriors
 
@@ -16,7 +16,7 @@ Arms carries the greatsword and crimson standards, Fury pairs twin axes with a b
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.2.10 release notes](docs/release/1.2.10.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.3.0 release notes](docs/release/1.3.0.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
@@ -32,7 +32,10 @@ For manual installation, close WoW and copy the **PythonUI** directory into `_fo
 - The friends list with the icons beside it, the guild window and guild bank, the group finder, mailbox, vendors, trade, auction house, trainers, stables, flight maps, inspect, dressing room, game menu, settings, addon list, macros and the small pop-up windows match them. The page **Friends List and Other Menus** has a switch for each group; ornaments, crest, ring and side tab frames follow the page **Windows**. The calendar and the achievement window keep the look of the game. See [friends list, game menu and a pop-up](tools/art/preview/S_menus.jpg).
 - With a controller, turn on the interface of the game under **Options → Gameplay → Gamepad**. Its action bars take the theme by themselves; **Themed controller bars** in the action bar settings switches that off. See [the 0.5.0 controller overview](tools/art/preview/G_controller.jpg).
 - The stat window opens in the upper left corner, or below the button list of the controller interface. Its − button folds it into its title, + opens it again.
-- The tabs **PvE**, **PvP**, **Gold**, **Gear** and **Enchants** switch its pages. The window remembers the last one.
+- The tabs **PvE**, **PvP**, **Gold**, **Gear**, **Enchants** and **Quests** switch its pages. The window remembers the last one.
+- **Start** on the Gold page begins to count your gold per hour: looted and quest gold and the vendor price of your loot. Reset keeps a session of five minutes or more for the list of your best places. While the window is minimized, one line shows the session.
+- The Quests page shows the stop of a leveling route for your race and level, the next one, other zones and dungeons that fit. See [the new pages and the art on the screen](tools/art/preview/T_gold_quests_hud.jpg).
+- **Quest Tracker, Buffs and Alerts** has a switch for the titles of the quest tracker, the frames around buffs and debuffs, the bars for breath and fatigue, and the messages for loot, achievements and a new level.
 - Unlock the Spec Window to drag its header outside combat. Reset position restores automatic placement. Component preferences and positions follow the character.
 - Choose a variant when prompted. Scroll with the mouse wheel for the full list. Select **Show source** for the date, game version and guide. The level-60 preview is optional when no leveling list applies.
 - Run `/pythonui status` for the build, class, active configuration, totals, override, theme, fallback and pending state. During combat the last requested settings take effect once combat ends.
@@ -60,6 +63,7 @@ For full client testing, install the complete `PythonUI` directory and follow th
 - [Why each stat matters](docs/research/ws1-stat-reasons.md)
 - [Controller bars of the game](docs/research/ws2-controller.md)
 - [PvP stats and gold farms, with sources](docs/research/ws1-pvp-and-gold.md)
+- [Quest routes, with sources and limits](docs/research/quest-routes.md)
 - [Gear recommendations, with sources](docs/research/gear.md)
 - [Gear while leveling: rules, source and limits](docs/research/leveling-gear.md)
 - [Enchants](docs/research/enchants.md), [buff reminder](docs/research/buffs.md) and [loot hints](docs/research/loot.md)

@@ -1,9 +1,12 @@
 local _, ns = ...
 local L = ns.L
 local window = {
-    id = "specWindow", title = L.window, defaults = { locked = true, minimized = false, page = "statPriority",
+    id = "specWindow", title = L.window, defaults = { locked = true, minimized = false, miniGold = true, page = "statPriority",
         gearMode = "pve", gearStage = "first", gearGoal = false },
-    options = { {type = "toggle", key = "locked", label = L.locked} },
+    options = {
+        {type = "toggle", key = "locked", label = L.locked},
+        {type = "toggle", key = "miniGold", label = L.goldMiniOption},
+    },
     modules = {}, tabs = {}, selected = 1,
 }
 ns.SpecWindow = window
@@ -16,6 +19,8 @@ local CORNER = 4     -- distance from the upper left corner of the screen
 local LEGEND_RIGHT, LEGEND_BOTTOM = 305, 201 -- the button list of the controller interface
 local BUTTONS = "Interface\\Buttons\\UI-"
 window.CONTENT = WIDTH - 2 * RIM
+window.HEADER = HEADER_TOP + HEADER_HEIGHT
+local TAB, TAB_GAP, TAB_ROOM = 20, 3, 8 -- with less room around the words the tabs take two rows
 
 local function number(v)
     return ns:Readable(v) and type(v) == "number" and math.abs(v) < math.huge
@@ -217,9 +222,9 @@ local function createTab(index)
 end
 
 function window:PlaceTabs()
-    local gap = 3
+    local gap, count = TAB_GAP, #self.modules
     local words = {}
-    local rest = self.CONTENT + gap
+    local all = self.CONTENT + gap
     for i, item in ipairs(self.modules) do
         local tab = self.tabs[i] or createTab(i)
         self.tabs[i] = tab
@@ -227,14 +232,23 @@ function window:PlaceTabs()
         tab.label:SetWidth(0) -- as long as the word
         tab.label:SetText(item.module.tab or item.module.title)
         words[i] = math.ceil(tab.label:GetStringWidth())
-        rest = rest - words[i] - gap
+        all = all - words[i] - gap
     end
-    local x = 0
+    self.rows = all / count < TAB_ROOM and count > 1 and 2 or 1
+    local each = math.ceil(count / self.rows)
+    self.nav:SetHeight(self.rows * (TAB + gap) - gap)
+    local x, rest, row = 0, 0, 0
     for i, item in ipairs(self.modules) do
-        local tab, width = self.tabs[i], words[i] + rest / #self.modules
-        tab:SetSize(width, 20)
+        if (i - 1) % each == 0 then
+            local last = math.min(count, i + each - 1)
+            x, row, rest = 0, (i - 1) / each, self.CONTENT + gap
+            for other = i, last do rest = rest - words[other] - gap end
+            rest = rest / (last - i + 1)
+        end
+        local tab, width = self.tabs[i], words[i] + rest
+        tab:SetSize(width, TAB)
         tab:ClearAllPoints()
-        tab:SetPoint("TOPLEFT", self.nav, "TOPLEFT", x, 0)
+        tab:SetPoint("TOPLEFT", self.nav, "TOPLEFT", x, -row * (TAB + gap))
         tab.line:SetSize(width, 2)
         tab.label:SetWidth(width)
         x = x + width + gap
@@ -260,6 +274,14 @@ function window:Select(index)
     self:Layout(true)
 end
 
+-- Opens a page by its id, also from the minimized window.
+function window:Open(id)
+    self.db.minimized = false
+    for i, item in ipairs(self.modules) do
+        if item.module.id == id then self:Select(i) end
+    end
+end
+
 function window:UpdateBar()
     local content, height = self.host:GetHeight(), self.scroll:GetHeight()
     self.bar:SetShown(content > height + 1)
@@ -281,9 +303,10 @@ function window:UpdateMinimized()
     self.scroll:SetShown(open)
     self.nav:SetShown(open and #self.modules > 1)
     if self.aura then self.aura:SetShown(open and self.theme ~= ns.Neutral) end
+    local gold = ns.GoldTracker and ns.GoldTracker:ShowMini(not open and self.db.miniGold) or 0
     if not open then
         self.bar:Hide()
-        self.root:SetHeight(HEADER_HEIGHT + 2 * HEADER_TOP)
+        self.root:SetHeight(HEADER_HEIGHT + 2 * HEADER_TOP + gold)
         self:Place()
     end
     return open
@@ -295,7 +318,7 @@ function window:Layout(fromTop)
     if not self:UpdateMinimized() then return end
     local item = self.modules[self.selected]
     local content = item.container:GetHeight()
-    local offset = HEADER_TOP + HEADER_HEIGHT + (#self.modules > 1 and 28 or 4)
+    local offset = HEADER_TOP + HEADER_HEIGHT + (#self.modules > 1 and self.rows * (TAB + TAB_GAP) + 5 or 4)
     local height = math.min(content, MAX_VIEW, math.max(32, UIParent:GetHeight() / self.scale - offset - RIM - 3))
     local at = fromTop and 0 or self.scroll:GetVerticalScroll()
     self.host:SetHeight(content)

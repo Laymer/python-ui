@@ -57,6 +57,7 @@ end
 function gold:Draw(level)
     local data = ns.Gold
     local class = data.classes[self.class]
+    ns.GoldTracker:Draw(self, level)
     self:Line(L.goldNote, style.note)
     if class then
         self:Farms(L.goldClass, class)

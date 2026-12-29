@@ -75,7 +75,7 @@ end
 local function Place(aura, seed, outline)
 	local s, own, frame = seed.scale, seed.rect, aura.frame
 	frame:SetParent(seed.parent)
-	frame:SetFrameStrata(Skin.GROUND)
+	Skin.ToGround(frame)
 	frame:ClearAllPoints()
 	frame:SetPoint("TOPLEFT", seed.frame, "TOPLEFT",
 		(outline[1] - own[1]) / s - OUTSET, (outline[4] - own[4]) / s + seed.top + OUTSET)

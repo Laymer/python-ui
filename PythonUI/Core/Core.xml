@@ -5,6 +5,7 @@
     <Script file="CombatQueue.lua"/>
     <Script file="ClassSpecs.lua"/>
     <Script file="SpecDetector.lua"/>
+    <Script file="Signatures.lua"/>
     <Script file="Inspect.lua"/>
     <Script file="NeutralTheme.lua"/>
     <Script file="Themes.lua"/>

@@ -196,11 +196,11 @@ def target(im, tid, x, y, time=9, Z=Z, calm=False, rank=None):
         A, c = art(i), [float(v) for v in light(load()[i])]
     fit = 1.27 if rank else 1
     k = 58 / 60
-    cx, cy = x + 177 * Z, y + 48 * Z
+    cx, cy = x + 181.25 * Z, y + 50 * Z
     put = lambda a, size, add=False, alpha=1: paint(im, a, cx - size * k * Z / 2, cy - size * k * Z / 2, size * k * Z, size * k * Z, add=add, alpha=alpha)
-    aura(im, A, c, x + 15.8 * Z, y + 20.8 * Z, 150.2 * Z, 53.4 * Z, .4, border=.36, Z=Z, flanks=40, right=False)
-    im[int(y + 22.5 * Z):int(y + 72.5 * Z), int(x + 17.5 * Z):int(x + 162 * Z)] = (.55, .47, .33)
-    im[int(y + 25 * Z):int(y + 70 * Z), int(x + 20 * Z):int(x + 162 * Z)] = (.10, .09, .08)
+    aura(im, A, c, x + 16.8 * Z, y + 22.6 * Z, 153.2 * Z, 52.7 * Z, .4, border=.36, Z=Z, flanks=40, right=False)
+    im[int(y + 24.8 * Z):int(y + 73.7 * Z), int(x + 19 * Z):int(x + 162 * Z)] = (.55, .47, .33)
+    im[int(y + 27 * Z):int(y + 71.5 * Z), int(x + 21 * Z):int(x + 162 * Z)] = (.10, .09, .08)
     q = A['style']
     s = .78 * q['smoke']
     put(tint(shared('Halo'), c, pulse(q, time)), 170 * fit, True)

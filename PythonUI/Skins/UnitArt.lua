@@ -63,7 +63,7 @@ function UnitArt.New(host, place)
 	local bars, box = Aura.New(frame, {
 		smoke = BAR_SMOKE, border = 0.36, flanks = 40, noLeft = not place.mirrored, noRight = place.mirrored,
 	}), place.bars
-	bars.frame:SetFrameStrata(Skin.GROUND)
+	Skin.ToGround(bars.frame)
 	bars.frame:SetPoint("TOPLEFT", host, "TOPLEFT", box.left, box.top)
 	bars.frame:SetPoint("BOTTOMRIGHT", host, "TOPLEFT", box.right, box.bottom)
 	self.bars = bars

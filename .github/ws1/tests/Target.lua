@@ -13,12 +13,17 @@ local function use(shape)
         GetTreeNodes=function() local t = {} for i = 1, 15 do t[i] = i end return t end,
         GetNodeInfo=function(_, i)
             local block, column = math.floor((i - 1) / 5), (i - 1) % 5
-            return {posX=shape == "one" and i * 450 or 1020 + block * 4000 + column * 450, activeRank=column == 1 and spent[block + 1] or 0, ranksPurchased=shape == "secret" and c.secret or 0}
+            local group = shape == "groups" and class[3 - block].group or shape == "hidden" and c.secret or nil
+            return {groupIDs=group and {5, group}, posX=shape == "one" and i * 450 or 1020 + block * 4000 + column * 450, activeRank=column == 1 and spent[block + 1] or 0, ranksPurchased=shape == "secret" and c.secret or 0}
         end,
     }
 end
 use()
 assert(ns:ReadInspected("ROGUE") == class[3].key)
+-- The group of a talent counts more than its place, and a hidden group falls back on the place.
+use("groups") assert(ns:ReadInspected("ROGUE") == class[1].key)
+use("hidden") assert(ns:ReadInspected("ROGUE") == class[3].key)
+use()
 spent = {31, 20, 0}
 assert(ns:ReadInspected("ROGUE") == class[1].key)
 spent = {20, 20, 11}
@@ -85,7 +90,7 @@ GetTime = function() return clock end
 UnitGUID = function() return unit.guid end
 UnitClass = function() return "", unit.class end
 UnitIsPlayer = function() return unit.player end
-UnitIsUnit = function() return unit.own or false end
+UnitIsUnit = function(a, b) if b == "player" then return unit.own or false end return a == b end
 CanInspect = function() return unit.near or false end
 NotifyInspect = function() asked = asked + 1 end
 TargetFrame = new()
@@ -151,7 +156,7 @@ end
 c.combat = true
 target({guid="a", class="ROGUE", player=true})
 assert(frame.shown and ring().path == "DEFAULT" and ring().coords[1] == 1)
-assert(ring().points.CENTER[1] == 177 and ring().points.CENTER[2] == -48)
+assert(ring().points.CENTER[1] == 181.25 and ring().points.CENTER[2] == -50)
 assert(rounds(9) == 1 and asked == 0)
 -- Close by: asked once, answered, remembered.
 target({guid="b", class="ROGUE", player=true, near=true})
@@ -180,8 +185,51 @@ target({guid="g", class="ROGUE", player=true, near=true})
 target({guid="b", class="ROGUE", player=true, near=true})
 rounds(3)
 assert(asked == 6)
+
+-- An enemy that cannot be inspected gives the specialization away: by spells and by buffs of its own.
+local oldSpell, oldAuras, oldSecrets = C_Spell, C_UnitAuras, C_Secrets
+local spells = {[14177]="Cold Blood", [14278]="Ghostly Strike", [16511]="Hemorrhage", [17348]="Hemorrhage", [13877]="Blade Flurry", [12294]="Mortal Strike", [1752]="Sinister Strike"}
+C_Spell = {GetSpellName=function(id) return spells[id] end}
+C_Secrets = nil
+local buffs = {}
+C_UnitAuras = {GetAuraDataByIndex=function(who, i, filter) assert(who == "target" and filter == "HELPFUL"); return buffs[i] end}
+local function cast(who, id) events.scripts.OnEvent(events, "UNIT_SPELLCAST_SUCCEEDED", who, "cast", id) end
+target({guid="foe", class="ROGUE", player=true})
+assert(ring().path == "DEFAULT")
+for _, id in ipairs({1752, 12294, 999}) do cast("target", id) end -- for all, of another class, unknown
+cast("target", c.secret) cast(c.secret, 14177)
+assert(ring().path == "DEFAULT")
+cast("target", 14177)
+assert(ring().path == "ASSASSINATION")
+cast("target", 17348) -- a higher rank of a deeper talent
+assert(ring().path == "SUBTLETY")
+cast("target", 14177)
+assert(ring().path == "SUBTLETY")
+cast("target", 13877) -- as deep in another tree: nobody can tell
+assert(ring().path == "DEFAULT")
+unit = {guid="other", class="ROGUE", player=true}
+cast("nameplate1", 16511) -- somebody else: remembered for later
+assert(ring().path == "DEFAULT")
+target({guid="other", class="ROGUE", player=true})
+assert(ring().path == "SUBTLETY")
+unit.player = false
+cast("target", 13877)
+assert(art.Inspect.seen.other.COMBAT == nil)
+buffs = {{spellId=c.secret}, {spellId=13877, sourceUnit="party1"}, {spellId=1752, sourceUnit="target"}}
+target({guid="calm", class="ROGUE", player=true})
+assert(ring().path == "DEFAULT")
+buffs[4] = {spellId=13877, sourceUnit="target"}
+target({guid="calm", class="ROGUE", player=true})
+assert(ring().path == "COMBAT")
+buffs = {c.secret}
+target({guid="b", class="ROGUE", player=true})
+cast("target", 13877) -- an inspection knows better
+assert(ring().path == class[3].key)
+C_UnitAuras.GetAuraDataByIndex = function() error("restricted") end
+target({guid="b", class="ROGUE", player=true})
+C_Spell, C_UnitAuras, C_Secrets = oldSpell, oldAuras, oldSecrets
 c.combat = false
--- Whatever can be fought wears the look of its type, also in combat. Friends and pets keep Blizzard's.
+-- Creatures and characters of the game wear the look of their type, also in combat. Pets keep Blizzard's.
 local function look() return ring() and ring().shown and ring().path:match("Monsters\\(%w+)\\PortraitRing") end
 ring = function() for _, t in ipairs(frame.textures) do if t.coords and t.coords[1] == 1 and t.coords[2] == 0 and t.path and not t.path:find("Smoke") and t.path ~= "s" then return t end end end
 local function monster(who)
@@ -202,8 +250,14 @@ assert(monster({kind=7, reaction=4}) == "Neutral" and monster({kind=8, reaction=
 unit.reaction = 2 -- it has been attacked
 hooks.CheckFaction()
 assert(look() == "Critter")
-assert(not monster({kind=7, reaction=4, fight=false}) and not monster({kind=1, reaction=2, pet=true}))
-assert(not monster({kind=7, fight=c.secret}))
+-- Friendly ones: the goblin on the wharf, a guard, a horse. Their light is green, amber for neutral ones.
+assert(monster({kind=7, reaction=4, fight=false}) == "Neutral" and light()[1] == 1 and light()[3] == 0.28)
+assert(monster({kind=7, reaction=5, fight=false}) == "Neutral" and light()[2] == 0.92)
+assert(monster({kind=1, reaction=8, fight=false}) == "Beast" and light()[2] == 0.92)
+assert(monster({kind=8, reaction=5, fight=false}) == "Critter" and monster({kind=10, reaction=5, fight=false}) == "Default")
+assert(monster({kind=7, fight=false}) == "Neutral" and monster({kind=7, reaction=2, fight=false}) == "Humanoid")
+assert(monster({kind=7, fight=c.secret, reaction=c.secret}) == "Humanoid")
+assert(not monster({kind=1, reaction=2, pet=true}) and not monster({kind=1, reaction=5, fight=false, pet=true}))
 -- The dragon: outlined by rank, and the art grows around it.
 local rim for _, f in ipairs(made) do if f.parent == frame and #f.textures == 8 then rim = f end end
 local size

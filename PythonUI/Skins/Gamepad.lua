@@ -180,7 +180,7 @@ local function AttachBar(bar)
 	-- in use stays below the buttons of its neighbours and below the experience bar.
 	local frame = CreateFrame("Frame", nil, bar)
 	frame:EnableMouse(false)
-	frame:SetFrameStrata(Skin.GROUND)
+	Skin.ToGround(frame)
 	frame:SetFrameLevel(math.max(0, bar:GetFrameLevel() - 2))
 	frame:SetAllPoints(bar)
 	local art = { frame = frame, ground = frame:CreateTexture(nil, "BACKGROUND", nil, -8), wrap = frame:CreateTexture(nil, "BORDER") }

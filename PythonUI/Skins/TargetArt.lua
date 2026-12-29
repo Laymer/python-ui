@@ -1,17 +1,19 @@
 -- Component "targetFrame": the target frame in the art of whoever is targeted, the mirror image of the
 -- player frame. Other players wear their class and specialization; until the game tells the latter
--- (ns.Inspect) the art of the class shows. Anything that can be fought wears the look of its creature type
--- (MonsterThemes.lua), and a dragon around it glows by rank. Friendly characters and pets keep Blizzard's look.
+-- (ns.Inspect) the art of the class shows. Creatures and characters of the game wear the look of their type
+-- (MonsterThemes.lua), with a light that tells friend from foe, and a dragon around them glows by rank.
+-- Pets keep Blizzard's look.
 local _, ns = ...
 local Skin, UnitArt = ns.Skin, ns.UnitArt
 
 local LAYOUT_KEY = "targetFrame.layout"
 
--- TargetFrame is 232 x 100, its portrait 58 x 58 at -26, -19 from the right (TargetFrame.xml). The box
--- around name, health and mana mirrors the player's and sits two units higher, measured on the screen.
+-- TargetFrame is 232 x 100. Everything fits Blizzard's metal frame, measured on the screen: its ring has the
+-- center 181.25, -50 and the radius 32.5. That is not the center of the portrait picture in TargetFrame.xml.
+-- The box around name, health and mana reaches from 19, -25 to the ring and down to -73.5.
 local PLACE = {
-	x = 177, y = -48, size = 58 / 60, mirrored = true,
-	bars = { left = 15.8, top = -20.8, right = 166, bottom = -74.2 },
+	x = 181.25, y = -50, size = 58 / 60, mirrored = true,
+	bars = { left = 16.8, top = -22.6, right = 170, bottom = -75.3 },
 }
 
 local Target = {
@@ -19,7 +21,7 @@ local Target = {
 	title = "Target Frame",
 	defaults = { enabled = true, scale = 1, monsters = true, dragon = true, ornament = true, bars = true, motion = true },
 	options = {
-		{ key = "monsters", label = "Art for enemies and neutral creatures", type = "toggle" },
+		{ key = "monsters", label = "Art for creatures and NPCs, friendly ones too", type = "toggle" },
 		{ key = "dragon", label = "Glowing dragon: silver rare, gold elite, red boss", type = "toggle" },
 		{ key = "bars", label = "Art around name, health and mana", type = "toggle" },
 		{ key = "ornament", label = "Ornaments around the portrait", type = "toggle" },
@@ -36,34 +38,43 @@ local fit = 1
 -- The numbers of UnitCreatureType, the same in every language. Totems and anything else: the plain look.
 local TYPES = { "BEAST", "DRAGONKIN", "DEMON", "ELEMENTAL", "GIANT", "UNDEAD", "HUMANOID", "CRITTER", "MECHANICAL" }
 local NEUTRAL = 4 -- UnitReaction: below are enemies, above are friends
-local AMBER = { 1, 0.75, 0.28, 1 }
+local AMBER, GREEN = { 1, 0.75, 0.28, 1 }, { 0.45, 0.92, 0.4, 1 } -- the light of neutral and friendly ones
 local RANKS = { rare = { 0.72, 0.84, 1 }, elite = { 1, 0.72, 0.2 }, boss = { 1, 0.14, 0.08 } }
 
 local function Yes(value)
 	return not Skin.IsSecret(value) and value and true or false
 end
 
--- The look of a type, but with the amber light of a neutral creature
-local calm = {}
-local function Calm(theme)
-	local copy = calm[theme]
+-- The look of a type in another light
+local lit = { [AMBER] = {}, [GREEN] = {} }
+local function Lit(theme, light)
+	local copy = lit[light][theme]
 	if not copy then
-		copy = setmetatable({ colors = setmetatable({ glow = AMBER }, { __index = theme.colors }) }, { __index = theme })
-		calm[theme] = copy
+		copy = setmetatable({ colors = setmetatable({ glow = light }, { __index = theme.colors }) }, { __index = theme })
+		lit[light][theme] = copy
 	end
 	return copy
 end
 
-local function ThemeOfMonster()
-	if not db.monsters or not Yes(UnitCanAttack("player", "target")) or Yes(UnitPlayerControlled("target")) then return end
+-- The light of whoever is no enemy, nil for enemies and when the game does not tell
+local function LightOfTarget()
 	local reaction = UnitReaction("target", "player")
-	local neutral = not Skin.IsSecret(reaction) and reaction == NEUTRAL
+	if not Skin.IsSecret(reaction) and type(reaction) == "number" then
+		return reaction == NEUTRAL and AMBER or reaction > NEUTRAL and GREEN or nil
+	end
+	local fight = UnitCanAttack("player", "target")
+	return not Skin.IsSecret(fight) and not fight and GREEN or nil
+end
+
+local function ThemeOfMonster()
+	if not db.monsters or Yes(UnitPlayerControlled("target")) then return end
+	local light = LightOfTarget()
 	-- Some fights hide who the target is.
 	local _, id = UnitCreatureType("target")
 	local kind = not Skin.IsSecret(id) and TYPES[id] or "DEFAULT"
 	local looks = ns.MonsterThemes
-	if not neutral or kind == "CRITTER" then return looks[kind] end
-	return kind == "HUMANOID" and looks.NEUTRAL or Calm(looks[kind])
+	if not light or kind == "CRITTER" then return looks[kind] end
+	return Lit(kind == "HUMANOID" and looks.NEUTRAL or looks[kind], light)
 end
 
 local function ThemeOfTarget()

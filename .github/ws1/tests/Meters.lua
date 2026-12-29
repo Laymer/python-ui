@@ -25,6 +25,7 @@ function object:IsVisible() return self.shown and (not self.parent or self.paren
 function object:GetParent() return self.parent end
 function object:SetParent(v) self.parent = v end
 function object:SetFrameStrata(v) self.strata = v end
+function object:SetFixedFrameStrata(v) self.fixed = v end
 function object:SetFrameLevel(v) self.level = v end
 function object:GetFrameLevel() return self.level end
 function object:SetScale(v) self.scale = v end
@@ -101,7 +102,7 @@ details.titleBar.h = 20
 DetailsBaseFrame1 = details
 look()
 local art = auras(details)
-assert(#art == 1 and art[1].strata == "BACKGROUND")
+assert(#art == 1 and art[1].strata == "BACKGROUND" and art[1].fixed)
 assert(near(art[1].points.TOPLEFT[1], -2.5) and near(art[1].points.TOPLEFT[2], 22.5) and near(art[1].points.BOTTOMRIGHT[2], -2.5))
 assert(has(art[1], "frameBorder") and has(art[1], "minimapFlanks"))
 details.instance = {toolbar_side=2, show_statusbar=true}

@@ -126,7 +126,8 @@ local function detect(result)
 end
 
 -- The specialization of the player that was inspected last. The client keeps those talents in a
--- configuration with a fixed number. The three trees are blocks of columns side by side.
+-- configuration with a fixed number. Every talent names the group of its tree. Should that be missing,
+-- the place tells: the three trees are blocks of columns side by side.
 local function spentRanks(node)
     local most = 0
     for _, field in ipairs({ "ranksPurchased", "activeRank", "currentRank" }) do
@@ -135,6 +136,28 @@ local function spentRanks(node)
         if type(ranks) == "number" and ranks > most then most = ranks end
     end
     return most
+end
+
+local function readGroups(class, config)
+    local nodes = C_Traits.GetTreeNodes(class.tree)
+    if not isTable(nodes) then return end
+    local index, totals, found = {}, { 0, 0, 0 }, {}
+    for i, spec in ipairs(class) do index[spec.group] = i end
+    for i = 1, #nodes do
+        local node = ns:Readable(nodes[i]) and C_Traits.GetNodeInfo(config, nodes[i])
+        if not isTable(node) or not isTable(node.groupIDs) then return end
+        local spent = spentRanks(node)
+        if not spent then return end
+        for n = 1, #node.groupIDs do
+            local group = node.groupIDs[n]
+            local tree = ns:Readable(group) and index[group]
+            if tree then
+                totals[tree], found[tree] = totals[tree] + spent, true
+                break
+            end
+        end
+    end
+    return found[1] and found[2] and found[3] and totals or nil
 end
 
 local function readColumns(class, config)
@@ -176,7 +199,7 @@ local function readInspected(token)
     if not isTable(info) or not isTable(info.treeIDs) then return end
     local tree = info.treeIDs[1]
     if not ns:Readable(tree) or tree ~= class.tree then return end
-    local totals = readColumns(class, fixed)
+    local totals = readGroups(class, fixed) or readColumns(class, fixed)
     if not totals then return end
     local highest, key = 0, "DEFAULT"
     for i, spent in ipairs(totals) do

@@ -34,6 +34,7 @@ ns.Themes:Register("MAGE", "ARCANE", {
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\FrameBorder.tga",
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\PadButton.tga",
+        portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\PortraitDress.tga",
     },
 })
 
@@ -70,6 +71,7 @@ ns.Themes:Register("MAGE", "FIRE", {
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\FrameBorder.tga",
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\PadButton.tga",
+        portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\PortraitDress.tga",
     },
 })
 
@@ -106,6 +108,7 @@ ns.Themes:Register("MAGE", "FROST", {
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\FrameBorder.tga",
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\PadButton.tga",
+        portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\PortraitDress.tga",
     },
 })
 
@@ -142,5 +145,6 @@ ns.Themes:Register("MAGE", "DEFAULT", {
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\FrameBorder.tga",
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\PadButton.tga",
+        portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\PortraitDress.tga",
     },
 })

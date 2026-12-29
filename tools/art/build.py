@@ -14,7 +14,7 @@ from PIL import Image
 from pyart import crownforged
 from pyart.kit import GROUPS, KEYS, lum, render_group, shared
 from pyart.render import rgb, to_image
-from themes import CLASSES, load
+from themes import CLASSES, dragons, load
 from themes.styles import STYLES
 from themes.wraps import WRAPS
 
@@ -59,6 +59,8 @@ def job(a):
     t = themes_by_id()[tid]
     d = out / folder(t)
     d.mkdir(parents=True, exist_ok=True)
+    if group == 'dress':  # the same way for every theme
+        return write(d / 'PortraitDress.tga', tga(dragons.render(t)))
     render = crownforged.render if tid in crownforged.IDS else render_group
     for k, v in render(t, WRAPS[tid], group, STYLES[tid]['kind']).items():
         write(d / f'{cap(k)}.tga', tga(v))

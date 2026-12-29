@@ -7,6 +7,7 @@ hud.py OUTDIR --pages THEME_ID[@LEVEL] ...       only the stat window, all of it
 hud.py OUTDIR --loot THEME_ID ...        all five windows for loot and rolls
 hud.py OUTDIR --cast THEME_ID ...        cast bar, mouseover, button text and the controller main menu
 """
+import os
 import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -17,6 +18,7 @@ from lupa import lua51
 from PIL import Image, ImageDraw, ImageFont
 import monsters
 from build import ROOT, WORKERS, light
+from pyart import dress
 from pyart.motifs import Mat, T, blob, circle, poly, taper, wing
 from pyart.render import Canvas, rgb
 from pyart.theme import Pen
@@ -110,25 +112,30 @@ def aura(im, A, c, x, y, w, h, scale, plate=False, border=None, Z=Z, flanks=None
 
 @lru_cache
 def dragon():
-    """A plain stand-in for the dragon of other addons: gold, coiled around the portrait."""
-    c = Canvas(256, 256, 2, 'dragon')
-    gold = Mat('#1c0e02 #6a4310 #b98526 #ffe59a', 'hammer', .6, .9)
-    p = Pen(c)
-    wing(Pen(c, T(-62, -34, -50, .55)), [gold, gold], 150, 7, -40, 70)
-    q = [(82 * np.cos(np.radians(a)), 82 * np.sin(np.radians(a))) for a in range(20, 300, 20)]
-    p(taper(q, [2, 14, 20, 22, 18]), gold, 7)
-    h = Pen(c, T(46, -78, 60, .8))
-    h(blob((0, -34), (-16, -14), (-14, 10), (0, 22), (14, 10), (16, -14)), gold, 9)
-    h(poly((-12, 8), (-30, 34), (-4, 18)).sym(), gold, 4)
-    h(circle(-7, -8, 3).sym(), Mat('#ff3010 #ff6020 #ffb060 #ffffff'), 2)
-    a = c.finish()
+    """A plain stand-in with the shape and place of the dragon from the Mytikas addon, whose art is not ours.
+    PYTHONUI_DRAGON names a picture to use instead, for a look at the real one."""
+    if os.environ.get('PYTHONUI_DRAGON'):
+        a = np.asarray(Image.open(os.environ['PYTHONUI_DRAGON']).convert('RGBA'), np.float32) / 255
+    else:
+        c = Canvas(256, 256, 2, 'dragon')
+        gold = Mat('#1c0e02 #6a4310 #b98526 #ffe59a', 'hammer', .6, .9)
+        p = Pen(c, T(-128, -128))
+        p(poly(*dress.MEMBRANE), gold, 5, eng=[dress.RIBS[1]])
+        p(taper(dress.TAIL, [4, 15, 17, 15, 12, 10]), gold, 6)
+        p(taper([(x + dress.FACE[0], y + dress.FACE[1]) for x, y in (dress.polar(a, dress.MID) for a in range(188, 378, 14))], [18, 25, 25, 24, 20]), gold, 9)
+        p(taper([(152, 40), (157, 48), (168, 44), (166, 32), (158, 28)], [3, 7, 9, 9, 8]), gold, 3)
+        p(poly((150, 18), (170, 14), (192, 22), (212, 40), (190, 48), (172, 45), (160, 36)), gold, 7)
+        p(circle(*dress.EYE, 2.6), Mat('#ff3010 #ff6020 #ffb060 #ffffff'), 2)
+        for x, y in dress.CLAWS:
+            p(taper([(x - 4, y - 16), (x, y)], [7, 1]), gold, 2)
+        a = c.finish()
     return np.dstack([a[..., :3] * a[..., 3:], a[..., 3:]]).astype(np.float32)
 
 
 def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z):
     """x, y: top left of PlayerFrame."""
     cx, cy = x + 54 * Z, y + 49 * Z
-    put = lambda a, size, add=False, alpha=1: paint(im, a, cx - size * Z / 2, cy - size * Z / 2, size * Z, size * Z, add=add, alpha=alpha)
+    put = lambda a, size, add=False, alpha=1, dx=0, dy=0: paint(im, a, cx + (dx - size / 2) * Z, cy + (dy - size / 2) * Z, size * Z, size * Z, add=add, alpha=alpha)
     aura(im, A, c, x + 66 * Z, y + 22.8 * Z, 150.2 * Z, 53.4 * Z, .4, border=.36, Z=Z, flanks=40, left=False)
     # Blizzard's own frame behind the name and the bars.
     im[int(y + 24.5 * Z):int(y + 74.5 * Z), int(x + 70 * Z):int(x + 214.5 * Z)] = (.55, .47, .33)
@@ -138,7 +145,8 @@ def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z):
     k = .62 * q['smoke']
     put(tint(shared('Halo'), c, pulse(q, time)), 170 * fit, True)
     put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 46), 116 * fit, q['add'], k)
-    put(A['portraitRing'], 136 * fit)
+    behind = .55 if with_dragon else 1  # BEHIND in Portrait.lua
+    put(A['portraitRing'] * np.array([behind] * 3 + [1], np.float32), 136 * fit)
     put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 29, True), 134 * fit, q['add'], .6 * k)
     if q['motes']:
         put(turn(tint(shared('Motes'), c), -360 * time / 38), 150 * fit, True)
@@ -148,7 +156,7 @@ def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z):
         light = np.dstack([lum * np.array(c, np.float32), d[..., 3:]])
         alpha = .5 * pulse(dict(q, low=.4 + q['low'] / 2, high=1), time)
         for angle in np.arange(8) * (np.pi / 4):
-            paint(im, light, cx + (2 * np.cos(angle) - 62) * Z, cy + (2 * np.sin(angle) - 64) * Z,
+            paint(im, light, cx + (2 * np.cos(angle) - 67) * Z, cy + (2 * np.sin(angle) - 45) * Z,
                   128 * Z, 128 * Z, add=True, alpha=alpha)
     g = np.mgrid[-1:1:160j, -1:1:160j]
     r = np.hypot(*g)
@@ -172,8 +180,9 @@ def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z):
     ImageDraw.Draw(name).text((62 * Z, 8 * Z), 'Mira', fill=(255, 210, 60), font=font('GameFontNormal', Z), anchor='mm')
     area[:] = np.asarray(name, np.float32) / 255
     if with_dragon:
-        paint(im, d, cx - 62 * Z, cy - 64 * Z, 128 * Z, 128 * Z)
-        paint(im, A['minimapFlanks'][:, :256], cx - 32 * Z, cy + 17 * Z, 58 * Z, 58 * Z)
+        paint(im, d, cx - 67 * Z, cy - 45 * Z, 128 * Z, 128 * Z)
+        paint(im, A['portraitDress'], cx - 81 * Z, cy - 59 * Z, 128 * Z, 128 * Z)  # DRESS_SHIFT in Portrait.lua
+    put(np.dstack([.16 * (r < 1), .13 * (r < 1), .1 * (r < 1), r < 1]).astype(np.float32), 32, dx=-23, dy=29)  # level
 
 
 AMBER, RANKS = (1, .75, .28), dict(rare=(.72, .84, 1), elite=(1, .72, .2), boss=(1, .14, .08))  # TargetArt.lua
@@ -216,7 +225,7 @@ def target(im, tid, x, y, time=9, Z=Z, calm=False, rank=None):
         lum = d[..., :3].mean(2, keepdims=True)
         glow = np.dstack([lum * np.array(RANKS[rank], np.float32), d[..., 3:]])
         for angle in np.arange(8) * (np.pi / 4):
-            paint(im, glow, cx + (2 * np.cos(angle) - 64) * Z, cy + (2 * np.sin(angle) - 64) * Z, 128 * Z, 128 * Z, add=True, alpha=.4)
+            paint(im, glow, cx + (2 * np.cos(angle) - 61) * Z, cy + (2 * np.sin(angle) - 45) * Z, 128 * Z, 128 * Z, add=True, alpha=.4)
     r = np.hypot(*np.mgrid[-1:1:160j, -1:1:160j])
     put(np.dstack([.16 * (r < .98), .18 * (r < .98), .24 * (r < .98), r < .98]).astype(np.float32), 60)
     put((np.dstack([np.full_like(r, .62), np.full_like(r, .5), np.full_like(r, .28), np.ones_like(r)]) * ((r > .84) & (r < .98))[..., None]).astype(np.float32), 70)

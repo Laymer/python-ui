@@ -34,6 +34,7 @@ ns.Themes:Register("PRIEST", "DISCIPLINE", {
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\FrameBorder.tga",
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\PadButton.tga",
+        portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\PortraitDress.tga",
     },
 })
 
@@ -70,6 +71,7 @@ ns.Themes:Register("PRIEST", "HOLY", {
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\FrameBorder.tga",
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\PadButton.tga",
+        portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\PortraitDress.tga",
     },
 })
 
@@ -106,6 +108,7 @@ ns.Themes:Register("PRIEST", "SHADOW", {
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\FrameBorder.tga",
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\PadButton.tga",
+        portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\PortraitDress.tga",
     },
 })
 
@@ -142,5 +145,6 @@ ns.Themes:Register("PRIEST", "DEFAULT", {
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\FrameBorder.tga",
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\PadButton.tga",
+        portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\PortraitDress.tga",
     },
 })

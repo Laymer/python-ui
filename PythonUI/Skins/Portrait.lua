@@ -1,5 +1,6 @@
 -- Component "portrait": the whole player frame. Light, smoke and ornaments around the portrait, a
--- themed frame that joins it around the name, health and mana, and a glowing outline for a dragon that another addon (Olympus, Mytikas and others) puts on it.
+-- themed frame that joins it around the name, health and mana. A dragon that another addon (Olympus, Mytikas
+-- and others) puts on it gets a glowing outline, and the one of Mytikas wears decorations of the spec.
 local _, ns = ...
 local Skin, UnitArt = ns.Skin, ns.UnitArt
 
@@ -15,16 +16,21 @@ local DRAGON_MIN = 60      -- anything smaller is a badge, not a dragon
 -- The left end lies behind the portrait's art. All of it is part of PlayerFrame and scales with it.
 local BARS = { left = 66, top = -22.8, right = 216.2, bottom = -76.2 }
 local EMBLEM = { size = 58, x = -3, y = -46 }
+-- portraitDress is drawn for the dragon of Mytikas: as large as its picture, and this part of the size
+-- further up and left (OFFSET in tools/art/pyart/dress.py).
+local DRESS_SHIFT = 28 / 256
+local BEHIND = 0.55 -- the ring is this bright behind a decorated dragon, which has the same colors
 
 local Portrait = {
 	id = "portrait",
 	title = "Player Frame",
-	defaults = { enabled = true, scale = 1, ornament = true, bars = true, motion = true, dragon = true },
+	defaults = { enabled = true, scale = 1, ornament = true, bars = true, motion = true, dragon = true, dress = true },
 	options = {
 		{ key = "bars", label = "Art around name, health and mana", type = "toggle" },
 		{ key = "ornament", label = "Ornaments around the portrait", type = "toggle" },
 		{ key = "motion", label = "Moving smoke and light", type = "toggle" },
 		{ key = "dragon", label = "Outline and emblem for a portrait dragon", type = "toggle" },
+		{ key = "dress", label = "Class and spec decorations on a Mytikas dragon", type = "toggle" },
 	},
 }
 
@@ -45,6 +51,9 @@ local function CreateArt()
 	result.front = front
 	result.emblem = front:CreateTexture(nil, "ARTWORK")
 	result.emblem:SetTexCoord(0, 0.5, 0, 1) -- the left one of two
+	-- Below the overlays of the level, the rest and the PvP badge, which are on the same level.
+	result.dress = front:CreateTexture(nil, "ARTWORK", nil, 1)
+	result.dress:Hide()
 	return result
 end
 
@@ -75,18 +84,45 @@ local function FindDragon()
 	end
 end
 
+-- Its four dragons (gold, silver, bronze, red) have the same shape and place.
+local function IsMytikas(texture)
+	local path = texture.GetTextureFilePath and texture:GetTextureFilePath() or texture:GetTexture()
+	if type(path) == "string" and not Skin.IsSecret(path) and path:find("[/\\]") then
+		return path:lower():find("rank-dragon", 1, true) ~= nil
+	end
+	-- Without a path: Mytikas is loaded, and its picture is a square file.
+	return Mytikas ~= nil and not texture:GetAtlas() and math.abs(texture:GetWidth() - texture:GetHeight()) < 1
+end
+
+local function Dress(found)
+	local file = found and db.dress and IsMytikas(found) and Skin.Texture(theme, "portraitDress")
+	local light = file and BEHIND or 1
+	art.ring:SetVertexColor(light, light, light)
+	art.dress:SetShown(file and true or false)
+	if not file then return false end
+	local width, height = found:GetWidth(), found:GetHeight()
+	art.dress:SetTexture(file)
+	art.dress:SetSize(width, height)
+	art.dress:ClearAllPoints()
+	art.dress:SetPoint("TOPLEFT", found, "TOPLEFT", -DRESS_SHIFT * width, DRESS_SHIFT * height)
+	return true
+end
+
 -- Everything sits around the middle of the portrait, wider around a dragon.
 local function Size()
 	art:Resize(artScale * (dragon and UnitArt.DRAGON_FIT or 1))
 end
 
 local function UpdateDragon(force)
-	local found = active and db.dragon and FindDragon() or nil
+	local found = active and (db.dragon or db.dress) and FindDragon() or nil
 	if found == dragon and not force then return end
 	dragon = found
-	art.front:SetShown(found ~= nil and db.ornament)
+	local dressed = Dress(found)
+	local emblem = found ~= nil and db.dragon and db.ornament and not dressed -- the decorations have their own
+	art.emblem:SetShown(emblem)
+	art.front:SetShown(emblem or dressed)
 	Size()
-	art:Outline(found, Skin.Color(theme, "glow"))
+	art:Outline(db.dragon and found or nil, Skin.Color(theme, "glow"))
 end
 
 ---------------------------------------------------------------------------

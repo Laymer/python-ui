@@ -33,8 +33,15 @@ function object:GetEffectiveScale() return self.scale end
 function object:GetRect() return unpack(self.rect, 1, 4) end
 function object:GetSize() return self.w, self.h end
 function object:GetHeight() return self.h end
+function object:GetWidth() return self.w end
+function object:GetAlpha() return self.alpha or 1 end
+function object:GetObjectType() return "Texture" end
+function object:GetAtlas() return self.atlas end
+function object:GetTexCoord() return 0, 0, 0, 1, 1, 0, 1, 1 end
+function object:GetTexture() return self.id or self.path end
+function object:GetTextureFilePath() return self.path end
 function object:SetSize(w, h) assert(w > 0 and h > 0); self.w, self.h = w, h end
-function object:GetRegions() end
+function object:GetRegions() return unpack(self.textures) end
 function object:SetTexture(path) self.path = path end
 function object:SetTexCoord(...) self.coords = {...} end
 function object:SetScript(name, fn) self.scripts[name] = fn end
@@ -54,7 +61,7 @@ for _, file in ipairs({"Util", "Smoke", "Aura", "BarWrap", "UnitArt", "Portrait"
     assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", ns)
 end
 local theme = {colors={accent={1, 0, 0, 1}}, textures={}}
-for _, key in ipairs({"frameBorder", "barSmoke", "minimapFlanks", "minimapSmoke", "portraitRing"}) do theme.textures[key] = key end
+for _, key in ipairs({"frameBorder", "barSmoke", "minimapFlanks", "minimapSmoke", "portraitRing", "portraitDress"}) do theme.textures[key] = key end
 local function start(part, extra)
     local db = {}
     for key, value in pairs(part.defaults) do db[key] = value end
@@ -182,5 +189,64 @@ assert(bars.points.TOPLEFT[1] < 87 and bars.points.BOTTOMRIGHT[1] > 211) -- arou
 db.bars = false
 parts.portrait:ApplyTheme(theme)
 assert(#auras(own) == 0 and own.shown)
+
+-- A dragon of Mytikas wears the decorations of the spec, any other one keeps the emblem.
+local container = PlayerFrame.PlayerFrameContainer
+local function look()
+    own.scripts.OnUpdate(own, 1)
+    local dress, emblem, outline = nil, false, 0
+    for _, f in ipairs(frames) do
+        if f:IsVisible() then
+            for _, t in ipairs(f.textures) do
+                if t.shown and t.path == "portraitDress" then dress = t end
+                if t.shown and t.path == "minimapFlanks" and f.level == container.level + 1 then emblem = true end
+                if t.shown and t.path == "dragon" then outline = outline + 1 end
+            end
+        end
+    end
+    return dress, emblem, outline
+end
+local function dragon(path, w, h)
+    local t = container:CreateTexture()
+    t.path, t.w, t.h = path, w, h
+    return t
+end
+local dress, emblem = look()
+assert(not dress and not emblem) -- no dragon, no decorations
+local gold = dragon("Interface\\AddOns\\Mytikas\\Media\\rank-dragon-gold", 128, 128)
+dress, emblem = look()
+assert(dress and not emblem and dress.w == 128 and dress.h == 128)
+assert(near(dress.points.TOPLEFT[1], -14) and near(dress.points.TOPLEFT[2], 14) and dress.points.TOPLEFT[3] == gold)
+gold.shown = false -- another rank
+local red = dragon("Interface/AddOns/Mytikas/Media/rank-dragon-red.tga", 128, 128)
+dress = look()
+assert(dress and dress.points.TOPLEFT[3] == red)
+db.dress = false
+parts.portrait:ApplyTheme(theme)
+dress, emblem = look()
+assert(not dress and emblem) -- as before
+db.dress, db.dragon = true, false
+parts.portrait:ApplyTheme(theme)
+dress, emblem = look()
+assert(dress and not emblem)
+db.dragon = true
+red.path = nil -- the client only knows a number
+red.id = 123
+parts.portrait:ApplyTheme(theme)
+assert(not look())
+Mytikas = {}
+parts.portrait:ApplyTheme(theme)
+assert(look())
+red.atlas = "UI-HUD-UnitFrame-Target-PortraitOn-Boss-Gold-Winged"
+parts.portrait:ApplyTheme(theme)
+assert(not look())
+red.shown = false
+local other = dragon("dragon", 100, 95)
+dress, emblem = look()
+assert(not dress and emblem and select(3, look()) == 8) -- the outline
+other.shown = false
+dress, emblem = look()
+assert(not dress and not emblem)
+Mytikas = nil
 PlayerFrame = nil
 for name, value in pairs(kept) do _G[name] = value end

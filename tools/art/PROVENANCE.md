@@ -10,4 +10,6 @@ The [recipes](themes/crownforged) trace the crest, left flank and jewel separate
 
 The reference board and complete frames guided the visual review. The collection's gallery, example portraits, ability icons and sample text are excluded from the build. Synthetic icons, terrain, text and portrait placeholders in the review images are for offline inspection only.
 
+The decorations for the portrait dragon (`PortraitDress.tga`) are procedural for all 36 themes, also for the Crownforged Warriors. They are drawn to fit the outline of the dragon in the separate Mytikas addon. That picture is neither part of this repository nor of the addon; previews show a simple stand-in.
+
 All 33 other themes, the eleven looks of enemies in the target frame (`monsters.py`) and the four shared textures retain their procedural artwork from the shape and material recipes in this directory. The installation ZIP contains only the runtime addon, including finished TGA files.

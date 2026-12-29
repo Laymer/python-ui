@@ -14,7 +14,7 @@ SIZES = dict(buttonBorder=(128, 128), buttonBackdrop=(128, 128), buttonHover=(12
              windowPanel=(256, 256), windowHeader=(512, 64),
              barBack=(1024, 512), barFront=(1024, 512), barSmoke=(512, 256), barCaps=(512, 256), minimapSmoke=(256, 256),
              minimapCrown=(512, 512), minimapFlanks=(512, 256), minimapSigils=(256, 256), portraitRing=(256, 256),
-             frameBorder=(256, 256), padWrap=(512, 256), padButton=(256, 128))
+             frameBorder=(256, 256), padWrap=(512, 256), padButton=(256, 128), portraitDress=(256, 256))
 GLOW = 1.25  # the proc glow is shown this much larger than the frame
 KEYS = tuple(SIZES)
 
@@ -185,7 +185,7 @@ def bleed(a):
     return a
 
 
-GROUPS = ('bar', 'ring', 'crown', 'portrait', 'small', 'smoke', 'caps', 'signs')  # slowest first
+GROUPS = ('bar', 'ring', 'crown', 'portrait', 'small', 'smoke', 'caps', 'signs', 'dress')  # slowest first
 
 
 def shared():

@@ -12,7 +12,7 @@ from scipy import ndimage as ndi
 from themes.crownforged import arms, fury, protection
 from . import kit, pad
 from .render import rgb, to_image
-from .wrap import HW, HH, PITCH
+from .wrap import HW, HH, PITCH, Window
 
 ROOT = Path(__file__).resolve().parents[1] / 'sources/crownforged'
 IDS = {'WARRIOR_ARMS': arms, 'WARRIOR_FURY': fury, 'WARRIOR_PROTECTION': protection}
@@ -202,9 +202,50 @@ class Source:
         stamp(im, self.crest, 469, 32, 49)
         return array(im)
 
-    def top(self):
-        k = 108 / max(self.crest.size)
-        return kit.on_dark(array(resize(self.crest, (round(self.crest.width * k), round(self.crest.height * k)))))
+    def window(self):
+        """The rim of the bar around a window (see Window in wrap.py), with gems, points and the weapons at its corners."""
+        y, x = np.mgrid[:512, :512] + .5
+        half, out = Window.HW, Window.OUT
+        u, v = abs(x - 256) - half, abs(y - 256) - half
+        d = np.maximum(u, v)
+        phase = np.where(u > v, y - 256, x - 256) / 64  # repeats after 256 pixels
+        rail = self.metal(phase * 2, (d + 8) / 32)
+        rail[..., :3] *= .85  # a window is large, its rim must not outshine what is inside
+        rail[..., 3] *= np.clip(np.minimum(d + 8, 24 - d), 0, 1)
+        im = Image.new('RGBA', (512, 512))
+        stone = self.gem.crop((46, 0, 72, self.gem.height))  # without the rail to both sides
+        for i in range(-2, 3):
+            for a in range(0, 360, 90):
+                t = np.deg2rad(a)
+                cx, cy = i * 64, -half - 26
+                if abs(cx) < half - 20:
+                    stamp(im, stone, 256 + cx * np.cos(t) - cy * np.sin(t), 256 + cx * np.sin(t) + cy * np.cos(t), 40 if i % 2 else 56, -a)
+        im.alpha_composite(to_image(rail))
+        for i in range(-2, 3):
+            for a in range(0, 360, 90):
+                t = np.deg2rad(a)
+                cx, cy = i * 64, -half - 8
+                if abs(cx) < half - 20:
+                    stamp(im, stone, 256 + cx * np.cos(t) - cy * np.sin(t), 256 + cx * np.sin(t) + cy * np.cos(t), 26, -a)
+        for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):  # inside the corner pieces, which do not repeat
+            side = self.side if sx < 0 else ImageOps.mirror(self.side)
+            height = min(112, 112 * side.height / side.width)
+            stamp(im, side, 256 + sx * (half + 12), 256 + sy * (half + 14), height)
+        a = array(im)
+        a[..., 3] *= np.clip(d + 8, 0, 1) * np.clip((out - d) / 10, 0, 1)
+        return a
+
+    def medallion(self):
+        im = self.rim(256, 50, 22)
+        r = grid(256)[0]
+        disc = kit.flat(.03 + self.tint * .07, np.clip(56 - r, 0, 1))
+        full = to_image(disc)
+        full.alpha_composite(im)
+        for sign, side in ((-1, self.side), (1, ImageOps.mirror(self.side))):
+            stamp(full, side, 128 + sign * 74, 104, 78)
+        stamp(full, self.crest, 128, 118, 104)
+        stamp(full, self.jewel, 128, 200, 44)
+        return array(full)
 
     def small(self, th):
         b, back = self.button()
@@ -214,8 +255,7 @@ class Source:
         return dict(buttonBorder=b, buttonBackdrop=back, buttonHover=kit.hover(th, b),
                     buttonPressed=kit.pressed(th, b), buttonGlow=glow, padButton=rounds,
                     barPlate=self.panel('barPlate', 32), windowPanel=self.panel('windowPanel', 48),
-                    frameBorder=self.panel('frameBorder', 48), windowHeader=self.header(),
-                    windowCrest=self.top())
+                    frameBorder=self.panel('frameBorder', 48), windowHeader=self.header())
 
     def bar(self, th):
         y, x = np.mgrid[:512, :1024] + .5
@@ -252,6 +292,8 @@ def render(th, wrap, group, kind):
         textures = dict(minimapCrown=s.crown())
     elif group == 'caps':
         textures = dict(barCaps=s.pair(False), minimapFlanks=s.pair(True))
+    elif group == 'window':
+        textures = dict(windowWrap=s.window(), windowCrest=s.medallion())
     elif group == 'signs':
         textures = dict(minimapSigils=s.signs())
     elif group == 'bar':

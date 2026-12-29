@@ -16,7 +16,7 @@ Arms carries the greatsword and crimson standards, Fury pairs twin axes with a b
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.2.0 release notes](docs/release/1.2.0.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.2.1 release notes](docs/release/1.2.1.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
@@ -25,7 +25,7 @@ For manual installation, close WoW and copy the **PythonUI** directory into `_fo
 - Party, pet and target of target frames come in three styles: **Slim**, **Medium** and **Full**. Party frames start as Medium, the others as Slim. A style sets the switches for ornaments, emblem, smoke, glow and movement, and you can change each of them afterwards. To see the party frames without a group, open the Edit Mode of the game and turn on its party frames. Raid frames and raid-style party frames keep the look of the game. See [all styles](tools/art/preview/K_small_frames.jpg).
 - **Brightness of glow and smoke** on the main settings page dims or lifts both for the whole addon.
 - In combat the art around the action bars turns darker and its smoke fainter, so that the buttons stand out. **Calm the art around the bars in combat** in the action bar settings switches that off. See [a comparison](tools/art/preview/L_combat.jpg).
-- The character window, spellbook and talents, map and quest log, and the quest and conversation windows wear a border, a ring and a crest of your specialization. The **Windows** page of the settings has a switch for each window, and for the ring ornaments, the crest and the gear slots. See [examples](tools/art/preview/M_windows.jpg).
+- The character window, spellbook and talents, map and quest log, and the quest and conversation windows wear a large frame that belongs to your specialization alone, with a medallion on top and a figure at each lower corner. The **Windows** page of the settings has a switch for each window, and for the large ornaments (off: a slim border), the ring ornaments, the crest and the gear slots. See [examples](tools/art/preview/M_windows.jpg) and [the frames of all looks](tools/art/preview/N_window_frames.jpg).
 - With a controller, turn on the interface of the game under **Options → Gameplay → Gamepad**. Its action bars take the theme by themselves; **Themed controller bars** in the action bar settings switches that off. See [the 0.5.0 controller overview](tools/art/preview/G_controller.jpg).
 - The stat window opens in the upper left corner, or below the button list of the controller interface. Its − button folds it into its title, + opens it again.
 - The tabs **PvE**, **PvP**, **Gold**, **Gear** and **Enchants** switch its pages. The window remembers the last one.

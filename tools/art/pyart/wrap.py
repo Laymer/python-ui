@@ -80,15 +80,16 @@ class Nothing:
 
 class Surface:
     r0 = RING0
+    size, P, Q, HW, HH = BAR, P, Q, HW, HH  # of the rectangle, if it is one
 
     def __init__(self, th, kind, ss=2):
-        self.th, self.kind, self.bar = th, kind, kind == 'bar'
-        w, h = BAR if self.bar else (512, 512)
-        kw = dict(wrap=(P, Q)) if self.bar else dict(soft=(226, 28))
+        self.th, self.kind, self.bar = th, kind, kind in ('bar', 'window')
+        w, h = self.size if self.bar else (512, 512)
+        kw = dict(wrap=(self.P, self.Q)) if self.bar else dict(soft=(226, 28))
         self.back, self.front = (Canvas(w, h, ss, th.id + kind + k, **kw) for k in 'bf')
         self.w, self.h = w, h
         self.fogs = []
-        if self.bar:  # solid ground behind the buttons
+        if kind == 'bar':  # solid ground behind the buttons
             n = self.field(self.back)[0]
             a = np.clip(1 - n, 0, 1)
             tone = 1 + self.back.noise(30, 24, 30, 3)[..., None] * .35
@@ -99,19 +100,19 @@ class Surface:
     # --- outline -----------------------------------------------------------
     def freq(self, f):
         """Waves per repeat on the bar -> (top and bottom, sides, ring)."""
-        return max(1, round(f)), max(1, round(f / 5)), max(1, round(f * 2.4))
+        return max(1, round(f)), max(1, round(f / 5 if self.kind == 'bar' else f)), max(1, round(f * 2.4))
 
     def wave(self, f, phase=0):
         ft, fs, fr = self.freq(f)
         if self.bar:
-            return lambda x, y, side: math.sin(TAU * (fs * y / Q if side else ft * x / P) + phase)
+            return lambda x, y, side: math.sin(TAU * (fs * y / self.Q if side else ft * x / self.P) + phase)
         return lambda a, _y, _s: math.sin(math.radians(a) * fr + phase)
 
     def loop(self, off, step=6):
         """Closed outline; off(x, y, side) is the distance outward."""
         if not self.bar:
             return np.array([polar(a, self.r0 + off(a, 0, 0)) for a in np.arange(0, 360, step / 3.6)])
-        xs, ys = np.linspace(-HW, HW, int(2 * HW / step)), np.linspace(-HH, HH, int(2 * HH / step))
+        xs, ys = np.linspace(-self.HW, self.HW, int(2 * self.HW / step)), np.linspace(-self.HH, self.HH, int(2 * self.HH / step))
         pts = []
 
         def corner(cx, cy, a0, n0, n1):
@@ -121,14 +122,14 @@ class Surface:
                 k = n if n > 0 else n * 1.414 * max(math.cos(math.radians(90 * t - 45)), .7)
                 pts.append((cx + math.sin(a) * k, cy - math.cos(a) * k) if n > 0 else (cx + np.sign(cx) * n, cy + np.sign(cy) * n))
         o = off
-        pts += [(x, -HH - o(x, -HH, 0)) for x in xs]
-        corner(HW, -HH, 0, o(HW, -HH, 0), o(HW, -HH, 1))
-        pts += [(HW + o(HW, y, 1), y) for y in ys]
-        corner(HW, HH, 90, o(HW, HH, 1), o(HW, HH, 0))
-        pts += [(x, HH + o(x, HH, 0)) for x in xs[::-1]]
-        corner(-HW, HH, 180, o(-HW, HH, 0), o(-HW, HH, 1))
-        pts += [(-HW - o(-HW, y, 1), y) for y in ys[::-1]]
-        corner(-HW, -HH, 270, o(-HW, -HH, 1), o(-HW, -HH, 0))
+        pts += [(x, -self.HH - o(x, -self.HH, 0)) for x in xs]
+        corner(self.HW, -self.HH, 0, o(self.HW, -self.HH, 0), o(self.HW, -self.HH, 1))
+        pts += [(self.HW + o(self.HW, y, 1), y) for y in ys]
+        corner(self.HW, self.HH, 90, o(self.HW, self.HH, 1), o(self.HW, self.HH, 0))
+        pts += [(x, self.HH + o(x, self.HH, 0)) for x in xs[::-1]]
+        corner(-self.HW, self.HH, 180, o(-self.HW, self.HH, 0), o(-self.HW, self.HH, 1))
+        pts += [(-self.HW - o(-self.HW, y, 1), y) for y in ys[::-1]]
+        corner(-self.HW, -self.HH, 270, o(-self.HW, -self.HH, 1), o(-self.HW, -self.HH, 0))
         return np.array(pts)
 
     def field(self, cv, coarse=False):
@@ -139,9 +140,9 @@ class Surface:
             x, y = x - self.w / 2, y - self.h / 2
         if not self.bar:
             return np.hypot(x, y) - self.r0, np.arctan2(x, -y), x, y
-        dx, dy = abs(x) - HW, abs(y) - HH
+        dx, dy = abs(x) - self.HW, abs(y) - self.HH
         n = np.where((dx > 0) & (dy > 0), np.hypot(dx, dy), np.maximum(dx, dy))
-        return n, np.where(dx > dy, y / Q, x / P) * TAU, x, y
+        return n, np.where(dx > dy, y / self.Q, x / self.P) * TAU, x, y
 
     # --- parts -------------------------------------------------------------
     def rail(self, mat, lo=-6, hi=15, wob=0, f=9, layer='back', bevel=9, seed=0, **kw):
@@ -160,7 +161,7 @@ class Surface:
         if over:
             _, th, x, y = self.field(cv)
             ft, fs, fr = self.freq(f)
-            k = np.where(abs(x) - HW > abs(y) - HH, fs, ft) if self.bar else fr
+            k = np.where(abs(x) - self.HW > abs(y) - self.HH, fs, ft) if self.bar else fr
             fade = smoothstep(-.1, .3, np.cos(th * k + phase))
         cv.add(taper(q, ws, smooth=False), mat, bevel=bevel or width * .5, fade=fade, **kw)
 
@@ -180,27 +181,27 @@ class Surface:
                 if s > .05:
                     yield at(a, self.r0 + n), g, s
             return
-        cnt = max(1, round(P / gap))
+        cnt = max(1, round(self.P / gap))
         for edge, s in ((0, top), (1, bottom)):
             for i in range(cnt) if s > .05 else ():
-                x0 = ((i + .5 + np.random.default_rng([seed, edge, i]).uniform(-jitter, jitter)) / cnt - .5) * P
+                x0 = ((i + .5 + np.random.default_rng([seed, edge, i]).uniform(-jitter, jitter)) / cnt - .5) * self.P
                 for k in (-1, 0, 1):
-                    if abs(x0 + k * P) < HW - 2:
+                    if abs(x0 + k * self.P) < self.HW - 2:
                         g = np.random.default_rng([seed, edge, i, 9])
-                        yield T(x0 + k * P, (HH + n) * (1 if edge else -1), 180 * edge), g, s
-        cnt = max(1, round(Q / gap))
+                        yield T(x0 + k * self.P, (self.HH + n) * (1 if edge else -1), 180 * edge), g, s
+        cnt = max(1, round(self.Q / gap))
         for edge in (0, 1):
             for i in range(cnt) if side > .05 else ():
-                y0 = ((i + .5 + np.random.default_rng([seed, 2 + edge, i]).uniform(-jitter, jitter)) / cnt - .5) * Q
+                y0 = ((i + .5 + np.random.default_rng([seed, 2 + edge, i]).uniform(-jitter, jitter)) / cnt - .5) * self.Q
                 for k in (-1, 0, 1):
-                    if abs(y0 + k * Q) < HH - 2:
+                    if abs(y0 + k * self.Q) < self.HH - 2:
                         g = np.random.default_rng([seed, 2 + edge, i, 9])
-                        yield T((HW + n) * (1 if edge else -1), y0 + k * Q, 90 if edge else 270), g, side
+                        yield T((self.HW + n) * (1 if edge else -1), y0 + k * self.Q, 90 if edge else 270), g, side
         if corner > .05:
             for i, (sx, sy, r) in enumerate(((1, -1, 45), (1, 1, 135), (-1, 1, 225), (-1, -1, 315))):
                 s = corner * (top if sy < 0 else bottom)
                 if s > .05:
-                    yield T(sx * (HW + n * .7), sy * (HH + n * .7), r), np.random.default_rng([seed, 8, i]), s
+                    yield T(sx * (self.HW + n * .7), sy * (self.HH + n * .7), r), np.random.default_rng([seed, 8, i]), s
 
     def grow(self, fn, gap, layer='back', spin=10, size=(.8, 1.15), scale=1, **kw):
         """fn(pen, rng) draws one part with its base at the origin, pointing outward."""
@@ -220,9 +221,9 @@ class Surface:
                 one(cv, m[0, 2] * (RING0 + n) / RING0, m[1, 2] * (RING0 + n) / RING0, g)
             return
         for m, g, s in self.spots(gap, seed=seed, top=0, side=0, corner=0):
-            one(cv, m[0, 2], HH + n, g)
+            one(cv, m[0, 2], self.HH + n, g)
         for m, g, s in self.spots(gap * .8, seed=seed + 1, bottom=0, side=0, corner=0) if top else ():
-            one(cv, m[0, 2], -HH - n, g, .34)
+            one(cv, m[0, 2], -self.HH - n, g, .34)
 
     def fog(self, ramp, reach=40, dens=1.0, turb=.6, cell=46, layer='back', alpha=.96):
         """Smoke, mist or flame around the outline. ramp: dark to light. It moves in the game,
@@ -242,7 +243,7 @@ class Surface:
     # --- output ------------------------------------------------------------
     def clear_icons(self, cv, a, depth):
         y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]] + .5
-        n = np.maximum(abs(x - self.w / 2) - HW, abs(y - self.h / 2) - HH)
+        n = np.maximum(abs(x - self.w / 2) - self.HW, abs(y - self.h / 2) - self.HH)
         a[..., 3] *= np.clip(n + depth, 0, 1)
         return a
 
@@ -251,6 +252,62 @@ class Surface:
         if self.bar:
             return b, self.clear_icons(self.front, f, ICON)
         return cut_opening(b), cut_opening(f)
+
+
+class Window(Surface):
+    """Around a window of the game, 2 pixels per unit. The outline lies OUT pixels inside the texture. Corners of
+    EDGE + OUT pixels, between them a middle that repeats. PythonUI/Skins/Windows.lua cuts it into these pieces."""
+    size, OUT, IN = (512, 512), 80, 8
+    P = Q = 256
+    HW = HH = 256 - OUT
+
+    def __init__(self, th):
+        super().__init__(th, 'window')
+
+    def freq(self, f):
+        return (max(1, round(f / 2)),) * 3
+
+    def rail(self, mat, lo=-6, hi=15, wob=0, f=9, **kw):
+        super().rail(mat, lo - 2, hi + (5 if hi > 10 else 1), wob * 1.2, f, **kw)
+
+    def strand(self, mat, width, n=4, amp=7, f=4, phase=0, **kw):
+        super().strand(mat, width * 1.35, n + 2, amp * 1.25, f, phase, **kw)
+
+    def grow(self, fn, gap, layer='back', scale=1, corner=1, **kw):
+        kw['bottom'] = max(kw.get('bottom', 1), .8)
+        super().grow(fn, gap * 1.15, layer, scale=scale * 1.4, corner=corner, **kw)
+
+    def halo(self, color, reach=26, strength=.5, layer='back'):
+        super().halo(color, reach * .8, strength * .55, layer)
+
+    def finish(self):
+        a = over(self.front.finish(), self.back.finish())
+        y, x = np.mgrid[0:512, 0:512] + .5 - 256
+        n = np.maximum(abs(x) - self.HW, abs(y) - self.HH)
+        a[..., 3] *= np.clip(n + self.IN, 0, 1) * np.clip((self.OUT - n) / 10, 0, 1)
+        return a
+
+
+def window(th, w):
+    s = Window(th)
+    w.wrap(s)
+    return s.finish()
+
+
+def medallion(th, w, ground, emblem):
+    """The crest of a window: the ring of the portrait, smaller, with the emblem of the theme inside."""
+    s = Halo(th, 'medal', 138, 1.6, 104, 1.2, 180)
+    s.railed = True
+    w.wrap(s)
+    r = Halo(th, 'medalrail', 138, 1, 104)
+    r.railed = True
+    Surface.rail(r, w.rail, -26, 12, 3, 7, bevel=12)
+    y, x = np.mgrid[0:512, 0:512] + .5 - 256
+    d = np.hypot(x, y)
+    disc = np.dstack([ground * (1.5 - d / 150).clip(.4, 2)[..., None], np.clip(116 - d, 0, 1)]).clip(0, 1)
+    a, (h, v) = np.zeros((512, 512, 4)), emblem.shape[:2]
+    a[256 - h // 2:256 - h // 2 + h, 256 - v // 2:256 - v // 2 + v] = emblem
+    return half(over(a, over(over(r.finish(), s.finish()), disc)))
 
 
 class Halo(Surface):

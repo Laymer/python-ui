@@ -28,7 +28,13 @@ local BODY = 72            -- diameter of the ring without its ornaments
 local TOP_START, LEFT_START = 49, 39 -- the border begins below the ring
 local TITLE, TITLE_START, LINE_START = 21, 40, 58
 local LINE = 0.36          -- the line below the title, compared with the texture
-local CREST = 44
+local CREST, CREST_Y = 96, 32 -- a medallion: its rim stands just above the window
+
+-- windowWrap, 512 pixels: the window's edge is WRAP_OUT pixels inside, the corners reach WRAP_IN pixels into the
+-- window, the 256 pixels between them repeat (class Window in tools/art/pyart/wrap.py).
+-- All of it lies behind the window, so it never covers a tab. Only a narrow band lies on the window's own edge.
+local WRAP, WRAP_OUT, WRAP_IN, WRAP_TILE, WRAP_BAND = 512, 80, 48, 256, 6
+local FIGURE, FIGURE_X, FIGURE_Y = 88, 16, -8 -- minimapFlanks behind the lower corners
 
 local SLOT_BORDER = 1.16   -- the button frame around a gear slot. Slots are 6 units apart.
 local SLOT_LIGHT = 1.4
@@ -50,7 +56,7 @@ local WINDOWS = {
 local Windows = {
 	id = "windows",
 	title = "Windows",
-	defaults = { enabled = true, scale = 1, character = true, spellbook = true, map = true, quest = true, ring = true, crest = true, slots = true },
+	defaults = { enabled = true, scale = 1, character = true, spellbook = true, map = true, quest = true, wrap = true, ring = true, crest = true, slots = true },
 	options = {
 		{ key = "character", label = "Art on the character window", type = "toggle" },
 		{ key = "spellbook", label = "Art on the spellbook and talents", type = "toggle" },
@@ -58,6 +64,8 @@ local Windows = {
 			tooltip = "Hidden while the map fills the screen." },
 		{ key = "quest", label = "Art on quest and conversation windows", type = "toggle",
 			tooltip = "Other addons, such as Dialogue UI, may show their own window instead." },
+		{ key = "wrap", label = "Large ornaments around the windows", type = "toggle",
+			tooltip = "Off: a slim border." },
 		{ key = "ring", label = "Ornaments around the round picture", type = "toggle" },
 		{ key = "crest", label = "Crest on top of the windows", type = "toggle" },
 		{ key = "slots", label = "Frames and quality light on gear slots", type = "toggle" },
@@ -139,6 +147,69 @@ local function CreateRing(entry)
 	entry.round:SetPoint("CENTER", entry.front, "TOPLEFT", X, Y)
 end
 
+-- The large art: the same picture once behind the window and once, as a narrow band, on its edge.
+local function CreateWrap(entry)
+	entry.wraps = {
+		{ frame = Layer(entry.window), out = WRAP_OUT, top = 0, left = 0, textures = {} },
+		{ frame = Layer(entry.front), out = WRAP_BAND, top = TOP_START, left = LEFT_START, textures = {} },
+	}
+	entry.figures = {}
+	for i, point in ipairs({ "BOTTOMLEFT", "BOTTOMRIGHT" }) do
+		local texture = entry.wraps[1].frame:CreateTexture(nil, "OVERLAY")
+		texture:SetSize(FIGURE, FIGURE)
+		texture:SetPoint("CENTER", entry.wraps[1].frame, point, i == 1 and -FIGURE_X or FIGURE_X, FIGURE_Y)
+		texture:SetTexCoord((i - 1) / 2, i / 2, 0, 1)
+		entry.figures[i] = texture
+	end
+end
+
+-- Cuts the picture to the size of the window: four corners and as many repeats as fit, slightly stretched.
+local function FitWrap(entry)
+	local path = db.wrap and Skin.Texture(theme, "windowWrap")
+	local width, height = entry.window:GetSize()
+	local k = SCALE * artScale
+	local corner = WRAP_IN * k
+	if not path or width <= 2 * corner or height <= 2 * corner then return end
+	if entry.wrapPath == path and entry.wrapWidth == width and entry.wrapHeight == height and entry.wrapScale == k then return end
+	entry.wrapPath, entry.wrapWidth, entry.wrapHeight, entry.wrapScale = path, width, height, k
+	local first, last = (WRAP_OUT + WRAP_IN) / WRAP, 1 - (WRAP_OUT + WRAP_IN) / WRAP
+	for _, wrap in ipairs(entry.wraps) do
+		local used, out, deep = 0, wrap.out * k, (wrap.out + WRAP_IN) * k
+		local low = (WRAP_OUT - wrap.out) / WRAP
+		-- x, y: the upper left corner, right and down from the window's
+		local function Piece(x, y, w, h, l, r, t, b)
+			used = used + 1
+			local texture = wrap.textures[used] or wrap.frame:CreateTexture(nil, "ARTWORK")
+			wrap.textures[used] = texture
+			texture:SetTexture(path)
+			texture:SetTexCoord(l, r, t, b)
+			texture:ClearAllPoints()
+			texture:SetPoint("TOPLEFT", x, -y)
+			texture:SetSize(w, h)
+			texture:Show()
+		end
+		if wrap.top == 0 then Piece(-out, -out, deep, deep, low, first, low, first) end
+		Piece(width - corner, -out, deep, deep, last, 1 - low, low, first)
+		Piece(-out, height - corner, deep, deep, low, first, last, 1 - low)
+		Piece(width - corner, height - corner, deep, deep, last, 1 - low, last, 1 - low)
+		-- from: where a side begins, for the picture in the corner
+		local function Side(length, from, place)
+			local count = math.max(1, math.floor((length - 2 * corner) / (WRAP_TILE * k) + 0.5))
+			local size = (length - 2 * corner) / count
+			for i = 0, count - 1 do
+				local start = corner + i * size
+				local cut = math.max(0, from - start)
+				if cut < size then place(start + cut, size - cut, first + (last - first) * cut / size) end
+			end
+		end
+		Side(width, wrap.top, function(x, w, l) Piece(x, -out, w, deep, l, last, low, first) end)
+		Side(width, 0, function(x, w, l) Piece(x, height - corner, w, deep, l, last, last, 1 - low) end)
+		Side(height, wrap.left, function(y, h, t) Piece(-out, y, deep, h, low, first, t, last) end)
+		Side(height, 0, function(y, h, t) Piece(width - corner, y, deep, h, last, 1 - low, t, last) end)
+		for i = used + 1, #wrap.textures do wrap.textures[i]:Hide() end
+	end
+end
+
 -- The metal bar between the two halves of the character window
 local function FindDivider(window)
 	local host = window.RightPaneHost
@@ -166,10 +237,11 @@ local function Create(window, host)
 	entry.line = entry.holder:CreateTexture(nil, "BACKGROUND")
 	entry.line:SetPoint("LEFT", entry.front, "TOPLEFT", LINE_START, -TITLE)
 	entry.line:SetPoint("RIGHT", entry.front, "TOPRIGHT", -2, -TITLE)
+	CreateWrap(entry)
 	CreateRing(entry)
 	entry.crest = entry.front:CreateTexture(nil, "OVERLAY")
 	entry.crest:SetSize(CREST, CREST)
-	entry.crest:SetPoint("BOTTOM", entry.front, "TOP", 0, -3)
+	entry.crest:SetPoint("CENTER", entry.front, "TOP", 0, CREST_Y)
 	entry.divider, entry.ownDivider = FindDivider(window)
 	return entry
 end
@@ -185,6 +257,16 @@ local function Paint(entry)
 	entry.holder:SetPoint("BOTTOMRIGHT", entry.front, "BOTTOMRIGHT", outer, -outer)
 	entry.top:SetPoint("TOPLEFT", entry.holder, "TOPLEFT", outer + TOP_START, 0)
 	entry.left:SetPoint("TOPLEFT", entry.holder, "TOPLEFT", 0, -outer - LEFT_START)
+
+	-- The large ornaments bring their own rail.
+	local wrap = db.wrap and Skin.Texture(theme, "windowWrap") and true or false
+	for _, texture in ipairs(entry.edges) do texture:SetShown(not wrap) end
+	for _, own in ipairs(entry.wraps) do own.frame:SetShown(wrap) end
+	local figures = Skin.Texture(theme, "minimapFlanks")
+	for _, texture in ipairs(entry.figures) do
+		if figures then texture:SetTexture(figures) end
+		texture:SetShown(figures and true or false)
+	end
 
 	entry.title:SetTexture(Skin.Texture(theme, "windowPanel"))
 	entry.line:SetTexture(path)
@@ -219,9 +301,13 @@ local function Sync(entry)
 		entry.back:SetFrameLevel(math.max(0, math.min(level, picture) - 1))
 		entry.front:SetFrameLevel(level + 2)
 		entry.holder:SetFrameLevel(level + 1)
+		entry.wraps[1].frame:SetFrameLevel(math.max(0, window:GetFrameLevel() - 1))
+		entry.wraps[2].frame:SetFrameLevel(level + 1)
+		FitWrap(entry)
 	end
 	entry.back:SetShown(shown)
 	entry.front:SetShown(shown)
+	entry.wraps[1].frame:SetShown(shown and entry.wrapPath ~= nil and db.wrap)
 	for _, name in ipairs(PIECES) do Hide(entry.nine[name], shown) end
 	Hide(entry.divider, shown)
 	if entry.ownDivider then entry.ownDivider:SetShown(shown) end

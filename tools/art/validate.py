@@ -13,7 +13,7 @@ from pyart import dress, pad
 from pyart.kit import KEYS, SIZES, lum
 from pyart.render import over
 from pyart.theme import HALF
-from pyart.wrap import HH, HW, ICON, P, Q
+from pyart.wrap import HH, HW, ICON, P, Q, Window
 
 ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / 'PythonUI')
 SPECS = dict(WARRIOR='ARMS FURY PROTECTION', PALADIN='HOLY PROTECTION RETRIBUTION', HUNTER='BEASTMASTERY MARKSMANSHIP SURVIVAL',
@@ -148,6 +148,16 @@ def check(item):
     e = A['windowCrest'][..., 3]
     if max(v.max() for v in (e[0], e[-1], e[:, 0], e[:, -1])) > .2 or (e > .5).mean() < .12:
         err.append('windowCrest is cut off or almost empty')
+    # Around the windows: free inside, nothing cut off, the middle of each side repeats without a seam.
+    a, e = A['windowWrap'], A['windowWrap'][..., 3]
+    y, x = np.mgrid[0:512, 0:512] + .5 - 256
+    if e[np.maximum(abs(x), abs(y)) < Window.HW - Window.IN - 1].any():
+        err.append('windowWrap reaches into the window')
+    if max(v.max() for v in (e[0], e[-1], e[:, 0], e[:, -1])) > .2:
+        err.append('windowWrap is cut off at the edge')
+    p = a[..., :3] * a[..., 3:]
+    if (d := max(seam(p, 256), seam(p.transpose(1, 0, 2), 256))) > .02:
+        err.append(f'windowWrap: visible seam between repeats ({d:.3f})')
     e = A['minimapFlanks'][..., 3]
     if max(e[0].max(), e[-1].max(), e[:, 0].max(), e[:, -1].max(), e[:, 254:258].max()) > .2:
         err.append('minimapFlanks is cut off at the edge')

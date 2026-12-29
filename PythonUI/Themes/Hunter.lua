@@ -36,6 +36,7 @@ ns.Themes:Register("HUNTER", "BEASTMASTERY", {
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\WindowCrest.tga",
+        windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\WindowWrap.tga",
     },
 })
 
@@ -74,6 +75,7 @@ ns.Themes:Register("HUNTER", "MARKSMANSHIP", {
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\WindowCrest.tga",
+        windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\WindowWrap.tga",
     },
 })
 
@@ -112,6 +114,7 @@ ns.Themes:Register("HUNTER", "SURVIVAL", {
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\WindowCrest.tga",
+        windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\WindowWrap.tga",
     },
 })
 
@@ -150,5 +153,6 @@ ns.Themes:Register("HUNTER", "DEFAULT", {
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\WindowCrest.tga",
+        windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Default\\WindowWrap.tga",
     },
 })

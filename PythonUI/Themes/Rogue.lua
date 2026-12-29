@@ -36,6 +36,7 @@ ns.Themes:Register("ROGUE", "ASSASSINATION", {
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\WindowCrest.tga",
+        windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\WindowWrap.tga",
     },
 })
 
@@ -74,6 +75,7 @@ ns.Themes:Register("ROGUE", "COMBAT", {
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\WindowCrest.tga",
+        windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\WindowWrap.tga",
     },
 })
 
@@ -112,6 +114,7 @@ ns.Themes:Register("ROGUE", "SUBTLETY", {
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\WindowCrest.tga",
+        windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\WindowWrap.tga",
     },
 })
 
@@ -150,5 +153,6 @@ ns.Themes:Register("ROGUE", "DEFAULT", {
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\WindowCrest.tga",
+        windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Default\\WindowWrap.tga",
     },
 })

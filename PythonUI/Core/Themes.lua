@@ -4,7 +4,7 @@ ns.Themes = {}
 local active, class, key = ns.Neutral, nil, "DEFAULT"
 
 local optional = { "endCap", "barBack", "barFront", "barCaps", "barSmoke", "minimapSmoke",
-    "minimapCrown", "minimapFlanks", "minimapSigils", "portraitRing", "portraitDress", "frameBorder", "windowCrest" }
+    "minimapCrown", "minimapFlanks", "minimapSigils", "portraitRing", "portraitDress", "frameBorder", "windowCrest", "windowWrap" }
 
 local function texture(path)
     return type(path) == "string" and path:lower():gsub("/", "\\"):match("^interface\\addons\\.+%.tga$")

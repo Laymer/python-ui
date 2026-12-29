@@ -132,6 +132,22 @@ part:ApplyTheme(theme, "MAGE", "FROST")
 wait(100) assert(told() == "Rebuff: Intellect") -- an armor may be the hidden one
 secret = true wait(100) assert(told() == "Rebuff: Intellect") secret = false
 C_Secrets.ShouldSpellAuraBeSecret = nil
+-- In a battleground the game refuses the question with an error: no message, no guess, and no question for each member.
+do
+    local read, questions = C_UnitAuras.GetAuraDataByIndex, 0
+    C_Secrets.ShouldSpellAuraBeSecret = function() return false end
+    buffs = {}
+    wait(100) assert(told())
+    C_UnitAuras.GetAuraDataByIndex = function() questions = questions + 1 error("Auras cannot be accessed when secret while tainted by 'PythonUI'") end
+    local said, print_ = 0, print
+    print = function() said = said + 1 end
+    for _ = 1, 5 do wait(100, "UNIT_AURA") assert(not told()) end
+    print = print_
+    assert(said == 0 and questions == 5, questions)
+    C_UnitAuras.GetAuraDataByIndex, root.go.playing = read, false
+    wait(100) assert(told()) -- outside again
+    C_Secrets.ShouldSpellAuraBeSecret = nil
+end
 -- Only the time is hidden: the buff is there.
 buffs = {{name="Intellect", expirationTime=c.secret, duration=c.secret}, {name="Frost Armor", expirationTime=0, duration=0}}
 wait(100) assert(not told())

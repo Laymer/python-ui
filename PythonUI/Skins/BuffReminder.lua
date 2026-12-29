@@ -91,13 +91,22 @@ local function grown(level)
     return own and ns:Readable(own) and own >= level or false
 end
 
--- { name -> seconds left }, and whether the game hides one or more of them. nil: nothing to read at all
+-- In battlegrounds and arenas the game may refuse the question itself, with an error, also outside of combat.
+local REFUSED = "refused"
+local refused = false -- since the last look
+
+-- { name -> seconds left }, and whether the game hides one or more of them, or REFUSED: then nothing is known.
+-- nil: nothing to read at all
 local function readBuffs(unit)
     local list = {}
     if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return end
     local hidden = ask(C_Secrets and C_Secrets.ShouldAurasBeSecret)
     for i = 1, 60 do
-        local aura = C_UnitAuras.GetAuraDataByIndex(unit, i, "HELPFUL")
+        local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HELPFUL")
+        if not ok then
+            refused = true
+            return list, REFUSED
+        end
         local open = ns:Readable(aura)
         if open and not aura then break end
         local name, ends, lasts
@@ -160,7 +169,7 @@ local function state(rule, spell, buffs, hidden)
             if other and other > (left or -1) then left = other end
         end
     end
-    if not left then return (not hidden or neverHidden(rule)) and "missing" or nil end
+    if not left then return (not hidden or hidden ~= REFUSED and neverHidden(rule)) and "missing" or nil end
     return left < SOON and "soon" or nil
 end
 
@@ -226,11 +235,12 @@ end
 function Reminder:Party(now, atOnce)
     local raid = ask(IsInRaid)
     local rules, list, byName, seen, unsure = db[raid and "raid" or "party"] and ns.PartyBuffs[class], {}, {}, {}, false
-    if rules and ask(IsInGroup) then
+    local best = {} -- the rank to cast is the same for everybody
+    if rules and not refused and ask(IsInGroup) then
         for index = 1, raid and 40 or 4 do
             local unit = (raid and "raid" or "party") .. index
             local buffs, hidden
-            if nearby(unit) and not (raid and ask(UnitIsUnit, unit, "player")) then buffs, hidden = readBuffs(unit) end
+            if not refused and nearby(unit) and not (raid and ask(UnitIsUnit, unit, "player")) then buffs, hidden = readBuffs(unit) end
             if hidden then buffs = nil end
             local _, token = UnitClass(unit)
             local guid, who = UnitGUID(unit), buffs and ns:Readable(token) and token and called(unit, token)
@@ -239,7 +249,8 @@ function Reminder:Party(now, atOnce)
                 for number, rule in ipairs(rules) do
                     local wanted = rule.only == nil or rule.only == part or rule.only == "mana" and not NO_MANA[token]
                     local spells = rule.spells or rule[part]
-                    local spell = wanted and known(spells)
+                    if wanted and best[spells] == nil then best[spells] = known(spells) or false end
+                    local spell = wanted and best[spells]
                     local name = spell and not tooFar(spell, unit) and nameOf(spell)
                     local is = name and state({ spells = spells, auras = rule.auras }, spell, buffs)
                     if is then
@@ -390,7 +401,7 @@ function Reminder:Look()
     local unsure
     local stay = false -- until the own buff is back
     local again = urgent
-    urgent = false
+    urgent, refused = false, false
     if quiet() then
         shownKey, told = shownKey and "", {} -- the next look may tell it again
         self:Hide()
@@ -448,7 +459,9 @@ local function lookAtParty()
     local raid = ask(IsInRaid)
     if not db[raid and "raid" or "party"] then return end
     planned = true
-    C_Timer.After(raid and 3 or 1, function() -- a raid has ten times as many buffs to read
+    local _, place = IsInInstance()
+    local wait = not raid and 1 or place == "pvp" and 10 or 3 -- a raid has ten times as many buffs to read
+    C_Timer.After(wait, function()
         planned = false
         if not InCombatLockdown() and GetTime() >= begin then Reminder:Look() end
     end)

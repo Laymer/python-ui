@@ -11,6 +11,7 @@ local Borders = { alpha = 1, owners = {} }
 ns.Borders = Borders
 
 local SECONDS = 0.4
+local STEP = 1 / 15 -- every step paints all borders anew
 local wanted, fighting, against = false, false, false
 local events, fader
 
@@ -31,8 +32,12 @@ local function FadeTo(goal)
 		return
 	end
 	fader = fader or CreateFrame("Frame")
+	local wait = 0
 	fader:SetScript("OnUpdate", function(frame, elapsed)
-		local step, alpha = elapsed / SECONDS, Borders.alpha
+		wait = wait + elapsed
+		if wait < STEP then return end
+		local step, alpha = wait / SECONDS, Borders.alpha
+		wait = 0
 		alpha = goal > alpha and math.min(goal, alpha + step) or math.max(goal, alpha - step)
 		Apply(alpha)
 		if alpha == goal then frame:SetScript("OnUpdate", nil) end

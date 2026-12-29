@@ -39,6 +39,9 @@ local RISE, FALL, BRIGHT = 0.12, 0.65, 0.85
 local flashes = {}                -- button -> its flash
 local curve, curveSeconds
 local planned, broken = false, false
+local AT_ONCE = 12                -- buttons for each picture: all bars together would cost a noticeable moment
+local again = false               -- the game has told something new while a look was on its way
+local order, sizes, count, nextOne = {}, {}, 0, 1
 
 local function Curve()
 	if curve and curveSeconds == db.seconds then return curve end
@@ -124,19 +127,51 @@ local function LookAtButton(button, size)
 	flash.clock:SetCooldownFromDurationObject(duration, true)
 end
 
-local function LookAtButtons()
-	planned = false
-	if broken or not (enabled and db.ready) or not Curve() then return end
-	if not (C_ActionBar and C_ActionBar.GetActionCooldownDuration and HasAction) then return end
-	local ok, message = pcall(ns.ButtonSkin.Each, LookAtButton)
-	if not ok then
-		broken = true -- told once, not with every key
-		ns:Report("combat", message)
+local function Collect(button, size)
+	if not button:IsVisible() then return end
+	count = count + 1
+	order[count], sizes[count] = button, size
+end
+
+local PlanLook
+
+local function LookAtSome()
+	local last = math.min(count, nextOne + AT_ONCE - 1)
+	while nextOne <= last do
+		local i = nextOne
+		nextOne = i + 1
+		LookAtButton(order[i], sizes[i])
 	end
 end
 
-local function PlanLook()
-	if planned or broken or not (enabled and db.ready) then return end
+local function GoOn()
+	if broken or not (enabled and db.ready) then planned, again = false, false return end
+	local ok, message = pcall(LookAtSome)
+	if not ok then
+		broken, planned = true, false -- told once, not with every key
+		ns:Report("combat", message)
+	elseif nextOne <= count then
+		C_Timer.After(0, GoOn)
+	else
+		planned = false
+		if again then PlanLook() end
+	end
+end
+
+local function LookAtButtons()
+	count, nextOne, again = 0, 1, false
+	if broken or not (enabled and db.ready) or not Curve()
+		or not (C_ActionBar and C_ActionBar.GetActionCooldownDuration and HasAction) then
+		planned = false
+		return
+	end
+	ns.ButtonSkin.Each(Collect)
+	GoOn()
+end
+
+function PlanLook()
+	if planned then again = true return end
+	if broken or not (enabled and db.ready) then return end
 	planned = true
 	C_Timer.After(LOOK, LookAtButtons)
 end

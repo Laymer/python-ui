@@ -2,6 +2,7 @@ local _, ns = ...
 ns.L = {
     title = "Python UI", general = "General", window = "Spec Window",
     enabled = "Enable", scale = "Scale", locked = "Lock position", reset = "Reset position",
+    brightness = "Brightness of glow and smoke", brightnessNote = "For all of the art. 100% is how it was made.",
     override = "Specialization", auto = "Automatic", default = "Class default",
     status = "Detected %s  ·  %s (%s)%s", pending = "  ·  Pending combat changes",
     exact = "exact", fallback = "fallback", unknown = "Not available",

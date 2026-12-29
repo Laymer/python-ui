@@ -295,6 +295,13 @@ function Aura:SetScale(scale)
 	self:Fit()
 end
 
+-- Without any color, for somebody who is dead or gone
+function Aura:SetGray(gray)
+	for _, texture in ipairs(self.border and self.border.pieces or {}) do texture:SetDesaturated(gray) end
+	for _, texture in ipairs(self.flanks or {}) do texture:SetDesaturated(gray) end
+	for _, piece in ipairs(self.smoke.pieces) do piece.texture:SetDesaturated(gray) end
+end
+
 function Aura:SetOutline(outline)
 	self.border.outline = outline
 	self:Fit()

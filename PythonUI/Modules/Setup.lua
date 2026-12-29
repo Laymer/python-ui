@@ -6,18 +6,21 @@ local L = ns.L
 local Setup = { STYLES = { "full", "calm", "minimal" } }
 ns.Setup = Setup
 
-local STILL = { motion = false }
+local STILL, OFF = { motion = false }, { enabled = false }
 local CHANGES = {
     calm = {
         actionBars = STILL, minimap = { motion = false, crown = false, sparks = false },
-        portrait = STILL, targetFrame = STILL, frames = STILL, meters = STILL, loot = STILL,
+        portrait = STILL, targetFrame = STILL, focusFrame = STILL, frames = STILL, meters = STILL, loot = STILL,
         castBar = STILL, wheel = { motion = false, crown = false }, buffReminder = STILL,
+        party = STILL, pet = STILL, targetOfTarget = STILL,
     },
     minimal = {
         actionBars = { motion = false, wrap = false, sideArt = false, hideGround = true, endCaps = false },
         minimap = { motion = false, crown = false, sparks = false, ornament = false, smoke = false },
         portrait = { motion = false, smoke = false, ornament = false, dragon = false, dress = false },
         targetFrame = { motion = false, smoke = false, ornament = false },
+        focusFrame = { motion = false, smoke = false, ornament = false },
+        party = OFF, pet = OFF, targetOfTarget = OFF,
         frames = { motion = false, smoke = false }, loot = { motion = false, smoke = false },
         meters = { motion = false, smoke = false, emblems = false },
         castBar = { motion = false, smoke = false, emblems = false },
@@ -80,8 +83,16 @@ function Setup:ShowStats(shown)
 end
 
 function Setup:Start()
-    if not ns.newCharacter then return end
     local saved = ns.database.setup
+    if not ns.newCharacter then
+        -- Parts that came with an update follow the style of the player.
+        local new = type(saved) == "table" and CHANGES[saved.style] and values(saved.style) or {}
+        for id in pairs(new) do
+            if not ns.Components.byID[id].fresh then new[id] = nil end
+        end
+        if next(new) then ns.Components:SetAll(new) end
+        return
+    end
     if type(saved) ~= "table" then return self:Open() end
     if CHANGES[saved.style] then ns.Components:SetAll(values(saved.style)) end
     if saved.stats == false then ns.Components:Set("specWindow", "enabled", false) end

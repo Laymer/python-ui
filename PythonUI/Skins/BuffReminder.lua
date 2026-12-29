@@ -197,7 +197,7 @@ local function paint()
     root.text:SetTextColor(r, g, b)
     for _, part in ipairs(root.icons) do
         part.halo:SetVertexColor(r, g, b)
-        Aura.SetPulse(part.pulse, 0.25, 0.6, math.max(1.6, style.seconds))
+        Aura.SetPulse(part.pulse, Skin.Light(0.25), Skin.Light(0.6), math.max(1.6, style.seconds))
         Aura.Play(part.pulse, db.motion)
         local smoke = Skin.Texture(theme, "minimapSmoke")
         part.smoke:SetTexture(smoke)

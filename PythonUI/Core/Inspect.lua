@@ -1,9 +1,10 @@
--- Finds out the specialization of the player's target. The game tells it only after an inspection, which
+-- Finds out the specialization of the target, the focus and the members of the group. The game tells it only after an inspection, which
 -- needs the other player to be close by and on the same side. Enemies give theirs away: by a spell or a buff
 -- that takes a talent (Signatures.lua). The deepest talent seen decides, and an inspection beats them all.
 -- Known ones are remembered for the session.
 --
---   ns.Inspect:Watch(callback)   start, callback runs after a new target and after something new is known about it
+--   ns.Inspect:Watch(callback)   start, callback runs after a new target or focus and after something new is known
+--   ns.Inspect:AskGroup()        asks about the members of the group one after the other, those nearby
 --   ns.Inspect:Pending(unit)     true for a moment, while the answer of the game is on its way
 --   ns.Inspect:Spec(unit)        "SUBTLETY", "DEFAULT" (no clear one) or nil (not known yet)
 local _, ns = ...
@@ -15,7 +16,16 @@ local PATIENCE = 1            -- seconds that Pending lasts for an answer that d
 local MOST = 5                -- questions for one target without an answer; one too far away is looked at again
 local FRESH = 900             -- seconds until a known one is asked again
 
-local ticket, lastAsked = 0, -math.huge
+local ROUND, SLOW = 3, 6      -- seconds between two members of the group: one answers, all are too far away
+
+local GROUP = { "party1", "party2", "party3", "party4" }
+local tickets, waiting = {}, {} -- of "target" and "focus"
+local lastAsked, lastGuid = -math.huge
+local callbacks = {}
+
+local function changed()
+    for _, callback in ipairs(callbacks) do callback() end
+end
 
 local function guidOf(unit)
     local guid = UnitGUID(unit)
@@ -42,7 +52,9 @@ function Inspect:Spec(unit)
 end
 
 function Inspect:Pending(unit)
-    return self.waiting ~= nil and self.waiting == guidOf(unit)
+    if next(waiting) == nil then return false end
+    local guid = guidOf(unit)
+    return guid ~= nil and (waiting.target == guid or waiting.focus == guid)
 end
 
 ---------------------------------------------------------------------------
@@ -94,16 +106,16 @@ local function note(unit, id)
     return true
 end
 
--- Buffs such as Shadowform. Only the target's own ones count, not those from others.
-local function readAuras()
-    if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) or not yes(UnitIsPlayer("target")) then return end
+-- Buffs such as Shadowform. Only the unit's own ones count, not those from others.
+local function readAuras(unit)
+    if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) or not yes(UnitIsPlayer(unit)) then return end
     if C_Secrets and C_Secrets.ShouldAurasBeSecret and C_Secrets.ShouldAurasBeSecret() then return end
     for i = 1, 40 do
-        local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "target", i, "HELPFUL")
+        local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HELPFUL")
         if not ok or not ns:Readable(aura) or not aura then return end
         if telling(aura.spellId) then
             local source = aura.sourceUnit
-            if ns:Readable(source) and source and yes(UnitIsUnit(source, "target")) then note("target", aura.spellId) end
+            if ns:Readable(source) and source and yes(UnitIsUnit(source, unit)) then note(unit, aura.spellId) end
         end
     end
 end
@@ -112,66 +124,124 @@ end
 -- Asking the game
 ---------------------------------------------------------------------------
 
-local function other()
-    return yes(UnitIsPlayer("target")) and not yes(UnitIsUnit("target", "player"))
+local function other(unit)
+    return yes(UnitIsPlayer(unit)) and not yes(UnitIsUnit(unit, "player"))
 end
 
 -- The player's own inspection comes first.
-local function reachable()
-    return not (InspectFrame and InspectFrame:IsShown()) and CanInspect and yes(CanInspect("target", false))
+local function reachable(unit)
+    return not (InspectFrame and InspectFrame:IsShown()) and CanInspect and yes(CanInspect(unit, false))
 end
 
-local function ask(mine, asked)
-    if mine ~= ticket or not other() then return end
-    local entry = Inspect.known[guidOf("target") or false]
+local function question(unit)
+    NotifyInspect(unit)
+    lastAsked, lastGuid = GetTime(), guidOf(unit)
+end
+
+local function ask(unit, mine, asked)
+    if mine ~= tickets[unit] or not other(unit) then return end
+    local guid = guidOf(unit) or false
+    local entry = Inspect.known[guid]
     if entry and GetTime() - entry.time < FRESH then return end
-    if reachable() then
-        NotifyInspect("target")
-        lastAsked = GetTime()
+    -- The game is still busy with a question about somebody else
+    local busy = lastGuid ~= guid and GetTime() - lastAsked < GAP * 0.9
+    if not busy and reachable(unit) then
+        question(unit)
         asked = asked + 1
     end
-    if asked < MOST then C_Timer.After(AGAIN, function() ask(mine, asked) end) end
+    if asked < MOST then C_Timer.After(busy and GAP or AGAIN, function() ask(unit, mine, asked) end) end
 end
 
 -- Asks at once. Whoever runs through many targets is asked about the last one only: the game answers one
 -- question after the other, and drops those that come too fast.
-function Inspect:Begin(callback)
-    ticket = ticket + 1
-    local mine, guid = ticket, guidOf("target")
+function Inspect:Begin(unit)
+    local mine, guid = (tickets[unit] or 0) + 1, guidOf(unit)
+    tickets[unit] = mine
     local wait = math.max(0, lastAsked + GAP - GetTime())
-    self.waiting = guid and not self.known[guid] and other() and reachable() and guid or nil
-    if self.waiting then
+    waiting[unit] = guid and not self.known[guid] and other(unit) and reachable(unit) and guid or nil
+    if waiting[unit] then
         C_Timer.After(wait + PATIENCE, function()
-            if mine ~= ticket or not self.waiting then return end
-            self.waiting = nil
-            callback()
+            if mine ~= tickets[unit] or not waiting[unit] then return end
+            waiting[unit] = nil
+            changed()
         end)
     end
-    if wait > 0 then C_Timer.After(wait, function() ask(mine, 0) end) else ask(mine, 0) end
+    if wait > 0 then C_Timer.After(wait, function() ask(unit, mine, 0) end) else ask(unit, mine, 0) end
+end
+
+---------------------------------------------------------------------------
+-- The group
+---------------------------------------------------------------------------
+
+local tries = {}              -- guid -> questions without an answer
+local running, turn = false, 0
+
+-- One question for each round. The target and the focus go first. Ends when there is nobody left to ask.
+local function round()
+    local open, asked = false, false
+    for step = 1, #GROUP do
+        local unit = GROUP[(turn + step - 1) % #GROUP + 1]
+        local guid = other(unit) and guidOf(unit)
+        if guid and not Inspect.known[guid] and (tries[guid] or 0) < MOST then
+            open = true
+            if next(waiting) == nil and GetTime() - lastAsked >= GAP * 2 and reachable(unit) then
+                question(unit)
+                tries[guid], asked, turn = (tries[guid] or 0) + 1, true, (turn + step) % #GROUP
+                break
+            end
+        end
+    end
+    running = open
+    if open then C_Timer.After(asked and ROUND or SLOW, round) end
+end
+
+function Inspect:AskGroup()
+    if running then return end
+    running = true
+    C_Timer.After(1, round) -- the names of new members come a moment later
+end
+
+local WATCHED = { "target", "focus", unpack(GROUP) }
+
+local function unitOf(guid)
+    for _, unit in ipairs(WATCHED) do
+        if guidOf(unit) == guid then return unit end
+    end
+end
+
+local function watched(unit)
+    for _, one in ipairs(WATCHED) do
+        if yes(UnitIsUnit(unit, one)) then return true end
+    end
 end
 
 function Inspect:Watch(callback)
+    callbacks[#callbacks + 1] = callback
     if self.frame then return end
     self.frame = CreateFrame("Frame")
-    self.frame:RegisterEvent("PLAYER_TARGET_CHANGED")
-    self.frame:RegisterEvent("INSPECT_READY")
-    self.frame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+    for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED", "INSPECT_READY", "UNIT_SPELLCAST_SUCCEEDED" }) do
+        pcall(self.frame.RegisterEvent, self.frame, event)
+    end
     self.frame:SetScript("OnEvent", function(_, event, guid, _, spell)
         if event == "UNIT_SPELLCAST_SUCCEEDED" then
             local unit = guid
-            if ns:Readable(unit) and note(unit, spell) and yes(UnitIsUnit(unit, "target")) then callback() end
+            if ns:Readable(unit) and note(unit, spell) and watched(unit) then changed() end
             return
-        elseif event == "PLAYER_TARGET_CHANGED" then
-            readAuras()
-            self:Begin(callback)
-            return callback()
+        elseif event ~= "INSPECT_READY" then
+            local unit = event == "PLAYER_FOCUS_CHANGED" and "focus" or "target"
+            readAuras(unit)
+            self:Begin(unit)
+            return changed()
         end
-        local target = guidOf("target")
-        if not target or not ns:Readable(guid) or guid ~= target then return end
-        local _, token = UnitClass("target")
+        local unit = ns:Readable(guid) and type(guid) == "string" and unitOf(guid)
+        if not unit then return end
+        local _, token = UnitClass(unit)
         local key = ns:Readable(token) and ns:ReadInspected(token)
         if not key then return end
-        self.known[target], self.waiting = { key = key, time = GetTime() }, nil
-        callback()
+        self.known[guid] = { key = key, time = GetTime() }
+        for who, other in pairs(waiting) do
+            if other == guid then waiting[who] = nil end
+        end
+        changed()
     end)
 end

@@ -45,8 +45,24 @@ end
 
 -- How the effects of a theme look and move (tools/art/themes/styles.py).
 local PLAIN = { smoke = 0.8, speed = 1, sway = 1, low = 0.35, high = 0.6, seconds = 3 }
+local dimmed, dimmedBy = {}, 1
 function Skin.Style(theme)
-	return theme and theme.style or PLAIN
+	local style, light = theme and theme.style or PLAIN, ns.brightness or 1
+	if light == 1 then return style end
+	if light ~= dimmedBy then dimmed, dimmedBy = {}, light end
+	local copy = dimmed[style]
+	if not copy then
+		copy = {}
+		for key, value in pairs(style) do copy[key] = value end
+		for _, key in ipairs({ "smoke", "low", "high" }) do copy[key] = Skin.Light(style[key]) end
+		dimmed[style] = copy
+	end
+	return copy
+end
+
+-- The strength of a glow, after the brightness that the player has chosen for the whole addon
+function Skin.Light(alpha)
+	return math.min(1, alpha * (ns.brightness or 1))
 end
 
 -- Ledger: remembers the original value of a property before the first change and

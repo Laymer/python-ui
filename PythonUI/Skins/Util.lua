@@ -19,6 +19,13 @@ end
 -- MEDIUM: art that shares the buttons' strata would hide the fill of an experience bar between them.
 Skin.GROUND = "BACKGROUND"
 
+-- Blizzard moves a whole action bar to another strata when a spell is picked up (UpdateFrameStrata), and
+-- that takes everything inside along. Fixed frames stay where they are, below the experience bar.
+function Skin.ToGround(frame)
+	frame:SetFrameStrata(Skin.GROUND)
+	if frame.SetFixedFrameStrata then frame:SetFixedFrameStrata(true) end
+end
+
 -- Theme access. A missing texture returns nil: callers then leave Blizzard's art alone.
 function Skin.Texture(theme, key)
 	local textures = theme and theme.textures

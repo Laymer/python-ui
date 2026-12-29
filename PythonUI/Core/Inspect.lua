@@ -1,10 +1,12 @@
--- Finds out the specialization of the player's target. The game tells it only after an inspection,
--- which needs the other player to be close by. Known ones are remembered for the session.
+-- Finds out the specialization of the player's target. The game tells it only after an inspection, which
+-- needs the other player to be close by and on the same side. Enemies give theirs away: by a spell or a buff
+-- that takes a talent (Signatures.lua). The deepest talent seen decides, and an inspection beats them all.
+-- Known ones are remembered for the session.
 --
---   ns.Inspect:Watch(callback)   start, callback runs after a new target and after its talents arrived
+--   ns.Inspect:Watch(callback)   start, callback runs after a new target and after something new is known about it
 --   ns.Inspect:Spec(unit)        "SUBTLETY", "DEFAULT" (no clear one) or nil (not known yet)
 local _, ns = ...
-local Inspect = { known = {} }
+local Inspect = { known = {}, seen = {} }
 ns.Inspect = Inspect
 
 local FIRST, AGAIN = 0.3, 2.5 -- seconds: running through targets asks for none of them
@@ -22,10 +24,87 @@ local function yes(value)
     return ns:Readable(value) and value and true or false
 end
 
-function Inspect:Spec(unit)
-    local entry = self.known[guidOf(unit) or false]
-    return entry and entry.key
+-- The tree with the deepest talent seen, nil if there is none or two are equal
+local function guess(points)
+    local most, key = 0
+    for spec, needed in pairs(points or {}) do
+        if needed > most then most, key = needed, spec elseif needed == most then key = nil end
+    end
+    return key
 end
+
+function Inspect:Spec(unit)
+    local guid = guidOf(unit) or false
+    local entry = self.known[guid]
+    return entry and entry.key or guess(self.seen[guid])
+end
+
+---------------------------------------------------------------------------
+-- What gives a specialization away
+---------------------------------------------------------------------------
+
+-- class -> name of the spell -> { key, points }. By name, because every rank has a number of its own.
+local byName, any
+local names = {} -- number of a spell -> its name, false if it is of no use
+
+local function nameOf(id)
+    local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)
+    return ns:Readable(name) and type(name) == "string" and name or nil
+end
+
+local function telling(id)
+    if not ns:Readable(id) or type(id) ~= "number" then return end
+    if not byName then
+        byName, any = {}, {}
+        for class, specs in pairs(ns.Signatures) do
+            byName[class] = {}
+            for key, spells in pairs(specs) do
+                for spell, points in pairs(spells) do
+                    local name = nameOf(spell)
+                    if name then byName[class][name], any[name] = { key = key, points = points }, true end
+                end
+            end
+        end
+    end
+    if names[id] == nil then
+        local name = nameOf(id)
+        names[id] = name and any[name] and name or false
+    end
+    return names[id]
+end
+
+-- True if that spell of this unit tells something new.
+local function note(unit, id)
+    local name = telling(id)
+    if not name or not yes(UnitIsPlayer(unit)) then return end
+    local guid = guidOf(unit)
+    local _, class = UnitClass(unit)
+    local sign = guid and ns:Readable(class) and byName[class] and byName[class][name]
+    if not sign then return end
+    local points = Inspect.seen[guid] or {}
+    if (points[sign.key] or 0) >= sign.points then return end
+    points[sign.key] = sign.points
+    Inspect.seen[guid] = points
+    return true
+end
+
+-- Buffs such as Shadowform. Only the target's own ones count, not those from others.
+local function readAuras()
+    if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) or not yes(UnitIsPlayer("target")) then return end
+    if C_Secrets and C_Secrets.ShouldAurasBeSecret and C_Secrets.ShouldAurasBeSecret() then return end
+    for i = 1, 40 do
+        local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "target", i, "HELPFUL")
+        if not ok or not ns:Readable(aura) or not aura then return end
+        if telling(aura.spellId) then
+            local source = aura.sourceUnit
+            if ns:Readable(source) and source and yes(UnitIsUnit(source, "target")) then note("target", aura.spellId) end
+        end
+    end
+end
+
+---------------------------------------------------------------------------
+-- Asking the game
+---------------------------------------------------------------------------
 
 local function ask(mine, asked)
     if mine ~= ticket or not yes(UnitIsPlayer("target")) or yes(UnitIsUnit("target", "player")) then return end
@@ -44,8 +123,14 @@ function Inspect:Watch(callback)
     self.frame = CreateFrame("Frame")
     self.frame:RegisterEvent("PLAYER_TARGET_CHANGED")
     self.frame:RegisterEvent("INSPECT_READY")
-    self.frame:SetScript("OnEvent", function(_, event, guid)
-        if event == "PLAYER_TARGET_CHANGED" then
+    self.frame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+    self.frame:SetScript("OnEvent", function(_, event, guid, _, spell)
+        if event == "UNIT_SPELLCAST_SUCCEEDED" then
+            local unit = guid
+            if ns:Readable(unit) and note(unit, spell) and yes(UnitIsUnit(unit, "target")) then callback() end
+            return
+        elseif event == "PLAYER_TARGET_CHANGED" then
+            readAuras()
             ticket = ticket + 1
             local mine = ticket
             C_Timer.After(FIRST, function() ask(mine, 0) end)

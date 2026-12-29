@@ -55,7 +55,7 @@ local function Surround(target, group, parent, outset, style)
 		style.smoke = style.smoke * artScale
 		local aura = Aura.New(parent, style)
 		-- Behind everything else on the screen, so no text or button is ever covered.
-		aura.frame:SetFrameStrata(Skin.GROUND)
+		Skin.ToGround(aura.frame)
 		local left, top, right, bottom = unpack(outset)
 		aura.frame:SetPoint("TOPLEFT", target, "TOPLEFT", -left, top)
 		aura.frame:SetPoint("BOTTOMRIGHT", target, "BOTTOMRIGHT", right, -bottom)

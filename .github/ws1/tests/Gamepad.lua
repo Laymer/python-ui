@@ -20,6 +20,7 @@ function object:IsShown() return self.shown end
 function object:SetFrameLevel(v) assert(v >= 0); self.level = v end
 function object:GetFrameLevel() return self.level end
 function object:SetFrameStrata(v) self.strata = v end
+function object:SetFixedFrameStrata(v) self.fixed = v end
 function object:GetSize() return self.w, self.h end
 function object:SetSize(w, h) assert(w > 0 and h > 0); self.w, self.h = w, h end
 function object:SetAlpha(v) self.alpha = v end
@@ -65,7 +66,8 @@ main.PageUnit = {actionBars={bottomBar=bottom, topBar=group(), odd={}}}
 local created = {}
 local ns = {Aura={MEDIA="", Pulse=function(r) return new(r) end, SetPulse=function() end, Play=function(g, on) g.playing = on end},
     ButtonSkin={HasDefaultAlert=function(b) return ActionButtonSpellAlertManager:HasAlert(b) end},
-    Skin={GROUND="BACKGROUND", IsSecret=function(v) return v == SECRET end, Texture=function(t, k) return t.textures[k] end, Color=function() return .5, .2, .1 end}}
+    Skin={GROUND="BACKGROUND", IsSecret=function(v) return v == SECRET end, Texture=function(t, k) return t.textures[k] end, Color=function() return .5, .2, .1 end,
+        ToGround=function(f) f:SetFrameStrata("BACKGROUND"); f:SetFixedFrameStrata(true) end}}
 function ns.Aura.New(parent)
     local aura = {frame=new(parent), Paint=function(self, _, o) self.motion = o.motion end, SetShown=function(self, v) self.shown = v and true or false end}
     created[#created + 1] = aura
@@ -128,7 +130,7 @@ assert(rim(square).shown and lights(square).parent.shown)
 local wraps = {}
 for _, t in ipairs(textures) do if t.path == "wrap" then wraps[t.parent.parent] = t end end
 local wrap = wraps[bottom]
-assert(wrap.parent.strata == "BACKGROUND" and wrap.path == "wrap" and wrap.parent.level == 2 and wrap.parent.level < square.level)
+assert(wrap.parent.strata == "BACKGROUND" and wrap.parent.fixed and wrap.path == "wrap" and wrap.parent.level == 2 and wrap.parent.level < square.level)
 wrap.parent.w, wrap.parent.h = 266, 86
 wrap.parent.scripts.OnSizeChanged()
 assert(math.abs(wrap.w - 320) < .01 and math.abs(wrap.h - 160) < .01)

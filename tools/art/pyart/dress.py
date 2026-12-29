@@ -14,13 +14,21 @@ from .theme import Pen
 SIZE, OFFSET = 256, 28
 FACE = (134, 90)      # middle of the portrait
 CLEAR = 58            # nothing of ours is closer to it
-INNER, MID, OUTER = 60, 71, 83  # the body lies around the portrait like a ring
+INNER, MID, OUTER = 60, 71, 83  # across the body: edge at the portrait, middle, back. See Dress.body
+# How far the edges of the body really are from the middle of the portrait: clock angle, inner, outer.
+BODY = np.array([(180, 56, 82), (200, 56, 85), (224, 57, 83), (240, 58, 84), (250, 58.5, 85), (260, 59.5, 86), (270, 59.5, 87), (290, 60, 86),
+                 (312, 60, 84), (324, 60, 83), (336, 60, 81), (348, 59, 79), (356, 58, 76.5), (368, 57.5, 76), (392, 57, 75)], float)
+WING, ARM = 292, 344  # between these angles wing and arm grow out of the body: no armour there
+NECK = 371            # the head starts here
 EYE = (189, 33)
 HORN = (160, 38)      # the curled horn
-CLAWS = ((107, 48), (115, 47), (122, 44))
+CLAWS = ((107, 49), (114.5, 47), (119, 44))
 TAIL = ((104, 163), (126, 159), (150, 147), (172, 140), (188, 151), (184, 166), (164, 173), (138, 172))
-RIBS = (((56, 40), (30, 60), (14, 88), (9, 114)), ((57, 42), (37, 68), (25, 98), (23, 131)), ((59, 45), (45, 74), (33, 108), (42, 160)))
-MEMBRANE = ((56, 40), (30, 58), (13, 88), (9, 114), (19, 106), (23, 130), (32, 116), (42, 158), (34, 110), (41, 80), (54, 54))
+RIBS = (((56, 41), (40, 51), (25, 66), (14, 84), (8.5, 100), (8.5, 114)), ((56, 42), (38, 60), (24, 80), (18, 100), (19, 116), (23, 132)),
+        ((58, 43), (44, 58), (35, 76), (31, 96), (33, 122), (42, 159)))
+MEMBRANE = ((57, 41), (40, 51), (25, 66), (14, 84), (8, 100), (8, 115), (12, 111), (17, 113), (23, 132), (26, 126), (29, 127), (34, 140), (42, 159), (34, 122), (33, 98), (36, 76), (46, 58), (56, 49))
+LOOP = ((130, 156, 4.5), (141, 151.5, 5.5), (152, 148.5, 6.5), (164, 146.5, 6.5), (175, 146.5, 6.5), (184, 150, 6))  # upper side of the tail: middle and half width
+BROW = ((163, 27), (166, 19), (175, 19), (184, 23), (193, 27), (201, 32), (206, 37), (200, 36), (194, 31), (187, 28), (181, 30), (180, 38), (173, 37), (168, 32))  # the skull above the eye
 
 
 MARGIN = 3  # pixels around every picture that keep their color, so that no dark edge shows when it is scaled
@@ -51,45 +59,66 @@ class Dress:
     def at(self, x, y, rot=0, s=1.0, flip=False):
         return self.p.to(T(x, y, rot, s, -1 if flip else 1))
 
+    def body(self, a, r=MID):
+        """A place on the body. INNER, MID and OUTER are its real edges and middle at this angle."""
+        a = a % 360 + (360 if a % 360 < 100 else 0)
+        lo, hi = (np.interp(a, BODY[:, 0], BODY[:, i]) for i in (1, 2))
+        r = hi + r - OUTER if r > OUTER else lo + (r - INNER) / (OUTER - INNER) * (hi - lo)
+        x, y = polar(a, r)
+        return FACE[0] + x, FACE[1] + y
+
+    def seats(self, angs):
+        """As many places as angs, spread evenly over the free body beside the wing and the free neck."""
+        low = sum(1 for a in angs if a < (WING + ARM) / 2)
+        return [*np.linspace(250, WING - 10, low), *np.linspace(ARM + 6, NECK - 5, len(angs) - low)]
+
+    def patch(self, a, *q):
+        """Points on the body as (degrees towards the head, 0 inner to 1 outer edge)."""
+        return [self.body(a + da, INNER + f * (OUTER - INNER)) for da, f in q]
+
     def ring(self, a, r=MID, s=1.0, rot=0, flip=False):
         """On the body at a clock angle; -y points away from the portrait."""
-        x, y = polar(a, r)
-        return self.at(FACE[0] + x, FACE[1] + y, a + rot, s, flip)
+        return self.at(*self.body(a, r), a + rot, s, flip)
 
     def head(self, x=0, y=0, rot=0, s=1.0, flip=False):
         """On top of the skull: x towards the snout, -y up."""
         return self.at(178, 23, 17).to(T(x, y, rot, s, -1 if flip else 1))
 
     # --- parts -------------------------------------------------------------
-    def spine(self, fn, angs, r=OUTER - 3, s=.5, rot=0):
-        """Smaller where the wing lies next to the body, so that the wing stays in sight."""
+    def spine(self, fn, angs, r=OUTER - 3, s=.5, rot=0, sweep=16):
+        """Along the back, leaning towards the tail like the dragon's own spikes. Smaller beside the wing and towards the head."""
         for a in angs:
-            fn(self.ring(a, r, s * (.66 if 200 < a < 302 else 1), rot), self.g)
+            a = a + 360 if a < 100 else a
+            if a > NECK or WING - 2 < a < 318:
+                continue
+            k = .6 if a < WING else np.interp(a, (318, 336, NECK), (.8, 1, .74))
+            fn(self.ring(a, r, s * k, rot - sweep), self.g)
 
     def bands(self, mat, angs, w=7, slant=7, trim=None, eng=()):
-        for a in angs:
-            q = [polar(a - slant, INNER), polar(a - slant * .1, MID), polar(a + slant, OUTER)]
-            pen = self.at(*FACE)
-            pen(taper(q, [w * .8, w, w * .8]), mat, w * .4)
+        """Straps from edge to edge. They bend around the round body, wide slants wind around it."""
+        for a in self.seats(angs):
+            q = self.patch(a, (-slant, 0), (0, .5), (slant, 1)) if slant > 8 else self.patch(a, (1, .02), (-.8, .3), (-1, .6), (.6, .98))
+            self.p(taper(q, [w * .8, w, w * .8]), mat, w * .4)
             if trim:
-                pen(taper(q, [w * .22, w * .3, w * .22]), trim, 1.2, shadow=.4)
+                self.p(taper(q, [w * .22, w * .3, w * .22]), trim, 1.2, shadow=.4)
 
-    def plates(self, mat, trim, angs, k=1.0, rivet=None):
-        """Overlapping armour on the back, each with a rim and a ridge."""
-        for a in angs:
-            q = self.ring(a, MID, .92 * k)
-            s = lambda f: blob((-11 * f, 9 * f), (-12 * f, -4 * f), (-7 * f, -13 * f), (0, -19 * f), (7 * f, -13 * f), (12 * f, -4 * f), (11 * f, 9 * f), (0, 12 * f))
-            q(s(1), trim, 3)
-            q(s(.78), mat, 5, eng=[[(0, -13), (0, 8)]], shadow=.3)
+    def plates(self, mat, trim, k=1.0, rivet=None):
+        """Overlapping scales of armour that follow the body, each with a rim and a ridge."""
+        for a in (244, 257, 270, 283, 348, 359, 370):
+            w = .92 if a > ARM else 1.06
+            scale = [(7, .3), (7.6, .68), (7, 1.06), (-1, 1.08), (-8, .95), (-11.5, .68), (-8, .42), (-1, .28)]
+            s = lambda e: [(-1 + (da + 1) * e * w * k, .68 + (f - .68) * e) for da, f in scale]
+            self.p(blob(*self.patch(a, *s(1))), trim, 2.6)
+            self.p(blob(*self.patch(a, *s(.76))), mat, 4.4, eng=[self.patch(a, (5, .68), (-7, .68))], shadow=.3)
             if rivet:
-                q(circle(0, -2, 3), rivet, 2.5, shadow=.4)
+                self.p(circle(*self.patch(a, (2, .68))[0], 2.5), rivet, 2, shadow=.4)
 
     def eye(self, color, r=2.8, trail=0):
-        q = self.at(*EYE, 12)
+        q = self.at(*EYE, 12, .8)
         hexed = '#%02x%02x%02x' % tuple(int(v * 255) for v in color.ramp[1])
         q.glow(circle(0, 0, r + 2), hexed, 7, 1)
-        if trail:
-            q(taper([(2, 0), (-trail * .4, -3), (-trail, -10)], [4, 3, .6]), color, 1.5, shadow=0, outline=0)
+        if trail:  # it streams back under the brow
+            q(taper([(1, 0), (-trail * .25, 0), (-trail * .5, 1)], [3, 2, .6]), color, 1.4, shadow=0, outline=0)
         q(blob((-r * 1.7, -r * .5), (0, -r), (r * 1.7, r * .3), (0, r * .8)), color, 2, shadow=0, outline=.5)
 
     def membrane(self, mat, k=1.0):
@@ -114,10 +143,10 @@ class Dress:
             fn(self.at(x, y, rot + (t - .5) * -40, s), self.g)
 
     def claws(self, mat):
-        for i, (x, y) in enumerate(CLAWS):
-            self.at(x, y)(taper([(-3, -10), (-.5, -4), (0, 1.5)], [5.5, 4.4, .6]), mat, 2, shadow=0, outline=.8)
-        for x, y in ((135, 149), (142, 147), (149, 142)):
-            self.at(x, y)(taper([(-2, -7), (0, 1)], [4.4, .6]), mat, 1.6, shadow=0, outline=.8)
+        for (x, y), (dx, dy) in zip(CLAWS, ((-4, -8), (-2, -9), (1, -8))):
+            self.at(x, y)(taper([(dx, dy), (dx * .3, dy * .4), (0, .8)], [4.6, 3.8, .6]), mat, 2, shadow=0, outline=.8)
+        for x, y in ((135, 150), (142.5, 147), (148.5, 145)):
+            self.at(x, y)(taper([(-1, -6.5), (0, .5)], [3.8, .6]), mat, 1.6, shadow=0, outline=.8)
 
     def drips(self, mat, pts, l=11, w=3):
         for x, y in pts:
@@ -129,17 +158,24 @@ class Dress:
             x, y = polar(a, 9.5)
             self.at(HORN[0] + 3 + x, HORN[1] - 2 + y, a)(poly((-2, -5.5), (2, -5.5), (2, 5.5), (-2, 5.5)), mat, 1.6)
 
-    def tail(self, mat, w=5, n=5, trim=None):
-        """Bands around the loop of the tail."""
-        for x, y, r in ((143, 152, 62), (155, 146, 68), (167, 143, 82), (179, 146, 116))[:n]:
-            q = self.at(x, y, r)
-            q(taper([(-9, 1), (0, -1), (9, 1)], [w * .7, w, w * .7]), mat, w * .4)
+    def tail(self, mat, w=5, n=4, trim=None):
+        """Straps around the upper side of the tail, from edge to edge."""
+        c = np.array(LOOP)
+        for t_ in np.linspace(.3, .9, min(n, 3)):
+            i = t_ * (len(c) - 1)
+            x, y, h = (np.interp(i, range(len(c)), c[:, j]) for j in range(3))
+            j = min(int(i), len(c) - 2)
+            q = self.at(x, y, math.degrees(math.atan2(c[j + 1][1] - c[j][1], c[j + 1][0] - c[j][0])))
+            m = [(.8, -h * 1.12), (-1, 0), (.8, h * 1.12)]
+            q(taper(m, [w * .7, w * .85, w * .7]), mat, w * .36)
             if trim:
-                q(taper([(-8, 1), (0, -1), (8, 1)], [w * .25] * 3), trim, 1, shadow=.3)
+                q(taper(m, [w * .22] * 3), trim, 1, shadow=.3)
 
-    def pendant(self, k=.56, x=162, y=184):
-        """The sign of the spec, held in the loop of the tail."""
-        self.th.emblem(self.at(x, y, 0, k))
+    def pendant(self, k=.56):
+        """The sign of the spec, a charm that hangs from the tail."""
+        for y in (174, 178):
+            self.at(160, y)(Shape(circle(0, 0, 2.8, 3.4).polys, circle(0, 0, 1.2, 1.8).polys), self.th.trim, 1.2, shadow=.3)
+        self.th.emblem(self.at(160, 180 + 46 * k, 0, k * .78))
 
     def halo(self, light, trim, r=17):
         """A ring of light over the head."""
@@ -154,23 +190,23 @@ class Dress:
         """A brow plate that leaves eye and jaw free."""
         if crest:
             crest(self)
-        q = self.head(4, 3)
-        q(poly((-21, 9), (-20, -5), (-9, -12), (6, -9), (21, 0), (27, 8), (15, 5), (7, 1), (-4, 3), (-8, 11)), trim, 3)
-        q(poly((-18, 5), (-17, -3), (-8, -9), (5, -6), (18, 1), (6, -1), (-6, 0), (-10, 6)), mat, 3.4, eng=[[(-16, -2), (4, -3)]], shadow=.3)
+        q = lambda e: poly(*[(182 + (x - 182) * e[0], 28 + (y - 28) * e[1]) for x, y in BROW])
+        self.p(q((1, 1)), trim, 2.6)
+        self.p(blob((167, 27), (168, 22), (175, 21.5), (184, 25), (190, 27), (184, 26.8), (178, 28.5), (176.5, 34), (172, 33)), mat, 2.6, eng=[[(169, 24), (182, 25.5)]], shadow=.3)
         if gem_:
-            q(gem(8, 10).tf(T(-9, -4, 20)), trim, 2)(gem(5, 7).tf(T(-9, -4, 20)), gem_, 2.5, shadow=0)
+            self.at(173.5, 26, 20)(gem(7, 9), trim, 2)(gem(4.4, 6.4), gem_, 2.2, shadow=0)
 
     def horns(self, mat, l=34, w=10, bend=1.0, eng=True):
         """A second pair of horns that sweep back."""
         for dx, k in ((-6, .8), (-13, 1)):
             q = [(dx, 0), (dx - l * .35 * k, -l * .3 * k), (dx - l * .62 * k * bend, -l * .78 * k), (dx - l * .3 * k * bend, -l * 1.12 * k)]
-            self.head()(taper(q, [w * k, w * .85 * k, w * .5 * k, .8]), mat, w * .4,
+            self.head(0, 2, -26)(taper(q, [w * k, w * .85 * k, w * .5 * k, .8]), mat, w * .4,
                         eng=[[(dx - l * f * k - 5, -l * f * k * .85), (dx - l * f * k + 4, -l * f * k * .85 - 4)] for f in (.2, .34, .48)] if eng else ())
 
     def antlers(self, mat, l=36):
         for dx, k in ((2, .78), (-9, 1)):
             q = [(dx, 0), (dx - l * .22 * k, -l * .4 * k), (dx - l * .5 * k, -l * .7 * k), (dx - l * .42 * k, -l * 1.1 * k)]
-            pen = self.head()
+            pen = self.head(0, 2, -16)
             pen(taper(q, [6 * k, 5 * k, 4 * k, .8]), mat, 2.4)
             for (x0, y0), (x1, y1) in (((-.22, -.4), (.05, -.78)), ((-.42, -.6), (-.12, -.98)), ((-.5, -.7), (-.85, -.86))):
                 pen(taper([(dx + l * x0 * k, l * y0 * k), (dx + l * (x0 + x1) / 2 * k, l * ((y0 + y1) / 2) * k), (dx + l * x1 * k, l * y1 * k)], [4 * k, 3 * k, .6]), mat, 1.8, shadow=.3)
@@ -181,8 +217,7 @@ class Dress:
         # Our parts cast a shadow on the dragon, but not on the game behind it.
         m = Canvas(SIZE, SIZE, 1)
         k = OFFSET - SIZE / 2
-        q = [polar(b, MID) for b in range(180, 380, 12)]
-        body = taper([(x + FACE[0], y + FACE[1]) for x, y in q], [20, 22, 22, 18])
+        body = taper([self.body(b) for b in range(180, 380, 10)], [20, 26, 27, 27, 23, 18])
         solid = m.raster((body + poly(*MEMBRANE) + taper(TAIL, [6, 14, 16, 8]) + poly((160, 14), (190, 24), (210, 40), (185, 47), (156, 44))).tf(T(k, k)))
         solid = ndi.gaussian_filter(solid.astype(np.float32), 1.5)
         shade = ndi.gaussian_filter(ndi.shift(a[..., 3], (2.2, 1.6), order=1), 2.4) * .8 * solid

@@ -71,7 +71,7 @@ def mane(d, mats, n=12, l=40, w=13, a0=300, a1=384):
 
 def shoulder(d, s=1.0, rot=0):
     """On the joint of the wing."""
-    return d.at(76, 42, -46 + rot, s)
+    return d.at(78, 44, -46 + rot, s * .86)
 
 
 # --- Rogue: blood and shadow, venom, a pirate's steel, a thief's tools -------
@@ -80,13 +80,13 @@ def subtlety(d):
     d.membrane(veil('#050304 #160a0e #34121a #6a2a34', .82, 'smoke'))
     d.ribs(BLOOD, 2.6)
     d.spine(spike(SOOT, 50, 17, 14), BACK, s=.52, rot=-22)
-    d.plates(SOOT, Mat('#120203 #3c060a #7a1016 #e05a50', 'hammer', .6, .7), (262, 280, 298, 334, 352))
+    d.plates(SOOT, Mat('#120203 #3c060a #7a1016 #e05a50', 'hammer', .6, .7))
     for f in (1, -1):
         rogue.dagger(shoulder(d, .78, f * 38).to(T(0, 14)))
     d.helm(SOOT, Mat('#120203 #3c060a #7a1016 #e05a50', 'hammer', .6, .7), REDLIGHT)
     d.eye(REDLIGHT, trail=26)
     d.claws(BLOOD)
-    d.drips(BLOOD, [(9, 114), (23, 131), (42, 158), (107, 48), (115, 48), (164, 173), (180, 168)], 13)
+    d.drips(BLOOD, [(9, 114), (23, 131), (42, 158), (107, 49), (115, 47), (182, 168)], 13)
     d.tail(SOOT, 6, 4, BLOOD)
     d.pendant(.6)
 
@@ -99,7 +99,7 @@ def assassination(d):
     for q in lines:
         d.p(taper(q, [2, 1.6, .8]), silk, 1, shadow=0)
     for t in (.24, .38, .52, .66, .8):
-        q = [line[int(t * 60)] for line in lines] + [np.array(polar(300 - t * 60, OUTER)) + FACE]
+        q = [line[int(t * 60)] for line in lines] + [np.array(d.body(300 - t * 60, OUTER))]
         sag = [v for a, b in zip(q, q[1:]) for v in (a, (a + b) / 2 - (0, 4))] + [q[-1]]
         d.p(taper(sag, [1.5, 1.5]), silk, .8, shadow=0)
     d.spine(thorn(SCALE, 46, 17), BACK, s=.5, rot=-18)
@@ -117,7 +117,7 @@ def assassination(d):
 def combat(d):
     d.bands(LEATHER, (256, 276, 344, 362), 9, 7, BRONZE)
     for f in (1, -1):
-        q = shoulder(d, .5, f * 44).to(T(f * 4, 24, 0, 1, sx=-f))
+        q = shoulder(d, .5, f * 44).to(T(f * 4, 10, 0, 1, sx=-f))
         rogue.cutlass(q, 118)
         rogue.co_hilt(q.to(T(0, 6, 180, .55)))
     # A corsair's headscarf, knotted behind the horns.
@@ -139,7 +139,7 @@ def combat(d):
 @dress('ROGUE_DEFAULT')
 def rogue_default(d):
     d.bands(LEATHER, (252, 272, 292, 330, 350), 9, 6)
-    d.spine(lambda p, g: rogue.dagger(p.to(T(0, 12)), STEEL), (262, 282, 340, 360), r=MID, s=.62)
+    d.spine(lambda p, g: rogue.dagger(p.to(T(0, 12)), STEEL), (334, 350, 366), r=MID, s=.62)
     d.helm(LEATHER, GOLD, HOLY)
     d.eye(HOLY, trail=14)
     d.hornrings(GOLD)
@@ -150,9 +150,9 @@ def rogue_default(d):
 
 
 # --- Warrior: blades, rage and a wall of steel -------------------------------
-def plated(d, steel, trim, light, spikes, angs=(252, 268, 284, 300, 332, 348, 364)):
+def plated(d, steel, trim, light, spikes):
     d.spine(spikes, range(246, 372, 16), s=.5, rot=-10)
-    d.plates(steel, trim, angs, 1.04, light)
+    d.plates(steel, trim, rivet=light)
     d.helm(steel, trim, light)
     d.ribs(steel, 4.4)
     d.tail(steel, 7, 4, trim)
@@ -163,7 +163,7 @@ def plated(d, steel, trim, light, spikes, angs=(252, 268, 284, 300, 332, 348, 36
 @dress('WARRIOR_ARMS')
 def arms(d):
     plated(d, STEEL, BRONZE, EMBER, lambda p, g: p(blade(46, 17, .55), STEEL, 5, eng=[[(0, 0), (0, -34)]]))
-    q = shoulder(d, .58, -8).to(T(0, 34))
+    q = shoulder(d, .52, -8).to(T(0, 14))
     sword(q, STEEL, BRONZE, LEATHER, 118, 26)
     hilt(q.to(T(0, 2, 180, .6)), STEEL, GOLD, LEATHER, 44, 86)
     d.tips(lambda p, g: p(blade(36, 14, .6), STEEL, 4), .66)
@@ -176,8 +176,8 @@ def fury(d):
     redsteel = Mat('#0c0203 #45090c #8e171a #ff9478', 'hammer', .7, .8)
     d.membrane(veil('#200204 #6a0a0c #b02014 #ff7a4a', .5))
     mane(d, (CLOTHRED, Mat('#2a0204 #8a0c10 #e02a20 #ffa080', 'fur', 1, .2)), 13, 52, 15, 306, 388)
-    plated(d, IRON, redsteel, REDLIGHT, spike(IRON, 44, 16), (250, 266, 282))
-    chain(d.cv, [(polar(a, MID)[0] + 34, polar(a, MID)[1] - 10) for a in range(290, 372, 14)], IRON, 4.6)
+    plated(d, IRON, redsteel, REDLIGHT, spike(IRON, 44, 16))
+    chain(d.cv, [(x + OFFSET - SIZE / 2, y + OFFSET - SIZE / 2) for x, y in (d.body(a) for a in range(290, 372, 14))], IRON, 4.6)
     for f in (1, -1):
         axe(shoulder(d, .36, f * 42 - 4).to(T(0, 64, 0, 1, sx=f)), redsteel, LEATHER, IRON, 150)
     slashes(d.at(30, 88, 24, .56), BLOOD)
@@ -197,7 +197,7 @@ def protection(d):
 
 @dress('WARRIOR_DEFAULT')
 def warrior_default(d):
-    plated(d, IRON, BRONZE, None, spike(IRON, 40, 17), (256, 274, 292, 338, 356))
+    plated(d, IRON, BRONZE, None, spike(IRON, 40, 17))
     mane(d, (FURTAN,), 8, 34, 13, 300, 330)
     boss(shoulder(d, .5), FURTAN, IRON, 34, BRONZE)
     d.eye(EMBER)
@@ -213,7 +213,7 @@ def feathers(d, mats, k=1.0, n=8, a0=-6, a1=66):
 def paladin_holy(d):
     feathers(d, [IVORY, Mat('#5a4410 #c89a34 #ffe08a #ffffff', 'cloth', .5, .4), IVORY])
     d.spine(lambda p, g: p(taper([(0, 8), (0, -46)], [11, .8]), HOLY, 3, shadow=0, outline=.5), range(248, 372, 11), s=.56)
-    d.plates(PALESTONE, GOLD, (254, 272, 290, 336, 354), 1, HOLY)
+    d.plates(PALESTONE, GOLD, rivet=HOLY)
     d.halo(HOLY, Mat('#a06a10 #ffd050 #fff0a0 #ffffff', emit=.6), 19)
     d.helm(PALESTONE, GOLD, HOLY)
     d.eye(HOLY, 3.2)
@@ -227,7 +227,7 @@ def paladin_holy(d):
 def paladin_protection(d):
     feathers(d, [BLUESTEEL, STEEL, GOLD], .96, 7)
     d.spine(lambda p, g: p(poly((-13, 6), (-13, -12), (0, -34), (13, -12), (13, 6)), GOLD, 4)(poly((-7, 4), (-7, -9), (0, -22), (7, -9), (7, 4)), ROYAL, 3, shadow=0), range(248, 372, 15), s=.58)
-    d.plates(ROYAL, GOLD, (252, 268, 284, 334, 350, 366), 1.04, HOLY)
+    d.plates(ROYAL, GOLD, rivet=HOLY)
     shield(shoulder(d, .56, 40).to(T(2, 34)), ROYAL, GOLD, HOLY, 60, 80, kite=True)
     d.helm(STEEL, GOLD, STORM)
     d.eye(STORM)
@@ -240,7 +240,7 @@ def paladin_protection(d):
 def retribution(d):
     holyfire = Mat('#7a3802 #e08a10 #ffd050 #fffbe0', 'cloth', .4, .4)
     d.spine(fire((holyfire, HOLY), 56, 25), range(244, 374, 9), s=.55, rot=-20)
-    d.plates(GOLD, CRIMSON, (254, 272, 290, 338, 356), 1.02, HOLY)
+    d.plates(GOLD, CRIMSON, rivet=HOLY)
     d.membrane(veil('#1c0205 #5c0a14 #a81c28 #ff8a70', .8))
     d.tips(lambda p, g: p(gem(17, 34).tf(T(0, -10)), GOLD, 4)(gem(8, 20).tf(T(0, -10)), HOLY, 3, shadow=0), .6)
     d.ribs(GOLD, 4)
@@ -256,7 +256,7 @@ def retribution(d):
 
 @dress('PALADIN_DEFAULT')
 def paladin_default(d):
-    d.plates(PINK, GOLD, (254, 274, 294, 336, 356), 1.02)
+    d.plates(PINK, GOLD)
     d.spine(lambda p, g: p(gem(17, 38).tf(T(0, -8)), GOLD, 4), range(252, 372, 17), s=.58)
     d.helm(GOLD, PINK, HOLY)
     d.ribs(GOLD, 4)
@@ -339,7 +339,7 @@ def hunter_default(d):
     green = Mat('#0c1804 #44681c #8ab850 #e0ffb8', 'cloth', .6, .3)
     for r, m in ((-24, green), (0, FEATHER), (24, green)):
         plume((m,), 58, 19)(d.head(-14, 2, -52 + r, .62), d.g)
-    d.spine(plume((green, FEATHER), 44, 16), range(250, 366, 13), s=.5, rot=-24)
+    d.spine(plume((green, FEATHER), 44, 16), range(320, 370, 12), s=.5, rot=-24)
     d.ribs(WOOD, 3.4)
     d.eye(HEAL)
     d.claws(BONE)
@@ -352,7 +352,7 @@ def hunter_default(d):
 def discipline(d):
     d.membrane(veil('#5a90b4 #90c8e8 #d0f0ff #ffffff', .45, 'crystal'))
     d.spine(shard((WHITEICE, PALESTONE), 52, 20, 2), range(248, 372, 13), s=.54)
-    d.plates(PALESTONE, GOLD, (254, 272, 290, 336, 354), 1, STORM)
+    d.plates(PALESTONE, GOLD, rivet=STORM)
     # A stole with golden ends over the shoulder.
     q = shoulder(d, .62)
     for f, l in ((-1, 58), (1, 46)):
@@ -398,7 +398,7 @@ def priest_shadow(d):
 @dress('PRIEST_DEFAULT')
 def priest_default(d):
     d.bands(IVORY, (252, 270, 288, 340, 358), 9, 6, GOLD)
-    d.spine(lambda p, g: p(poly((-7, 6), (-7, -26), (7, -26), (7, 6)), IVORY, 4)(flame(20, 10).tf(T(0, -27)), HOLY, 3, shadow=0), range(258, 368, 18), s=.62)
+    d.spine(lambda p, g: p(poly((-7, 6), (-7, -26), (7, -26), (7, 6)), IVORY, 4)(flame(20, 10).tf(T(0, -27)), HOLY, 3, shadow=0), range(322, 370, 15), s=.62)
     d.halo(HOLY, SILVER, 16)
     d.eye(HOLY)
     d.ribs(SILVER, 3)
@@ -416,9 +416,9 @@ def elemental(d):
     d.spine(bolt(STORM, 60, 9), (268, 318, 348), r=OUTER + 4, s=.6)
     d.membrane(veil('#04122c #0e3a7c #3c88d8 #c0ecff', .45, 'smoke'))
     for i in range(3):  # lightning runs down the wing
-        q = np.array(RIBS[i], float)
-        q[1:-1] += d.g.uniform(-3, 3, (2, 2))
-        q = np.vstack([q[0], (q[0] + q[1]) / 2 + 4, q[1], (q[1] + q[2]) / 2 - 4, q[2], q[3]])
+        q = spline(RIBS[i])[[0, 28, 50, -1]]
+        q[1:-1] += d.g.uniform(-1.5, 1.5, (2, 2))
+        q = np.vstack([q[0], (q[0] + q[1]) / 2 + 3, q[1], (q[1] + q[2]) / 2 + (3, 0), q[2], q[3]])
         d.p.glow(taper(q, [2.6] * 3, smooth=False), '#3ca0ff', 7, .8)
         d.p(taper(q, [2.6, 2.2, .8], smooth=False), STORM, 1.2, shadow=0, outline=0)
     for x in (-15, -5):
@@ -520,7 +520,7 @@ def fire_mage(d):
 def frost(d):
     d.membrane(veil('#2c6c9c #78bce4 #c8ecff #ffffff', .5, 'crystal'))
     d.spine(shard((ICE, WHITEICE), 66, 21, 2), range(244, 376, 11), s=.58, rot=-8)
-    d.plates(DEEPICE, ICE, (252, 270, 288, 338, 356), .98)
+    d.plates(DEEPICE, ICE)
     for i, n in ((0, 2), (1, 2), (2, 3)):  # icicles from the wing
         q = spline(RIBS[i])
         for t in np.linspace(.5, .96, n):
@@ -573,7 +573,7 @@ def affliction(d):
 def demonology(d):
     d.membrane(veil('#061402 #14400a #348a14 #a0ff50', .5))
     d.spine(fire((FELFLAME, FEL), 58, 25), range(244, 374, 10), s=.54, rot=-22)
-    d.plates(SOOT, IRON, (254, 272, 290, 338, 356), 1.06, FEL)
+    d.plates(SOOT, IRON, rivet=FEL)
     d.spine(spike(OLDBONE, 38, 15), (263, 281, 299, 347, 5), r=MID + 6, s=.6)
     d.horns(OLDBONE, 42, 13, 1.0)
     head(shoulder(d, .5, 46).to(T(0, 40)), OLDBONE, FEL)
@@ -593,7 +593,7 @@ def destruction(d):
     d.spine(fire((FLAMEMAT, CORE), 54, 24), range(252, 374, 17), s=.56, rot=-20)
     cracks(d, MOLTEN, (256, 276, 296, 338, 358), 3.6)
     for i in range(3):
-        q = np.array(RIBS[i], float)
+        q = spline(RIBS[i])[[0, 28, 50, -1]]
         q[1:-1] += d.g.uniform(-5, 5, (2, 2))
         d.p.glow(taper(q, [2.4] * 3, smooth=False), '#ff4a08', 6, .8)
         d.p(taper(q, [3, 2.6, .8], smooth=False), MOLTEN, 1.2, shadow=0, outline=0)
@@ -608,7 +608,7 @@ def destruction(d):
 @dress('WARLOCK_DEFAULT')
 def warlock_default(d):
     d.spine(spike(IRON, 44, 15), BACK, s=.54, rot=-14)
-    d.plates(IRON, VIOLET, (254, 274, 294, 338, 356), 1, WITHER)
+    d.plates(IRON, VIOLET, rivet=WITHER)
     d.horns(IRON, 36, 11, 1)
     d.ribs(VIOLET, 4)
     d.eye(WITHER, 3, trail=18)

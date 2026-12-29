@@ -4,6 +4,8 @@
 --   auras    more buffs that count as well, such as those for the whole group. One rank of each: the
 --            reminder compares names, in the player's own language.
 --   group    only in a party, raid or instance: short ones or those that nobody needs alone
+--   brief    lasts a few minutes only: the reminder leaves again instead of waiting for it
+--   level    from this level on the player counts as somebody who knows it
 --   weapon   "main" or "off": something on that weapon instead of a buff. label: its name, if not the spell's.
 --
 -- all: every specialization, after the lines of its own.
@@ -23,7 +25,10 @@ local function first(...)
 end
 
 local DEVOTION = { 10293, 10292, 1032, 10291, 643, 10290, 465 }
-local LIGHTNING_SHIELD = { spells = { 10432, 10431, 8134, 945, 905, 325, 324 }, auras = { 974 } }
+local LIGHTNING = { 10432, 10431, 8134, 945, 905, 325, 324 }
+local WATER = { 408510 }
+local LIGHTNING_SHIELD = { spells = LIGHTNING, auras = { 408510, 974 } }
+local WATER_SHIELD = { spells = first(WATER, LIGHTNING), auras = { 974 } }
 local WINDFURY, FLAMETONGUE, ROCKBITER = { 16362, 10486, 8235, 8232 }, { 16342, 16341, 16339, 8030, 8027, 8024 },
     { 16316, 16315, 16314, 10399, 8019, 8018, 8017 }
 local MAGE_ARMOR, ICE_ARMOR = { 22783, 22782, 6117 }, { 10220, 10219, 7320, 7302, 7301, 7300, 168 }
@@ -32,7 +37,7 @@ local FORTITUDE, SPIRIT = { 10938, 10937, 2791, 1245, 1244, 1243 }, { 27841, 148
 local INTELLECT, MARK = { 10157, 10156, 1461, 1460, 1459 }, { 9885, 9884, 8907, 5234, 6756, 5232, 1126 }
 
 ns.Buffs = {
-    WARRIOR = { all = { { spells = { 11551, 11550, 11549, 6192, 5242, 6673 }, group = true } } },
+    WARRIOR = { all = { { spells = { 11551, 11550, 11549, 6192, 5242, 6673 }, auras = { 403215 }, group = true, brief = true } } },
     PALADIN = {
         HOLY = { { spells = first(WISDOM, KINGS, MIGHT), auras = BLESSINGS }, { spells = first(19746, DEVOTION), auras = AURAS } },
         PROTECTION = { { spells = { 25780 }, group = true }, { spells = first(KINGS, MIGHT), auras = BLESSINGS }, { spells = DEVOTION, auras = AURAS } },
@@ -41,9 +46,9 @@ ns.Buffs = {
     },
     HUNTER = {
         MARKSMANSHIP = { { spells = { 20906, 20905, 19506, 1299348 } } },
-        all = { { spells = { 13165, 13163 }, auras = { 5118, 13161, 13159, 20043 } } },
+        all = { { spells = { 13165, 13163 }, auras = { 5118, 13161, 13159, 20043, 34074, 415423, 409580 } } },
     },
-    ROGUE = { all = { { spells = { 2842 }, weapon = "main", label = "poison" }, { spells = { 2842 }, weapon = "off", label = "poison" } } },
+    ROGUE = { all = { { spells = { 2842 }, level = 20, weapon = "main", label = "poison" }, { spells = { 2842 }, level = 20, weapon = "off", label = "poison" } } },
     PRIEST = {
         SHADOW = { { spells = { 15473 } } },
         all = {
@@ -59,19 +64,22 @@ ns.Buffs = {
             LIGHTNING_SHIELD,
         },
         ELEMENTAL = { { spells = first(FLAMETONGUE, ROCKBITER), weapon = "main" }, LIGHTNING_SHIELD },
-        RESTORATION = { { spells = first(FLAMETONGUE, ROCKBITER), weapon = "main" }, LIGHTNING_SHIELD },
+        RESTORATION = { { spells = first(FLAMETONGUE, ROCKBITER), weapon = "main" }, WATER_SHIELD },
         DEFAULT = { { spells = first(ROCKBITER, FLAMETONGUE), weapon = "main" }, LIGHTNING_SHIELD },
     },
     MAGE = {
-        FROST = { { spells = first(ICE_ARMOR, MAGE_ARMOR), auras = { 168, 7302, 6117 } } },
-        ARCANE = { { spells = first(MAGE_ARMOR, ICE_ARMOR), auras = { 168, 7302, 6117 } } },
-        FIRE = { { spells = first(MAGE_ARMOR, ICE_ARMOR), auras = { 168, 7302, 6117 } } },
-        DEFAULT = { { spells = first(ICE_ARMOR, MAGE_ARMOR), auras = { 168, 7302, 6117 } } },
+        FROST = { { spells = first(ICE_ARMOR, MAGE_ARMOR), auras = { 168, 7302, 6117, 428741 } } },
+        ARCANE = { { spells = first(MAGE_ARMOR, ICE_ARMOR), auras = { 168, 7302, 6117, 428741 } } },
+        FIRE = { { spells = first(MAGE_ARMOR, ICE_ARMOR), auras = { 168, 7302, 6117, 428741 } } },
+        DEFAULT = { { spells = first(ICE_ARMOR, MAGE_ARMOR), auras = { 168, 7302, 6117, 428741 } } },
         all = { { spells = INTELLECT, auras = { 23028 } } },
     },
-    WARLOCK = { all = { { spells = { 11735, 11734, 11733, 1086, 706, 696, 687 }, auras = { 687, 706 } } } },
+    WARLOCK = { all = { { spells = { 11735, 11734, 11733, 1086, 706, 696, 687 }, auras = { 687, 706, 403619 } } } },
     DRUID = {
-        FERAL = { { spells = THORNS, group = true } },
+        FERAL = { { spells = THORNS } },
+        DEFAULT = { { spells = THORNS } },
+        BALANCE = {},
+        RESTORATION = {},
         all = { { spells = MARK, auras = { 21849 } } },
     },
 }

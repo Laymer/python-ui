@@ -2,12 +2,14 @@
 -- to run out, its icon fades in at the top of the screen for a few seconds, in the colors of the theme.
 -- The same for the members of the party, with their names, if the class has a buff for others.
 --
--- In combat the game does not let addons read buffs, so it looks outside of combat only. Whenever a buff
--- cannot be read, it says nothing instead of guessing.
+-- In combat the game does not let addons read buffs, so it looks outside of combat only. A buff that cannot be
+-- read may be the one in question: then it says nothing, unless the game tells that this one is never hidden.
 local _, ns = ...
 local L, Skin, Aura = ns.L, ns.Skin, ns.Aura
 
 local HOLD, AGAIN = 10, 90      -- seconds on the screen, seconds until the same reminder returns
+local IN_TOWN = 300             -- the same in cities and inns
+local WATCH = 5                 -- seconds between looks while it waits for a buff: poisons may come without an event
 local LOOK = 30                 -- seconds between looks without any event: weapons have none
 local SETTLE = 0.6              -- buffs often change several at once
 local SOON, LONG = 120, 600     -- a buff of at least LONG seconds is due when SOON are left
@@ -19,15 +21,16 @@ local SLOTS = { main = 16, off = 17 }
 local Reminder = {
     id = "buffReminder",
     title = "Buff Reminder",
-    defaults = { enabled = true, scale = 1, height = 120, party = true, raid = true, resting = false, stay = false, motion = true },
+    defaults = { enabled = true, scale = 1, height = 120, party = true, raid = true, cities = true, hold = true, motion = true },
     options = {
         { key = "height", label = "Distance from the top of the screen", type = "slider", min = 20, max = 400, step = 10 },
         { key = "party", label = "Also when party members need my buffs", type = "toggle",
             tooltip = "For priests, mages, druids and paladins. Names the members nearby who miss a buff that you can cast on them." },
         { key = "raid", label = "Also when raid members need my buffs", type = "toggle",
             tooltip = "The same for the whole raid. When many miss a buff, it shows how many instead of their names." },
-        { key = "stay", label = "Stay until the buff is back", type = "toggle" },
-        { key = "resting", label = "Also in cities and inns", type = "toggle" },
+        { key = "hold", label = "Stay until my own buff is back", type = "toggle",
+            tooltip = "Off: it leaves after ten seconds and returns after a while. In cities and inns it always does so." },
+        { key = "cities", label = "Also in cities and inns", type = "toggle" },
         { key = "motion", label = "Moving smoke and light", type = "toggle" },
     },
 }
@@ -56,34 +59,71 @@ end
 -- What is missing
 ---------------------------------------------------------------------------
 
-local function known(spells)
-    for _, id in ipairs(spells) do
-        if ask(C_SpellBook and C_SpellBook.IsSpellKnown, id) or ask(IsPlayerSpell, id) then return id end
-    end
-end
-
 local function nameOf(id)
     local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)
     return ns:Readable(name) and name or nil
 end
 
--- { name -> seconds left }, nil if the game hides any of them
+local function has(id)
+    return ask(C_SpellBook and C_SpellBook.IsSpellKnown, id) or ask(IsPlayerSpell, id)
+        or ask(C_SpellBook and C_SpellBook.IsSpellKnownOrInSpellBook, id)
+end
+
+local function known(spells)
+    for _, id in ipairs(spells) do
+        if has(id) then return id end
+    end
+    -- A rank that is not in our lists: asked by name, the game answers with the rank of the player.
+    local asked = {}
+    for _, id in ipairs(spells) do
+        local name = nameOf(id)
+        if name and not asked[name] then
+            asked[name] = true
+            local info = C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(name)
+            local rank = ns:Readable(info) and type(info) == "table" and info.spellID
+            if ns:Readable(rank) and type(rank) == "number" and has(rank) then return rank end
+        end
+    end
+end
+
+local function grown(level)
+    local own = level and UnitLevel and UnitLevel("player")
+    return own and ns:Readable(own) and own >= level or false
+end
+
+-- { name -> seconds left }, and whether the game hides one or more of them. nil: nothing to read at all
 local function readBuffs(unit)
     local list = {}
     if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return end
-    if C_Secrets and C_Secrets.ShouldAurasBeSecret and C_Secrets.ShouldAurasBeSecret() then return end
+    local hidden = ask(C_Secrets and C_Secrets.ShouldAurasBeSecret)
     for i = 1, 60 do
         local aura = C_UnitAuras.GetAuraDataByIndex(unit, i, "HELPFUL")
-        if not ns:Readable(aura) then return end
-        if not aura then break end
-        local name, ends, lasts = aura.name, aura.expirationTime, aura.duration
-        if not (ns:Readable(name) and ns:Readable(ends) and ns:Readable(lasts)) then return end
-        if name then
-            local left = type(lasts) == "number" and lasts >= LONG and type(ends) == "number" and ends > 0 and ends - GetTime()
+        local open = ns:Readable(aura)
+        if open and not aura then break end
+        local name, ends, lasts
+        if open then name, ends, lasts = aura.name, aura.expirationTime, aura.duration end
+        if not (open and ns:Readable(name)) then
+            hidden = true
+        elseif name then
+            local left = ns:Readable(ends) and ns:Readable(lasts)
+                and type(lasts) == "number" and lasts >= LONG and type(ends) == "number" and ends > 0 and ends - GetTime()
             list[name] = math.max(list[name] or 0, left or math.huge)
         end
     end
-    return list
+    return list, hidden
+end
+
+-- Whether none of these can be among the hidden buffs
+local function neverHidden(rule)
+    local secret = C_Secrets and C_Secrets.ShouldSpellAuraBeSecret
+    if not secret then return false end
+    for _, list in ipairs({ rule.spells, rule.auras or {} }) do
+        for _, id in ipairs(list) do
+            local is = nameOf(id) and secret(id)
+            if not ns:Readable(is) or is then return false end
+        end
+    end
+    return true
 end
 
 -- nil: no weapon in that hand or nothing to read, otherwise whether something is on it
@@ -111,7 +151,7 @@ local function coated(slot)
 end
 
 -- nil: covered or nothing to say, otherwise "missing" or "soon"
-local function state(rule, spell, buffs)
+local function state(rule, spell, buffs, hidden)
     if rule.weapon then return coated(rule.weapon) == false and "missing" or nil end
     local left = buffs[nameOf(spell) or false]
     for _, list in ipairs({ rule.spells, rule.auras or {} }) do
@@ -120,25 +160,26 @@ local function state(rule, spell, buffs)
             if other and other > (left or -1) then left = other end
         end
     end
-    if not left then return "missing" end
+    if not left then return (not hidden or neverHidden(rule)) and "missing" or nil end
     return left < SOON and "soon" or nil
 end
 
 -- { { spell =, name =, soon = }, ... }, nil if the game does not tell
 function Reminder:Missing()
     local lines = ns.Buffs[class]
-    local buffs = lines and readBuffs("player")
-    if not buffs then return end
+    if not lines then return end
+    local buffs, hidden = readBuffs("player")
+    if not buffs then buffs, hidden = {}, true end -- weapons can be read all the same
     local together = ask(IsInGroup) or ask(IsInInstance)
     local list = {}
     for _, rules in ipairs({ lines[key] or lines.DEFAULT or {}, lines.all or {} }) do
         for _, rule in ipairs(rules) do
-            local spell = (together or not rule.group) and known(rule.spells)
+            local spell = (together or not rule.group) and (known(rule.spells) or grown(rule.level) and rule.spells[1])
             local name = spell and (rule.label == "poison" and L.buffPoison or nameOf(spell))
-            local now = name and state(rule, spell, buffs)
+            local now = name and state(rule, spell, buffs, hidden)
             if now then
                 if rule.weapon then name = (rule.weapon == "main" and L.buffMain or L.buffOff):format(name) end
-                list[#list + 1] = { spell = spell, name = name, soon = now == "soon" }
+                list[#list + 1] = { spell = spell, name = name, soon = now == "soon", brief = rule.brief }
             end
         end
     end
@@ -188,7 +229,9 @@ function Reminder:Party(now, atOnce)
     if rules and ask(IsInGroup) then
         for index = 1, raid and 40 or 4 do
             local unit = (raid and "raid" or "party") .. index
-            local buffs = nearby(unit) and not (raid and ask(UnitIsUnit, unit, "player")) and readBuffs(unit)
+            local buffs, hidden
+            if nearby(unit) and not (raid and ask(UnitIsUnit, unit, "player")) then buffs, hidden = readBuffs(unit) end
+            if hidden then buffs = nil end
             local _, token = UnitClass(unit)
             local guid, who = UnitGUID(unit), buffs and ns:Readable(token) and token and called(unit, token)
             if who and ns:Readable(guid) and guid then
@@ -223,7 +266,7 @@ end
 
 local function quiet()
     return InCombatLockdown() or ask(UnitIsDeadOrGhost, "player") or ask(IsMounted) or ask(UnitOnTaxi, "player")
-        or ask(UnitInVehicle, "player") or (not db.resting and ask(IsResting))
+        or ask(UnitInVehicle, "player") or (not db.cities and ask(IsResting))
 end
 
 ---------------------------------------------------------------------------
@@ -345,6 +388,7 @@ function Reminder:Look()
     ticket = ticket + 1
     if not enabled or not root then return end
     local unsure
+    local stay = false -- until the own buff is back
     local again = urgent
     urgent = false
     if quiet() then
@@ -355,23 +399,27 @@ function Reminder:Look()
         party, unsure = self:Party(now, again)
         for i, item in ipairs(list) do parts[i] = item.name .. (item.soon and "+" or "") end
         local id, all, news = table.concat(parts, "|"), parts, false
+        local town = ask(IsResting)
+        local every = town and IN_TOWN or AGAIN
+        for _, item in ipairs(list) do stay = stay or db.hold and not town and not item.brief end
         for _, item in ipairs(party) do
             for _, mark in ipairs(item.marks) do
                 all[#all + 1] = mark
-                news = news or not told[mark] or now - told[mark] >= AGAIN
+                news = news or not told[mark] or now - told[mark] >= every
             end
         end
         all = table.concat(all, "|")
         if all == "" then
             shownKey = nil
             self:Hide(true)
-        elseif again or news or id ~= "" and (id ~= shownKey or now - shownAt >= AGAIN) then
+        elseif again or news or id ~= "" and (id ~= shownKey or now - shownAt >= every
+            or stay and (not root:IsShown() or root.go:IsPlaying())) then
             shownKey, shownAt, shownAll = id, now, all
             for _, item in ipairs(party) do
                 for _, mark in ipairs(item.marks) do told[mark] = now end
             end
             self:Show(list, party)
-        elseif now - shownAt >= HOLD - 0.1 and not db.stay then
+        elseif now - shownAt >= HOLD - 0.1 and not stay then
             self:Hide(true)
         elseif all ~= shownAll and root:IsShown() and not root.go:IsPlaying() then
             shownKey, shownAll = id, all -- somebody got a buff: the others stay
@@ -379,7 +427,8 @@ function Reminder:Look()
         end
     end
     if InCombatLockdown() then return end -- the end of the fight looks again
-    local wait = root:IsShown() and not db.stay and shownAt and math.max(1, shownAt + HOLD - GetTime()) or LOOK
+    local wait = LOOK
+    if root:IsShown() then wait = stay and WATCH or shownAt and math.max(1, shownAt + HOLD - GetTime()) or LOOK end
     self:Later(unsure and math.min(wait, SURE) or wait)
 end
 
@@ -387,7 +436,9 @@ function Reminder:Later(seconds)
     ticket = ticket + 1
     local mine = ticket
     C_Timer.After(seconds, function()
-        if mine == ticket then self:Look() end
+        if mine ~= ticket then return end
+        -- An error must not end the reminder until the next login.
+        if not ns:Try("buffReminder", self.Look, self) and mine + 1 >= ticket then self:Later(LOOK) end
     end)
 end
 

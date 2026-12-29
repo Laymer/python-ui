@@ -22,6 +22,7 @@ local KINDS = {
 }
 local SIGNS = { magic = "Magic", curse = "Curse", disease = "Disease", poison = "Poison", bleed = "Bleed" }
 local SIGN = 13
+local TIME_BELOW, TIME_BESIDE = 2, 4 -- the art is larger than the icon: the time moves out of it by this much
 
 -- Timers, like the cast bar
 local OUTSET, TEXT_HEIGHT = 3, 14
@@ -190,12 +191,37 @@ local function AttachIcon(button)
 	Once(button, "Update", PaintIcon)
 end
 
+-- The same places as in the game's AuraContainerMixin:UpdateGridLayout, only further out
+local function PlaceTimes(container)
+	local on = active and db.buffs and Skin.Texture(theme, "buttonBorder") ~= nil
+	local across = container.isHorizontal
+	local back = container.addIconsToRight
+	if across then back = container.addIconsToTop end
+	local point, side = across and "TOP" or "RIGHT", across and "BOTTOM" or "LEFT"
+	local x, y = across and 0 or -TIME_BESIDE, across and -TIME_BELOW or 0
+	if back then point, side, x, y = side, point, -x, -y end
+	if not on then x, y = 0, 0 end
+	for _, button in ipairs(container:GetParent().auraFrames or {}) do
+		local time = icons[button] and button.Duration
+		if time then
+			time:SetDrawLayer(on and "OVERLAY" or "BACKGROUND", on and 7 or 0) -- in front of our art
+			time:ClearAllPoints()
+			time:SetPoint(point, button.Icon, side, x, y)
+		end
+	end
+end
+
 local function PaintBuffs()
 	for _, name in ipairs({ "BuffFrame", "DebuffFrame", "ExternalDefensivesFrame" }) do
 		local frame = _G[name]
 		for _, button in ipairs(frame and frame.auraFrames or {}) do
 			if active and db.buffs then AttachIcon(button) end
 			PaintIcon(button)
+		end
+		local container = frame and frame.AuraContainer
+		if container then
+			if active and db.buffs then Once(container, "UpdateGridLayout", PlaceTimes) end
+			PlaceTimes(container)
 		end
 	end
 end

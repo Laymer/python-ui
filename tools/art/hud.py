@@ -5,7 +5,9 @@ addon's own Lua files; the rest is placed with the same numbers as in PythonUI/S
 hud.py OUTDIR [--open] [THEME_ID ...]    --open: without the background behind the buttons
 hud.py OUTDIR --pages THEME_ID[@LEVEL] ...       only the stat window, all of its pages
 hud.py OUTDIR --loot THEME_ID ...        all five windows for loot and rolls
+hud.py OUTDIR --cast THEME_ID ...        cast bar, mouseover, button text and the controller main menu
 """
+import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
@@ -456,6 +458,81 @@ def hud(tid, opened=False, size=(W, H), ui_scale=1, with_dragon=True, other='DRU
     return image(im)
 
 
+def castbar(im, A, t, x, y, part=.62, Z=Z, name='Shadowstrike'):
+    """CastBar.lua around the free bar of 208 x 11 units with its name below. x, y: top left of the bar."""
+    c = [float(v) for v in light(t)]
+    X, Y, w, h = x - 3 * Z, y - 3 * Z, 214 * Z, 29 * Z
+    aura(im, A, c, X, Y, w, h, .42, Z=Z)
+    im[int(Y + Z):int(Y + h - Z), int(X + Z):int(X + w - Z)] = im[int(Y + Z):int(Y + h - Z), int(X + Z):int(X + w - Z)] * .12 + (.03 + .05 * np.array(rgb(t.colors['primary']))) * .88
+    o = (30 - A['style'].get('rim', 0)) * .36 * Z
+    nine(im, A['frameBorder'], 48, X - o, Y - o, w + 2 * o, h + 2 * o, .36 * Z)
+    for side in (0, 1):
+        cx = X + w + 12 * Z if side else X - 12 * Z
+        paint(im, A['minimapFlanks'][:, side * 256:(side + 1) * 256], cx - 20 * Z, Y + h / 2 - 20 * Z, 40 * Z, 40 * Z)
+    im[int(y):int(y + 11 * Z), int(x):int(x + 208 * Z)] = .06
+    n = int(11 * Z)
+    shade = (.62 + .38 * np.sin(np.linspace(.25, 2.6, n)))[:, None, None]
+    im[int(y):int(y) + n, int(x):int(x + 208 * part * Z)] = shade * np.array(c)
+    im[int(y - Z):int(y + 12 * Z), int(x + (208 * part - 1) * Z):int(x + (208 * part + 1) * Z)] = 1
+    p = image(im)
+    d = ImageDraw.Draw(p)
+    d.text((x + 104 * Z, y + 18 * Z), name, fill='white', font=font('GameFontHighlightSmall', Z), anchor='mm')
+    d.text((x + 251 * Z, y + 5.5 * Z), '1.2', fill='white', font=font('GameFontNormalLarge', Z), anchor='lm', stroke_width=1, stroke_fill='black')
+    im[:] = np.asarray(p, np.float32) / 255
+
+
+WHEEL = {k: float(eval(v)) for k, v in re.findall(r'^local (OPENING|CROWN) = ([\d.]+)', (ROOT / 'Skins/Wheel.lua').read_text('utf-8'), re.M)}
+EMBLEM, EMBLEM_X = map(float, re.search(r'EMBLEM, EMBLEM_X = ([\d.]+), ([\d.]+)', (ROOT / 'Skins/Wheel.lua').read_text('utf-8')).groups())
+
+
+def wheel(im, A, t, cx, cy, Z=Z, time=9):
+    """Wheel.lua behind a plain stand-in for the wheel of the game. cx, cy: its middle."""
+    c = [float(v) for v in light(t)]
+    q, size = A['style'], WHEEL['OPENING'] * 512 / 368
+    def put(a, k, add=False, alpha=1, dx=0):
+        s = size * k * Z
+        paint(im, a, cx - s / 2 + dx * size * Z, cy - s / 2, s, s, add=add, alpha=alpha)
+    k = .62 * q['smoke']
+    put(tint(shared('Halo'), c), WHEEL['CROWN'] * 1.1, True, pulse(q, time))
+    put(A['minimapCrown'], WHEEL['CROWN'])
+    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 80), 1, q['add'], k)
+    put(A['minimapRing'], 1)
+    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 47, True), 1, q['add'], .55 * k)
+    put(A['minimapOrnament'], 1)
+    for side in (0, 1):
+        put(A['minimapFlanks'][:, side * 256:(side + 1) * 256], EMBLEM / size, dx=EMBLEM_X if side else -EMBLEM_X)
+    y, x = np.mgrid[0:im.shape[0], 0:im.shape[1]]
+    r, a = np.hypot(x - cx, y - cy) / Z, np.degrees(np.arctan2(cy - y, x - cx)) % 360
+    disc = np.clip(233 - r, 0, 1) * np.clip(r - 62, 0, 1)
+    line = abs((a + 22.5) % 45 - 0) * np.pi / 180 * r < 1.2
+    im[:] = im * (1 - .86 * disc[..., None]) + (np.array((.09, .085, .08)) * .86 + .1 * line[..., None]) * disc[..., None]
+    pick = disc * (abs(a - 90) < 22.5)
+    im[:] = np.clip(im + (pick * (.12 + .5 * np.exp(-(233 - r).clip(0) / 18)))[..., None] * np.array(c), 0, 1)
+    aura(im, A, c, cx - 66 * Z, cy - 327 * Z, 132 * Z, 34 * Z, .3, True, Z=Z)
+    p = image(im)
+    d = ImageDraw.Draw(p)
+    names = ('Map', 'Character', 'Spellbook', 'Bags', 'Quests', 'Social', 'Talents', 'Game Menu')
+    for n, name in enumerate(names):
+        g = np.radians(n * 45)
+        px, py = cx + 145 * np.cos(g) * Z, cy - 145 * np.sin(g) * Z
+        d.ellipse((px - 24 * Z, py - 24 * Z, px + 24 * Z, py + 24 * Z), fill=(70, 62, 52), outline=(190, 160, 100), width=3)
+        d.text((px, py + 34 * Z), name, fill=(255, 210, 60), font=font('GameFontNormal', Z), anchor='mm')
+    d.text((cx, cy - 310 * Z), 'Main Menu', fill=tuple(int(255 * v) for v in rgb(t.colors['text'])), font=font('GameFontNormalLarge', Z), anchor='mm')
+    im[:] = np.asarray(p, np.float32) / 255
+
+
+def cast(tid):
+    i = next(i for i, t in enumerate(load()) if t.id == tid)
+    t, A, z = load()[i], art(i), 2.4
+    im = ground(1720, 1010)
+    castbar(im, A, t, 130, 110, Z=z)
+    for n in range(12):
+        x, y = 90 + n % 6 * 118, 330 + n // 6 * 130
+        button(im, A, x, y, n, z, 'buttonHover' if n in (1, 4) else 'checked' if n == 8 else 'buttonPressed' if n == 10 else None, binding=True)
+    wheel(im, A, t, 1230, 505, Z=1.3)
+    return image(im)
+
+
 QUALITY = [(.62, .62, .62), (1, 1, 1), (.12, 1, 0), (0, .44, .87), (.64, .21, .93), (1, .5, 0)]
 GOLD = (1, .82, .25)
 
@@ -578,6 +655,8 @@ def job(a):
         return zoo(*a)
     if len(a) == 4:
         return loot(*a[:2])
+    if a[1:] == ('cast',):
+        return cast(a[0][0]).save(a[0][1] / f'{a[0][0]}_cast.png')
     if len(a) == 2:
         return pages(*a)
     tid, out, opened = a
@@ -593,4 +672,4 @@ if __name__ == '__main__':
     out.mkdir(parents=True, exist_ok=True)
     ids = args[1:] or [t.id for t in load() if t.key != 'DEFAULT']
     with ProcessPoolExecutor(min(WORKERS, 8)) as p:
-        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out,)] if '--monsters' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))
+        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out,)] if '--monsters' in sys.argv else [((i, out), 'cast') for i in ids] if '--cast' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))

@@ -132,6 +132,13 @@ local handlers = {
 		get = function(text) return { text:GetFont() } end,
 		set = function(text, font) text:SetFont(font[1], font[2], font[3]) end,
 	},
+	shadow = {
+		get = function(text) return { { text:GetShadowOffset() }, { text:GetShadowColor() } } end,
+		set = function(text, shadow)
+			text:SetShadowOffset(shadow[1][1] or 0, shadow[1][2] or 0)
+			text:SetShadowColor(shadow[2][1] or 0, shadow[2][2] or 0, shadow[2][3] or 0, shadow[2][4] or 0)
+		end,
+	},
 	level = {
 		get = function(frame) return frame:GetFrameLevel() end,
 		set = function(frame, level) frame:SetFrameLevel(level) end,
@@ -141,7 +148,7 @@ local handlers = {
 -- "art" goes first: SetAtlas and SetTexture may reset texture coordinates.
 local ORDER = {
 	"art", "texcoord", "layer", "blend", "desaturated", "vertex",
-	"font", "scale", "level", "size", "points", "alpha",
+	"font", "shadow", "scale", "level", "size", "points", "alpha",
 }
 
 local Ledger = {}

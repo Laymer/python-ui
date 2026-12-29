@@ -50,11 +50,14 @@ def backdrop(th):
 
 
 def hover(th, border):
+    """Only a ring of light: the edge of the frame shines, the icon inside stays clear."""
     x, y, m = square()
-    inner = np.clip(HALF - m, 0, HALF)
-    a = np.where(m < HALF, np.exp(-inner / 7) * .75 + .1, 0)
-    rim = border[..., 3] * .5
-    return flat(rgb(th.glow), np.maximum(a, rim) * np.clip(64 - m, 0, 1))
+    d = m - HALF
+    core = np.exp(-(d / 2.2) ** 2)
+    soft = np.where(d < 0, np.exp(d / 2.2) * .5, border[..., 3] * np.exp(-d.clip(0) / 6) * .95)
+    c = rgb(th.glow)
+    a = np.maximum(core, soft) * np.clip(64 - m, 0, 1)
+    return np.dstack([c + (1 - c) * (core * .65)[..., None], a])
 
 
 def pressed(th, border):

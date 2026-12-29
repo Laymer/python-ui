@@ -5,6 +5,7 @@
 --   ButtonSkin.ThemeAll()                    textures, colours, options; safe in combat
 --   ButtonSkin.Refresh(button)               empty and range state
 --   ButtonSkin.DetachAll()                   Blizzard's look again (geometry)
+--   ButtonSkin.Sharpen(text, ledger, size)   a crisp outline and a shadow, larger if size is given
 --
 -- options: padding  = gap to the next button, default 2. The frame never reaches past it.
 --          backdrop = false: no backdrop, a covered button below brings it
@@ -22,6 +23,9 @@ local DEFAULT_SIZE = 45
 local DEFAULT_PADDING = 2
 local CROP = 0.07
 local EMPTY_ALPHA = 0.45
+-- Text on a button of the default size. Smaller buttons get smaller text, but never less than the minimum.
+local KEY_SIZE, LONG_KEY_SIZE, COUNT_SIZE, NAME_SIZE, MIN_SIZE = 14, 12, 16, 10, 10
+local LONG_KEY = 3 -- letters
 
 local NO_OPTIONS = {}
 local HIDDEN_ART = { "SlotArt", "SlotBackground", "overlayTex" }
@@ -110,7 +114,6 @@ end
 local function CreateState(button)
 	local state = {
 		ledger = Skin.NewLedger(),
-		outlined = {},
 		backdrop = button:CreateTexture(nil, "BACKGROUND", nil, -1),
 		border = button:CreateTexture(nil, "OVERLAY", nil, -1),
 		range = button:CreateTexture(nil, "ARTWORK", nil, 0),
@@ -145,9 +148,20 @@ local function IsOutOfRange(action)
 	return inRange == false
 end
 
+-- Blizzard writes keys in gray and turns them red when the target is out of range.
+local function Brighten(button, state)
+	local hotKey = button.HotKey
+	if not hotKey or not config.db.clearText then return end
+	local r, g, b = hotKey:GetVertexColor()
+	if Skin.IsSecret(r) or Skin.IsSecret(g) or Skin.IsSecret(b) or not b then return end
+	state.ledger:Save(hotKey, "vertex")
+	if math.abs(r - g) < 0.1 and math.abs(g - b) < 0.1 then hotKey:SetVertexColor(1, 1, 1) end
+end
+
 local function Refresh(button)
 	local state = ActiveState(button)
 	if not state then return end
+	Brighten(button, state)
 	local empty = IsEmpty(state)
 	state.border:SetAlpha(empty and EMPTY_ALPHA or 1)
 	state.depth:SetEmpty(empty)
@@ -168,6 +182,7 @@ local function OnRangeIndicator(button, checksRange, inRange)
 		out = checksRange and not inRange and true or false
 	end
 	state.range:SetShown(out)
+	Brighten(button, state)
 end
 
 ---------------------------------------------------------------------------
@@ -349,14 +364,21 @@ end
 -- Text
 ---------------------------------------------------------------------------
 
-local function Thicken(state, text)
-	if state.outlined[text] then return end
-	local file, size, flags = text:GetFont()
+-- A thick outline fills the holes of small letters. A thin one with a full black shadow stays sharp.
+function ButtonSkin.Sharpen(text, ledger, size)
+	local file, old = text:GetFont()
 	if not file then return end
-	state.ledger:Save(text, "font")
-	local hasOutline = flags and flags:find("OUTLINE", 1, true)
-	text:SetFont(file, size, hasOutline and "THICKOUTLINE" or "OUTLINE")
-	state.outlined[text] = true
+	ledger:Save(text, "font", "shadow")
+	text:SetFont(file, size or old, "OUTLINE")
+	text:SetShadowColor(0, 0, 0, 1)
+	text:SetShadowOffset(1, -1)
+end
+
+local function Write(state, text, size)
+	if not config.db.clearText then return end
+	size = math.max(MIN_SIZE, math.floor(size * state.iconSide / (DEFAULT_SIZE * OPENING) + 0.5))
+	ButtonSkin.Sharpen(text, state.ledger, size)
+	return size
 end
 
 local function PlaceHotKey(button, state)
@@ -366,7 +388,11 @@ local function PlaceHotKey(button, state)
 	hotKey:ClearAllPoints()
 	hotKey:SetPoint("TOPRIGHT", state.icon, "TOPRIGHT", -1, -2)
 	hotKey:SetWidth(state.iconSide - 2)
-	Thicken(state, hotKey)
+	local key = hotKey:GetText()
+	local long = key and not Skin.IsSecret(key) and #key > LONG_KEY
+	local size = Write(state, hotKey, long and LONG_KEY_SIZE or KEY_SIZE)
+	if size then hotKey:SetHeight(size + 2) end
+	Brighten(button, state)
 end
 
 local function PlaceText(button, state)
@@ -376,14 +402,14 @@ local function PlaceText(button, state)
 		state.ledger:Save(count, "points")
 		count:ClearAllPoints()
 		count:SetPoint("BOTTOMRIGHT", state.icon, "BOTTOMRIGHT", -1, 2)
-		Thicken(state, count)
+		Write(state, count, COUNT_SIZE)
 	end
 	if name then
 		state.ledger:Save(name, "size", "points", "alpha")
 		name:ClearAllPoints()
 		name:SetPoint("BOTTOM", state.icon, "BOTTOM", 0, 1)
 		name:SetWidth(state.iconSide)
-		Thicken(state, name)
+		Write(state, name, NAME_SIZE)
 	end
 end
 
@@ -490,7 +516,6 @@ local function Detach(button, state)
 	state.depth:Paint(nil, false)
 	state.range:Hide()
 	state.ledger:RestoreAll()
-	state.outlined = {}
 	if state.unmasked then
 		state.icon:AddMaskTexture(button.IconMask)
 		state.unmasked = nil

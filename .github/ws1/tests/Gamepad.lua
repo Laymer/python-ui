@@ -103,28 +103,29 @@ assert(border(square).path == "square" and border(square).coords[2] == 1)
 assert(border(round).path == "round" and border(round).coords[2] == .5)
 assert(square.NormalTexture.alpha == 0 and square.HighlightTexture.grey)
 
--- Shadow, light and rim: below the button, in its shape, quiet on an empty one, and optional.
+-- Shadow and rim: below the button, in its shape, quiet on an empty one, and optional. No tinted light: it
+-- would color the gaps between the buttons.
 local rim = function(b) return find(b, "OVERLAY", 0) end
-local function lights(b)
-    local found = {}
+local function shade(b)
+    local found
     for _, t in ipairs(textures) do
-        if t.parent.parent == b and t.path == "ButtonDepth.tga" then found[t.layer] = t end
+        if t.parent.parent == b and t.path == "ButtonDepth.tga" then assert(not found); found = t end
     end
-    return found.BACKGROUND, found.BORDER
+    return found
 end
 for _, b in ipairs({square, round}) do
-    local shadow, light = lights(b)
-    assert(shadow.parent == light.parent and shadow.parent.level == b.level - 1 and shadow.parent.shown)
-    assert(shadow.color[1] == 0 and light.color[1] == .5 and light.color[4] < .3)
+    local shadow = shade(b)
+    assert(shadow.layer == "BACKGROUND" and shadow.parent.level == b.level - 1 and shadow.parent.shown)
+    assert(shadow.color[1] == 0 and shadow.color[2] == 0 and shadow.color[3] == 0)
     assert(shadow.coords[1] == (b == round and .5 or 0) and rim(b).shown and rim(b).alpha < .5)
 end
 assert(rim(round).path == "round" and rim(round).coords[2] == .5)
 db.depth = false
 skin.Layout(theme, db, function() end)
-assert(not rim(square).shown and not lights(square).parent.shown)
+assert(not rim(square).shown and not shade(square).parent.shown)
 db.depth = true
 skin.Layout(theme, db, function() end)
-assert(rim(square).shown and lights(square).parent.shown)
+assert(rim(square).shown and shade(square).parent.shown)
 
 -- The art lies below the buttons of every group and grows with its group.
 local wraps = {}
@@ -145,7 +146,7 @@ square:SetShapeToSquare()
 assert(square.NormalTexture.alpha == 0)
 round.icon.shown = false
 round:Update()
-assert(border(round).alpha < 1 and not rim(round).shown and lights(round).parent.alpha < 1)
+assert(border(round).alpha < 1 and not rim(round).shown and shade(round).parent.alpha < 1)
 round.SpecialActionIcon.shown = true
 round:Update()
 assert(rim(round).shown)
@@ -170,7 +171,7 @@ assert(not wrap.shown and not created[1].shown and not find(wrap.parent, "BACKGR
 ActionButtonSpellAlertManager:ShowAlert(square)
 skin.Restore()
 assert(not wrap.parent.shown and not border(square).shown and square.NormalTexture.alpha == 1)
-assert(not rim(square).shown and not lights(square).parent.shown)
+assert(not rim(square).shown and not shade(square).parent.shown)
 assert(square.SpellActivationAlert.alpha == 1 and square.HighlightTexture.grey == false)
 square:SetShapeToSquare()
 assert(square.NormalTexture.alpha == 1, "hooks must rest after Restore")

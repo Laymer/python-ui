@@ -8,6 +8,7 @@
 --       { kind = "sell", price = 1234 }   not better; what a vendor pays for one
 --       nil                               nothing certain to say
 --       nil, true                         the game is still loading the item, ask again
+--   ns:ItemWorth(link, class, key, level, place)   a number to compare items for that place, nil if it cannot be told
 local _, ns = ...
 
 local SOON = 3          -- levels ahead
@@ -250,6 +251,15 @@ local function compare(item, weights, class, key)
         return "better"
     end
     if best <= 0 and not item.odd and not effect(item.link) then return "worse" end
+end
+
+function ns:ItemWorth(link, class, key, level, place)
+    if not (C_Item and C_Item.GetItemStats and self:Readable(link) and type(link) == "string") then return end
+    local weights, item = self:StatWeights(class, key, level), info(link)
+    if not (weights and item) then return end
+    local stats = C_Item.GetItemStats((link:gsub("(item:%d+):%d*", "%1:", 1))) -- without its enchant
+    if not self:Readable(stats) or type(stats) ~= "table" then return end
+    return (weigh(stats, weights, class, key, damage(weights, class, place, item.sort)))
 end
 
 ---------------------------------------------------------------------------

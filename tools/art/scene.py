@@ -162,23 +162,22 @@ def ability(b, binding=False):
 
 _depth = (ROOT / 'Skins/Depth.lua').read_text('utf-8')
 REACH = float(re.search(r'REACH = ([\d.]+)', _depth)[1])
-SHADOW, LIGHT, RIM = map(float, re.search(r'SHADOW, LIGHT, RIM = ([\d.]+), ([\d.]+), ([\d.]+)', _depth).groups())
+SHADOW, RIM = map(float, re.search(r'SHADOW, RIM = ([\d.]+), ([\d.]+)', _depth).groups())
 DROP = float(re.search(r'DROP = ([\d.]+)', _depth)[1])
 
 
-def depth(im, color, x, y, w, z, reach, k=1, rounded=False):
-    """Shadow and light of PythonUI/Skins/Depth.lua. x, y, w, reach in pixels."""
+def depth(im, x, y, w, z, reach, k=1, rounded=False):
+    """Shadow of PythonUI/Skins/Depth.lua. x, y, w, reach in pixels."""
     a = np.asarray(Image.open(ROOT / 'Media/Shared/ButtonDepth.tga').convert('RGBA'), np.float32)[..., 3:] / 255
     a = a[:, 256:] if rounded else a[:, :256]
-    for c, dy, alpha, add in (((0, 0, 0), DROP * z, SHADOW, False), (color, 0, LIGHT, True)):
-        paint(im, np.dstack([a * np.array(c, np.float32), a]), x - reach, y - reach + dy, w + 2 * reach, w + 2 * reach, add=add, alpha=alpha * k)
+    paint(im, np.dstack([a * 0] * 3 + [a]), x - reach, y - reach + DROP * z, w + 2 * reach, w + 2 * reach, alpha=SHADOW * k)
 
 
 def button(im, A, cx, cy, b, z, state=None, k=1.0, binding=False):
     """k: size of the button as a part of the default size."""
     s = BUTTON * z * k
     if 'light' in A:
-        depth(im, A['light'], cx - s / 2, cy - s / 2, s, z, s * REACH, .3 if state == 'empty' else 1)
+        depth(im, cx - s / 2, cy - s / 2, s, z, s * REACH, .3 if state == 'empty' else 1)
     paint(im, A['buttonBackdrop'], cx - s / 2, cy - s / 2, s, s)
     if state == 'empty':
         paint(im, A['buttonBorder'], cx - s / 2, cy - s / 2, s, s, alpha=.45)

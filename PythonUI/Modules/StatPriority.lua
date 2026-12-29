@@ -104,8 +104,7 @@ function stats:Button(label, fn)
     button:SetText(label)
     button:SetPoint("TOPLEFT", 0, -self.y)
     button:SetScript("OnClick", function()
-        if InCombatLockdown() then return end
-        fn()
+        fn() -- only frames of our own, also fine in combat
         self:Refresh(self.class, self.key)
         ns.SpecWindow:Layout()
     end)

@@ -4,7 +4,7 @@
 
 Python UI for WoW Forever 1.60.1 selects a theme and stat priorities from the character’s committed talents. A unique positive leader wins. A tie or an empty build selects the class default. The addon supports all nine classes and 27 specializations.
 
-The addon wraps the main action bar, and every bar stacked on it, in themed art with moving smoke, from black smoke and blood to vines or ice. Side bars, bags, micro menu, chat windows, experience bars, damage meters (the one of the game and Details!), the whole player frame, the target frame of other players, NPCs and enemies and the minimap match it, and so do the controller bars of the game. A movable window lists the stats your specialization wants, why each one matters and which ones to skip, for PvE and PvP, a third page shows where your class farms gold, a fourth recommends an item for every slot, and a fifth the best enchants. When a buff of your specialization is missing, a reminder fades in at the top of the screen. The loot window and the need and greed windows wear the same art, flash when an item is an upgrade for you, and show the vendor price when it is not. It ships with 27 specialization themes and nine class defaults. See [player frames and damage meters](tools/art/preview/H_frames.jpg), [the whole interface](tools/art/preview/F_interface_subtlety.jpg), [preview the 0.5.0 themes](tools/art/preview/D_stacked.png) or see [the smoke move](tools/art/preview/E_motion_subtlety.gif).
+The addon wraps the main action bar, and every bar stacked on it, in themed art with moving smoke, from black smoke and blood to vines or ice. Side bars, bags, micro menu, chat windows, experience bars, damage meters (the one of the game and Details!), the whole player frame, the target frame of other players, NPCs and enemies and the minimap match it, and so do the controller bars of the game. A movable window lists the stats your specialization wants, why each one matters and which ones to skip, for PvE and PvP, a third page shows where your class farms gold, a fourth recommends an item for every slot, while leveling for your exact level, and a fifth the best enchants. When a buff of your specialization is missing, a reminder fades in at the top of the screen. The loot window and the need and greed windows wear the same art, flash when an item is an upgrade for you, and show the vendor price when it is not. It ships with 27 specialization themes and nine class defaults. See [player frames and damage meters](tools/art/preview/H_frames.jpg), [the whole interface](tools/art/preview/F_interface_subtlety.jpg), [preview the 0.5.0 themes](tools/art/preview/D_stacked.png) or see [the smoke move](tools/art/preview/E_motion_subtlety.gif).
 
 ## Crownforged Warriors
 
@@ -16,7 +16,7 @@ Arms carries the greatsword and crimson standards, Fury pairs twin axes with a b
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 0.9.2 release notes](docs/release/0.9.2.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 0.9.3 release notes](docs/release/0.9.3.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
@@ -52,6 +52,7 @@ For full client testing, install the complete `PythonUI` directory and follow th
 - [Controller bars of the game](docs/research/ws2-controller.md)
 - [PvP stats and gold farms, with sources](docs/research/ws1-pvp-and-gold.md)
 - [Gear recommendations, with sources](docs/research/gear.md)
+- [Gear while leveling: rules, source and limits](docs/research/leveling-gear.md)
 - [Enchants](docs/research/enchants.md), [buff reminder](docs/research/buffs.md) and [loot hints](docs/research/loot.md)
 - [Glade UI research](docs/research/ws1-glade-ui.md)
 - [Laymer on CurseForge](https://www.curseforge.com/members/laymer/projects)

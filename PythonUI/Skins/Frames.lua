@@ -28,7 +28,7 @@ local Frames = {
 		{ key = "micro", label = "Art around the micro menu", type = "toggle" },
 		{ key = "chat", label = "Art around chat windows, tabs and buttons", type = "toggle" },
 		{ key = "experience", label = "Art around experience and reputation bars", type = "toggle" },
-		{ key = "depth", label = "Shadow and soft light on the bag buttons", type = "toggle" },
+		{ key = "depth", label = "Soft shadow under the bag buttons", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
 	},
 }
@@ -356,7 +356,7 @@ local function Paint()
 	local path = Skin.Texture(theme, "buttonBorder")
 	for _, border in pairs(borders) do
 		border.holder:SetShown(Wanted(border.group) and path ~= nil)
-		if border.depth then border.depth:Paint(theme, nil, Wanted(border.group) and db.depth and path ~= nil) end
+		if border.depth then border.depth:Paint(nil, Wanted(border.group) and db.depth and path ~= nil) end
 		if path then
 			border.texture:SetTexture(path)
 			border.texture:SetTextureSliceMargins(40, 40, 40, 40)

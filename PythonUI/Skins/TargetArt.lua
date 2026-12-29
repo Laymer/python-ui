@@ -1,6 +1,6 @@
 -- Component "targetFrame": the target frame in the art of whoever is targeted, the mirror image of the
--- player frame. Other players wear their class and specialization; until the game tells the latter
--- (ns.Inspect) the art of the class shows. Creatures and characters of the game wear the look of their type
+-- player frame. Other players wear their class and specialization. While the game is about to tell the latter
+-- (ns.Inspect) Blizzard's plain frame shows, never the wrong art; if it does not, the art of the class. Creatures and characters of the game wear the look of their type
 -- (MonsterThemes.lua), with a light that tells friend from foe, and a dragon around them glows by rank.
 -- Pets keep Blizzard's look.
 local _, ns = ...
@@ -86,6 +86,7 @@ local function ThemeOfTarget()
 	if Skin.IsSecret(class) or not ns.Classes[class] then return end
 	local own = UnitIsUnit("target", "player")
 	if not Skin.IsSecret(own) and own then return (ns.Themes:GetActive()) end
+	if ns.Inspect:Pending("target") then return end
 	return ns.Themes:Get(class, ns.Inspect:Spec("target") or "DEFAULT")
 end
 

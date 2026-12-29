@@ -452,7 +452,7 @@ end
 local function Theme(button, state)
 	PaintOwn(state.backdrop, Skin.Texture(config.theme, "buttonBackdrop"), state.options.backdrop ~= false and not config.db.hideGround)
 	PaintOwn(state.border, Skin.Texture(config.theme, "buttonBorder"), not state.options.covered)
-	state.depth:Paint(config.theme, Skin.Texture(config.theme, "buttonBorder"),
+	state.depth:Paint(Skin.Texture(config.theme, "buttonBorder"),
 		config.db.depth and not state.options.covered and Skin.Texture(config.theme, "buttonBorder") ~= nil)
 	StyleStates(button, state)
 	if button.Name then button.Name:SetAlpha(config.db.macroNames and 1 or 0) end
@@ -487,7 +487,7 @@ local function Detach(button, state)
 	SyncAlert(button, state)
 	state.backdrop:Hide()
 	state.border:Hide()
-	state.depth:Paint(nil, nil, false)
+	state.depth:Paint(nil, false)
 	state.range:Hide()
 	state.ledger:RestoreAll()
 	state.outlined = {}

@@ -2,7 +2,7 @@ local _, ns = ...
 local L = ns.L
 local window = {
     id = "specWindow", title = L.window, defaults = { locked = true, minimized = false, page = "statPriority",
-        gearMode = "pve", gearStage = "first" },
+        gearMode = "pve", gearStage = "first", gearGoal = false },
     options = { {type = "toggle", key = "locked", label = L.locked} },
     modules = {}, tabs = {}, selected = 1,
 }
@@ -257,7 +257,7 @@ end
 function window:Select(index)
     self.selected, self.db.page = index, self.modules[index].module.id
     self:UpdatePage()
-    self:Layout()
+    self:Layout(true)
 end
 
 function window:UpdateBar()
@@ -289,17 +289,20 @@ function window:UpdateMinimized()
     return open
 end
 
-function window:Layout()
+-- fromTop: another page or list. Otherwise the reader keeps the place: the window is drawn again after every
+-- fight, with every pet and whenever the group changes.
+function window:Layout(fromTop)
     if not self:UpdateMinimized() then return end
     local item = self.modules[self.selected]
     local content = item.container:GetHeight()
     local offset = HEADER_TOP + HEADER_HEIGHT + (#self.modules > 1 and 28 or 4)
     local height = math.min(content, MAX_VIEW, math.max(32, UIParent:GetHeight() / self.scale - offset - RIM - 3))
+    local at = fromTop and 0 or self.scroll:GetVerticalScroll()
     self.host:SetHeight(content)
     self.scroll:ClearAllPoints()
     self.scroll:SetPoint("TOP", 0, -offset)
     self.scroll:SetHeight(height)
-    self.scroll:SetVerticalScroll(0)
+    self.scroll:SetVerticalScroll(clamp(at, math.max(0, content - height)))
     self.root:SetHeight(math.max(60, offset + height + RIM + 3)) -- room for both rims
     self:UpdateBar()
     self:Place()
@@ -329,7 +332,9 @@ function window:ApplyTheme(theme, class, key)
             item.module:ApplyTheme(theme)
             item.module:Refresh(class, key)
         end
-        self:Layout()
+        local other = self.class ~= class or self.key ~= key
+        self.class, self.key = class, key
+        self:Layout(other)
     end)
 end
 

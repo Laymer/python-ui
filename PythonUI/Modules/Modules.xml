@@ -12,6 +12,7 @@
     <Script file="Data/Pvp.lua"/>
     <Script file="Data/Gold.lua"/>
     <Script file="Data/Gear.lua"/>
+    <Script file="Data/Leveling.lua"/>
     <Script file="Data/Enchants.lua"/>
     <Script file="Data/Buffs.lua"/>
     <Script file="SpecWindow.lua"/>

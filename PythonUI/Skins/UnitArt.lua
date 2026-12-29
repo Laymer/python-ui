@@ -16,6 +16,7 @@
 --   art:Glow(file, dragon, pad)    the light in the shape of a dragon: a picture that is larger than the
 --                          dragon's by pad of its size on every side. nil: round
 --   art:Outline(dragon, r, g, b)   a glowing outline around a picture of the frame, nil: none
+--   art:SetAlarm(on)       the light flashes. Otherwise it is steady
 --   art.frame              all of it
 local _, ns = ...
 local Skin, Aura = ns.Skin, ns.Aura
@@ -34,6 +35,7 @@ local SMOKE = { -- it begins at 0.36 of the size: behind the ring, too
 local BAR_SMOKE = 0.4
 local DRAGON_RIM = 2       -- width of the glowing outline
 local DRAGON_LIGHT = 0.5   -- eight copies add up, more would turn every color white
+local ALARM_LOW, ALARM_SECONDS = 0.15, 0.45 -- the flash goes from this part of the full light up to it and back
 local GRAY = 0.7           -- strength of the art around somebody who is dead or offline
 UnitArt.DRAGON_FIT = 1.27  -- the art grows by this much, so that it frames the dragon
 
@@ -127,6 +129,12 @@ function UnitArt:Glow(file, dragon, pad)
 	halo:SetPoint("TOPLEFT", dragon, "TOPLEFT", -pad * width, pad * height)
 end
 
+function UnitArt:SetAlarm(on)
+	self.alarm = on and true or false
+	Aura.Play(self.pulse, self.alarm)
+	if self.rimPulse then Aura.Play(self.rimPulse, self.alarm) end
+end
+
 function UnitArt:SetBorderAlpha(alpha)
 	self.borderAlpha = alpha
 	self.frame:SetAlpha((self.strength or 1) * alpha)
@@ -154,13 +162,12 @@ function UnitArt:Paint(theme, options, scale)
 	self.haloFit = options.halo
 	self.halo:SetShown(options.glow ~= false)
 	self.halo:SetAlpha(light * (style.low + style.high) / 2)
-	Aura.SetPulse(self.pulse, light * style.low, light * style.high, style.seconds)
-	Aura.Play(self.pulse, options.motion)
+	Aura.SetPulse(self.pulse, light * Skin.Light(ALARM_LOW), light * Skin.Light(1), ALARM_SECONDS)
 	if self.rim then
 		self.rim:SetAlpha(Skin.Light(1))
-		Aura.SetPulse(self.rimPulse, Skin.Light(0.4) + style.low / 2, Skin.Light(1), style.seconds)
-		Aura.Play(self.rimPulse, options.motion)
+		Aura.SetPulse(self.rimPulse, Skin.Light(ALARM_LOW), Skin.Light(1), ALARM_SECONDS)
 	end
+	self:SetAlarm(self.alarm)
 	self.sparks:SetVertexColor(r, g, b)
 	self.sparks:SetShown(options.motion and style.motes and self.rim and true or false)
 	Aura.Play(self.sparkTurn, options.motion)

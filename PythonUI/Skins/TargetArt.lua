@@ -29,7 +29,7 @@ local function Create(Target, hostName, unit)
 		{ key = "bars", label = "Art around name, health and mana", type = "toggle" },
 		{ key = "ornament", label = "Ornaments around the portrait", type = "toggle" },
 		{ key = "smoke", label = "Smoke", type = "toggle" },
-		{ key = "motion", label = "Moving smoke and light", type = "toggle" },
+		{ key = "motion", label = "Moving smoke", type = "toggle" },
 	}
 
 	local db, host

@@ -12,7 +12,8 @@ for name in ([[EnableMouse SetAllPoints SetBlendMode SetLooping SetSmoothing Set
     object[name] = function() end
 end
 function object:CreateTexture() local t = new(self); self.textures[#self.textures+1] = t; return t end
-function object:CreateAnimationGroup() return new(self) end
+function object:CreateAnimationGroup() local g = new(self); self.groups = self.groups or {}; table.insert(self.groups, g); return g end
+function object:RegisterEvent(event) self.events = self.events or {}; self.events[event] = true end
 function object:CreateAnimation() return new(self) end
 function object:Play() self.playing = true end
 function object:Stop() self.playing = false end
@@ -236,6 +237,40 @@ local function look()
     end
     return dress, emblem, outline
 end
+
+-- The light is steady. It flashes only while a creature is attacking the player.
+local status
+UnitThreatSituation = function(unit) assert(unit == "player"); return status end
+local function flashing()
+    local on
+    for _, t in ipairs(own.textures) do
+        if t.path and (t.path:find("Halo") or t.path:find("DragonGlow")) then on = t.groups[1].playing or false end
+    end
+    return on
+end
+local function threat(value, event)
+    event = event or "UNIT_THREAT_SITUATION_UPDATE"
+    assert(own.events[event])
+    status = value
+    own.scripts.OnEvent(own, event, "player")
+    return flashing()
+end
+assert(db.motion and db.aggro and flashing() == false)
+assert(not threat(0) and not threat(1) and threat(2) and threat(3) and not threat(nil))
+assert(threat(3))
+parts.portrait:ApplyTheme(theme)
+assert(flashing(), "new art must not end the flash")
+assert(not threat(nil, "PLAYER_REGEN_ENABLED") and not threat(c.secret))
+db.motion = false -- a warning, not an ornament
+parts.portrait:ApplyTheme(theme)
+assert(threat(3))
+db.motion, db.aggro = true, false
+parts.portrait:ApplyTheme(theme)
+assert(not flashing() and not threat(3))
+db.aggro, status = true, nil
+parts.portrait:ApplyTheme(theme)
+UnitThreatSituation = nil
+
 local function dragon(path, w, h)
     local t = container:CreateTexture()
     t.path, t.w, t.h = path, w, h

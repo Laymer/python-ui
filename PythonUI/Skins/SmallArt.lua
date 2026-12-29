@@ -45,7 +45,7 @@ local function Options(first)
 		{ key = "emblem", label = "Emblem at the end of the bars", type = "toggle" },
 		{ key = "smoke", label = "Smoke", type = "toggle" },
 		{ key = "glow", label = "Glow behind the portrait", type = "toggle" },
-		{ key = "motion", label = "Moving smoke and light", type = "toggle" },
+		{ key = "motion", label = "Moving smoke", type = "toggle" },
 	}
 	if first then table.insert(options, 1, first) end
 	return options

@@ -4,7 +4,7 @@ local c, ns = ...
 local NAMES = [[CreateFrame CreateColor UIParent Enum UnitGUID UnitClass UnitExists UnitIsPlayer UnitIsUnit UnitIsConnected
     UnitIsDeadOrGhost UnitReaction UnitCanAttack UnitPlayerControlled UnitCreatureType UnitClassification UnitIsBossMob CanInspect
     NotifyInspect GetTime GetCVarBool hooksecurefunc EventRegistry EditModeManagerFrame PartyFrame PetFrame TargetFrame FocusFrame
-    InspectFrame]]
+    InspectFrame UnitThreatSituation]]
 local kept = {}
 for name in NAMES:gmatch("%S+") do kept[name] = _G[name] end
 
@@ -208,6 +208,32 @@ units.party1.online, units.party1.dead = c.secret, c.secret
 fire("UNIT_HEALTH", "party1")
 assert(first.frame.shown and not first.ring.gray)
 units.party1.online, units.party1.dead = nil, nil
+-- Whoever is attacked flashes, in combat too, and nobody else. Slim or without a glow: also then.
+UnitThreatSituation = get("threat")
+local function flashing(look) return look.halo.shown and look.halo.alarm() end
+for _, look in ipairs({first, second}) do
+    local pulse
+    for _, t in ipairs(made) do if t.parent == look.halo and not pulse then pulse = t end end
+    look.halo.alarm = function() return pulse.playing or false end
+end
+local function threat(unit, value) units[unit].threat = value fire("UNIT_THREAT_SITUATION_UPDATE", unit) end
+c.combat = true
+threat("party1", 1) assert(not flashing(first))
+threat("party1", 3) assert(flashing(first) and not flashing(second))
+threat("party2", 2) threat("party1", 0) assert(not flashing(first) and flashing(second))
+threat("party2", c.secret) assert(not flashing(second))
+threat("party1", 3)
+c.combat = false
+db.glow = false party:ApplyTheme()
+assert(flashing(first) and not second.halo.shown)
+threat("party1", nil) assert(not first.halo.shown and not flashing(first))
+db.glow = true party:ApplyTheme()
+threat("party1", 3) assert(flashing(first))
+units.party1.dead = true fire("UNIT_HEALTH", "party1") assert(not flashing(first) and not first.halo.shown)
+units.party1.dead = nil fire("UNIT_HEALTH", "party1") assert(flashing(first))
+db.aggro = false party:ApplyTheme() assert(not flashing(first) and first.halo.shown)
+db.aggro = true party:ApplyTheme() assert(flashing(first))
+units.party1.threat = nil fire("PLAYER_REGEN_ENABLED") assert(not flashing(first))
 -- In combat too: only our own pictures change.
 c.combat = true
 units.party1 = {guid="p5", class="WARRIOR", player=true}

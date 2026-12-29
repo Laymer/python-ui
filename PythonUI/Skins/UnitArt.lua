@@ -16,7 +16,8 @@
 --   art:Glow(file, dragon, pad)    the light in the shape of a dragon: a picture that is larger than the
 --                          dragon's by pad of its size on every side. nil: round
 --   art:Outline(dragon, r, g, b)   a glowing outline around a picture of the frame, nil: none
---   art:SetAlarm(on)       the light flashes. Otherwise it is steady
+--   art:SetAlarm(on)       the light flashes at full strength, also where glow = false. Otherwise it is steady
+--   UnitArt.HasAggro(unit) whether a creature is attacking this unit
 --   art.frame              all of it
 local _, ns = ...
 local Skin, Aura = ns.Skin, ns.Aura
@@ -129,8 +130,15 @@ function UnitArt:Glow(file, dragon, pad)
 	halo:SetPoint("TOPLEFT", dragon, "TOPLEFT", -pad * width, pad * height)
 end
 
+-- 2 and 3: a creature is attacking the unit. The game may keep it secret; then nothing flashes.
+function UnitArt.HasAggro(unit)
+	local status = UnitThreatSituation and UnitThreatSituation(unit) or nil
+	return status ~= nil and not Skin.IsSecret(status) and status >= 2
+end
+
 function UnitArt:SetAlarm(on)
 	self.alarm = on and true or false
+	self.halo:SetShown(self.glowing or self.alarm)
 	Aura.Play(self.pulse, self.alarm)
 	if self.rimPulse then Aura.Play(self.rimPulse, self.alarm) end
 end
@@ -160,9 +168,9 @@ function UnitArt:Paint(theme, options, scale)
 	self.halo:SetVertexColor(r, g, b)
 	local light, gray = options.light or 1, options.gray and true or false
 	self.haloFit = options.halo
-	self.halo:SetShown(options.glow ~= false)
+	self.glowing = options.glow ~= false -- SetAlarm shows it
 	self.halo:SetAlpha(light * (style.low + style.high) / 2)
-	Aura.SetPulse(self.pulse, light * Skin.Light(ALARM_LOW), light * Skin.Light(1), ALARM_SECONDS)
+	Aura.SetPulse(self.pulse, Skin.Light(ALARM_LOW), Skin.Light(1), ALARM_SECONDS)
 	if self.rim then
 		self.rim:SetAlpha(Skin.Light(1))
 		Aura.SetPulse(self.rimPulse, Skin.Light(ALARM_LOW), Skin.Light(1), ALARM_SECONDS)

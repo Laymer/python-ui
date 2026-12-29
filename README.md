@@ -16,7 +16,7 @@ Arms carries the greatsword and crimson standards, Fury pairs twin axes with a b
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.3.0 release notes](docs/release/1.3.0.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.3.1 release notes](docs/release/1.3.1.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
@@ -24,7 +24,8 @@ For manual installation, close WoW and copy the **PythonUI** directory into `_fo
 - On the first start a small window asks how much art you want: **Full**, **Calm** (nothing moves, no large ornaments) or **Minimal** (themed buttons and slim frames). New characters get the same choice. `/pythonui setup` opens it again, and the main settings page has the same three styles.
 - Party, pet and target of target frames come in three styles: **Slim**, **Medium** and **Full**. Party frames start as Medium, the others as Slim. A style sets the switches for ornaments, emblem, smoke, glow and movement, and you can change each of them afterwards. To see the party frames without a group, open the Edit Mode of the game and turn on its party frames. Raid frames and raid-style party frames keep the look of the game. See [all styles](tools/art/preview/K_small_frames.jpg).
 - **Brightness of glow and smoke** on the main settings page dims or lifts both for the whole addon.
-- The light around your portrait is steady and flashes only while a creature is attacking you. **Flash when you have aggro** on the **Player Frame** page switches the flash off.
+- The light around your portrait is steady and flashes only while a creature is attacking you. **Flash when you have aggro** on the **Player Frame** page switches the flash off. Party members and the players in your target and focus frames flash in the color of their own specialization while they have aggro, each with a switch on the page of the frame.
+- Drag the need, greed and pass windows by a free spot to move them. The page **Loot and Rolls** shows an example to drag while nothing is being rolled for, and puts them back.
 - **Disable borders during PvP** on the same page (off at first) fades out the art around bars, unit frames, chat, cast bar and meters in battlegrounds and arenas, and while you fight another player anywhere else. Button frames, the minimap ring, windows and tooltips stay.
 - **Chat Text Bar** and **Tooltips** each have a page with four designs (**Slim**, **Classic**, **Ornate**, **Royal**), a switch for each part of them, and the strength of the background. Smoke of your specialization drifts through the chat text bar (off: one plain color), and it also has the size and color of your text. See [examples](tools/art/preview/R_text_bar_and_tooltips.jpg).
 - In combat the art around the action bars turns darker and its smoke fainter, so that the buttons stand out. **Calm the art around the bars in combat** in the action bar settings switches that off. See [a comparison](tools/art/preview/L_combat.jpg).

@@ -133,10 +133,8 @@ end
 -- Aggro
 ---------------------------------------------------------------------------
 
--- 2 and 3: a creature is attacking the player. The game may keep it secret; its own frame then still shows it.
 local function UpdateAggro()
-	local status = active and db.aggro and UnitThreatSituation and UnitThreatSituation("player") or nil
-	art:SetAlarm(status ~= nil and not Skin.IsSecret(status) and status >= 2)
+	art:SetAlarm(active and db.aggro and UnitArt.HasAggro("player"))
 end
 
 ---------------------------------------------------------------------------

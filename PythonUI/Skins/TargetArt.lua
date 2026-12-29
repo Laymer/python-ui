@@ -22,7 +22,7 @@ local RANKS = { rare = { 0.72, 0.84, 1 }, elite = { 1, 0.72, 0.2 }, boss = { 1, 
 -- hostName: Blizzard's frame, unit: who is in it
 local function Create(Target, hostName, unit)
 	local layoutKey = Target.id .. ".layout"
-	Target.defaults = { enabled = true, scale = 1, monsters = true, dragon = true, ornament = true, bars = true, smoke = true, motion = true }
+	Target.defaults = { enabled = true, scale = 1, monsters = true, dragon = true, ornament = true, bars = true, smoke = true, motion = true, aggro = true }
 	Target.options = {
 		{ key = "monsters", label = "Art for creatures and NPCs, friendly ones too", type = "toggle" },
 		{ key = "dragon", label = "Glowing dragon: silver rare, gold elite, red boss", type = "toggle" },
@@ -30,6 +30,8 @@ local function Create(Target, hostName, unit)
 		{ key = "ornament", label = "Ornaments around the portrait", type = "toggle" },
 		{ key = "smoke", label = "Smoke", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
+		{ key = "aggro", label = "Flash when this player has aggro", type = "toggle",
+			tooltip = "In the color of that player's specialization, while a creature is attacking the player in this frame." },
 	}
 
 	local db, host
@@ -59,6 +61,10 @@ local function Create(Target, hostName, unit)
 		end
 	end
 
+	local function UpdateAggro()
+		if art then art:SetAlarm(active and db.aggro and Yes(UnitIsPlayer(unit)) and UnitArt.HasAggro(unit)) end
+	end
+
 	-- Textures of our own only: a new target may come in combat.
 	local function Update()
 		if not art then return end
@@ -74,6 +80,7 @@ local function Create(Target, hostName, unit)
 			local rank = UnitClassification(unit)
 			art:SetBottom(not Skin.IsSecret(rank) and rank == "minus" and SMALL_BOTTOM or nil)
 		end
+		UpdateAggro()
 		art.frame:SetShown(shown)
 	end
 
@@ -83,6 +90,9 @@ local function Create(Target, hostName, unit)
 		if active and not art then
 			art = UnitArt.New(host, PLACE)
 			art.frame:Hide()
+			pcall(art.frame.RegisterUnitEvent, art.frame, "UNIT_THREAT_SITUATION_UPDATE", unit)
+			art.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+			art.frame:SetScript("OnEvent", UpdateAggro)
 			ns.Inspect:Watch(Update)
 			-- Blizzard's frame has just chosen its dragon, or a neutral creature has become an enemy.
 			for _, method in ipairs({ "CheckClassification", "CheckFaction" }) do

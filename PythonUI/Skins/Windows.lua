@@ -1,4 +1,4 @@
--- Component "windows": the art of the theme on the character, spellbook, map and quest windows.
+-- Component "windows": the art of the theme on the large windows of the game.
 --
 -- They all share one template of the game (PortraitFrameBaseTemplate): a metal border in eight pieces around the
 -- window, a round picture in the upper left corner and a title of 21 units. We hide the eight pieces and draw our
@@ -51,12 +51,16 @@ local WINDOWS = {
 	{ key = "quest", name = "QuestFrame" },
 	{ key = "quest", name = "GossipFrame" },
 	{ key = "quest", name = "QuestLogPopupDetailFrame" },
+	{ key = "professions", name = "ProfessionsFrame" },
+	{ key = "professions", name = "ProfessionsBookFrame" },
+	{ key = "legacy", name = "LegacySystemFrame" },
+	{ key = "collections", name = "CollectionsJournal" },
 }
 
 local Windows = {
 	id = "windows",
 	title = "Windows",
-	defaults = { enabled = true, scale = 1, character = true, spellbook = true, map = true, quest = true, wrap = true, ring = true, crest = true, slots = true },
+	defaults = { enabled = true, scale = 1, character = true, spellbook = true, map = true, quest = true, professions = true, legacy = true, collections = true, wrap = true, ring = true, crest = true, slots = true },
 	options = {
 		{ key = "character", label = "Art on the character window", type = "toggle" },
 		{ key = "spellbook", label = "Art on the spellbook and talents", type = "toggle" },
@@ -64,6 +68,9 @@ local Windows = {
 			tooltip = "Hidden while the map fills the screen." },
 		{ key = "quest", label = "Art on quest and conversation windows", type = "toggle",
 			tooltip = "Other addons, such as Dialogue UI, may show their own window instead." },
+		{ key = "professions", label = "Art on the professions window", type = "toggle" },
+		{ key = "legacy", label = "Art on the legacy window", type = "toggle" },
+		{ key = "collections", label = "Art on the collections window", type = "toggle" },
 		{ key = "wrap", label = "Large ornaments around the windows", type = "toggle",
 			tooltip = "Off: a slim border." },
 		{ key = "ring", label = "Ornaments around the round picture", type = "toggle" },

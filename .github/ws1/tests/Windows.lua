@@ -198,6 +198,29 @@ fighting = false
 waiting()
 assert(metal(PlayerSpellsFrame) == 0 and find(PlayerSpellsFrame, "r") == 4)
 
+-- So do talents (the same window), professions, legacy and collections: each in its own size, tabs outside stay on top.
+PlayerSpellsFrame.width, PlayerSpellsFrame.height = 1218, 708
+PlayerSpellsFrame.hooks.OnSizeChanged()
+back, front = wraps(PlayerSpellsFrame, PlayerSpellsFrame)
+assert(back.shown and find(PlayerSpellsFrame, "c") == 1 and covers(back, 1218, -40, 40) > 9 and covers(front, 1218, 49, 3) > 8)
+local late = {ProfessionsFrame={750, 594, "professions"}, LegacySystemFrame={920, 575, "legacy"}, CollectionsJournal={703, 606, "collections"}}
+for name, it in pairs(late) do
+    local window = template(new("Frame", UIParent, {width=it[1], height=it[2]}))
+    _G[name] = window
+    events.scripts.OnEvent()
+    back, front = wraps(window, window)
+    assert(metal(window) == 0 and find(window, "p") == 1 and find(window, "r") == 4 and find(window, "c") == 1 and find(window, "m") == 2, name)
+    assert(back.level < window.level and front.level > window.NineSlice.level)
+    covers(back, it[1], -40, 40)
+    covers(front, it[1], 49, 3)
+    db[it[3]] = false
+    part:ApplyTheme(theme)
+    assert(metal(window) == 8 and find(window, "p") + find(window, "w") + find(window, "c") == 0 and metal(PlayerSpellsFrame) == 0, name)
+    db[it[3]] = true
+    part:ApplyTheme(theme)
+    assert(metal(window) == 0, name)
+end
+
 -- Switches
 db.quest, db.ring, db.crest, db.slots = false, false, false, false
 part:ApplyTheme(theme)
@@ -211,11 +234,11 @@ for _, off in ipairs({function() part:ApplyTheme({textures={}}) end, function() 
     part:ApplyTheme(theme)
     assert(metal(CharacterFrame) == 0 and find(CharacterHeadSlot, "b") > 0)
     off()
-    for _, host in ipairs({CharacterFrame, QuestFrame, GossipFrame, border, PlayerSpellsFrame}) do
+    for _, host in ipairs({CharacterFrame, QuestFrame, GossipFrame, border, PlayerSpellsFrame, ProfessionsFrame, LegacySystemFrame, CollectionsJournal}) do
         assert(metal(host) == 8 and find(host, "p") + find(host, "f") + find(host, "r") + find(host, "c") + find(host, "w") + find(host, "m") == 0)
     end
     assert(divider.alpha == 1 and CharacterHeadSlot.IconBorder.alpha == 1 and find(CharacterHeadSlot, "b") == 0)
 end
 for k, v in pairs(kept) do _G[k] = v end
 hooksecurefunc = kept.hooksecurefunc
-for _, name in ipairs({"CharacterFrame", "QuestFrame", "GossipFrame", "WorldMapFrame", "PlayerSpellsFrame", "CharacterHeadSlot", "CharacterNeckSlot", "CharacterMainHandSlot"}) do _G[name] = nil end
+for _, name in ipairs({"CharacterFrame", "QuestFrame", "GossipFrame", "WorldMapFrame", "PlayerSpellsFrame", "ProfessionsFrame", "LegacySystemFrame", "CollectionsJournal", "CharacterHeadSlot", "CharacterNeckSlot", "CharacterMainHandSlot"}) do _G[name] = nil end

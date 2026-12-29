@@ -109,6 +109,8 @@ function window:Reset()
     ns:RunOutOfCombat("specWindow.position", function() self:Place() end)
 end
 
+window.actions = { { title = L.window, label = L.reset, run = function() window:Reset() end } }
+
 local function createModule(module)
     local container = CreateFrame("Frame", nil, window.host)
     container:SetPoint("TOPLEFT")

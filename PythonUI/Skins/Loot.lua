@@ -13,12 +13,14 @@ local GLOW = 1.5              -- the flash reaches beyond the button frame
 local LIGHT = 0.24            -- the light of the quality, beyond the icon
 local FLASH = { 0.2, 1, 0.55 } -- from, to, seconds
 local GOLD = { 1, 0.82, 0.25 }
+local STACK = 100             -- from one roll window to the next, as in GroupLootContainer
+local ROLL_W, ROLL_H = 277, 67 -- the example, as large as a roll window
 local COIN = "|TInterface\\MoneyFrame\\UI-GoldIcon:0|t "
 
 local Loot = {
 	id = "loot",
 	title = "Loot and Rolls",
-	defaults = { enabled = true, scale = 1, art = true, upgrades = true, greed = true, smoke = true, motion = true },
+	defaults = { enabled = true, scale = 1, art = true, upgrades = true, greed = true, smoke = true, motion = true, movable = true },
 	options = {
 		{ key = "art", label = "Art on loot and roll windows", type = "toggle" },
 		{ key = "upgrades", label = "Point out upgrades and items on your gear list", type = "toggle",
@@ -27,6 +29,8 @@ local Loot = {
 			tooltip = "Shown on items that are no upgrade for you. The price is what a vendor pays, not the auction house." },
 		{ key = "smoke", label = "Smoke", type = "toggle" },
 		{ key = "motion", label = "Moving smoke and flashing", type = "toggle" },
+		{ key = "movable", label = "Drag the need, greed and pass windows", type = "toggle",
+			tooltip = "Hold the left mouse button on a free spot of the window and drag it. All roll windows move together, and the place is kept." },
 	},
 }
 ns.LootSkin = Loot
@@ -292,6 +296,164 @@ end
 local Soon = Skin.Debounce(Refresh)
 
 ---------------------------------------------------------------------------
+-- Place of the need, greed and pass windows
+---------------------------------------------------------------------------
+
+-- The game stacks them in GroupLootContainer and moves that container itself. It stays where it is: the windows
+-- hang on a frame of ours instead, once the player has dragged them. db.position: middle of the first window,
+-- as parts of the screen.
+local anchor, example
+local dragged = false
+
+local function Placed()
+	local p = enabled and db.position
+	local function part(v) return type(v) == "number" and v >= 0 and v <= 1 end
+	return type(p) == "table" and part(p.x) and part(p.y) and p or nil
+end
+
+-- The stack grows towards the middle of the screen.
+local function Direction(y)
+	return y > 0.5 and -1 or 1
+end
+
+local function PutAnchor(x, y)
+	anchor:ClearAllPoints()
+	anchor:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x, y)
+end
+
+local function EachPlaced(fn)
+	local container = GroupLootContainer
+	for i, window in pairs(container and container.rollFrames or {}) do fn(window, i, container) end
+end
+
+local wasPlaced = false
+local function Arrange()
+	local place = Placed()
+	if anchor and place and not dragged then
+		PutAnchor(place.x * UIParent:GetWidth(), place.y * UIParent:GetHeight())
+	end
+	if not (anchor and (place or dragged or wasPlaced)) then return end
+	local hang = place or dragged
+	EachPlaced(function(window, i, container)
+		window:ClearAllPoints()
+		if hang then
+			window:SetPoint("CENTER", anchor, "CENTER", 0, STACK * (i - 1) * (anchor.way or 1))
+		else
+			window:SetPoint("CENTER", container, "BOTTOM", 0, (container.reservedSize or STACK) * (i - 0.5))
+		end
+		if example then example:Hide() end
+	end)
+	wasPlaced = hang and true or false
+end
+
+local function FinishDrag()
+	if not dragged then return end
+	dragged = false
+	anchor:StopMovingOrSizing()
+	local x, y = anchor:GetCenter()
+	local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+	if x and width > 0 and height > 0 then
+		db.position = { x = Skin.Clamp(x / width, 0, 1), y = Skin.Clamp(y / height, 0, 1) }
+		anchor.way = Direction(db.position.y)
+	end
+	Arrange()
+end
+
+-- window: a roll window, nil: the example
+local function StartDrag(window)
+	if dragged or not db.movable then return end
+	if window then
+		local index
+		EachPlaced(function(other, i) if other == window then index = i end end)
+		local x, y = window:GetCenter()
+		if not (index and x) then return end
+		if not Placed() then anchor.way = 1 end -- as the game stacks them
+		PutAnchor(x, y - STACK * (index - 1) * (anchor.way or 1))
+	end
+	dragged = true
+	Arrange()
+	anchor:StartMoving()
+end
+
+-- Below the buttons and the icon of the window, which keep their clicks and tooltips.
+local function Handle(window, level)
+	local handle = CreateFrame("Frame", nil, window)
+	handle:SetAllPoints(window)
+	handle:SetFrameLevel(level)
+	handle:RegisterForDrag("LeftButton")
+	return handle
+end
+
+local handles = {}
+local function LayoutRolls()
+	if enabled and not anchor then
+		anchor = CreateFrame("Frame", nil, UIParent)
+		anchor:SetSize(ROLL_W, ROLL_H)
+		anchor:SetMovable(true)
+		anchor:SetClampedToScreen(true)
+		anchor:EnableMouse(false)
+		for i = 1, ROLLS do
+			local window = _G["GroupLootFrame" .. i]
+			if window then
+				local handle = Handle(window, window:GetFrameLevel())
+				handle:SetScript("OnDragStart", function() StartDrag(window) end)
+				handle:SetScript("OnDragStop", FinishDrag)
+				handle:SetScript("OnHide", FinishDrag) -- the roll is over
+				handles[#handles + 1] = handle
+			end
+		end
+		if type(GroupLootContainer_Update) == "function" then hooksecurefunc("GroupLootContainer_Update", Arrange) end
+	end
+	if not anchor then return end
+	for _, handle in ipairs(handles) do handle:EnableMouse(enabled and db.movable) end
+	local place = Placed()
+	if place then anchor.way = Direction(place.y) end
+	if example and not enabled then example:Hide() end
+	Arrange()
+end
+
+-- A window to drag while nothing is being rolled for
+local function ShowExample()
+	if not (enabled and anchor) then return end
+	if not example then
+		example = CreateFrame("Frame", nil, anchor)
+		example:SetAllPoints(anchor)
+		example:SetFrameStrata("FULLSCREEN_DIALOG") -- in front of the settings
+		example.ground = example:CreateTexture(nil, "BACKGROUND")
+		example.ground:SetAllPoints(example)
+		example.ground:SetColorTexture(0.04, 0.04, 0.05, 0.92)
+		example.text = example:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+		example.text:SetPoint("TOP", example, "TOP", 0, -8)
+		example.text:SetText("Need, greed and pass windows\nDrag me to a new place")
+		example.handle = Handle(example, example:GetFrameLevel())
+		example.handle:EnableMouse(true)
+		example.handle:SetScript("OnDragStart", function() StartDrag() end)
+		example.handle:SetScript("OnDragStop", FinishDrag)
+		example.handle:SetScript("OnHide", FinishDrag)
+		example.done = CreateFrame("Button", nil, example, "UIPanelButtonTemplate")
+		example.done:SetFrameLevel(example:GetFrameLevel() + 3)
+		example.done:SetSize(90, 20)
+		example.done:SetPoint("BOTTOM", example, "BOTTOM", 0, 6)
+		example.done:SetText("Done")
+		example.done:SetScript("OnClick", function() example:Hide() end)
+	end
+	if art then PaintSurround(Surround(example, 0.42, 2, 0, {})) end
+	if not Placed() then PutAnchor(UIParent:GetWidth() / 2, UIParent:GetHeight() * 0.3) end
+	example:Show()
+end
+
+local function ResetPlace()
+	db.position = nil
+	if example then example:Hide() end
+	Arrange()
+end
+
+Loot.actions = {
+	{ title = "Need, greed and pass windows", label = "Move", run = ShowExample },
+	{ title = "Need, greed and pass windows", label = ns.L.reset, run = ResetPlace },
+}
+
+---------------------------------------------------------------------------
 -- Layout
 ---------------------------------------------------------------------------
 
@@ -353,6 +515,7 @@ local function Layout()
 	Clear()
 	if art then SurroundPanels() end
 	for _, entry in pairs(surrounds) do PaintSurround(entry) end
+	LayoutRolls()
 	if enabled then Refresh() end
 end
 

@@ -52,6 +52,7 @@ GroupLootFrame1, GroupLootFrame2 = rollWindow(1), rollWindow(2)
 GroupLootFrame2.shown = false
 GroupLootFrame_SetupItemDisplay = function() end
 MasterLooterFrame_Show = function() end
+GroupLootContainer_Update = function() end
 local hooks = {}
 hooksecurefunc = function(on, name, fn)
     if type(on) == "string" then hooks[on] = name else hooks[on] = fn end
@@ -179,6 +180,62 @@ assert(LootFrame.NineSlice.alpha == 0 and mine[1].shown)
 hooks.MasterLooterFrame_Show()
 assert(MasterLooterFrame.Item.IconBorder.alpha == 0)
 
+-- The roll windows: where the game puts them, until the player drags one.
+local function sized(f, w, h, x, y) f.GetWidth, f.GetHeight, f.GetCenter = function() return w end, function() return h end, function() return x, y end end
+sized(UIParent, 1000, 800)
+local places = {}
+for i, window in ipairs({GroupLootFrame1, GroupLootFrame2}) do
+    window.ClearAllPoints = function() places[window] = nil end
+    window.SetPoint = function(_, point, to, at, x, y) places[window] = {to=to, at=at, y=y} end
+    sized(window, 277, 67, 500, 150 + 100 * i)
+end
+GroupLootContainer = {rollFrames={GroupLootFrame1, GroupLootFrame2}, reservedSize=100}
+local anchor, grips = nil, {}
+for _, f in ipairs(made) do
+    if f.parent == GroupLootFrame1 or f.parent == GroupLootFrame2 then if f.scripts.OnDragStart then grips[f.parent] = f end end
+end
+local grip, second = grips[GroupLootFrame1], grips[GroupLootFrame2]
+assert(grip and second and grip.level == GroupLootFrame1.level, "buttons and icon stay above it")
+local update = assert(hooks.GroupLootContainer_Update)
+update()
+assert(next(places) == nil, "never touched before a drag")
+for _, f in ipairs(made) do if f.parent == UIParent and not anchor and not f.scripts.OnEvent and not f.scripts.OnSizeChanged and f.StartMoving then anchor = f end end
+local at, moving
+anchor.SetPoint = function(_, _, _, _, x, y) at = {x, y} end
+anchor.StartMoving, anchor.StopMovingOrSizing = function() moving = true end, function() moving = false end
+db.movable = false grip.scripts.OnDragStart() assert(not moving)
+db.movable = true second.scripts.OnDragStart() -- the upper one of two
+assert(moving and at[1] == 500 and at[2] == 250 and places[GroupLootFrame1].to == anchor and places[GroupLootFrame1].y == 0 and places[GroupLootFrame2].y == 100)
+sized(anchor, 277, 67, 300, 600)
+second.scripts.OnDragStop()
+assert(not moving and db.position.x == .3 and db.position.y == .75 and places[GroupLootFrame2].y == -100, "in the upper half they stack downwards")
+places = {} at = nil
+update() -- the next roll
+assert(at[1] == 300 and at[2] == 600 and places[GroupLootFrame1].to == anchor)
+grip.scripts.OnDragStart() sized(anchor, 277, 67, 700, 200) grip.scripts.OnHide() -- the roll ends while it is being dragged
+assert(not moving and db.position.x == .7 and places[GroupLootFrame2].y == 100)
+part:SetEnabled(false) c:flush()
+assert(places[GroupLootFrame1].to == GroupLootContainer and places[GroupLootFrame2].y == 150)
+part:SetEnabled(true) c:flush()
+assert(places[GroupLootFrame1].to == anchor)
+-- Without a roll: an example to drag, and the way back
+local show, reset = part.actions[1].run, part.actions[2].run
+GroupLootContainer.rollFrames = {}
+show()
+local example for _, f in ipairs(made) do if f.parent == anchor and f.done then example = f end end
+assert(example.shown)
+example.handle.scripts.OnDragStart() assert(moving)
+sized(anchor, 277, 67, 100, 100) example.handle.scripts.OnDragStop()
+assert(not moving and db.position.x == .1 and example.shown)
+example.done.scripts.OnClick() assert(not example.shown)
+show() GroupLootContainer.rollFrames = {GroupLootFrame1} update()
+assert(not example.shown and places[GroupLootFrame1].to == anchor, "a real roll takes its place")
+reset()
+assert(db.position == nil and places[GroupLootFrame1].to == GroupLootContainer and places[GroupLootFrame1].y == 50)
+places = {} update() assert(next(places) == nil)
+db.position = {x="left", y=5} update() assert(next(places) == nil, "broken saved data")
+db.position, GroupLootContainer = nil, nil
+
 -- Off: as if we had never been there, and the hooks stay quiet.
 part:SetEnabled(false)
 c:flush()
@@ -189,6 +246,6 @@ assert(textOf(w) == "")
 part:SetEnabled(true)
 c:flush()
 assert(textOf(a) == "Upgrade")
-for name in ("LootFrame GroupLootHistoryFrame GamepadGroupLootRollFrame MasterLooterFrame GroupLootFrame1 GroupLootFrame2 GroupLootFrame_SetupItemDisplay MasterLooterFrame_Show hooksecurefunc GetLootSlotLink GetLootSlotInfo GetLootRollItemLink GetLootRollItemInfo RollOnLoot LootSlot C_Item ITEM_QUALITY_COLORS CreateColor"):gmatch("%S+") do _G[name] = nil end
+for name in ("LootFrame GroupLootHistoryFrame GamepadGroupLootRollFrame MasterLooterFrame GroupLootFrame1 GroupLootFrame2 GroupLootFrame_SetupItemDisplay GroupLootContainer_Update MasterLooterFrame_Show hooksecurefunc GetLootSlotLink GetLootSlotInfo GetLootRollItemLink GetLootRollItemInfo RollOnLoot LootSlot C_Item ITEM_QUALITY_COLORS CreateColor"):gmatch("%S+") do _G[name] = nil end
 for name, value in pairs(kept) do _G[name] = value end
 c.timers = {}

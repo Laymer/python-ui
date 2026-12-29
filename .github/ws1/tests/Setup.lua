@@ -11,7 +11,9 @@ local function fake(space)
         local code = read("PythonUI/Skins/" .. file .. ".lua")
         local defaults, options = assert(code:match("defaults = (%b{})"), id), {}
         assert(code:find('id = "' .. id .. '"', 1, true))
-        local component = {id=id, title=id, defaults=assert(loadstring("return " .. defaults))(), options=options,
+        defaults = assert(loadstring("return " .. defaults))()
+        if file == "SmallArt" then defaults.aggro = true end -- an option of the party only
+        local component = {id=id, title=id, defaults=defaults, options=options,
             OnInitialize=noop, ApplyTheme=noop, SetScale=noop, SetEnabled=noop}
         for key, kind in code:gmatch('{ key = "(%w+)", label = "[^"]+", type = "(%w+)"') do
             if kind == "toggle" then options[#options + 1] = {key=key, type=kind, label=key} end

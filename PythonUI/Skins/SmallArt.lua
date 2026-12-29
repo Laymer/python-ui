@@ -58,9 +58,10 @@ end
 local Small = {}
 Small.__index = Small
 
--- place: see UnitArt.lua. choose(): its theme (nil: keep Blizzard's look) and whether it is gray. Out of combat only.
-local function NewSmall(host, place, part, choose)
-	local self = setmetatable({ host = host, art = UnitArt.New(host, place), part = part, choose = choose }, Small)
+-- place: see UnitArt.lua. choose(): its theme (nil: keep Blizzard's look) and whether it is gray.
+-- unitOf(): whose aggro makes it flash, nil: nobody's. Out of combat only.
+local function NewSmall(host, place, part, choose, unitOf)
+	local self = setmetatable({ host = host, art = UnitArt.New(host, place), part = part, choose = choose, unitOf = unitOf }, Small)
 	self.art.frame:Hide()
 	host:HookScript("OnShow", function() self:Update() end)
 	return self
@@ -84,6 +85,8 @@ function Small:Update(force)
 	elseif not shown then
 		self.theme = nil
 	end
+	local unit = shown and not gray and part.db.aggro and self.unitOf and self.unitOf()
+	art:SetAlarm(unit and UnitArt.HasAggro(unit))
 	art.frame:SetShown(shown)
 end
 
@@ -175,6 +178,9 @@ local function FindParty(part)
 			part.frames[host] = NewSmall(host, PARTY, part, function()
 				local place = host.layoutIndex
 				if type(place) == "number" and EXAMPLES[place] then return ThemeOfMember(part.db, place) end
+			end, function()
+				local place = host.layoutIndex
+				return type(place) == "number" and EXAMPLES[place] and "party" .. place or nil
 			end)
 		end
 	end
@@ -189,13 +195,14 @@ local function FindParty(part)
 	pets()
 	ns.Inspect:Watch(part.Update)
 	Listen("GROUP_ROSTER_UPDATE PLAYER_ENTERING_WORLD", nil, function() C_Timer.After(0, roster) end)
+	Listen("PLAYER_REGEN_ENABLED", nil, part.Update)
 	Listen("CVAR_UPDATE", nil, function(_, _, name)
 		if name ~= "showPartyPets" then return end
 		pets()
 		part.Update()
 	end)
 	for index = 1, 4 do
-		Listen("UNIT_HEALTH UNIT_CONNECTION UNIT_FLAGS UNIT_NAME_UPDATE", "party" .. index, part.Update)
+		Listen("UNIT_HEALTH UNIT_CONNECTION UNIT_FLAGS UNIT_NAME_UPDATE UNIT_THREAT_SITUATION_UPDATE", "party" .. index, part.Update)
 	end
 	PartyFrame:HookScript("OnShow", function() C_Timer.After(0, part.Refresh) end)
 	if EventRegistry then
@@ -211,7 +218,9 @@ local whose = { key = "whose", label = "Whose look", type = "select", choices = 
 	{ value = "mine", label = "Your own, for everyone" },
 } }
 local party = { id = "party", title = "Party Frames", defaults = Defaults(), options = Options(whose) }
-party.defaults.whose, party.defaults.style = "spec", "medium"
+party.defaults.whose, party.defaults.style, party.defaults.aggro = "spec", "medium", true
+party.options[#party.options + 1] = { key = "aggro", label = "Flash when a member has aggro", type = "toggle",
+	tooltip = "In the color of that member's art, while a creature is attacking the member." }
 for key, value in pairs(PRESETS.medium) do party.defaults[key] = value end
 Create(party, FindParty)
 

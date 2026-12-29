@@ -72,8 +72,8 @@ local function addComponent(main, entry)
                 end
             end)
     end
-    if c == ns.SpecWindow then
-        layout:AddInitializer(CreateSettingsButtonInitializer(L.window, L.reset, function() c:Reset() end, nil, true))
+    for _, action in ipairs(c.actions or {}) do
+        layout:AddInitializer(CreateSettingsButtonInitializer(action.title, action.label, action.run, nil, true))
     end
 end
 

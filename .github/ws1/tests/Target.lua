@@ -50,7 +50,7 @@ for name in ([[EnableMouse SetAllPoints SetBlendMode SetLooping SetSmoothing Set
 end
 function object:SetVertexColor(...) self.color = {...} end
 function object:CreateTexture() local t = new(self); self.textures[#self.textures+1] = t; return t end
-function object:CreateAnimationGroup() return new(self) end
+function object:CreateAnimationGroup() local g = new(self); self.pulse = self.pulse or g; return g end
 function object:CreateAnimation() return new(self) end
 function object:Play() self.playing = true end
 function object:Stop() self.playing = false end
@@ -192,6 +192,21 @@ assert(asked == 7 and not frame.shown)
 target({guid="b", class="ROGUE", player=true, near=true})
 rounds(3)
 assert(asked == 7)
+
+-- A player who is attacked flashes, a creature does not.
+local status
+UnitThreatSituation = function(who) assert(who == "target") return status end
+local pulse
+for _, t in ipairs(frame.textures) do if t.path and t.path:find("Halo") then pulse = t.pulse end end
+local function threat(value) status = value frame.scripts.OnEvent(frame, "UNIT_THREAT_SITUATION_UPDATE", "target") return pulse.playing or false end
+assert(pulse and not threat(1) and threat(2) and threat(3) and not threat(c.secret) and threat(3))
+target({guid="wolf", kind=1, reaction=2, player=false, fight=true})
+assert(not pulse.playing and not threat(3))
+target({guid="b", class="ROGUE", player=true, near=true})
+assert(pulse.playing)
+db.aggro = false assert(not threat(3))
+db.aggro = true assert(threat(3) and not threat(nil))
+UnitThreatSituation = nil
 
 -- An enemy that cannot be inspected gives the specialization away: by spells and by buffs of its own.
 local oldSpell, oldAuras, oldSecrets = C_Spell, C_UnitAuras, C_Secrets

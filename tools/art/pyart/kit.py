@@ -7,7 +7,7 @@ from . import pad
 from .render import Canvas, over, rgb
 from .shapes import Shape, T, poly
 from .theme import HALF, Pen, render_border
-from .wrap import SmokeOnly, Surface, crown, flanks, portrait, render_caps, ring_smoke, sigils, strip_smoke
+from .wrap import SmokeOnly, Surface, crown, flanks, medallion, portrait, render_caps, ring_smoke, sigils, strip_smoke, window
 
 SIZES = dict(buttonBorder=(128, 128), buttonBackdrop=(128, 128), buttonHover=(128, 128), buttonPressed=(128, 128),
              buttonGlow=(128, 128), barPlate=(512, 128), minimapRing=(512, 512), minimapOrnament=(512, 512),
@@ -15,7 +15,7 @@ SIZES = dict(buttonBorder=(128, 128), buttonBackdrop=(128, 128), buttonHover=(12
              barBack=(1024, 512), barFront=(1024, 512), barSmoke=(512, 256), barCaps=(512, 256), minimapSmoke=(256, 256),
              minimapCrown=(512, 512), minimapFlanks=(512, 256), minimapSigils=(256, 256), portraitRing=(256, 256),
              frameBorder=(256, 256), padWrap=(512, 256), padButton=(256, 128), portraitDress=(256, 256),
-             windowCrest=(128, 128))
+             windowCrest=(256, 256), windowWrap=(512, 512))
 GLOW = 1.25  # the proc glow is shown this much larger than the frame
 KEYS = tuple(SIZES)
 
@@ -176,14 +176,6 @@ def header(th):
     return over(layer, over(dark, a))
 
 
-def on_dark(e, n=128):
-    """An emblem in the middle of a square, with a soft dark edge that sets it off from the game world."""
-    h, w = e.shape[:2]
-    a = np.zeros((n, n, 4))
-    a[(n - h) // 2:(n - h) // 2 + h, (n - w) // 2:(n - w) // 2 + w] = e
-    return over(a, flat((0, 0, 0), np.clip(ndi.gaussian_filter(a[..., 3], 3) * 1.1, 0, .8)))
-
-
 def bleed(a):
     """Spread edge colors 6 px into transparent pixels; clear the rest."""
     al = (a[..., 3] * 255 + .5).astype(int)
@@ -194,7 +186,7 @@ def bleed(a):
     return a
 
 
-GROUPS = ('bar', 'ring', 'crown', 'portrait', 'small', 'smoke', 'caps', 'signs', 'dress')  # slowest first
+GROUPS = ('bar', 'ring', 'crown', 'portrait', 'small', 'smoke', 'caps', 'signs', 'window', 'dress')  # slowest first
 
 
 def shared():
@@ -222,7 +214,7 @@ def render_group(th, w, group, kind='smoke'):
         d = dict(buttonBorder=b, buttonBackdrop=backdrop(th), buttonHover=hover(th, b), buttonPressed=pressed(th, b),
                  buttonGlow=(g := glow(th, b)), padButton=pad.buttons(b, g), barPlate=plate(th, 512, 128, 32, 16, .78, 9, w.rail),
                  windowPanel=plate(th, 256, 256, 48, 27, 1.25, 8), windowHeader=header(th),
-                 frameBorder=plate(th, 256, 256, 48, 27, 1.25, 8, w.rail, True), windowCrest=on_dark(emblem(th, 108)))
+                 frameBorder=plate(th, 256, 256, 48, 27, 1.25, 8, w.rail, True))
     elif group == 'smoke':
         s, seed = SmokeOnly('bar'), zlib.crc32(th.id.encode()) % 100000
         w.wrap(s)
@@ -233,6 +225,8 @@ def render_group(th, w, group, kind='smoke'):
         d = dict(minimapCrown=crown(th, w))
     elif group == 'portrait':
         d = dict(portraitRing=portrait(th, w))
+    elif group == 'window':
+        d = dict(windowWrap=window(th, w), windowCrest=medallion(th, w, ground(th), emblem(th, 162)))
     elif group == 'signs':
         d = dict(minimapSigils=sigils(th))
     else:

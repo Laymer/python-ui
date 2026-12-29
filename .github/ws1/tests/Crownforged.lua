@@ -95,7 +95,7 @@ local function check(token, key, leader)
         assert(path == dir .. field:sub(1, 1):upper() .. field:sub(2) .. ".tga", path)
         count = count + 1
     end
-    assert(count == 24)
+    assert(count == 25)
 end
 for token, specs in pairs(ns.Classes) do
     setClass(token)

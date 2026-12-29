@@ -32,6 +32,12 @@ function object:GetAtlas() return self.atlas end
 function object:GetRegions() return unpack(self.regions) end
 function object:GetChildren() return unpack(self.children) end
 function object:GetWidth() return 37 end
+function object:GetSize() return self.width or 338, self.height or 496 end
+function object:SetSize(w, h) assert(w > 0 and h > 0); self.width, self.height = w, h end
+function object:Show() self.shown = true end
+function object:Hide() self.shown = false end
+function object:SetPoint(point, x, y) if type(x) == "number" then self.x, self.y = x, y end end
+function object:SetTexCoord(...) self.coords = {...} end
 function object:GetID() return self.id end
 function object:GetNormalTexture() end
 UIParent = new("Frame")
@@ -87,7 +93,7 @@ local world = setmetatable({Components={Register=function(_, it) part = it end},
 local fighting = false
 function world:RunOutOfCombat(_, fn) if fighting then waiting = fn else fn() end end
 for _, file in ipairs({"Util", "Windows"}) do assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", world) end
-local textures = {frameBorder="f", windowPanel="p", portraitRing="r", padButton="o", windowCrest="c", buttonBorder="b"}
+local textures = {frameBorder="f", windowPanel="p", portraitRing="r", padButton="o", windowCrest="c", buttonBorder="b", windowWrap="w", minimapFlanks="m"}
 local theme = {name="x", colors={accent={1, 0, 0, 1}}, textures=textures, style={}}
 local db = {}
 for k, v in pairs(part.defaults) do db[k] = v end
@@ -112,10 +118,59 @@ CharacterFrame.NineSlice.level, CharacterFrame.PortraitContainer.level = 900, 80
 CharacterFrame.hooks.OnShow()
 for _, f in ipairs(CharacterFrame.children) do if find(f, "c") == 1 then assert(f.level > 900 and f.level < 910) end end
 
+-- The large art: once behind the window and once as a band on its edge, without gaps, also after a resize.
+local function wraps(window, host)
+    local back, front
+    for _, frame in ipairs(all) do
+        if frame.kind == "Frame" and frame.parent then
+            for _, t in ipairs(frame.regions) do
+                if t.path == "w" then
+                    if frame.parent == window and frame.level < window.level + 100 then back = frame elseif frame.parent.parent == host then front = frame end
+                end
+            end
+        end
+    end
+    return back, front
+end
+local function covers(frame, width, x0, band) -- the top side from x0 to the right end
+    local list = {}
+    for _, t in ipairs(frame.regions) do
+        if t.path == "w" and t.shown and t.y == band then list[#list + 1] = t end
+    end
+    table.sort(list, function(a, b) return a.x < b.x end)
+    assert(math.abs(list[1].x - x0) < .01)
+    local x = x0
+    for _, t in ipairs(list) do
+        assert(math.abs(t.x - x) < .01, "gap") -- each piece starts where the last one ends
+        for _, c in ipairs(t.coords) do assert(c >= 0 and c <= 1) end
+        x = x + t.width
+    end
+    assert(math.abs(x - (width + band)) < .01)
+    return #list
+end
+local back, front = wraps(QuestFrame, QuestFrame)
+assert(back.level < QuestFrame.level and front.level > QuestFrame.NineSlice.level)
+assert(find(back, "m") == 2 and covers(back, 338, -40, 40) == 4 and covers(front, 338, 49, 3) == 3)
+QuestFrame.width = 1154
+QuestFrame.hooks.OnSizeChanged()
+local wide = covers(back, 1154, -40, 40)
+covers(front, 1154, 49, 3)
+QuestFrame.width = 338
+QuestFrame.hooks.OnSizeChanged()
+assert(wide > 9 and covers(back, 338, -40, 40) == 4)
+back, front = wraps(WorldMapFrame, border)
+assert(back.level < WorldMapFrame.level and back.shown) -- behind the map's own tabs, not above them
+db.wrap = false
+part:ApplyTheme(theme)
+assert(not back.shown and find(border, "f") == 8 and find(border, "w") == 0) -- the slim border and the title's line
+db.wrap = true
+part:ApplyTheme(theme)
+assert(back.shown and find(border, "f") == 1 and find(border, "w") > 0)
+
 -- The map in full size keeps the look of the game.
 full = true
 WorldMapFrame.hooks.OnSizeChanged()
-assert(metal(border) == 8 and find(border, "c") == 0 and metal(QuestFrame) == 0)
+assert(metal(border) == 8 and find(border, "c") == 0 and not back.shown and metal(QuestFrame) == 0)
 full = false
 WorldMapFrame.hooks.OnSizeChanged()
 assert(metal(border) == 0 and find(border, "c") == 1)
@@ -157,7 +212,7 @@ for _, off in ipairs({function() part:ApplyTheme({textures={}}) end, function() 
     assert(metal(CharacterFrame) == 0 and find(CharacterHeadSlot, "b") > 0)
     off()
     for _, host in ipairs({CharacterFrame, QuestFrame, GossipFrame, border, PlayerSpellsFrame}) do
-        assert(metal(host) == 8 and find(host, "p") + find(host, "f") + find(host, "r") + find(host, "c") == 0)
+        assert(metal(host) == 8 and find(host, "p") + find(host, "f") + find(host, "r") + find(host, "c") + find(host, "w") + find(host, "m") == 0)
     end
     assert(divider.alpha == 1 and CharacterHeadSlot.IconBorder.alpha == 1 and find(CharacterHeadSlot, "b") == 0)
 end

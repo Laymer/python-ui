@@ -10,7 +10,7 @@ The [recipes](themes/crownforged) trace the crest, left flank and jewel separate
 
 The reference board and complete frames guided the visual review. The collection's gallery, example portraits, ability icons and sample text are excluded from the build. Synthetic icons, terrain, text and portrait placeholders in the review images are for offline inspection only.
 
-The crests on top of the windows (`WindowCrest.tga`) show the procedural emblem of each theme, and for the three Crownforged Warriors the crest of their ring from the same sources as the rest of their art.
+The frames around the windows (`WindowWrap.tga`) and the medallions on top of them (`WindowCrest.tga`) are drawn by the same procedural recipes as the art around the action bars. For the three Crownforged Warriors they are assembled from the same sources as the rest of their art.
 
 The decorations for the portrait dragon (`PortraitDress.tga`) are procedural for all 36 themes, also for the Crownforged Warriors. They are drawn to fit the outline of the dragon in the separate Mytikas addon. That picture is neither part of this repository nor of the addon; previews show a simple stand-in.
 

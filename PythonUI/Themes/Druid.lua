@@ -36,6 +36,7 @@ ns.Themes:Register("DRUID", "BALANCE", {
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\WindowCrest.tga",
+        windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\WindowWrap.tga",
     },
 })
 
@@ -74,6 +75,7 @@ ns.Themes:Register("DRUID", "FERAL", {
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\WindowCrest.tga",
+        windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\WindowWrap.tga",
     },
 })
 
@@ -112,6 +114,7 @@ ns.Themes:Register("DRUID", "RESTORATION", {
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\WindowCrest.tga",
+        windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\WindowWrap.tga",
     },
 })
 
@@ -150,5 +153,6 @@ ns.Themes:Register("DRUID", "DEFAULT", {
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\WindowCrest.tga",
+        windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Default\\WindowWrap.tga",
     },
 })

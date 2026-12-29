@@ -152,15 +152,16 @@ watch(w)
 drawn = {}
 verdicts.roll7 = {kind="upgrade"}
 hooks.GroupLootFrame_SetupItemDisplay(w)
-local need, greed
-for _, t in ipairs(drawn) do
-    if t.path and t.path:find("RollNeed.tga", 1, true) then need = t elseif t.path and t.path:find("RollGreed.tga", 1, true) then greed = t end
+local need, greed, swell
+for _, t in ipairs(drawn) do -- two rings each: a steady one and a paler one that swells
+    if t.path and t.path:find("RollNeed.tga", 1, true) then need, swell = need or t, t elseif t.path and t.path:find("RollGreed.tga", 1, true) then greed = greed or t end
 end
+assert(swell ~= need and swell.shown and swell.color[1] > need.color[1] and need.alpha == 1)
 assert(need.w == 48 and greed.w == 48 and need.at == w.LootButtonContainer.NeedButton and greed.at == w.LootButtonContainer.GreedButton) -- each around its own button
 assert(textOf(w) == "Upgrade" and need.shown and not greed.shown and need.color[1] == 0.1)
 rolls.need = false
 hooks.GroupLootFrame_SetupItemDisplay(w)
-assert(textOf(w) == "Upgrade" and not need.shown) -- the game does not allow it
+assert(textOf(w) == "Upgrade" and not need.shown and not swell.shown) -- the game does not allow it
 rolls.need, count = true, 1
 verdicts.roll7 = {kind="sell", price=12000}
 hooks.GroupLootFrame_SetupItemDisplay(w)

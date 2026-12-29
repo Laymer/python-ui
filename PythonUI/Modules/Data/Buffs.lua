@@ -28,6 +28,8 @@ local WINDFURY, FLAMETONGUE, ROCKBITER = { 16362, 10486, 8235, 8232 }, { 16342, 
     { 16316, 16315, 16314, 10399, 8019, 8018, 8017 }
 local MAGE_ARMOR, ICE_ARMOR = { 22783, 22782, 6117 }, { 10220, 10219, 7320, 7302, 7301, 7300, 168 }
 local THORNS = { 9910, 9756, 8914, 1075, 782, 467 }
+local FORTITUDE, SPIRIT = { 10938, 10937, 2791, 1245, 1244, 1243 }, { 27841, 14819, 14818, 14752 }
+local INTELLECT, MARK = { 10157, 10156, 1461, 1460, 1459 }, { 9885, 9884, 8907, 5234, 6756, 5232, 1126 }
 
 ns.Buffs = {
     WARRIOR = { all = { { spells = { 11551, 11550, 11549, 6192, 5242, 6673 }, group = true } } },
@@ -45,8 +47,8 @@ ns.Buffs = {
     PRIEST = {
         SHADOW = { { spells = { 15473 } } },
         all = {
-            { spells = { 10938, 10937, 2791, 1245, 1244, 1243 }, auras = { 21562 } },
-            { spells = { 27841, 14819, 14818, 14752 }, auras = { 27681 } },
+            { spells = FORTITUDE, auras = { 21562 } },
+            { spells = SPIRIT, auras = { 27681 } },
             { spells = { 10952, 10951, 1006, 602, 7128, 588 } },
         },
     },
@@ -65,11 +67,23 @@ ns.Buffs = {
         ARCANE = { { spells = first(MAGE_ARMOR, ICE_ARMOR), auras = { 168, 7302, 6117 } } },
         FIRE = { { spells = first(MAGE_ARMOR, ICE_ARMOR), auras = { 168, 7302, 6117 } } },
         DEFAULT = { { spells = first(ICE_ARMOR, MAGE_ARMOR), auras = { 168, 7302, 6117 } } },
-        all = { { spells = { 10157, 10156, 1461, 1460, 1459 }, auras = { 23028 } } },
+        all = { { spells = INTELLECT, auras = { 23028 } } },
     },
     WARLOCK = { all = { { spells = { 11735, 11734, 11733, 1086, 706, 696, 687 }, auras = { 687, 706 } } } },
     DRUID = {
         FERAL = { { spells = THORNS, group = true } },
-        all = { { spells = { 9885, 9884, 8907, 5234, 6756, 5232, 1126 }, auras = { 21849 } } },
+        all = { { spells = MARK, auras = { 21849 } } },
     },
+}
+
+-- The buffs that a class casts on the other members of its party. Shouts, auras and totems reach the whole party on
+-- their own, so nobody has to be reminded of a member.
+--
+--   only     "mana": classes with mana only, "tank": tanks only
+--   tank, melee, caster   instead of spells: what suits the member, the best choice first
+ns.PartyBuffs = {
+    PRIEST = { { spells = FORTITUDE, auras = { 21562 } }, { spells = SPIRIT, auras = { 27681 }, only = "mana" } },
+    MAGE = { { spells = INTELLECT, auras = { 23028 }, only = "mana" } },
+    DRUID = { { spells = MARK, auras = { 21849 } }, { spells = THORNS, only = "tank" } },
+    PALADIN = { { tank = first(KINGS, MIGHT), melee = first(MIGHT, KINGS), caster = first(WISDOM, KINGS), auras = BLESSINGS } },
 }

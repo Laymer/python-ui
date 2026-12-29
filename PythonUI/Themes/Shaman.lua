@@ -34,6 +34,7 @@ ns.Themes:Register("SHAMAN", "ELEMENTAL", {
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\FrameBorder.tga",
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\PadButton.tga",
+        portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\PortraitDress.tga",
     },
 })
 
@@ -70,6 +71,7 @@ ns.Themes:Register("SHAMAN", "ENHANCEMENT", {
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\FrameBorder.tga",
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\PadButton.tga",
+        portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\PortraitDress.tga",
     },
 })
 
@@ -106,6 +108,7 @@ ns.Themes:Register("SHAMAN", "RESTORATION", {
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\FrameBorder.tga",
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\PadButton.tga",
+        portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\PortraitDress.tga",
     },
 })
 
@@ -142,5 +145,6 @@ ns.Themes:Register("SHAMAN", "DEFAULT", {
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\FrameBorder.tga",
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\PadButton.tga",
+        portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Default\\PortraitDress.tga",
     },
 })

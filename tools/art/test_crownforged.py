@@ -12,7 +12,7 @@ import numpy as np
 from scipy import ndimage as ndi
 
 import build
-from pyart import crownforged
+from pyart import crownforged, dress
 from validate import decode
 
 # Original aperture and accents from The-Armory/Art/Layout.json.
@@ -55,6 +55,7 @@ class Crownforged(unittest.TestCase):
         # Freeze the 0.5.0 inputs outside this release's allowlist, including all defaults.
         media = {p.relative_to(ROOT) for p in (ROOT / 'Media').rglob('*.tga')}
         media = {p for p in media if p.parts[1] != 'Monsters'}  # new in 0.9.0
+        media = {p for p in media if p.name != 'PortraitDress.tga'}  # new in 0.9.6
         self.assertEqual(len(media), 796)
         media.remove(Path('Media/Shared/ButtonDepth.tga'))  # new in 0.8.0
         media = {p for p in media if p.name != 'ButtonHover.tga'}  # a ring since 0.9.5
@@ -66,7 +67,7 @@ class Crownforged(unittest.TestCase):
             for block in re.findall(rb'ns.Themes:Register\(.*?\n}\)', file.read_bytes(), re.S):
                 key = '_'.join(re.findall(r'"(\w+)"', block.decode().splitlines()[0]))
                 self.assertNotIn(key, regs)
-                regs[key] = block
+                regs[key] = re.sub(rb' +portraitDress = .*\n', b'', block)  # new in 0.9.6
         self.assertEqual(len(regs), 36)
         for key in IDS:
             del regs[key]
@@ -83,9 +84,10 @@ class Crownforged(unittest.TestCase):
                 self.assertFalse(((alpha > 0) & (alpha < 8/255)).any())
                 # Low alpha must be removed before filling the transparent six-pixel margin.
                 dist, (y, x) = ndi.distance_transform_edt(alpha == 0, return_indices=True)
-                margin = (dist > 0) & (dist < 6)
+                reach = dress.MARGIN if path.name == 'PortraitDress.tga' else 6
+                margin = (dist > 0) & (dist < reach)
                 self.assertTrue(np.array_equal(a[margin, :3], a[y[margin], x[margin], :3]))
-                self.assertFalse(a[dist >= 6, :3].any())
+                self.assertFalse(a[dist >= reach, :3].any())
 
     def test_exact_filter(self):
         with TemporaryDirectory() as work:

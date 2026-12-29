@@ -9,7 +9,7 @@ from lupa import lua51
 import monsters
 import scene
 from build import WORKERS
-from pyart import pad
+from pyart import dress, pad
 from pyart.kit import KEYS, SIZES, lum
 from pyart.render import over
 from pyart.theme import HALF
@@ -135,6 +135,16 @@ def check(item):
             err.append(k + ' covers the middle')
         if max(v.max() for v in (e[0], e[-1], e[:, 0], e[:, -1])) > .2:
             err.append(k + ' is cut off at the edge')
+    # Decorations of the player's dragon: the face, the name and the bars stay clear.
+    e = A['portraitDress'][..., 3]
+    y, x = np.mgrid[0:256, 0:256] + .5 - dress.OFFSET
+    claw = (x > 97) & (x < 128) & (y > 27) & (y < 53)
+    if e[(np.hypot(x - dress.FACE[0], y - dress.FACE[1]) < dress.CLEAR) & ~claw].any() or e[(x > 161) & (y > 48) & (y < 139)].any():
+        err.append('portraitDress covers the portrait or the bars')
+    if max(v.max() for v in (e[0], e[-1], e[:, 0], e[:, -1])) > .2:
+        err.append('portraitDress is cut off at the edge')
+    if (e > .3).mean() < .06:
+        err.append('portraitDress is almost empty')
     e = A['minimapFlanks'][..., 3]
     if max(e[0].max(), e[-1].max(), e[:, 0].max(), e[:, -1].max(), e[:, 254:258].max()) > .2:
         err.append('minimapFlanks is cut off at the edge')

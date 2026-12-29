@@ -9,6 +9,7 @@
 - `themes/wraps.py` holds the art around the action bar and the minimap, one recipe per theme. The same recipe draws both, and `pyart/wrap.py` reuses its parts for the outer minimap art and the portrait ring. `pyart/wrap.py` describes how the bar texture is cut and repeated.
 - `themes/<class>.py` holds colors, button frames and emblems. The Lua files in `PythonUI/Themes/` are generated.
 - `themes/styles.py` says what the effects of each theme look like and how they move.
+- `themes/dragons.py` says what the dragon of the Mytikas addon wears around the player's portrait, one recipe per theme, with the parts in `pyart/dress.py`. Previews show a stand-in for the dragon. `PYTHONUI_DRAGON=<picture>` makes `hud.py` use another one.
 - `pyart/` holds shapes, renderer, motifs and the texture kit.
 - `scene.py DIR [THEME_ID ...]` draws moving previews. It runs the addon's own `BarWrap.lua`, so layout mistakes show up here.
 - `hud.py DIR [--open] [THEME_ID ...]` draws the whole interface with the text of the stat window, from the addon's own Lua files.

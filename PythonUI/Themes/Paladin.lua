@@ -34,6 +34,7 @@ ns.Themes:Register("PALADIN", "HOLY", {
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\FrameBorder.tga",
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\PadButton.tga",
+        portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\PortraitDress.tga",
     },
 })
 
@@ -70,6 +71,7 @@ ns.Themes:Register("PALADIN", "PROTECTION", {
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\FrameBorder.tga",
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\PadButton.tga",
+        portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\PortraitDress.tga",
     },
 })
 
@@ -106,6 +108,7 @@ ns.Themes:Register("PALADIN", "RETRIBUTION", {
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\FrameBorder.tga",
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\PadButton.tga",
+        portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\PortraitDress.tga",
     },
 })
 
@@ -142,5 +145,6 @@ ns.Themes:Register("PALADIN", "DEFAULT", {
         frameBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\FrameBorder.tga",
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\PadButton.tga",
+        portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\PortraitDress.tga",
     },
 })

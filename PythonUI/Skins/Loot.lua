@@ -14,7 +14,6 @@ local LIGHT = 0.24            -- the light of the quality, beyond the icon
 local FLASH = { 0.2, 1, 0.55 } -- from, to, seconds
 local GOLD = { 1, 0.82, 0.25 }
 local STACK = 100             -- from one roll window to the next, as in GroupLootContainer
-local ROLL_W, ROLL_H = 277, 67 -- the example, as large as a roll window
 local COIN = "|TInterface\\MoneyFrame\\UI-GoldIcon:0|t "
 
 local Loot = {
@@ -29,8 +28,8 @@ local Loot = {
 			tooltip = "Shown on items that are no upgrade for you. The price is what a vendor pays, not the auction house." },
 		{ key = "smoke", label = "Smoke", type = "toggle" },
 		{ key = "motion", label = "Moving smoke and flashing", type = "toggle" },
-		{ key = "movable", label = "Drag the need, greed and pass windows", type = "toggle",
-			tooltip = "Hold the left mouse button on a free spot of the window and drag it. All roll windows move together, and the place is kept." },
+		{ key = "movable", label = "Drag roll windows, the loot window and pop-ups", type = "toggle",
+			tooltip = "Hold the left mouse button and drag: need, greed and pass windows by a free spot, the loot window by its title, messages about won items and achievements anywhere. The place is kept. A loot window that opens at the mouse stays there." },
 	},
 }
 ns.LootSkin = Loot
@@ -296,162 +295,172 @@ end
 local Soon = Skin.Debounce(Refresh)
 
 ---------------------------------------------------------------------------
--- Place of the need, greed and pass windows
+-- Places of the windows (Movers.lua)
 ---------------------------------------------------------------------------
 
--- The game stacks them in GroupLootContainer and moves that container itself. It stays where it is: the windows
--- hang on a frame of ours instead, once the player has dragged them. db.position: middle of the first window,
--- as parts of the screen.
-local anchor, example
-local dragged = false
-
-local function Placed()
-	local p = enabled and db.position
-	local function part(v) return type(v) == "number" and v >= 0 and v <= 1 end
-	return type(p) == "table" and part(p.x) and part(p.y) and p or nil
+local function PaintExample(example)
+	if art then PaintSurround(Surround(example, 0.42, 2, 0, {})) end
 end
 
--- The stack grows towards the middle of the screen.
-local function Direction(y)
-	return y > 0.5 and -1 or 1
+local function ScaleOf(frame)
+	return frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
 end
 
-local function PutAnchor(x, y)
-	anchor:ClearAllPoints()
-	anchor:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x, y)
-end
-
-local function EachPlaced(fn)
+-- The need, greed and pass windows. The game stacks them in GroupLootContainer and moves that container itself.
+-- It stays where it is. db.position: middle of the first window
+local function EachRoll(fn)
 	local container = GroupLootContainer
 	for i, window in pairs(container and container.rollFrames or {}) do fn(window, i, container) end
 end
 
-local wasPlaced = false
-local function Arrange()
-	local place = Placed()
-	if anchor and place and not dragged then
-		PutAnchor(place.x * UIParent:GetWidth(), place.y * UIParent:GetHeight())
-	end
-	if not (anchor and (place or dragged or wasPlaced)) then return end
-	local hang = place or dragged
-	EachPlaced(function(window, i, container)
-		window:ClearAllPoints()
-		if hang then
-			window:SetPoint("CENTER", anchor, "CENTER", 0, STACK * (i - 1) * (anchor.way or 1))
-		else
-			window:SetPoint("CENTER", container, "BOTTOM", 0, (container.reservedSize or STACK) * (i - 0.5))
+local rolls = Skin.NewMover({ key = "position", title = "Need, greed and pass windows", width = 277, height = 67,
+	x = 0.5, y = 0.3, paint = PaintExample,
+	arrange = function(anchor, way)
+		local any = false
+		EachRoll(function(window, i, container)
+			any = true
+			window:ClearAllPoints()
+			if anchor then
+				window:SetPoint("CENTER", anchor, "CENTER", 0, STACK * (i - 1) * way)
+			else
+				window:SetPoint("CENTER", container, "BOTTOM", 0, (container.reservedSize or STACK) * (i - 0.5))
+			end
+		end)
+		return any
+	end })
+
+local function DragRoll(window)
+	local index
+	EachRoll(function(other, i) if other == window then index = i end end)
+	local x, y = window:GetCenter()
+	if index and x then rolls:Start(x, y - STACK * (index - 1) * rolls:Way()) end
+end
+
+-- The loot window. The game places it whenever it opens, and moves it for other windows. It stays with the mouse
+-- if the player has chosen that, with a controller and in the Edit Mode.
+local placing = false
+local function OwnPlace(window)
+	if not window or GetCVarBool and GetCVarBool("lootUnderMouse") then return false end
+	if InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() then return false end
+	if EditModeManagerFrame and EditModeManagerFrame:IsEditModeActive() then return false end
+	return not (InCombatLockdown() and window:IsProtected())
+end
+
+local lootPlace = Skin.NewMover({ key = "lootPosition", title = "Loot window", width = 220, height = 290,
+	x = 0.2, y = 0.5, paint = PaintExample,
+	arrange = function(anchor)
+		local window = LootFrame
+		if not OwnPlace(window) then return false end
+		if anchor then -- without: the game places it when it opens next
+			placing = true
+			-- The plain functions: the others tell the Edit Mode about a change of its own layout.
+			local clear, set = window.ClearAllPointsBase or window.ClearAllPoints, window.SetPointBase or window.SetPoint
+			clear(window)
+			set(window, "TOPLEFT", anchor, "TOPLEFT", 0, 0)
+			placing = false
 		end
-		if example then example:Hide() end
+		return window:IsShown()
+	end })
+
+local function DragLoot()
+	local window = LootFrame
+	local x, y = window:GetLeft(), window:GetTop()
+	if not (x and OwnPlace(window)) then return end
+	local scale = ScaleOf(window)
+	lootPlace:Start(x * scale + lootPlace.width / 2, y * scale - lootPlace.height / 2)
+end
+
+-- The messages about won items, money and achievements: one stack, in the order of the game
+local GAP = 10
+local function EachAlert(fn)
+	for _, system in ipairs(AlertFrame and AlertFrame.alertFrameSubSystems or {}) do
+		local pool = system.alertFramePool
+		if pool then
+			for alert in pool:EnumerateActive() do fn(alert) end
+		end
+	end
+end
+
+local alerts = Skin.NewMover({ key = "alertPosition", title = "Loot and achievement messages", width = 276, height = 88,
+	x = 0.5, y = 0.25, paint = PaintExample,
+	arrange = function(anchor, way)
+		local before, any = anchor or AlertFrame, false
+		local side, other = "BOTTOM", "TOP"
+		if way < 0 and anchor then side, other = other, side end
+		EachAlert(function(alert)
+			alert:ClearAllPoints()
+			if before == anchor then
+				alert:SetPoint(side, anchor, side, 0, 0)
+			else
+				alert:SetPoint(side, before, other, 0, side == "TOP" and -GAP or GAP)
+			end
+			before, any = alert, true
+		end)
+		return any
+	end })
+
+local function DragAlert()
+	local first
+	EachAlert(function(alert) first = first or alert end)
+	local x, y
+	if first then x, y = first:GetCenter() end
+	if not x then return end
+	-- The first message lies at the lower end of the anchor, or at the upper one.
+	local scale, way = ScaleOf(first), alerts:Way()
+	local _, height = first:GetSize()
+	alerts:Start(x * scale, (y - way * height / 2) * scale + way * alerts.height / 2)
+end
+
+local grabbed = setmetatable({}, { __mode = "k" })
+local function OnAlerts()
+	if not enabled then return end
+	EachAlert(function(alert)
+		if grabbed[alert] then return end
+		grabbed[alert] = true
+		alert:RegisterForDrag("LeftButton") -- a click still does what it did
+		alert:HookScript("OnDragStart", DragAlert)
+		alert:HookScript("OnDragStop", function() alerts:Finish() end)
+		alert:HookScript("OnHide", function() alerts:Finish() end)
 	end)
-	wasPlaced = hang and true or false
+	alerts:Arrange()
 end
 
-local function FinishDrag()
-	if not dragged then return end
-	dragged = false
-	anchor:StopMovingOrSizing()
-	local x, y = anchor:GetCenter()
-	local width, height = UIParent:GetWidth(), UIParent:GetHeight()
-	if x and width > 0 and height > 0 then
-		db.position = { x = Skin.Clamp(x / width, 0, 1), y = Skin.Clamp(y / height, 0, 1) }
-		anchor.way = Direction(db.position.y)
-	end
-	Arrange()
-end
-
--- window: a roll window, nil: the example
-local function StartDrag(window)
-	if dragged or not db.movable then return end
-	if window then
-		local index
-		EachPlaced(function(other, i) if other == window then index = i end end)
-		local x, y = window:GetCenter()
-		if not (index and x) then return end
-		if not Placed() then anchor.way = 1 end -- as the game stacks them
-		PutAnchor(x, y - STACK * (index - 1) * (anchor.way or 1))
-	end
-	dragged = true
-	Arrange()
-	anchor:StartMoving()
-end
-
--- Below the buttons and the icon of the window, which keep their clicks and tooltips.
-local function Handle(window, level)
-	local handle = CreateFrame("Frame", nil, window)
-	handle:SetAllPoints(window)
-	handle:SetFrameLevel(level)
-	handle:RegisterForDrag("LeftButton")
-	return handle
-end
-
-local handles = {}
-local function LayoutRolls()
-	if enabled and not anchor then
-		anchor = CreateFrame("Frame", nil, UIParent)
-		anchor:SetSize(ROLL_W, ROLL_H)
-		anchor:SetMovable(true)
-		anchor:SetClampedToScreen(true)
-		anchor:EnableMouse(false)
+local handles
+local function LayoutPlaces()
+	if enabled and not handles then
+		handles = {}
+		-- Below the buttons and the icon of a window, which keep their clicks and tooltips.
 		for i = 1, ROLLS do
 			local window = _G["GroupLootFrame" .. i]
 			if window then
-				local handle = Handle(window, window:GetFrameLevel())
-				handle:SetScript("OnDragStart", function() StartDrag(window) end)
-				handle:SetScript("OnDragStop", FinishDrag)
-				handle:SetScript("OnHide", FinishDrag) -- the roll is over
+				local handle = rolls:Handle(window, window:GetFrameLevel())
+				handle:SetScript("OnDragStart", function() DragRoll(window) end)
 				handles[#handles + 1] = handle
 			end
 		end
-		if type(GroupLootContainer_Update) == "function" then hooksecurefunc("GroupLootContainer_Update", Arrange) end
+		if type(GroupLootContainer_Update) == "function" then
+			hooksecurefunc("GroupLootContainer_Update", function() rolls:Arrange() end)
+		end
+		if LootFrame and LootFrame.SetPoint then
+			local title = LootFrame.TitleContainer or LootFrame
+			local handle = lootPlace:Handle(LootFrame, title:GetFrameLevel() + 1)
+			handle:ClearAllPoints()
+			handle:SetPoint("TOPLEFT", LootFrame, "TOPLEFT", 4, 0)
+			handle:SetPoint("BOTTOMRIGHT", LootFrame, "TOPRIGHT", -26, -22) -- left of the close button
+			handle:SetScript("OnDragStart", DragLoot)
+			handles[#handles + 1] = handle
+			hooksecurefunc(LootFrame, "SetPoint", function()
+				if not placing then lootPlace:Arrange() end
+			end)
+		end
+		if AlertFrame and AlertFrame.UpdateAnchors then hooksecurefunc(AlertFrame, "UpdateAnchors", OnAlerts) end
 	end
-	if not anchor then return end
-	for _, handle in ipairs(handles) do handle:EnableMouse(enabled and db.movable) end
-	local place = Placed()
-	if place then anchor.way = Direction(place.y) end
-	if example and not enabled then example:Hide() end
-	Arrange()
+	for _, handle in ipairs(handles or {}) do handle:EnableMouse(enabled and db.movable) end
+	for _, mover in ipairs({ rolls, lootPlace, alerts }) do mover:Update(db, enabled) end
 end
 
--- A window to drag while nothing is being rolled for
-local function ShowExample()
-	if not (enabled and anchor) then return end
-	if not example then
-		example = CreateFrame("Frame", nil, anchor)
-		example:SetAllPoints(anchor)
-		example:SetFrameStrata("FULLSCREEN_DIALOG") -- in front of the settings
-		example.ground = example:CreateTexture(nil, "BACKGROUND")
-		example.ground:SetAllPoints(example)
-		example.ground:SetColorTexture(0.04, 0.04, 0.05, 0.92)
-		example.text = example:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-		example.text:SetPoint("TOP", example, "TOP", 0, -8)
-		example.text:SetText("Need, greed and pass windows\nDrag me to a new place")
-		example.handle = Handle(example, example:GetFrameLevel())
-		example.handle:EnableMouse(true)
-		example.handle:SetScript("OnDragStart", function() StartDrag() end)
-		example.handle:SetScript("OnDragStop", FinishDrag)
-		example.handle:SetScript("OnHide", FinishDrag)
-		example.done = CreateFrame("Button", nil, example, "UIPanelButtonTemplate")
-		example.done:SetFrameLevel(example:GetFrameLevel() + 3)
-		example.done:SetSize(90, 20)
-		example.done:SetPoint("BOTTOM", example, "BOTTOM", 0, 6)
-		example.done:SetText("Done")
-		example.done:SetScript("OnClick", function() example:Hide() end)
-	end
-	if art then PaintSurround(Surround(example, 0.42, 2, 0, {})) end
-	if not Placed() then PutAnchor(UIParent:GetWidth() / 2, UIParent:GetHeight() * 0.3) end
-	example:Show()
-end
-
-local function ResetPlace()
-	db.position = nil
-	if example then example:Hide() end
-	Arrange()
-end
-
-Loot.actions = {
-	{ title = "Need, greed and pass windows", label = "Move", run = ShowExample },
-	{ title = "Need, greed and pass windows", label = ns.L.reset, run = ResetPlace },
-}
+Loot.actions = {}
+for _, mover in ipairs({ rolls, lootPlace, alerts }) do mover:Actions(Loot.actions) end
 
 ---------------------------------------------------------------------------
 -- Layout
@@ -515,7 +524,7 @@ local function Layout()
 	Clear()
 	if art then SurroundPanels() end
 	for _, entry in pairs(surrounds) do PaintSurround(entry) end
-	LayoutRolls()
+	LayoutPlaces()
 	if enabled then Refresh() end
 end
 

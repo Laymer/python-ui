@@ -44,7 +44,7 @@ local function texts()
     for i = 1, page.n do all[i] = page.lines[i].text end
     return table.concat(all, "\n")
 end
-w.tabs[5].scripts.OnClick()
+w.tabs[6].scripts.OnClick()
 assert(w.db.page == "enchants" and page.s == 10 and page.h == 0)
 assert(not texts():find("worn pieces") and texts():find("Crusader", 1, true) and not texts():find(ns.L.enchantNone, 1, true))
 -- The tooltip shows spells and items.

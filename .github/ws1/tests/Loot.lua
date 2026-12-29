@@ -26,6 +26,12 @@ function object:GetFrameLevel() return self.level end
 function object:SetFrameLevel(v) assert(v >= 0); self.level = v end
 function object:GetParent() return self.parent end
 function object:GetSize() return 200, 60 end
+function object:GetEffectiveScale() return 1 end
+function object:GetCenter() end
+function object:GetWidth() return 1000 end
+function object:GetHeight() return 800 end
+function object:IsProtected() return false end
+function object:HookScript(name, fn) self.scripts[name] = fn end
 function object:SetScript(name, fn) self.scripts[name] = fn end
 object.GetNumPoints = nil
 local made = {}
@@ -53,6 +59,7 @@ GroupLootFrame2.shown = false
 GroupLootFrame_SetupItemDisplay = function() end
 MasterLooterFrame_Show = function() end
 GroupLootContainer_Update = function() end
+AlertFrame = new(UIParent, {alertFrameSubSystems={}, UpdateAnchors=function() end})
 local hooks = {}
 hooksecurefunc = function(on, name, fn)
     if type(on) == "string" then hooks[on] = name else hooks[on] = fn end
@@ -77,7 +84,7 @@ local verdicts, asked = {}, nil
 local world = setmetatable({Components={Register=function(_, it) part = it end}}, {__index=ns})
 function world:RunOutOfCombat(_, fn) fn() end
 function world:JudgeLoot(link, class, key, level) asked = {class, key, level}; local v = verdicts[link]; if v == "wait" then return nil, true end return v end
-for _, file in ipairs({"Util", "Smoke", "Outline", "Aura", "Loot"}) do assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", world) end
+for _, file in ipairs({"Util", "Movers", "Smoke", "Outline", "Aura", "Loot"}) do assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", world) end
 local theme = {name="x", colors={accent={1, 0, 0, 1}, glow={0.1, 0.2, 0.3, 1}}, textures={frameBorder="f", barPlate="p", barSmoke="s", buttonBorder="b", buttonGlow="g"}}
 local db = {}
 for k, v in pairs(part.defaults) do db[k] = v end
@@ -236,6 +243,67 @@ places = {} update() assert(next(places) == nil)
 db.position = {x="left", y=5} update() assert(next(places) == nil, "broken saved data")
 db.position, GroupLootContainer = nil, nil
 
+-- The loot window: dragged by its title. The game places it again whenever it opens.
+local function anchorOf(window) -- from its handle
+    for _, f in ipairs(made) do if f.parent == window and f.scripts.OnDragStart then return f end end
+end
+local title, underMouse, spot = assert(anchorOf(LootFrame)), false, nil
+GetCVarBool = function(name) assert(name == "lootUnderMouse") return underMouse end
+LootFrame.GetLeft, LootFrame.GetTop = function() return 100 end, function() return 600 end
+LootFrame.ClearAllPointsBase = function() spot = nil end
+LootFrame.SetPointBase = function(_, point, to) spot = {point, to} hooks[LootFrame]() end -- never without an end
+LootFrame.SetPoint = function() error("the Edit Mode must not hear of it") end
+hooks[LootFrame]() assert(spot == nil)
+title.scripts.OnDragStart()
+local lootAnchor = spot[2]
+assert(spot[1] == "TOPLEFT" and lootAnchor ~= anchor)
+sized(lootAnchor, 220, 290, 250, 400) title.scripts.OnDragStop()
+assert(db.lootPosition.x == .25 and db.lootPosition.y == .5 and db.position == nil)
+spot = nil hooks[LootFrame]() assert(spot[2] == lootAnchor)
+underMouse, spot = true, nil hooks[LootFrame]() assert(spot == nil, "a loot window at the mouse stays there")
+underMouse = false
+EditModeManagerFrame = {IsEditModeActive=function() return true end}
+hooks[LootFrame]() assert(spot == nil)
+EditModeManagerFrame = nil
+InputUtil = {IsGamepadUIEnabled=function() return true end}
+hooks[LootFrame]() assert(spot == nil)
+InputUtil = nil
+LootFrame.IsProtected, c.combat = function() return true end, true
+hooks[LootFrame]() assert(spot == nil)
+LootFrame.IsProtected, c.combat = nil, false
+assert(#part.actions == 6)
+part.actions[4].run() assert(db.lootPosition == nil)
+hooks[LootFrame]() assert(spot == nil)
+
+-- Messages: one stack through all systems, dragged at any of them
+local function message(height)
+    local f = new(UIParent)
+    f.GetSize, f.GetCenter = function() return 276, height end, function() return 500, 200 end
+    f.ClearAllPoints = function() places[f] = nil end
+    f.SetPoint = function(_, point, to, at, _, y) places[f] = {point=point, to=to, at=at, y=y} end
+    return f
+end
+local one, two, three = message(88), message(60), message(88)
+local function system(list)
+    return {alertFramePool={EnumerateActive=function() local i = 0 return function() i = i + 1 return list[i] end end}}
+end
+AlertFrame.alertFrameSubSystems = {{anchorFrame=GroupLootContainer}, system({one, two}), system({}), system({three})}
+places = {} hooks[AlertFrame]()
+assert(next(places) == nil and one.scripts.OnDragStart and three.scripts.OnHide)
+two.scripts.OnDragStart()
+local stack = places[one].to
+assert(places[one].point == "BOTTOM" and places[one].at == "BOTTOM" and places[two].to == one and places[two].at == "TOP" and places[two].y == 10 and places[three].to == two)
+sized(stack, 276, 88, 500, 600) two.scripts.OnDragStop()
+assert(db.alertPosition.y == .75 and places[one].point == "TOP" and places[two].at == "BOTTOM" and places[two].y == -10)
+places = {} hooks[AlertFrame]() assert(places[three].to == two and places[one].to == stack)
+one.scripts.OnDragStart() one.scripts.OnHide() assert(not part.dragged and db.alertPosition.x == .5)
+db.movable = false db.alertPosition = nil one.scripts.OnDragStart() one.scripts.OnDragStop() assert(db.alertPosition == nil)
+db.movable, db.alertPosition = true, {x=.5, y=.2}
+part.actions[5].run() -- there are real ones, but it shows until they move
+part.actions[6].run()
+assert(db.alertPosition == nil and places[one].to == AlertFrame and places[one].at == "TOP" and places[two].to == one)
+AlertFrame.alertFrameSubSystems = {} GetCVarBool = nil
+
 -- Off: as if we had never been there, and the hooks stay quiet.
 part:SetEnabled(false)
 c:flush()
@@ -246,6 +314,6 @@ assert(textOf(w) == "")
 part:SetEnabled(true)
 c:flush()
 assert(textOf(a) == "Upgrade")
-for name in ("LootFrame GroupLootHistoryFrame GamepadGroupLootRollFrame MasterLooterFrame GroupLootFrame1 GroupLootFrame2 GroupLootFrame_SetupItemDisplay GroupLootContainer_Update MasterLooterFrame_Show hooksecurefunc GetLootSlotLink GetLootSlotInfo GetLootRollItemLink GetLootRollItemInfo RollOnLoot LootSlot C_Item ITEM_QUALITY_COLORS CreateColor"):gmatch("%S+") do _G[name] = nil end
+for name in ("LootFrame GroupLootHistoryFrame GamepadGroupLootRollFrame MasterLooterFrame GroupLootFrame1 GroupLootFrame2 GroupLootFrame_SetupItemDisplay GroupLootContainer_Update AlertFrame MasterLooterFrame_Show hooksecurefunc GetLootSlotLink GetLootSlotInfo GetLootRollItemLink GetLootRollItemInfo RollOnLoot LootSlot C_Item ITEM_QUALITY_COLORS CreateColor"):gmatch("%S+") do _G[name] = nil end
 for name, value in pairs(kept) do _G[name] = value end
 c.timers = {}

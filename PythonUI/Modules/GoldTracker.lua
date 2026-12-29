@@ -305,10 +305,18 @@ function Tracker:Redraw()
     ns.SpecWindow:Layout()
 end
 
-function Tracker:Create(parent)
+function Tracker:Toggle()
+    if self:Session().running then self:Pause() else self:Start() end
+end
+
+-- The parts of a tracker, also for the experience page (XpTracker.lua). owner: Session, Update, Redraw, Toggle, Reset
+local Parts = { clock = clock }
+ns.TrackerParts = Parts
+
+function Parts.Panel(owner, parent, labels)
     local width = ns.SpecWindow.CONTENT
     local panel = CreateFrame("Frame", nil, parent)
-    self.panel = panel
+    owner.panel = panel
     panel:SetSize(width, HEIGHT)
     -- The plate of the theme: emblem, bar and end (windowHeader)
     panel.plate = {}
@@ -322,33 +330,45 @@ function Tracker:Create(parent)
     panel.rate = line(panel, "GameFontNormalLarge", width - 2 * PLATE + 12, 0, -(PLATE - 16) / 2)
     panel.unit = line(panel, "GameFontHighlightSmall", width, 0, -PLATE + 1)
     panel.values = {}
-    for i, label in ipairs({ L.goldTime, L.goldCoins, L.goldItems }) do
+    for i, label in ipairs(labels) do
         local x = (i - 2) * COLUMN
         panel.values[i] = line(panel, "GameFontHighlight", COLUMN, x, -57)
         line(panel, "GameFontHighlightSmall", COLUMN, x, -72):SetText(label)
     end
     panel.buttons = {}
-    for i = 1, 2 do
+    for i, action in ipairs({ "Toggle", "Reset" }) do
         local button = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
         button:SetSize((width - 4) / 2, 20)
         button:SetPoint("TOPLEFT", panel, "TOPLEFT", (i - 1) * (width + 4) / 2, -91)
+        button:SetScript("OnClick", function()
+            owner[action](owner)
+            owner:Redraw()
+        end)
         panel.buttons[i] = button
     end
-    panel.buttons[1]:SetScript("OnClick", function()
-        if self:Session().running then self:Pause() else self:Start() end
-        self:Redraw()
-    end)
-    panel.buttons[2]:SetScript("OnClick", function()
-        self:Reset()
-        self:Redraw()
-    end)
+    panel:SetScript("OnShow", function() owner.dirty = true end) -- the page was closed for a while
     local drawn = 0
     every(panel, 1, function()
-        if not self:Session().running then return end
-        self:Update()
+        if not (owner:Session().running or owner.dirty) then return end
+        owner:Update()
         drawn = drawn + 1
-        if drawn % REDRAW == 0 then self:Redraw() end
+        if owner.dirty or drawn % REDRAW == 0 then
+            owner.dirty = false
+            owner:Redraw()
+        end
     end)
+end
+
+-- Puts the panel at the place where the page writes next.
+function Parts.Dress(panel, theme, page)
+    for _, texture in ipairs(panel.plate) do
+        texture:SetTexture(theme.textures.windowHeader)
+        texture:SetVertexColor(unpack(theme == ns.Neutral and theme.colors.primary or { 1, 1, 1, 1 }))
+    end
+    panel.rate:SetTextColor(unpack(theme.colors.glow or theme.colors.accent))
+    panel:SetPoint("TOPLEFT", page.parent, "TOPLEFT", 0, -page.y)
+    panel:Show()
+    page.y = page.y + HEIGHT
 end
 
 function Tracker:Update()
@@ -372,17 +392,9 @@ end
 
 -- The top of the gold page (Pages.lua)
 function Tracker:Draw(page, level)
-    if not self.panel then self:Create(page.parent) end
-    local theme, panel = ns.Themes:GetActive(), self.panel
-    for _, texture in ipairs(panel.plate) do
-        texture:SetTexture(theme.textures.windowHeader)
-        texture:SetVertexColor(unpack(theme == ns.Neutral and theme.colors.primary or { 1, 1, 1, 1 }))
-    end
-    panel.rate:SetTextColor(unpack(theme.colors.glow or theme.colors.accent))
-    panel:SetPoint("TOPLEFT", page.parent, "TOPLEFT", 0, -page.y)
-    panel:Show()
+    if not self.panel then Parts.Panel(self, page.parent, { L.goldTime, L.goldCoins, L.goldItems }) end
+    Parts.Dress(self.panel, ns.Themes:GetActive(), page)
     self:Update()
-    page.y = page.y + HEIGHT
     local compared = self:Compare(page.class, level)
     if compared then page:Line(compared, page.styles.note) end
     page:Line(L.goldCounts, page.styles.note)
@@ -398,14 +410,14 @@ function Tracker:Draw(page, level)
     page.y = page.y + 8
 end
 
--- One line below the header of the minimized window. Returns its height.
-function Tracker:ShowMini(shown)
-    shown = shown and self:HasSession() and true or false
-    if not self.mini then
+-- One line below the header of the minimized window, y below other lines. id: the page it opens. Returns its height.
+function Parts.Mini(owner, shown, y, id)
+    shown = shown and true or false
+    if not owner.mini then
         if not shown then return 0 end
         local root = ns.SpecWindow.root
         local mini = CreateFrame("Button", nil, root)
-        self.mini = mini
+        owner.mini = mini
         mini:SetSize(ns.SpecWindow.CONTENT - 24, MINI)
         mini.ground = mini:CreateTexture(nil, "BACKGROUND")
         mini.ground:SetAllPoints()
@@ -414,18 +426,22 @@ function Tracker:ShowMini(shown)
         mini.line:SetPoint("BOTTOMLEFT")
         mini.line:SetSize(ns.SpecWindow.CONTENT - 24, 2)
         mini.text = line(mini, "GameFontHighlight", ns.SpecWindow.CONTENT - 28, 0, -5)
-        mini:SetScript("OnClick", function() ns.SpecWindow:Open("goldFarms") end)
+        mini:SetScript("OnClick", function() ns.SpecWindow:Open(id) end)
         every(mini, 1, function()
-            if self:Session().running then self:Update() end
+            if owner:Session().running then owner:Update() end
         end)
     end
-    self.mini:SetShown(shown)
+    owner.mini:SetShown(shown)
     if not shown then return 0 end
     local theme = ns.Themes:GetActive()
-    self.mini:SetPoint("TOP", 0, -ns.SpecWindow.HEADER)
-    self.mini.ground:SetTexture(theme.textures.windowPanel)
+    owner.mini:SetPoint("TOP", 0, -ns.SpecWindow.HEADER - y)
+    owner.mini.ground:SetTexture(theme.textures.windowPanel)
     local r, g, b = unpack(theme.colors.glow or theme.colors.accent)
-    self.mini.line:SetColorTexture(r, g, b, 0.8)
-    self:Update()
+    owner.mini.line:SetColorTexture(r, g, b, 0.8)
+    owner:Update()
     return MINI
+end
+
+function Tracker:ShowMini(shown, y)
+    return Parts.Mini(self, shown and self:HasSession(), y, "goldFarms")
 end

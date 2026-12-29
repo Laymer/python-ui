@@ -1,11 +1,12 @@
 local _, ns = ...
 local L = ns.L
 local window = {
-    id = "specWindow", title = L.window, defaults = { locked = true, minimized = false, miniGold = true, page = "statPriority",
+    id = "specWindow", title = L.window, defaults = { locked = true, minimized = false, miniGold = true, miniXp = false, page = "statPriority",
         gearMode = "pve", gearStage = "first", gearGoal = false },
     options = {
         {type = "toggle", key = "locked", label = L.locked},
         {type = "toggle", key = "miniGold", label = L.goldMiniOption},
+        {type = "toggle", key = "miniXp", label = L.xpMiniOption},
     },
     modules = {}, tabs = {}, selected = 1,
 }
@@ -305,10 +306,11 @@ function window:UpdateMinimized()
     self.scroll:SetShown(open)
     self.nav:SetShown(open and #self.modules > 1)
     if self.aura then self.aura:SetShown(open and self.theme ~= ns.Neutral) end
-    local gold = ns.GoldTracker and ns.GoldTracker:ShowMini(not open and self.db.miniGold) or 0
+    local lines = ns.GoldTracker and ns.GoldTracker:ShowMini(not open and self.db.miniGold, 0) or 0
+    lines = lines + (ns.XpTracker and ns.XpTracker:ShowMini(not open and self.db.miniXp, lines) or 0)
     if not open then
         self.bar:Hide()
-        self.root:SetHeight(HEADER_HEIGHT + 2 * HEADER_TOP + gold)
+        self.root:SetHeight(HEADER_HEIGHT + 2 * HEADER_TOP + lines)
         self:Place()
     end
     return open

@@ -29,7 +29,7 @@ local CROP = 0.07
 local EMPTY_ALPHA = 0.45
 -- Text on a button of the default size, before the player's own choice (textSize). Smaller buttons get smaller text, but never less than the minimum.
 local KEY_SIZE, LONG_KEY_SIZE, COUNT_SIZE, NAME_SIZE, MIN_SIZE = 12, 10, 13, 9, 8
-local LONG_KEY = 2 -- letters. Keys with a modifier, like "c-1", are longer
+local LONG_KEY = 1 -- letters. "c-1", "C1" and "10" are longer
 
 local NO_OPTIONS = {}
 local HIDDEN_ART = { "SlotArt", "SlotBackground", "overlayTex" }
@@ -164,11 +164,22 @@ end
 -- Blizzard writes keys in gray and turns them red when the target is out of range.
 local function Brighten(button, state)
 	local hotKey = button.HotKey
-	if not hotKey or not config.db.clearText then return end
+	local themed = config.db.keyColor == "theme"
+	if not hotKey or not (config.db.clearText or themed) then return end
 	local r, g, b = hotKey:GetVertexColor()
 	if Skin.IsSecret(r) or Skin.IsSecret(g) or Skin.IsSecret(b) or not b then return end
 	state.ledger:Save(hotKey, "vertex")
-	if math.abs(r - g) < 0.1 and math.abs(g - b) < 0.1 then hotKey:SetVertexColor(1, 1, 1) end
+	local own = state.keyR and math.abs(r - state.keyR) + math.abs(g - state.keyG) + math.abs(b - state.keyB) < 0.03
+	if own or math.abs(r - g) < 0.1 and math.abs(g - b) < 0.1 then
+		r, g, b = 1, 1, 1
+		if themed then
+			-- Halfway to white: easy to read, and no red theme looks like a target out of range.
+			local red, green, blue = Skin.Color(config.theme, "accent")
+			r, g, b = (1 + red) / 2, (1 + green) / 2, (1 + blue) / 2
+		end
+		hotKey:SetVertexColor(r, g, b)
+		state.keyR, state.keyG, state.keyB = r, g, b
+	end
 end
 
 local function Refresh(button)
@@ -393,6 +404,55 @@ local function Write(state, text, size)
 	return size
 end
 
+-- Names of keys as the game writes them in this language -> two letters
+local names
+local function Names()
+	if names then return names end
+	names = {}
+	local function add(global, short)
+		local name = _G[global]
+		if type(name) == "string" and #name > #short then names[name] = short end
+	end
+	for i = 3, 15 do add("KEY_BUTTON" .. i, "M" .. i) end
+	for i = 0, 9 do add("KEY_NUMPAD" .. i, "N" .. i) end
+	for key, short in pairs({
+		MOUSEWHEELUP = "WU", MOUSEWHEELDOWN = "WD", SPACE = "SP", PAGEUP = "PU", PAGEDOWN = "PD", INSERT = "IN", DELETE = "DE",
+		HOME = "HO", END = "EN", BACKSPACE = "BS", NUMPADPLUS = "N+", NUMPADMINUS = "N-", NUMPADMULTIPLY = "N*",
+		NUMPADDIVIDE = "N/", NUMPADDECIMAL = "N.",
+	}) do add("KEY_" .. key, short) end
+	return names
+end
+
+-- "c-1" -> "C1", "a-c-Mouse Button 4" -> "ACM4". Pictures of controller buttons and the dot stay.
+function ButtonSkin.Shorten(key)
+	if key == RANGE_INDICATOR or key:find("|", 1, true) then return key end
+	local front = ""
+	while true do
+		local modifier, rest = key:match("^(%a%a?)%-(.+)$")
+		if not modifier then break end
+		front, key = front .. modifier:upper(), rest
+	end
+	return front .. (Names()[key] or key)
+end
+
+-- The game writes the key again whenever it changes; state.fullKey is what it wrote last.
+local function WriteKey(state, hotKey)
+	local key = hotKey:GetText()
+	if not key or Skin.IsSecret(key) then return end
+	if key ~= state.shortKey then state.fullKey = key end
+	state.shortKey = config.db.shortKeys and ButtonSkin.Shorten(state.fullKey) or state.fullKey
+	if key ~= state.shortKey then hotKey:SetText(state.shortKey) end
+	return state.shortKey
+end
+
+local function RestoreKey(button, state)
+	local hotKey, key = button.HotKey, state.shortKey
+	state.shortKey, state.keyR = nil, nil
+	if not (hotKey and key) then return end
+	local now = hotKey:GetText()
+	if now and not Skin.IsSecret(now) and now == key and key ~= state.fullKey then hotKey:SetText(state.fullKey) end
+end
+
 local function PlaceHotKey(button, state)
 	local hotKey = button.HotKey
 	if not hotKey then return end
@@ -400,10 +460,14 @@ local function PlaceHotKey(button, state)
 	hotKey:ClearAllPoints()
 	hotKey:SetPoint("TOPRIGHT", state.icon, "TOPRIGHT", -1, -2)
 	hotKey:SetWidth(state.iconSide - 2)
-	local key = hotKey:GetText()
-	local long = key and not Skin.IsSecret(key) and #key > LONG_KEY
+	local key = WriteKey(state, hotKey)
+	local long = key and #key > LONG_KEY
 	local size = Write(state, hotKey, long and LONG_KEY_SIZE or KEY_SIZE)
 	if size then hotKey:SetHeight(size + 2) end
+	if config.db.hideKeys then
+		state.ledger:Save(hotKey, "alpha")
+		hotKey:SetAlpha(0)
+	end
 	Brighten(button, state)
 end
 
@@ -540,6 +604,7 @@ local function Detach(button, state)
 	state.depth:Paint(nil, false)
 	state.range:Hide()
 	state.ledger:RestoreAll()
+	RestoreKey(button, state)
 	if state.unmasked then
 		state.icon:AddMaskTexture(button.IconMask)
 		state.unmasked = nil

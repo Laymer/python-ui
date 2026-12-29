@@ -63,7 +63,7 @@ local function texts()
 end
 local list = ns:GearList("ROGUE", "SUBTLETY", "pve", "first")
 local later = ns:GearList("ROGUE", "SUBTLETY", "pve", "last")
-w.tabs[4].scripts.OnClick()
+w.tabs[5].scripts.OnClick()
 assert(w.db.page == "gearUpgrades" and page.s >= 13 and page.h == 4)
 assert(texts():match("0 of %d+ slots done") and not texts():match(ns.L.gearWorn))
 assert(texts():find(gear.items[list.head]:match("^[^|]*"), 1, true)) -- the stored name until the game knows it

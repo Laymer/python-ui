@@ -9,6 +9,10 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 
+RESOURCES = {'Totems.tga', 'RollNeed.tga', 'RollGreed.tga'}
+POINTS = {'ROGUE', 'DRUID', 'WARLOCK'}  # combo points and soul shards
+
+
 def git(*args):
     return subprocess.check_output(['git', *args], text=True).strip()
 
@@ -41,10 +45,15 @@ def check_install(root, version):
             code = script.read_text().replace('\\\\', '/')
             textures.update(root / name for name in re.findall(r'"Interface/AddOns/PythonUI/(Media/[^"]+\.tga)"', code))
             if script.parent.name == 'Skins':
-                textures.update(root / 'Media/Shared' / name for name in re.findall(r'"(\w+\.tga)"', code))
+                textures.update(root / ('Media/Resources' if name in RESOURCES else 'Media/Shared') / name for name in re.findall(r'"(\w+\.tga)"', code))
+            if script.parent.name == 'Themes':  # Skins/Resources.lua puts these names together
+                for owner, key in re.findall(r'ns\.Themes:Register\("(\w+)", "(\w+)"', code):
+                    textures.add(root / f'Media/Resources/Power_{owner}_{key}.tga')
+                    if owner in POINTS:
+                        textures.add(root / f'Media/Resources/Point_{owner}_{key}.tga')
     actual = {p for p in root.rglob('*') if p.is_file()}
     require(actual == files | textures, f'Unexpected or missing installation files: {actual ^ (files | textures)}')
-    require(len(textures) == 981, f'Unexpected texture count {len(textures)}')
+    require(len(textures) == 1032, f'Unexpected texture count {len(textures)}')
 
 
 def verify(path, ref):

@@ -1,0 +1,415 @@
+{
+  "name": "Crownforged II",
+  "revision": 1,
+  "repository": "Laymer/python-ui",
+  "referenceCommit": "50d4adcce6cbb6b1ffb91d2f3b1b1a2f3dd6ca5b",
+  "referenceVersion": "1.5.0",
+  "format": "sRGB RGBA8 PNG, straight alpha, top left",
+  "layers": [
+    {
+      "theme": "WARRIOR_ARMS",
+      "path": "Layers/Arms/BarBack.png",
+      "width": 1024,
+      "height": 512,
+      "sha256": "0ae2215f330f42c60ba8d7a69fec3dacad46a9ab6fbd7d9b0f6b10f32cf1665f",
+      "key": "barBack",
+      "runtime": "PythonUI/Media/Warrior/Arms/BarBack.tga"
+    },
+    {
+      "theme": "WARRIOR_ARMS",
+      "path": "Layers/Arms/BarCaps.png",
+      "width": 512,
+      "height": 256,
+      "sha256": "78a32266061bb237e4cece3102a89cea5d56b282b1b6e4ac8f26198a54f34865",
+      "key": "barCaps",
+      "runtime": "PythonUI/Media/Warrior/Arms/BarCaps.tga"
+    },
+    {
+      "theme": "WARRIOR_ARMS",
+      "path": "Layers/Arms/BarFront.png",
+      "width": 1024,
+      "height": 512,
+      "sha256": "9f8d78b0ae0e7829e909d572de98efc880188c3dab466222f5f1e6cee4409451",
+      "key": "barFront",
+      "runtime": "PythonUI/Media/Warrior/Arms/BarFront.tga"
+    },
+    {
+      "theme": "WARRIOR_ARMS",
+      "path": "Layers/Arms/ButtonBorder.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "939c8f825650024eaab150bd2c71453cffc68a49fde69bca56b546a2fb565a8a",
+      "key": "buttonBorder",
+      "runtime": "PythonUI/Media/Warrior/Arms/ButtonBorder.tga"
+    },
+    {
+      "theme": "WARRIOR_ARMS",
+      "path": "Layers/Arms/FrameBorder.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "7d776c01de5b6c8ab2151cd50004907f7fccb1c109fa1245a34d0808e4f03c80",
+      "key": "frameBorder",
+      "runtime": "PythonUI/Media/Warrior/Arms/FrameBorder.tga"
+    },
+    {
+      "theme": "WARRIOR_ARMS",
+      "path": "Layers/Arms/MinimapCrown.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "5b8b96b7c2e9b8ffe91ad4bc0e9471cecb02c78df581488162daac3a6529a94c",
+      "key": "minimapCrown",
+      "runtime": "PythonUI/Media/Warrior/Arms/MinimapCrown.tga"
+    },
+    {
+      "theme": "WARRIOR_ARMS",
+      "path": "Layers/Arms/MinimapFlanks.png",
+      "width": 512,
+      "height": 256,
+      "sha256": "e24641c50cf07e180d5db41782951ce62a44221594f3f78c53474c07d9746926",
+      "key": "minimapFlanks",
+      "runtime": "PythonUI/Media/Warrior/Arms/MinimapFlanks.tga"
+    },
+    {
+      "theme": "WARRIOR_ARMS",
+      "path": "Layers/Arms/MinimapOrnament.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "fb5302c92b8c9a92bbc9689343ab32b7b803ad9b8c6b22adbedd8394a0cc4bdb",
+      "key": "minimapOrnament",
+      "runtime": "PythonUI/Media/Warrior/Arms/MinimapOrnament.tga"
+    },
+    {
+      "theme": "WARRIOR_ARMS",
+      "path": "Layers/Arms/MinimapRing.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "f77f24572a4ba45524dcaf8cc29896a78fbbc503b83d12f9800e4dd6fc710a9a",
+      "key": "minimapRing",
+      "runtime": "PythonUI/Media/Warrior/Arms/MinimapRing.tga"
+    },
+    {
+      "theme": "WARRIOR_ARMS",
+      "path": "Layers/Arms/PortraitRing.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "df5c5ddd1e83c85ccb3cb0ce90e1ebc07d09e9cb72022d943df41ffc55c1f18a",
+      "key": "portraitRing",
+      "runtime": "PythonUI/Media/Warrior/Arms/PortraitRing.tga"
+    },
+    {
+      "theme": "WARRIOR_ARMS",
+      "path": "Layers/Arms/SlotFrame.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "3c9f0f86e5a3f504b9e57f121063773e4ec323e765860b93ae171f2cfc36c203",
+      "key": "slotFrame",
+      "runtime": "PythonUI/Media/Warrior/Arms/SlotFrame.tga"
+    },
+    {
+      "theme": "WARRIOR_ARMS",
+      "path": "Layers/Arms/WindowCrest.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "98b6879a6f05d9c073ce2b47af51a224fca822e9ed7129dfc14fd6130c743ec5",
+      "key": "windowCrest",
+      "runtime": "PythonUI/Media/Warrior/Arms/WindowCrest.tga"
+    },
+    {
+      "theme": "WARRIOR_ARMS",
+      "path": "Layers/Arms/WindowHeader.png",
+      "width": 512,
+      "height": 64,
+      "sha256": "c657ebe0ee9113c6f409f64d7fc10321d59abd59572118a630c246ea6781853e",
+      "key": "windowHeader",
+      "runtime": "PythonUI/Media/Warrior/Arms/WindowHeader.tga"
+    },
+    {
+      "theme": "WARRIOR_ARMS",
+      "path": "Layers/Arms/WindowPanel.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "380b66cb8bb8bbc4da51f8e0b3f195984194bc25b84e6d1c710128ff5426b525",
+      "key": "windowPanel",
+      "runtime": "PythonUI/Media/Warrior/Arms/WindowPanel.tga"
+    },
+    {
+      "theme": "WARRIOR_ARMS",
+      "path": "Layers/Arms/WindowWrap.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "4a5df5cea033423de3504152f9374fb4085616b4ea93dc7b821c522c4ec1e50d",
+      "key": "windowWrap",
+      "runtime": "PythonUI/Media/Warrior/Arms/WindowWrap.tga"
+    },
+    {
+      "theme": "WARRIOR_FURY",
+      "path": "Layers/Fury/BarBack.png",
+      "width": 1024,
+      "height": 512,
+      "sha256": "4548fb4e17e831e017e825c4ac1f7797b54f06c869f27823f7918e301a6a82db",
+      "key": "barBack",
+      "runtime": "PythonUI/Media/Warrior/Fury/BarBack.tga"
+    },
+    {
+      "theme": "WARRIOR_FURY",
+      "path": "Layers/Fury/BarCaps.png",
+      "width": 512,
+      "height": 256,
+      "sha256": "5e1922de62babaa2bd725ed3921777c00da9e4a9742cb42a96527b4c6ada9f3f",
+      "key": "barCaps",
+      "runtime": "PythonUI/Media/Warrior/Fury/BarCaps.tga"
+    },
+    {
+      "theme": "WARRIOR_FURY",
+      "path": "Layers/Fury/BarFront.png",
+      "width": 1024,
+      "height": 512,
+      "sha256": "315be902bc6bf5fdd14cd0cf40b2061bc46c8014dacc0159918fb0ac52b3c8b3",
+      "key": "barFront",
+      "runtime": "PythonUI/Media/Warrior/Fury/BarFront.tga"
+    },
+    {
+      "theme": "WARRIOR_FURY",
+      "path": "Layers/Fury/ButtonBorder.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "4e9da54d9534eecc3e224c393f017f4efc23972a90200ec914a7ed7b055cd22b",
+      "key": "buttonBorder",
+      "runtime": "PythonUI/Media/Warrior/Fury/ButtonBorder.tga"
+    },
+    {
+      "theme": "WARRIOR_FURY",
+      "path": "Layers/Fury/FrameBorder.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "5b135d43a5593ead134e808a65735a9c091b3a8d834c650002d67b34deb24b37",
+      "key": "frameBorder",
+      "runtime": "PythonUI/Media/Warrior/Fury/FrameBorder.tga"
+    },
+    {
+      "theme": "WARRIOR_FURY",
+      "path": "Layers/Fury/MinimapCrown.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "009b9dc3e6300c6cc646acf25205cd073817e691bd6920631167798821af5de3",
+      "key": "minimapCrown",
+      "runtime": "PythonUI/Media/Warrior/Fury/MinimapCrown.tga"
+    },
+    {
+      "theme": "WARRIOR_FURY",
+      "path": "Layers/Fury/MinimapFlanks.png",
+      "width": 512,
+      "height": 256,
+      "sha256": "21d5932a3315bb6cd721bf6a1d954a8b61cd63bffbb2eb0f1a47304e5f46ecac",
+      "key": "minimapFlanks",
+      "runtime": "PythonUI/Media/Warrior/Fury/MinimapFlanks.tga"
+    },
+    {
+      "theme": "WARRIOR_FURY",
+      "path": "Layers/Fury/MinimapOrnament.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "339fb717ac77e11a39b43a7997292bd934c9b7fad4519fd759e30c70b596c711",
+      "key": "minimapOrnament",
+      "runtime": "PythonUI/Media/Warrior/Fury/MinimapOrnament.tga"
+    },
+    {
+      "theme": "WARRIOR_FURY",
+      "path": "Layers/Fury/MinimapRing.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "954340d0a42ee6ddf8720e81739fd404f4a15c1fab9da0016cf912cc7f599d82",
+      "key": "minimapRing",
+      "runtime": "PythonUI/Media/Warrior/Fury/MinimapRing.tga"
+    },
+    {
+      "theme": "WARRIOR_FURY",
+      "path": "Layers/Fury/PortraitRing.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "01541e001045b8036ed53bad4088308af86bf58cfe782e6328b7eda0d6c9c20a",
+      "key": "portraitRing",
+      "runtime": "PythonUI/Media/Warrior/Fury/PortraitRing.tga"
+    },
+    {
+      "theme": "WARRIOR_FURY",
+      "path": "Layers/Fury/SlotFrame.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "8166a4a9cee04812e15fc79aa0f10e8e9a80dbda67bd181d8cc7a25c04c79ac5",
+      "key": "slotFrame",
+      "runtime": "PythonUI/Media/Warrior/Fury/SlotFrame.tga"
+    },
+    {
+      "theme": "WARRIOR_FURY",
+      "path": "Layers/Fury/WindowCrest.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "b0ed1774dccec45fd9a5087f120c50c44ddc096f66ac24b68aff97f209e1f99b",
+      "key": "windowCrest",
+      "runtime": "PythonUI/Media/Warrior/Fury/WindowCrest.tga"
+    },
+    {
+      "theme": "WARRIOR_FURY",
+      "path": "Layers/Fury/WindowHeader.png",
+      "width": 512,
+      "height": 64,
+      "sha256": "fcb01d6de53ddd297e328c9934e48ea5fe562478614898467106e30a52acefcb",
+      "key": "windowHeader",
+      "runtime": "PythonUI/Media/Warrior/Fury/WindowHeader.tga"
+    },
+    {
+      "theme": "WARRIOR_FURY",
+      "path": "Layers/Fury/WindowPanel.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "0fdad00355ad774898f025830797455b28514dcc8266963d7d78712ac57b40e1",
+      "key": "windowPanel",
+      "runtime": "PythonUI/Media/Warrior/Fury/WindowPanel.tga"
+    },
+    {
+      "theme": "WARRIOR_FURY",
+      "path": "Layers/Fury/WindowWrap.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "ba645e91cb960dfa243239a93e8dcc10bca4a26df9be179f2565afaf2d4174bc",
+      "key": "windowWrap",
+      "runtime": "PythonUI/Media/Warrior/Fury/WindowWrap.tga"
+    },
+    {
+      "theme": "WARRIOR_PROTECTION",
+      "path": "Layers/Protection/BarBack.png",
+      "width": 1024,
+      "height": 512,
+      "sha256": "cce33b560e26f5855e60dc32934c58a363c66052cf827689972dea7c6f6fbd2a",
+      "key": "barBack",
+      "runtime": "PythonUI/Media/Warrior/Protection/BarBack.tga"
+    },
+    {
+      "theme": "WARRIOR_PROTECTION",
+      "path": "Layers/Protection/BarCaps.png",
+      "width": 512,
+      "height": 256,
+      "sha256": "c191eaad946f08ef52f72cac4a4d279ec4e34619e4917e79000f1149ef314996",
+      "key": "barCaps",
+      "runtime": "PythonUI/Media/Warrior/Protection/BarCaps.tga"
+    },
+    {
+      "theme": "WARRIOR_PROTECTION",
+      "path": "Layers/Protection/BarFront.png",
+      "width": 1024,
+      "height": 512,
+      "sha256": "8b592eee2791440faaf7017463c872b65da21f2519b0c032c6bf1a4f891f4250",
+      "key": "barFront",
+      "runtime": "PythonUI/Media/Warrior/Protection/BarFront.tga"
+    },
+    {
+      "theme": "WARRIOR_PROTECTION",
+      "path": "Layers/Protection/ButtonBorder.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "cfe61de9f069cf3143057393236124db66bb43a9e237a200bd668c7e446661d2",
+      "key": "buttonBorder",
+      "runtime": "PythonUI/Media/Warrior/Protection/ButtonBorder.tga"
+    },
+    {
+      "theme": "WARRIOR_PROTECTION",
+      "path": "Layers/Protection/FrameBorder.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "b624008493a01b689e2471e0bfb40a07a7dd859435c65df1586698b087f1129f",
+      "key": "frameBorder",
+      "runtime": "PythonUI/Media/Warrior/Protection/FrameBorder.tga"
+    },
+    {
+      "theme": "WARRIOR_PROTECTION",
+      "path": "Layers/Protection/MinimapCrown.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "af721348f90d965fe073022f98bdfb4e3caf7c52609541a00ff7a26183bbc93b",
+      "key": "minimapCrown",
+      "runtime": "PythonUI/Media/Warrior/Protection/MinimapCrown.tga"
+    },
+    {
+      "theme": "WARRIOR_PROTECTION",
+      "path": "Layers/Protection/MinimapFlanks.png",
+      "width": 512,
+      "height": 256,
+      "sha256": "94f6726d882ff475804df61ea5a284db7b0540e9d1c7503fd7157df759751886",
+      "key": "minimapFlanks",
+      "runtime": "PythonUI/Media/Warrior/Protection/MinimapFlanks.tga"
+    },
+    {
+      "theme": "WARRIOR_PROTECTION",
+      "path": "Layers/Protection/MinimapOrnament.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "cf52111ad2fbabbba44a4f245025a5e500e384690d4749fd9b7520232f2b80f6",
+      "key": "minimapOrnament",
+      "runtime": "PythonUI/Media/Warrior/Protection/MinimapOrnament.tga"
+    },
+    {
+      "theme": "WARRIOR_PROTECTION",
+      "path": "Layers/Protection/MinimapRing.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "32154dc15d1b925c39a5cb65cf7bfa7eb2ddad9390a5b2df7144b8ae0703b1fe",
+      "key": "minimapRing",
+      "runtime": "PythonUI/Media/Warrior/Protection/MinimapRing.tga"
+    },
+    {
+      "theme": "WARRIOR_PROTECTION",
+      "path": "Layers/Protection/PortraitRing.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "dacdefcd367dc055f962b015a3d696e3af5267c7b86bfa9ebf4aa95e9e2778f1",
+      "key": "portraitRing",
+      "runtime": "PythonUI/Media/Warrior/Protection/PortraitRing.tga"
+    },
+    {
+      "theme": "WARRIOR_PROTECTION",
+      "path": "Layers/Protection/SlotFrame.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "b9318396c003218ae4d32776e778cafe3ff54400ae0f3a927000c34963f2e3fa",
+      "key": "slotFrame",
+      "runtime": "PythonUI/Media/Warrior/Protection/SlotFrame.tga"
+    },
+    {
+      "theme": "WARRIOR_PROTECTION",
+      "path": "Layers/Protection/WindowCrest.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "aad35320e9fb1f551c9c1719df54f5cfb8dfb8118b0ab83a3ca7fe502a77d2a5",
+      "key": "windowCrest",
+      "runtime": "PythonUI/Media/Warrior/Protection/WindowCrest.tga"
+    },
+    {
+      "theme": "WARRIOR_PROTECTION",
+      "path": "Layers/Protection/WindowHeader.png",
+      "width": 512,
+      "height": 64,
+      "sha256": "8ca8bfeff5e65096bb922091a5caaaa99658bd854263cde81d512dc78e0269bc",
+      "key": "windowHeader",
+      "runtime": "PythonUI/Media/Warrior/Protection/WindowHeader.tga"
+    },
+    {
+      "theme": "WARRIOR_PROTECTION",
+      "path": "Layers/Protection/WindowPanel.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "6b28ec588938f63b356da750c5b8c556aa8ea5b3c05532056ca3f3e067ed5736",
+      "key": "windowPanel",
+      "runtime": "PythonUI/Media/Warrior/Protection/WindowPanel.tga"
+    },
+    {
+      "theme": "WARRIOR_PROTECTION",
+      "path": "Layers/Protection/WindowWrap.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "dd967d0e3a2218c0d4d349fbf94491b3317843b909336ba99ee3400dc5de34d3",
+      "key": "windowWrap",
+      "runtime": "PythonUI/Media/Warrior/Protection/WindowWrap.tga"
+    }
+  ]
+}

@@ -26,7 +26,7 @@ def focus(A, theme, out):
     color = light(theme)
     pair = scene.ground(1220, 400)
     for i in range(2):
-        hud.portrait(pair, A, color, 90 + 610 * i, 102, with_dragon=bool(i), Z=2)
+        hud.portrait(pair, A, color, 90 + 610 * i, 102, with_dragon=bool(i), Z=2, rage=theme.token == 'WARRIOR')
     scene.image(pair).save(out / 'portrait.png')
     maps = scene.ground(1440, 720)
     for i in range(2):

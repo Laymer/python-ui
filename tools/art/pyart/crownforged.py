@@ -1,4 +1,4 @@
-"""Reassemble Crownforged cutouts around live WoW content. Coordinates are texture pixels."""
+"""Combine Crownforged II canvases with the original Warrior controls, sigils and effects."""
 from functools import lru_cache
 from hashlib import sha256
 from io import BytesIO
@@ -10,7 +10,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageOps
 from scipy import ndimage as ndi
 
 from themes.crownforged import arms, fury, protection
-from . import kit, pad
+from . import crownforged_ii, kit, pad
 from .render import rgb, to_image
 from .wrap import HW, HH, PITCH, Slot, Window, half as smaller
 
@@ -269,15 +269,15 @@ class Source:
         stamp(full, self.jewel, 128, 200, 44)
         return array(full)
 
-    def small(self, th):
-        b, back = self.button()
+    def small(self, th, layers):
+        _, back = self.button()
+        b = layers['buttonBorder']
         glow = kit.glow(th, b)
         rounds = pad.buttons(b, glow)
         rounds[:, 126:130, 3] = 0
-        return dict(buttonBorder=b, buttonBackdrop=back, buttonHover=kit.hover(th, b),
+        return dict(**layers, buttonBackdrop=back, buttonHover=kit.hover(th, b),
                     buttonPressed=kit.pressed(th, b), buttonGlow=glow, padButton=rounds,
-                    barPlate=self.panel('barPlate', 32), windowPanel=self.panel('windowPanel', 48),
-                    frameBorder=self.panel('frameBorder', 48), windowHeader=self.header())
+                    barPlate=self.panel('barPlate', 32))
 
     def bar(self, th):
         y, x = np.mgrid[:512, :1024] + .5
@@ -301,27 +301,19 @@ class Source:
 
 
 def render(th, wrap, group, kind):
-    s = source(th.id)
     if group == 'smoke':
         textures = kit.render_group(th, wrap, group, kind)
-    elif group == 'small':
-        textures = s.small(th)
-    elif group == 'ring':
-        textures = s.map_ring()
-    elif group == 'portrait':
-        textures = dict(portraitRing=s.portrait())
-    elif group == 'crown':
-        textures = dict(minimapCrown=s.crown())
-    elif group == 'caps':
-        textures = dict(barCaps=s.pair(False), minimapFlanks=s.pair(True))
-    elif group == 'window':
-        textures = dict(windowWrap=s.window(), windowCrest=s.medallion(), slotFrame=s.slot_frame())
     elif group == 'signs':
-        textures = dict(minimapSigils=s.signs())
-    elif group == 'bar':
-        textures = s.bar(th)
+        textures = dict(minimapSigils=source(th.id).signs())
     else:
-        raise ValueError(group)
+        textures = crownforged_ii.load(th.id, group)
+        for key in ('minimapCrown', 'minimapFlanks'):
+            if key in textures:
+                textures[key] = crownforged_ii.fit_minimap(key, textures[key])
+        if group == 'small':
+            textures = source(th.id).small(th, textures)
+        elif group == 'bar':
+            textures['padWrap'] = pad.wrap(th, textures['barBack'], textures['barFront'])
     for k, a in textures.items():
         a[..., 3][a[..., 3] < 8/255] = 0
         textures[k] = kit.bleed(a)

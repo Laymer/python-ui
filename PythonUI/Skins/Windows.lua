@@ -6,8 +6,12 @@
 -- buttons and pages stay as they are.
 --
 -- The pieces are hidden one by one, not their frame: What's Training copies them, with their opacity.
+--
+-- Pages.lua and Bags.lua belong to this component. They use the pieces in ns.WindowArt.
 local _, ns = ...
 local Skin, Aura = ns.Skin, ns.Aura
+local Art = { parts = {}, extra = {}, late = {} }
+ns.WindowArt = Art
 
 local LAYOUT_KEY = "windows.layout"
 local PIECES = {
@@ -21,12 +25,13 @@ local BAND, WIDE_BAND = { 27, 38 }, { 8, 25 } -- the painted band, from the oute
 local SCALE = 0.5
 
 -- The picture: 62 units at -5, 7, cut to a circle of 58 around this point (SharedUIPanelTemplates.xml).
-local X, Y = 26, -22
+-- A bag has a smaller one: 36 units at -4, 1 (ContainerFrame.lua). Other addons may have none.
+local PICTURE, BAG_PICTURE, NO_PICTURE = { 26, -22, 1 }, { 14, -17, 36 / 62 }, { 0, 0, 0 }
 local RING = 120           -- the opening of portraitRing then has the size of the circle
 local ROUND = 72           -- the same for the plain ring of padButton
 local BODY = 72            -- diameter of the ring without its ornaments
-local TOP_START, LEFT_START = 49, 39 -- the border begins below the ring
-local TITLE, TITLE_START, LINE_START = 21, 40, 58
+local TOP_START, LEFT_START = 23, 17 -- the border begins below the ring, this far from the middle of the picture
+local TITLE, TITLE_START, LINE_START = 21, 14, 32
 local LINE = 0.36          -- the line below the title, compared with the texture
 local CREST, CREST_Y = 72, 24 -- a medallion: its rim stands just above the window
 
@@ -48,6 +53,8 @@ local SPELL, SPELL_TEXT = 36, 13 -- the spells of a profession; their name moves
 local PROFESSIONS = { "PrimaryProfession1", "PrimaryProfession2", "SecondaryProfession1", "SecondaryProfession2", "SecondaryProfession3" }
 local HEADER = 38          -- windowHeader behind the titles of the stats
 local PANE_OUT, PANE_CREST = 11, 186
+local PLATE_U, PLATE_V = 32 / 512, 32 / 128 -- the corners of barPlate
+local PLATE_CORNER = 8
 local SLOTS = {
 	"Head", "Neck", "Shoulder", "Back", "Chest", "Shirt", "Tabard", "Wrist", "Hands", "Waist", "Legs", "Feet",
 	"Finger0", "Finger1", "Trinket0", "Trinket1", "MainHand", "SecondaryHand", "Ranged", "Ammo",
@@ -65,12 +72,22 @@ local WINDOWS = {
 	{ key = "professions", name = "ProfessionsBookFrame" },
 	{ key = "legacy", name = "LegacySystemFrame" },
 	{ key = "collections", name = "CollectionsJournal" },
+	-- plain: these stand close together, so they have no large ornaments. ground: our own behind the items
+	{ key = "bags", name = "ContainerFrameCombinedBags", picture = BAG_PICTURE, ground = true },
+	{ key = "bags", name = "ContainerFrame1", picture = BAG_PICTURE, plain = true, ground = true },
+	{ key = "bags", name = "ContainerFrame2", picture = BAG_PICTURE, plain = true, ground = true },
+	{ key = "bags", name = "ContainerFrame3", picture = BAG_PICTURE, plain = true, ground = true },
+	{ key = "bags", name = "ContainerFrame4", picture = BAG_PICTURE, plain = true, ground = true },
+	{ key = "bags", name = "ContainerFrame5", picture = BAG_PICTURE, plain = true, ground = true },
+	{ key = "bags", name = "ContainerFrame6", picture = BAG_PICTURE, plain = true, ground = true },
+	{ key = "bags", name = "ContainerFrame7", picture = BAG_PICTURE, plain = true, ground = true },
+	{ key = "bags", name = "BankFrame", ground = true },
 }
 
 local Windows = {
 	id = "windows",
 	title = "Windows",
-	defaults = { enabled = true, scale = 1, character = true, spellbook = true, map = true, quest = true, professions = true, legacy = true, collections = true, wrap = true, ring = true, crest = true, slots = true, tabs = true, stats = true },
+	defaults = { enabled = true, scale = 1, character = true, spellbook = true, map = true, quest = true, professions = true, legacy = true, collections = true, wrap = true, ring = true, crest = true, slots = true, tabs = true, stats = true, pages = true, crafting = true, bags = true, bagSlots = true },
 	options = {
 		{ key = "character", label = "Art on the character window", type = "toggle" },
 		{ key = "spellbook", label = "Art on the spellbook and talents", type = "toggle" },
@@ -89,6 +106,12 @@ local Windows = {
 			tooltip = "Gear slots also shine in the color of the item's quality." },
 		{ key = "tabs", label = "Frames on the side tabs", type = "toggle" },
 		{ key = "stats", label = "Class look for the character stats", type = "toggle" },
+		{ key = "pages", label = "Class look for the other character pages", type = "toggle",
+			tooltip = "Reputation, skills, PvP, currency, statistics, titles and equipment sets." },
+		{ key = "crafting", label = "Class look for the profession pages", type = "toggle" },
+		{ key = "bags", label = "Art on the open bags and the bank", type = "toggle",
+			tooltip = "Also on the windows of Baganator, while it uses its Blizzard look." },
+		{ key = "bagSlots", label = "Frames on the items in the bags", type = "toggle" },
 	},
 }
 
@@ -100,6 +123,7 @@ local entries = {} -- name of the window -> its art
 local slots = {}   -- gear button -> its textures
 local tabs, spells = {}, {} -- the same for side tabs and profession spells
 local panes, rows, statsOn = {}, {}, false -- the stats and their lines
+local texts = {}   -- text -> the color of the game and ours
 
 local function Hide(region, hidden)
 	if not region then return end
@@ -111,11 +135,141 @@ local function Hide(region, hidden)
 	end
 end
 
-local function Layer(parent)
+-- Gives a text the color of the theme, mixed with white. The game may color it again at any time: that color
+-- is then the one to bring back. golden: any other color of the game stays, because it means something.
+local function PaintText(text, on, white, golden)
+	if not text then return end
+	local own, r, g, b = texts[text], text:GetTextColor()
+	local ours = own and math.abs(r - own[1]) + math.abs(g - own[2]) + math.abs(b - own[3]) < 0.01
+	if on then
+		if golden and not ours and not (r > 0.95 and g > 0.75 and g < 0.9 and b < 0.1) then
+			texts[text] = nil
+			return
+		end
+		if not ours then own = { r, g, b, r, g, b } end
+		r, g, b = Skin.Color(theme, "glow")
+		own[1], own[2], own[3] = r + (1 - r) * white, g + (1 - g) * white, b + (1 - b) * white
+		texts[text] = own
+		text:SetTextColor(own[1], own[2], own[3])
+	elseif own then
+		if ours then text:SetTextColor(own[4], own[5], own[6]) end
+		texts[text] = nil
+	end
+end
+
+-- inset: some windows are drawn this much narrower on the left
+local function Layer(parent, inset)
 	local frame = CreateFrame("Frame", nil, parent)
 	frame:EnableMouse(false)
-	frame:SetAllPoints(parent)
+	if inset then
+		frame:SetPoint("TOPLEFT", inset, 0)
+		frame:SetPoint("BOTTOMRIGHT")
+	else
+		frame:SetAllPoints(parent)
+	end
 	return frame
+end
+
+-- Eight pieces around a region, nine with the middle. u, v: size of a corner in the texture
+local function Nine(parent, layer, level, around, out, u, v, corner, middle)
+	local list, farU, farV = {}, 1 - u, 1 - v
+	local function Piece(left, right, top, bottom)
+		local texture = parent:CreateTexture(nil, layer, nil, level)
+		texture:SetTexCoord(left, right, top, bottom)
+		texture:SetSize(corner, corner)
+		list[#list + 1] = texture
+		return texture
+	end
+	local a, b, c, d = Piece(0, u, 0, v), Piece(farU, 1, 0, v), Piece(0, u, farV, 1), Piece(farU, 1, farV, 1)
+	a:SetPoint("TOPLEFT", around, "TOPLEFT", -out, out)
+	b:SetPoint("TOPRIGHT", around, "TOPRIGHT", out, out)
+	c:SetPoint("BOTTOMLEFT", around, "BOTTOMLEFT", -out, -out)
+	d:SetPoint("BOTTOMRIGHT", around, "BOTTOMRIGHT", out, -out)
+	local function Side(texture, from, p1, to, p2)
+		texture:SetPoint("TOPLEFT", from, p1)
+		texture:SetPoint("BOTTOMRIGHT", to, p2)
+	end
+	Side(Piece(u, farU, 0, v), a, "TOPRIGHT", b, "BOTTOMLEFT")
+	Side(Piece(u, farU, farV, 1), c, "TOPRIGHT", d, "BOTTOMLEFT")
+	Side(Piece(0, u, v, farV), a, "BOTTOMLEFT", c, "TOPRIGHT")
+	Side(Piece(farU, 1, v, farV), b, "BOTTOMLEFT", d, "TOPRIGHT")
+	if middle then Side(Piece(u, farU, v, farV), a, "BOTTOMRIGHT", d, "TOPLEFT") end
+	return list
+end
+
+local function PaintNine(list, path)
+	for _, texture in ipairs(list) do
+		if path then texture:SetTexture(path) end
+		texture:SetShown(path and true or false)
+	end
+end
+
+-- A panel: ground, a faint medallion, a shine from above and a border, all of them textures of the parent.
+-- box: distances of its four sides from the parent's (left, top, right, bottom)
+-- options: level (of the ground), layer (of the border), frame (a box of its own for the border),
+--   bare (no ground), open (no border), centered (the medallion), calm (half the shine)
+local function CreatePane(parent, box, options)
+	options = options or {}
+	local own, level, frame = { bare = options.bare, light = options.calm and 0.07 or 0.16 }, options.level or 0, options.frame
+	own.ground = parent:CreateTexture(nil, "BACKGROUND", nil, level + 1)
+	own.ground:SetPoint("TOPLEFT", box[1], box[2])
+	own.ground:SetPoint("BOTTOMRIGHT", box[3], box[4])
+	own.ground:SetTexCoord(0.25, 0.75, 0.25, 0.75) -- the calm middle of windowPanel
+	own.crest = parent:CreateTexture(nil, "BACKGROUND", nil, level + 2)
+	own.crest:SetSize(PANE_CREST, PANE_CREST)
+	if options.centered then
+		own.crest:SetPoint("CENTER", own.ground, "CENTER")
+	else
+		own.crest:SetPoint("BOTTOM", own.ground, "BOTTOM", -2, 2)
+	end
+	own.crest:SetAlpha(0.22)
+	own.shine = parent:CreateTexture(nil, "BACKGROUND", nil, level + 3)
+	own.shine:SetAllPoints(own.ground)
+	own.shine:SetTexture("Interface\\Buttons\\WHITE8X8")
+	own.shine:SetBlendMode("ADD")
+	local around = own.ground
+	if frame then -- a region without a picture
+		around = parent:CreateTexture(nil, "BACKGROUND", nil, level + 1)
+		around:SetPoint("TOPLEFT", frame[1], frame[2])
+		around:SetPoint("BOTTOMRIGHT", frame[3], frame[4])
+	end
+	own.edges = options.open and {}
+		or Nine(parent, options.layer or "BORDER", options.layer and level + 4 or 1, around, PANE_OUT, CUT, CUT, CORNER * SCALE)
+	return own
+end
+
+local function PaintPane(own, on)
+	local crest = Skin.Texture(theme, "windowCrest")
+	own.ground:SetShown(on and not own.bare)
+	own.shine:SetShown(on)
+	own.crest:SetShown(on and not own.bare and crest ~= nil)
+	PaintNine(own.edges, on and Skin.Texture(theme, "frameBorder"))
+	if not on then return end
+	own.ground:SetTexture(Skin.Texture(theme, "windowPanel"))
+	if crest then own.crest:SetTexture(crest) end
+	local r, g, b = Skin.Color(theme, "glow")
+	own.shine:SetGradient("VERTICAL", CreateColor(r, g, b, 0), CreateColor(r, g, b, own.light))
+end
+
+-- The plate behind a bar: barPlate in the place of the game's own
+local function CreatePlate(parent, layer, level, around, out)
+	return Nine(parent, layer, level, around, out, PLATE_U, PLATE_V, PLATE_CORNER, true)
+end
+
+-- The plate behind a title: emblem, bar and end. inset: room on both sides
+local function CreateHeader(parent, size, inset)
+	local pieces = {}
+	for i, piece in ipairs({ { 0, 1 / 8 }, { 1 / 8, 7 / 8 }, { 7 / 8, 1 } }) do
+		local texture = parent:CreateTexture(nil, "BACKGROUND", nil, 1)
+		texture:SetTexCoord(piece[1], piece[2], 0, 1)
+		texture:SetSize(size, size)
+		pieces[i] = texture
+	end
+	pieces[1]:SetPoint("LEFT", inset or 0, 0)
+	pieces[3]:SetPoint("RIGHT", -(inset or 0), 0)
+	pieces[2]:SetPoint("TOPLEFT", pieces[1], "TOPRIGHT")
+	pieces[2]:SetPoint("BOTTOMRIGHT", pieces[3], "BOTTOMLEFT")
+	return pieces
 end
 
 ---------------------------------------------------------------------------
@@ -136,6 +290,10 @@ local function CreateBorder(entry)
 	bottomLeft:SetPoint("BOTTOMLEFT")
 	bottomRight:SetPoint("BOTTOMRIGHT")
 	entry.top, entry.left = Piece(CUT, far, 0, CUT), Piece(0, CUT, CUT, far)
+	if entry.k == 0 then -- no picture in this corner
+		entry.corner = Piece(0, CUT, 0, CUT)
+		entry.corner:SetPoint("TOPLEFT")
+	end
 	entry.top:SetPoint("BOTTOMRIGHT", topRight, "BOTTOMLEFT")
 	entry.left:SetPoint("BOTTOMRIGHT", bottomLeft, "TOPRIGHT")
 	local right, bottom = Piece(far, 1, CUT, far), Piece(CUT, far, far, 1)
@@ -143,37 +301,38 @@ local function CreateBorder(entry)
 	right:SetPoint("BOTTOMRIGHT", bottomRight, "TOPRIGHT")
 	bottom:SetPoint("TOPLEFT", bottomLeft, "TOPRIGHT")
 	bottom:SetPoint("BOTTOMRIGHT", bottomRight, "BOTTOMLEFT")
-	entry.holder, entry.edges, entry.corners = holder, edges, { topRight, bottomLeft, bottomRight }
+	entry.holder, entry.edges, entry.corners = holder, edges, { topRight, bottomLeft, bottomRight, entry.corner }
 end
 
 -- Inside the window, below and to the right of the picture, begin its own buttons: there the ornaments of the
 -- ring are cut off. The other three quarters stay whole.
 local function CreateRing(entry)
-	local quarters = {}
+	local quarters, x, y, k = {}, entry.x, entry.y, entry.k
+	entry.quarters = quarters
+	if k == 0 then return end
 	for i, q in ipairs({ { 0, 0 }, { 0.5, 0 }, { 0, 0.5 }, { 0.5, 0.5 } }) do
 		local texture = entry.front:CreateTexture(nil, "ARTWORK")
 		texture:SetTexCoord(q[1], q[1] + 0.5, q[2], q[2] + 0.5)
-		texture:SetPoint((q[2] == 0 and "BOTTOM" or "TOP") .. (q[1] == 0 and "RIGHT" or "LEFT"), entry.front, "TOPLEFT", X, Y)
-		texture:SetSize(RING / 2, RING / 2)
+		texture:SetPoint((q[2] == 0 and "BOTTOM" or "TOP") .. (q[1] == 0 and "RIGHT" or "LEFT"), entry.front, "TOPLEFT", x, y)
+		texture:SetSize(RING / 2 * k, RING / 2 * k)
 		quarters[i] = texture
 	end
 	local mask = entry.front:CreateMaskTexture()
 	mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-	mask:SetSize(BODY, BODY)
-	mask:SetPoint("CENTER", entry.front, "TOPLEFT", X, Y)
+	mask:SetSize(BODY * k, BODY * k)
+	mask:SetPoint("CENTER", entry.front, "TOPLEFT", x, y)
 	quarters[4]:AddMaskTexture(mask)
-	entry.quarters = quarters
 	entry.round = entry.front:CreateTexture(nil, "ARTWORK")
 	entry.round:SetTexCoord(0, 0.5, 0, 1) -- its right half is a glow
-	entry.round:SetSize(ROUND, ROUND)
-	entry.round:SetPoint("CENTER", entry.front, "TOPLEFT", X, Y)
+	entry.round:SetSize(ROUND * k, ROUND * k)
+	entry.round:SetPoint("CENTER", entry.front, "TOPLEFT", x, y)
 end
 
 -- The large art: the same picture once behind the window and once, as a narrow band, on its edge.
 local function CreateWrap(entry)
 	entry.wraps = {
-		{ frame = Layer(entry.window), out = WRAP_OUT, top = 0, left = 0, textures = {} },
-		{ frame = Layer(entry.front), out = WRAP_BAND, top = TOP_START, left = LEFT_START, textures = {} },
+		{ frame = Layer(entry.window, entry.inset), out = WRAP_OUT, top = 0, left = 0, textures = {} },
+		{ frame = Layer(entry.front), out = WRAP_BAND, top = entry.topStart, left = entry.leftStart, textures = {} },
 	}
 	entry.figures = {}
 	for i, point in ipairs({ "BOTTOMLEFT", "BOTTOMRIGHT" }) do
@@ -187,8 +346,9 @@ end
 
 -- Cuts the picture to the size of the window: four corners and as many repeats as fit, slightly stretched.
 local function FitWrap(entry)
-	local path = db.wrap and Skin.Texture(theme, "windowWrap")
+	local path = db.wrap and not entry.plain and Skin.Texture(theme, "windowWrap")
 	local width, height = entry.window:GetSize()
+	width = width - (entry.inset or 0)
 	local k = SCALE * artScale
 	local corner = WRAP_IN * k
 	if not path or width <= 2 * corner or height <= 2 * corner then return end
@@ -247,17 +407,20 @@ local function FindDivider(window)
 	end
 end
 
-local function Create(window, host)
-	local entry = { window = window, host = host, nine = host.NineSlice }
+local function Create(window, host, item)
+	local picture = item.picture or PICTURE
+	local x, y, k = picture[1], picture[2], picture[3]
+	local entry = { window = window, host = host, nine = host.NineSlice, key = item.key, plain = item.plain, inset = item.inset,
+		loose = item.loose, x = x, y = y, k = k, topStart = x + TOP_START * k, leftStart = LEFT_START * k - y }
 	-- The ground of the title lies behind the picture, the rest in front of it, below title and close button.
-	entry.back, entry.front = Layer(host), Layer(host)
+	entry.back, entry.front = Layer(host, item.inset), Layer(host, item.inset)
 	entry.title = entry.back:CreateTexture(nil, "BACKGROUND")
-	entry.title:SetPoint("TOPLEFT", TITLE_START, -1)
+	entry.title:SetPoint("TOPLEFT", math.max(1, x + TITLE_START * k), -1)
 	entry.title:SetPoint("BOTTOMRIGHT", entry.back, "TOPRIGHT", -2, -TITLE)
 	entry.title:SetTexCoord(0.25, 0.75, 0.4, 0.5) -- the calm middle of windowPanel
 	CreateBorder(entry)
 	entry.line = entry.holder:CreateTexture(nil, "BACKGROUND")
-	entry.line:SetPoint("LEFT", entry.front, "TOPLEFT", LINE_START, -TITLE)
+	entry.line:SetPoint("LEFT", entry.front, "TOPLEFT", math.max(1, x + LINE_START * k), -TITLE)
 	entry.line:SetPoint("RIGHT", entry.front, "TOPRIGHT", -2, -TITLE)
 	CreateWrap(entry)
 	CreateRing(entry)
@@ -265,6 +428,10 @@ local function Create(window, host)
 	entry.crest:SetSize(CREST, CREST)
 	entry.crest:SetPoint("CENTER", entry.front, "TOP", 0, CREST_Y)
 	entry.divider, entry.ownDivider = FindDivider(window)
+	if item.ground then
+		entry.pane = CreatePane(host, { (item.inset or 0) + 1, -TITLE, -2, 2 }, { open = true, centered = true, calm = true })
+		entry.grounds = { host.Bg or false, host.TopTileStreaks or false, host.Background or false }
+	end
 	return entry
 end
 
@@ -277,11 +444,11 @@ local function Paint(entry)
 	entry.holder:ClearAllPoints()
 	entry.holder:SetPoint("TOPLEFT", entry.front, "TOPLEFT", -outer, outer)
 	entry.holder:SetPoint("BOTTOMRIGHT", entry.front, "BOTTOMRIGHT", outer, -outer)
-	entry.top:SetPoint("TOPLEFT", entry.holder, "TOPLEFT", outer + TOP_START, 0)
-	entry.left:SetPoint("TOPLEFT", entry.holder, "TOPLEFT", 0, -outer - LEFT_START)
+	entry.top:SetPoint("TOPLEFT", entry.holder, "TOPLEFT", entry.corner and CORNER * scale or outer + entry.topStart, 0)
+	entry.left:SetPoint("TOPLEFT", entry.holder, "TOPLEFT", 0, -(entry.corner and CORNER * scale or outer + entry.leftStart))
 
 	-- The large ornaments bring their own rail.
-	local wrap = db.wrap and Skin.Texture(theme, "windowWrap") and true or false
+	local wrap = db.wrap and not entry.plain and Skin.Texture(theme, "windowWrap") and true or false
 	for _, texture in ipairs(entry.edges) do texture:SetShown(not wrap) end
 	for _, own in ipairs(entry.wraps) do own.frame:SetShown(wrap) end
 	local figures = Skin.Texture(theme, "minimapFlanks")
@@ -299,9 +466,11 @@ local function Paint(entry)
 		if ring then texture:SetTexture(ring) end
 		texture:SetShown(ring and true or false)
 	end
-	entry.round:SetTexture(Skin.Texture(theme, "padButton"))
-	entry.round:SetShown(not ring)
-	local crest = db.crest and Skin.Texture(theme, "windowCrest")
+	if entry.round then
+		entry.round:SetTexture(Skin.Texture(theme, "padButton"))
+		entry.round:SetShown(not ring)
+	end
+	local crest = db.crest and not entry.plain and Skin.Texture(theme, "windowCrest")
 	if crest then entry.crest:SetTexture(crest) end
 	entry.crest:SetShown(crest and true or false)
 	if entry.ownDivider then
@@ -318,6 +487,8 @@ local function Sync(entry)
 	local window = entry.window
 	local full = entry.key == "map" and window.IsMaximized and window:IsMaximized() -- the spellbook may be wide
 	local shown = active and db[entry.key] and not full or false
+	-- Baganator hides the metal when its player wants no borders.
+	if entry.loose and not entry.nine:IsShown() then shown = false end
 	if shown then
 		-- The game may lift a window that opens above another one.
 		local level = entry.nine:GetFrameLevel()
@@ -331,7 +502,16 @@ local function Sync(entry)
 	end
 	entry.back:SetShown(shown)
 	entry.front:SetShown(shown)
-	entry.wraps[1].frame:SetShown(shown and entry.wrapPath ~= nil and db.wrap)
+	entry.wraps[1].frame:SetShown(shown and entry.wrapPath ~= nil and db.wrap and not entry.plain)
+	if entry.pane then
+		PaintPane(entry.pane, shown)
+		for _, ground in ipairs(entry.grounds) do Hide(ground or nil, shown) end
+		local width, height = window:GetSize()
+		local size = math.max(1, math.min(PANE_CREST, width * 0.6, height * 0.6))
+		entry.pane.crest:SetSize(size, size)
+		-- Baganator can make its windows transparent.
+		if entry.loose then entry.pane.ground:SetAlpha(entry.nine:GetAlpha()) end
+	end
 	for _, name in ipairs(PIECES) do Hide(entry.nine[name], shown) end
 	Hide(entry.divider, shown)
 	if entry.ownDivider then entry.ownDivider:SetShown(shown) end
@@ -362,6 +542,11 @@ local function CreateFrameArt(parent, layer, level, size, x, cut)
 	local rim = Region(parent, layer, level + 1, size * RIM, x)
 	rim:SetBlendMode("ADD")
 	return border, rim
+end
+
+-- The slim frame of the action buttons, for items that lie close together
+local function CreateSlim(button, layer, level, size)
+	return Region(button, layer, level, size * RIM)
 end
 
 local function PaintSlot(button)
@@ -500,26 +685,11 @@ local function PaintRow(row)
 		if not path then return end
 		own = {}
 		rows[row] = own
-		if row.Title then
-			own.pieces = {}
-			for i, piece in ipairs({ { 0, 1 / 8 }, { 1 / 8, 7 / 8 }, { 7 / 8, 1 } }) do -- emblem, bar, end
-				local texture = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-				texture:SetTexCoord(piece[1], piece[2], 0, 1)
-				texture:SetSize(HEADER, HEADER)
-				own.pieces[i] = texture
-			end
-			own.pieces[1]:SetPoint("LEFT", 0, 0)
-			own.pieces[3]:SetPoint("RIGHT", 0, 0)
-			own.pieces[2]:SetPoint("TOPLEFT", own.pieces[1], "TOPRIGHT")
-			own.pieces[2]:SetPoint("BOTTOMRIGHT", own.pieces[3], "BOTTOMLEFT")
-		end
+		if row.Title then own.pieces = CreateHeader(row, HEADER) end
 	end
 	local text = row.Title or row.Label
-	for _, texture in ipairs(own.pieces or {}) do
-		if path then texture:SetTexture(path) end
-		texture:SetShown(path and true or false)
-	end
 	if own.pieces then
+		PaintNine(own.pieces, path)
 		Hide(row.Background, path)
 	elseif row.Background then
 		if path then
@@ -531,55 +701,8 @@ local function PaintRow(row)
 			ledger:Restore(row.Background)
 		end
 	end
-	if not text then return end
-	if path then
-		if not own.color then own.color = { text:GetTextColor() } end
-		local r, g, b = Skin.Color(theme, "glow")
-		-- Titles a little lighter than the names below them
-		local white = row.Title and 0.35 or 0
-		text:SetTextColor(r + (1 - r) * white, g + (1 - g) * white, b + (1 - b) * white)
-	elseif own.color then
-		text:SetTextColor(unpack(own.color))
-		own.color = nil
-	end
-end
-
-local function CreatePane(pane)
-	local own = { edges = {} }
-	own.ground = pane:CreateTexture(nil, "BACKGROUND", nil, 1)
-	own.ground:SetPoint("TOPLEFT", 6, -1)
-	own.ground:SetPoint("BOTTOMRIGHT", -6, 4)
-	own.ground:SetTexCoord(0.25, 0.75, 0.25, 0.75) -- the calm middle of windowPanel
-	own.crest = pane:CreateTexture(nil, "BACKGROUND", nil, 2)
-	own.crest:SetSize(PANE_CREST, PANE_CREST)
-	own.crest:SetPoint("BOTTOM", -2, 6)
-	own.crest:SetAlpha(0.22)
-	own.shine = pane:CreateTexture(nil, "BACKGROUND", nil, 3)
-	own.shine:SetAllPoints(own.ground)
-	own.shine:SetTexture("Interface\\Buttons\\WHITE8X8")
-	own.shine:SetBlendMode("ADD")
-	local corner, far = CORNER * SCALE, 1 - CUT
-	local function Piece(left, right, top, bottom)
-		local texture = pane:CreateTexture(nil, "BORDER", nil, 1)
-		texture:SetTexCoord(left, right, top, bottom)
-		texture:SetSize(corner, corner)
-		own.edges[#own.edges + 1] = texture
-		return texture
-	end
-	local a, b, c, d = Piece(0, CUT, 0, CUT), Piece(far, 1, 0, CUT), Piece(0, CUT, far, 1), Piece(far, 1, far, 1)
-	a:SetPoint("TOPLEFT", own.ground, "TOPLEFT", -PANE_OUT, PANE_OUT)
-	b:SetPoint("TOPRIGHT", own.ground, "TOPRIGHT", PANE_OUT, PANE_OUT)
-	c:SetPoint("BOTTOMLEFT", own.ground, "BOTTOMLEFT", -PANE_OUT, -PANE_OUT)
-	d:SetPoint("BOTTOMRIGHT", own.ground, "BOTTOMRIGHT", PANE_OUT, -PANE_OUT)
-	local function Side(texture, from, p1, to, p2)
-		texture:SetPoint("TOPLEFT", from, p1)
-		texture:SetPoint("BOTTOMRIGHT", to, p2)
-	end
-	Side(Piece(CUT, far, 0, CUT), a, "TOPRIGHT", b, "BOTTOMLEFT")
-	Side(Piece(CUT, far, far, 1), c, "TOPRIGHT", d, "BOTTOMLEFT")
-	Side(Piece(0, CUT, CUT, far), a, "BOTTOMLEFT", c, "TOPRIGHT")
-	Side(Piece(far, 1, CUT, far), b, "BOTTOMLEFT", d, "TOPRIGHT")
-	return own
+	-- Titles a little lighter than the names below them
+	PaintText(text, path, row.Title and 0.35 or 0)
 end
 
 local function PaintPanes()
@@ -589,7 +712,7 @@ local function PaintPanes()
 		if pane and pane.ScrollBox and (panes[pane] or statsOn) then
 			local own = panes[pane]
 			if not own then
-				own = CreatePane(pane)
+				own = CreatePane(pane, { 6, -1, -6, 4 })
 				panes[pane] = own
 				if ScrollUtil and ScrollUtil.AddAcquiredFrameCallback then
 					ScrollUtil.AddAcquiredFrameCallback(pane.ScrollBox, function(_, row) PaintRow(row) end, own)
@@ -597,20 +720,7 @@ local function PaintPanes()
 			end
 			Hide(pane.Border, statsOn)
 			Hide(pane.ClassBackground, statsOn)
-			local crest, border = Skin.Texture(theme, "windowCrest"), Skin.Texture(theme, "frameBorder")
-			own.ground:SetShown(statsOn)
-			own.shine:SetShown(statsOn)
-			own.crest:SetShown(statsOn and crest ~= nil)
-			for _, texture in ipairs(own.edges) do
-				if statsOn then texture:SetTexture(border) end
-				texture:SetShown(statsOn)
-			end
-			if statsOn then
-				own.ground:SetTexture(Skin.Texture(theme, "windowPanel"))
-				if crest then own.crest:SetTexture(crest) end
-				local r, g, b = Skin.Color(theme, "glow")
-				own.shine:SetGradient("VERTICAL", CreateColor(r, g, b, 0), CreateColor(r, g, b, 0.16))
-			end
+			PaintPane(own, statsOn)
 			pane.ScrollBox:ForEachFrame(function(row) PaintRow(row) end)
 		end
 	end
@@ -622,19 +732,21 @@ end
 -- Layout
 ---------------------------------------------------------------------------
 
+local function AttachItem(item)
+	local window = item.window or _G[item.name]
+	local host = window and (item.border and window[item.border] or window)
+	local id = item.name or window
+	if not host or entries[id] or not host.NineSlice then return end
+	local entry = Create(window, host, item)
+	entries[id] = entry
+	local function Update() Sync(entry) end
+	window:HookScript("OnShow", Update)
+	window:HookScript("OnSizeChanged", Update) -- also when the map fills the screen
+end
+
 local function Attach()
-	for _, item in ipairs(WINDOWS) do
-		local window = _G[item.name]
-		local host = window and (item.border and window[item.border] or window)
-		if host and not entries[item.name] and host.NineSlice then
-			local entry = Create(window, host)
-			entry.key = item.key
-			entries[item.name] = entry
-			local function Update() Sync(entry) end
-			window:HookScript("OnShow", Update)
-			window:HookScript("OnSizeChanged", Update) -- also when the map fills the screen
-		end
-	end
+	for _, item in ipairs(WINDOWS) do AttachItem(item) end
+	for _, item in ipairs(Art.extra) do AttachItem(item) end
 end
 
 local hooked, watching = false, false
@@ -652,14 +764,22 @@ local function InstallHooks()
 		for _, item in ipairs(WINDOWS) do
 			if not entries[item.name] and _G[item.name] then return Windows:Request() end
 		end
+		for name in pairs(Art.late) do -- pages that arrive on their own
+			if _G[name] then
+				Art.late[name] = nil
+				return Windows:Request()
+			end
+		end
 	end)
 end
 
 local function Layout()
 	-- Without the hollow frame this is no theme of ours.
 	active = enabled and Skin.Texture(theme, "frameBorder") ~= nil
+	Art.active, Art.theme, Art.db = active, theme, db
 	if active then
 		InstallHooks()
+		if Art.FindBags then Art.FindBags() end
 		Attach()
 		CreateSlots()
 		for _, entry in pairs(entries) do Paint(entry) end
@@ -668,6 +788,7 @@ local function Layout()
 	for button in pairs(slots) do PaintSlot(button) end
 	PaintSpells()
 	PaintPanes()
+	for _, part in ipairs(Art.parts) do part() end
 end
 
 function Windows:Request()
@@ -692,5 +813,11 @@ function Windows:ApplyTheme(newTheme)
 	theme = newTheme
 	self:Request()
 end
+
+Art.Hide, Art.PaintText, Art.Nine, Art.PaintNine = Hide, PaintText, Nine, PaintNine
+Art.CreatePane, Art.PaintPane, Art.CreatePlate, Art.CreateHeader = CreatePane, PaintPane, CreatePlate, CreateHeader
+Art.CreateFrameArt, Art.CreateSlim, Art.Region = CreateFrameArt, CreateSlim, Region
+Art.ledger, Art.PROFESSIONS, Art.ROUND, Art.NO_PICTURE = ledger, PROFESSIONS, ROUND / 58, NO_PICTURE
+function Art.Request() Windows:Request() end
 
 ns.Components:Register(Windows)

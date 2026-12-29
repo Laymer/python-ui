@@ -36,8 +36,18 @@ local CREST, CREST_Y = 72, 24 -- a medallion: its rim stands just above the wind
 local WRAP, WRAP_OUT, WRAP_IN, WRAP_TILE, WRAP_BAND = 512, 80, 48, 256, 6
 local FIGURE, FIGURE_X, FIGURE_Y = 60, 10, -5 -- minimapFlanks behind the lower corners
 
-local SLOT_BORDER = 1.16   -- the button frame around a gear slot. Slots are 6 units apart.
+-- slotFrame: 256 pixels around an opening of 148 (class Slot in tools/art/pyart/wrap.py). Its ornaments are flat
+-- above and below, because gear slots are only 6 units apart, and large to both sides.
+local FRAME = 256 / 148
+local RIM = 128 / 104      -- buttonHover, the line of light on its inner edge
 local SLOT_LIGHT = 1.4
+-- A side tab (common-sidetab-c60) is 55 units large. What can be seen of its icon is 44 units, a little left of the
+-- middle. The frame begins at the window's edge.
+local TAB, TAB_X, TAB_CUT, TAB_SHADE = 45, -3.25, 13, 0.72
+local SPELL, SPELL_TEXT = 36, 13 -- the spells of a profession; their name moves away from the ornaments
+local PROFESSIONS = { "PrimaryProfession1", "PrimaryProfession2", "SecondaryProfession1", "SecondaryProfession2", "SecondaryProfession3" }
+local HEADER = 38          -- windowHeader behind the titles of the stats
+local PANE_OUT, PANE_CREST = 11, 186
 local SLOTS = {
 	"Head", "Neck", "Shoulder", "Back", "Chest", "Shirt", "Tabard", "Wrist", "Hands", "Waist", "Legs", "Feet",
 	"Finger0", "Finger1", "Trinket0", "Trinket1", "MainHand", "SecondaryHand", "Ranged", "Ammo",
@@ -60,7 +70,7 @@ local WINDOWS = {
 local Windows = {
 	id = "windows",
 	title = "Windows",
-	defaults = { enabled = true, scale = 1, character = true, spellbook = true, map = true, quest = true, professions = true, legacy = true, collections = true, wrap = true, ring = true, crest = true, slots = true },
+	defaults = { enabled = true, scale = 1, character = true, spellbook = true, map = true, quest = true, professions = true, legacy = true, collections = true, wrap = true, ring = true, crest = true, slots = true, tabs = true, stats = true },
 	options = {
 		{ key = "character", label = "Art on the character window", type = "toggle" },
 		{ key = "spellbook", label = "Art on the spellbook and talents", type = "toggle" },
@@ -75,7 +85,10 @@ local Windows = {
 			tooltip = "Off: a slim border." },
 		{ key = "ring", label = "Ornaments around the round picture", type = "toggle" },
 		{ key = "crest", label = "Crest on top of the windows", type = "toggle" },
-		{ key = "slots", label = "Frames and quality light on gear slots", type = "toggle" },
+		{ key = "slots", label = "Frames on gear slots and profession spells", type = "toggle",
+			tooltip = "Gear slots also shine in the color of the item's quality." },
+		{ key = "tabs", label = "Frames on the side tabs", type = "toggle" },
+		{ key = "stats", label = "Class look for the character stats", type = "toggle" },
 	},
 }
 
@@ -85,6 +98,8 @@ local artScale = 1
 local ledger = Skin.NewLedger()
 local entries = {} -- name of the window -> its art
 local slots = {}   -- gear button -> its textures
+local tabs, spells = {}, {} -- the same for side tabs and profession spells
+local panes, rows, statsOn = {}, {}, false -- the stats and their lines
 
 local function Hide(region, hidden)
 	if not region then return end
@@ -296,6 +311,8 @@ local function Paint(entry)
 	end
 end
 
+local SyncTabs
+
 -- Shows our art or the game's. Only alpha, levels and frames of our own: fine in combat.
 local function Sync(entry)
 	local window = entry.window
@@ -318,16 +335,39 @@ local function Sync(entry)
 	for _, name in ipairs(PIECES) do Hide(entry.nine[name], shown) end
 	Hide(entry.divider, shown)
 	if entry.ownDivider then entry.ownDivider:SetShown(shown) end
+	SyncTabs(entry, shown)
 end
 
 ---------------------------------------------------------------------------
--- Gear slots
+-- Frames around single buttons: gear slots, side tabs, the spells of a profession
 ---------------------------------------------------------------------------
+
+local function Region(parent, layer, level, size, x)
+	local texture = parent:CreateTexture(nil, layer, nil, level)
+	texture:SetPoint("CENTER", x or 0, 0)
+	texture:SetSize(size, size)
+	return texture
+end
+
+-- size: what the frame encloses. cut: units taken off its left side
+local function CreateFrameArt(parent, layer, level, size, x, cut)
+	local full = size * FRAME
+	local border = Region(parent, layer, level, full, x)
+	if cut then
+		border:SetSize(full - cut, full)
+		border:SetPoint("CENTER", x + cut / 2, 0)
+		border:SetTexCoord(cut / full, 1, 0, 1)
+	end
+	-- Only a line of light along the inner edge
+	local rim = Region(parent, layer, level + 1, size * RIM, x)
+	rim:SetBlendMode("ADD")
+	return border, rim
+end
 
 local function PaintSlot(button)
 	local own = slots[button]
 	if not own then return end
-	local path = active and db.character and db.slots and Skin.Texture(theme, "buttonBorder")
+	local path = active and db.character and db.slots and Skin.Texture(theme, "slotFrame")
 	local on = path and true or false
 	own.border:SetShown(on)
 	for _, region in ipairs(own.hidden) do Hide(region, on) end
@@ -336,13 +376,11 @@ local function PaintSlot(button)
 	own.light:SetShown(color and true or false)
 	own.rim:SetShown(color and true or false)
 	if on then
-		local shade = color and 0.45 or 1
-		own.border:SetVertexColor(shade, shade, shade)
 		own.border:SetTexture(path)
-		own.rim:SetTexture(path)
+		own.rim:SetTexture(Skin.Texture(theme, "buttonHover"))
 	end
 	if color then
-		own.light:SetVertexColor(color.r, color.g, color.b, 0.7)
+		own.light:SetVertexColor(color.r, color.g, color.b, 0.45)
 		own.rim:SetVertexColor(color.r, color.g, color.b, 0.6)
 	end
 end
@@ -352,30 +390,232 @@ local function CreateSlots()
 		local button = _G["Character" .. name .. "Slot"]
 		if button and not slots[button] then
 			local own, size = { hidden = {} }, button:GetWidth()
-			local function New(layer, level, factor)
-				local texture = button:CreateTexture(nil, layer, nil, level)
-				texture:SetPoint("CENTER")
-				texture:SetSize(size * factor, size * factor)
-				return texture
-			end
 			-- The game's own socket and the square line in the color of the quality
 			for _, region in ipairs(button.BorderFrame and { button.BorderFrame:GetRegions() } or {}) do
 				own.hidden[#own.hidden + 1] = region
 			end
 			own.hidden[#own.hidden + 1] = button.IconBorder
 			own.hidden[#own.hidden + 1] = button:GetNormalTexture()
-			own.light = New("BACKGROUND", 2, SLOT_LIGHT)
+			own.light = Region(button, "BACKGROUND", 2, size * SLOT_LIGHT)
 			own.light:SetTexture(Aura.MEDIA .. "ButtonDepth.tga")
 			own.light:SetTexCoord(0, 0.5, 0, 1)
 			own.light:SetBlendMode("ADD")
-			-- Above the icon, below its numbers
-			own.border = New("ARTWORK", 0, SLOT_BORDER)
-			own.rim = New("ARTWORK", 1, SLOT_BORDER)
-			own.rim:SetBlendMode("ADD")
-			own.rim:SetDesaturated(true) -- red art would swallow a green light
+			own.border, own.rim = CreateFrameArt(button, "ARTWORK", 0, size) -- above the icon, below its numbers
+			own.rim:SetDesaturated(true) -- the light has the color of the quality
 			slots[button] = own
 		end
 	end
+end
+
+-- The tabs to the right of a window. Their icons are 44 units large, with two cut corners.
+local function PaintTab(tab)
+	local own = tabs[tab]
+	local picked = own.on and tab.SelectedTexture ~= nil and tab.SelectedTexture:IsShown()
+	own.back:SetShown(own.on)
+	own.border:SetShown(own.on)
+	own.rim:SetShown(picked)
+	local shade = picked and 1 or TAB_SHADE
+	own.border:SetVertexColor(shade, shade, shade)
+	Hide(tab.Background, own.on)
+	Hide(tab.SelectedTexture, own.on)
+end
+
+local function TabsOf(entry)
+	local window, list = entry.window, {}
+	local journal, map = window.TabContainer, entry.key == "map" and QuestMapFrame
+	local lists = { window.ModeTabs and window.ModeTabs.Tabs, window.rightProfessionTabs or false,
+		entry.key == "legacy" and window.Tabs, journal and journal.Tabs, map and map.TabButtons }
+	for i = 1, 5 do
+		for _, tab in ipairs(lists[i] or {}) do list[#list + 1] = tab end
+	end
+	list[#list + 1] = window.ProfessionsOverviewTab
+	return list
+end
+
+function SyncTabs(entry, shown)
+	local path = shown and db.tabs and Skin.Texture(theme, "slotFrame")
+	for _, tab in ipairs(TabsOf(entry)) do
+		local own = tabs[tab]
+		if path and not own and tab.Icon then
+			own = {}
+			own.back = Region(tab, "BACKGROUND", 1, TAB + 2, TAB_X)
+			own.back:SetColorTexture(0.03, 0.028, 0.026)
+			own.border, own.rim = CreateFrameArt(tab, "OVERLAY", 1, TAB, TAB_X, TAB_CUT)
+			tabs[tab] = own
+			if tab.SetChecked then hooksecurefunc(tab, "SetChecked", PaintTab) end
+		end
+		if own then
+			own.on = path and true or false
+			if path then
+				own.border:SetTexture(path)
+				own.rim:SetTexture(Skin.Texture(theme, "buttonHover"))
+			end
+			PaintTab(tab)
+		end
+	end
+end
+
+-- The spells in the book of professions: 40 units, their icon is cut to 34. Out of combat only: they are secure.
+local function PaintSpells()
+	local path = active and db.professions and db.slots and Skin.Texture(theme, "slotFrame")
+	local pages = { ProfessionsBookFrame or false, ProfessionsFrame and ProfessionsFrame.BookPage or false }
+	for _, page in ipairs(pages) do
+		local content = page and page.ProfessionsContentFrame
+		for _, name in ipairs(content and PROFESSIONS or {}) do
+			for _, button in ipairs(content[name] and content[name].spellButtons or {}) do
+				if path and not spells[button] then
+					local border, rim = CreateFrameArt(button, "OVERLAY", 1, SPELL)
+					rim:Hide()
+					spells[button] = border
+				end
+				local border = spells[button]
+				if border then
+					if path then border:SetTexture(path) end
+					border:SetShown(path and true or false)
+					Hide(button.IconBorder, path)
+					Hide(button.IconTextureOverlay, path)
+					local text = button.spellString
+					if text and path then
+						ledger:Save(text, "points")
+						text:ClearAllPoints()
+						text:SetPoint("LEFT", button, "RIGHT", SPELL_TEXT, 7)
+					elseif text then
+						ledger:Restore(text)
+					end
+				end
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- The stats of the character window
+---------------------------------------------------------------------------
+
+-- One line of the list. The game uses the same few lines again while the list scrolls.
+local function PaintRow(row)
+	local own = rows[row]
+	local path = statsOn and Skin.Texture(theme, "windowHeader")
+	if not own then
+		if not path then return end
+		own = {}
+		rows[row] = own
+		if row.Title then
+			own.pieces = {}
+			for i, piece in ipairs({ { 0, 1 / 8 }, { 1 / 8, 7 / 8 }, { 7 / 8, 1 } }) do -- emblem, bar, end
+				local texture = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+				texture:SetTexCoord(piece[1], piece[2], 0, 1)
+				texture:SetSize(HEADER, HEADER)
+				own.pieces[i] = texture
+			end
+			own.pieces[1]:SetPoint("LEFT", 0, 0)
+			own.pieces[3]:SetPoint("RIGHT", 0, 0)
+			own.pieces[2]:SetPoint("TOPLEFT", own.pieces[1], "TOPRIGHT")
+			own.pieces[2]:SetPoint("BOTTOMRIGHT", own.pieces[3], "BOTTOMLEFT")
+		end
+	end
+	local text = row.Title or row.Label
+	for _, texture in ipairs(own.pieces or {}) do
+		if path then texture:SetTexture(path) end
+		texture:SetShown(path and true or false)
+	end
+	if own.pieces then
+		Hide(row.Background, path)
+	elseif row.Background then
+		if path then
+			ledger:Save(row.Background, "desaturated", "vertex")
+			row.Background:SetDesaturated(true)
+			local r, g, b = Skin.Color(theme, "glow")
+			row.Background:SetVertexColor(r, g, b, 1)
+		else
+			ledger:Restore(row.Background)
+		end
+	end
+	if not text then return end
+	if path then
+		if not own.color then own.color = { text:GetTextColor() } end
+		local r, g, b = Skin.Color(theme, "glow")
+		-- Titles a little lighter than the names below them
+		local white = row.Title and 0.35 or 0
+		text:SetTextColor(r + (1 - r) * white, g + (1 - g) * white, b + (1 - b) * white)
+	elseif own.color then
+		text:SetTextColor(unpack(own.color))
+		own.color = nil
+	end
+end
+
+local function CreatePane(pane)
+	local own = { edges = {} }
+	own.ground = pane:CreateTexture(nil, "BACKGROUND", nil, 1)
+	own.ground:SetPoint("TOPLEFT", 6, -1)
+	own.ground:SetPoint("BOTTOMRIGHT", -6, 4)
+	own.ground:SetTexCoord(0.25, 0.75, 0.25, 0.75) -- the calm middle of windowPanel
+	own.crest = pane:CreateTexture(nil, "BACKGROUND", nil, 2)
+	own.crest:SetSize(PANE_CREST, PANE_CREST)
+	own.crest:SetPoint("BOTTOM", -2, 6)
+	own.crest:SetAlpha(0.22)
+	own.shine = pane:CreateTexture(nil, "BACKGROUND", nil, 3)
+	own.shine:SetAllPoints(own.ground)
+	own.shine:SetTexture("Interface\\Buttons\\WHITE8X8")
+	own.shine:SetBlendMode("ADD")
+	local corner, far = CORNER * SCALE, 1 - CUT
+	local function Piece(left, right, top, bottom)
+		local texture = pane:CreateTexture(nil, "BORDER", nil, 1)
+		texture:SetTexCoord(left, right, top, bottom)
+		texture:SetSize(corner, corner)
+		own.edges[#own.edges + 1] = texture
+		return texture
+	end
+	local a, b, c, d = Piece(0, CUT, 0, CUT), Piece(far, 1, 0, CUT), Piece(0, CUT, far, 1), Piece(far, 1, far, 1)
+	a:SetPoint("TOPLEFT", own.ground, "TOPLEFT", -PANE_OUT, PANE_OUT)
+	b:SetPoint("TOPRIGHT", own.ground, "TOPRIGHT", PANE_OUT, PANE_OUT)
+	c:SetPoint("BOTTOMLEFT", own.ground, "BOTTOMLEFT", -PANE_OUT, -PANE_OUT)
+	d:SetPoint("BOTTOMRIGHT", own.ground, "BOTTOMRIGHT", PANE_OUT, -PANE_OUT)
+	local function Side(texture, from, p1, to, p2)
+		texture:SetPoint("TOPLEFT", from, p1)
+		texture:SetPoint("BOTTOMRIGHT", to, p2)
+	end
+	Side(Piece(CUT, far, 0, CUT), a, "TOPRIGHT", b, "BOTTOMLEFT")
+	Side(Piece(CUT, far, far, 1), c, "TOPRIGHT", d, "BOTTOMLEFT")
+	Side(Piece(0, CUT, CUT, far), a, "BOTTOMLEFT", c, "TOPRIGHT")
+	Side(Piece(far, 1, CUT, far), b, "BOTTOMLEFT", d, "TOPRIGHT")
+	return own
+end
+
+local function PaintPanes()
+	statsOn = active and db.character and db.stats and Skin.Texture(theme, "windowHeader") ~= nil or false
+	for _, name in ipairs({ "CharacterStatsPaneScrollBox", "CharacterStatsPanePetScrollBox" }) do
+		local pane = _G[name]
+		if pane and pane.ScrollBox and (panes[pane] or statsOn) then
+			local own = panes[pane]
+			if not own then
+				own = CreatePane(pane)
+				panes[pane] = own
+				if ScrollUtil and ScrollUtil.AddAcquiredFrameCallback then
+					ScrollUtil.AddAcquiredFrameCallback(pane.ScrollBox, function(_, row) PaintRow(row) end, own)
+				end
+			end
+			Hide(pane.Border, statsOn)
+			Hide(pane.ClassBackground, statsOn)
+			local crest, border = Skin.Texture(theme, "windowCrest"), Skin.Texture(theme, "frameBorder")
+			own.ground:SetShown(statsOn)
+			own.shine:SetShown(statsOn)
+			own.crest:SetShown(statsOn and crest ~= nil)
+			for _, texture in ipairs(own.edges) do
+				if statsOn then texture:SetTexture(border) end
+				texture:SetShown(statsOn)
+			end
+			if statsOn then
+				own.ground:SetTexture(Skin.Texture(theme, "windowPanel"))
+				if crest then own.crest:SetTexture(crest) end
+				local r, g, b = Skin.Color(theme, "glow")
+				own.shine:SetGradient("VERTICAL", CreateColor(r, g, b, 0), CreateColor(r, g, b, 0.16))
+			end
+			pane.ScrollBox:ForEachFrame(function(row) PaintRow(row) end)
+		end
+	end
+	-- Lines that wait to be used again
+	for row in pairs(rows) do PaintRow(row) end
 end
 
 ---------------------------------------------------------------------------
@@ -426,6 +666,8 @@ local function Layout()
 	end
 	for _, entry in pairs(entries) do Sync(entry) end
 	for button in pairs(slots) do PaintSlot(button) end
+	PaintSpells()
+	PaintPanes()
 end
 
 function Windows:Request()

@@ -37,6 +37,7 @@ ns.Themes:Register("PALADIN", "HOLY", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\SlotFrame.tga",
     },
 })
 
@@ -76,6 +77,7 @@ ns.Themes:Register("PALADIN", "PROTECTION", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\SlotFrame.tga",
     },
 })
 
@@ -115,6 +117,7 @@ ns.Themes:Register("PALADIN", "RETRIBUTION", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\SlotFrame.tga",
     },
 })
 
@@ -154,5 +157,6 @@ ns.Themes:Register("PALADIN", "DEFAULT", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\SlotFrame.tga",
     },
 })

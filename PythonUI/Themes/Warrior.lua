@@ -37,6 +37,7 @@ ns.Themes:Register("WARRIOR", "ARMS", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\SlotFrame.tga",
     },
 })
 
@@ -76,6 +77,7 @@ ns.Themes:Register("WARRIOR", "FURY", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\SlotFrame.tga",
     },
 })
 
@@ -115,6 +117,7 @@ ns.Themes:Register("WARRIOR", "PROTECTION", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\SlotFrame.tga",
     },
 })
 
@@ -154,5 +157,6 @@ ns.Themes:Register("WARRIOR", "DEFAULT", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\SlotFrame.tga",
     },
 })

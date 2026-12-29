@@ -12,7 +12,7 @@ from scipy import ndimage as ndi
 from themes.crownforged import arms, fury, protection
 from . import kit, pad
 from .render import rgb, to_image
-from .wrap import HW, HH, PITCH, Window
+from .wrap import HW, HH, PITCH, Slot, Window, half as smaller
 
 ROOT = Path(__file__).resolve().parents[1] / 'sources/crownforged'
 IDS = {'WARRIOR_ARMS': arms, 'WARRIOR_FURY': fury, 'WARRIOR_PROTECTION': protection}
@@ -236,6 +236,27 @@ class Source:
         a[..., 3] *= np.clip(d + 8, 0, 1) * np.clip((out - d) / 10, 0, 1)
         return a
 
+    def slot_frame(self):
+        """The same rim around one gear slot (see Slot in wrap.py): flat above and below, weapons to both sides."""
+        y, x = np.mgrid[:512, :512] + .5
+        half = Slot.HW
+        u, v = abs(x - 256) - half, abs(y - 256) - half
+        d = np.maximum(u, v)
+        rail = self.metal(np.where(u > v, y - 256, x - 256) / 37, (d + 9) / 33)
+        rail[..., 3] *= np.clip(np.minimum(d + 9, 24 - d), 0, 1)
+        im = Image.new('RGBA', (512, 512))
+        for sign, side in ((-1, self.side), (1, ImageOps.mirror(self.side))):
+            stamp(im, side, 256 + sign * (half + 38), 256, min(190, 100 * side.height / side.width))
+        im.alpha_composite(to_image(rail))
+        for a in range(0, 360, 90):
+            t = np.deg2rad(a)
+            stamp(im, self.gem, 256 + (half + 8) * np.sin(t), 256 - (half + 8) * np.cos(t), 34, -a)
+            t += np.pi / 4
+            stamp(im, self.gem, 256 + (half + 4) * 2 ** .5 * np.sin(t), 256 - (half + 4) * 2 ** .5 * np.cos(t), 44, -a - 45)
+        a = np.array(array(im))
+        a[..., 3] *= np.clip(np.maximum(abs(x - 256), abs(y - 256)) - half + 26, 0, 1) * np.clip((Slot.NEAR - v) / 6, 0, 1) * np.clip((Slot.OUT - d) / 10, 0, 1)
+        return smaller(a)
+
     def medallion(self):
         im = self.rim(256, 50, 22)
         r = grid(256)[0]
@@ -294,7 +315,7 @@ def render(th, wrap, group, kind):
     elif group == 'caps':
         textures = dict(barCaps=s.pair(False), minimapFlanks=s.pair(True))
     elif group == 'window':
-        textures = dict(windowWrap=s.window(), windowCrest=s.medallion())
+        textures = dict(windowWrap=s.window(), windowCrest=s.medallion(), slotFrame=s.slot_frame())
     elif group == 'signs':
         textures = dict(minimapSigils=s.signs())
     elif group == 'bar':

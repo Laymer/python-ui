@@ -37,6 +37,7 @@ ns.Themes:Register("WARLOCK", "AFFLICTION", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\SlotFrame.tga",
     },
 })
 
@@ -76,6 +77,7 @@ ns.Themes:Register("WARLOCK", "DEMONOLOGY", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\SlotFrame.tga",
     },
 })
 
@@ -115,6 +117,7 @@ ns.Themes:Register("WARLOCK", "DESTRUCTION", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\SlotFrame.tga",
     },
 })
 
@@ -154,5 +157,6 @@ ns.Themes:Register("WARLOCK", "DEFAULT", {
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\PortraitDress.tga",
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\WindowWrap.tga",
+        slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Default\\SlotFrame.tga",
     },
 })

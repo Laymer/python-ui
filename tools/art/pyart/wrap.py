@@ -298,6 +298,49 @@ def window(th, w):
     return s.finish()
 
 
+class Slot(Window):
+    """Around one gear slot or tab, drawn twice as large as it is saved. Slots stand in columns, so the ornaments
+    are flat above and below, where the next slot begins, and large to both sides and at the corners."""
+    OUT, IN = 108, 9
+    HW = HH = 256 - OUT
+    P = Q = 2 * HW
+    NEAR = 44  # how far above and below
+
+    def grow(self, fn, gap, layer='back', scale=1, corner=1, spin=10, **kw):
+        kw.update(top=.6, bottom=.6, side=1.25)
+        Surface.grow(self, fn, gap * 1.35, layer, scale=scale, corner=max(corner, .8) * 1.15, spin=spin, **kw)
+
+    def rail(self, mat, lo=-6, hi=15, wob=0, f=9, **kw):
+        Surface.rail(self, mat, lo - 3, hi + (4 if hi > 10 else 0), wob, f, **kw)
+
+    def drips(self, mat, gap=46, length=(14, 46), width=7, n=10, **kw):
+        Surface.drips(self, mat, gap * 1.4, (length[0] * .5, length[1] * .5), width, n, **kw)
+
+    def finish(self):
+        a = over(self.front.finish(), self.back.finish())
+        y, x = np.mgrid[0:512, 0:512] + .5 - 256
+        u, v = abs(x) - self.HW, abs(y) - self.HH
+        n = np.maximum(u, v)
+        a[..., 3] *= np.clip(n + self.IN, 0, 1) * np.clip((self.OUT - n) / 10, 0, 1) * np.clip((self.NEAR - v) / 6, 0, 1)
+        return a
+
+
+def slot(th, w):
+    s = Slot(th)
+    w.wrap(s)
+    a = s.finish()
+    c = Canvas(512, 512, 2, th.id + 'sc')
+    for sx, sy, r in ((1, -1, 45), (1, 1, 135), (-1, 1, 225), (-1, -1, 315)):
+        th.corner(Pen(c, T(sx * (s.HW + 2), sy * (s.HH + 2), r, 1.75)))
+    c = c.finish()
+    y, x = np.mgrid[0:512, 0:512] + .5 - 256
+    # The corners may cover the very corner of the icon, nothing else of it.
+    c[..., 3] *= np.clip(np.maximum(abs(x), abs(y)) - s.HW + 26, 0, 1) * np.clip((s.HH + s.NEAR - abs(y)) / 6, 0, 1) * np.clip((254 - abs(x)) / 10, 0, 1)
+    a = over(c, a)
+    a[..., :3] *= .9  # many of them stand side by side
+    return half(a)
+
+
 def medallion(th, w, ground, emblem):
     """The crest of a window: the ring of the portrait, smaller, with the emblem of the theme inside."""
     s = Halo(th, 'medal', 138, 1.6, 104, 1.2, 180)

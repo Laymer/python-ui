@@ -16,5 +16,6 @@
 	<Script file="TargetArt.lua"/>
 	<Script file="BuffReminder.lua"/>
 	<Script file="Frames.lua"/>
+	<Script file="Loot.lua"/>
 	<Script file="Meters.lua"/>
 </Ui>

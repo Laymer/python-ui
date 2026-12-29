@@ -6,7 +6,10 @@
 --       flanks: size of the emblems at the sides (nil: none), noLeft, noRight: only the other one
 --   aura.frame            our own frame: anchor it, its rectangle is the outline
 --   aura:Paint(theme, { motion = true, plate = true, flanks = true, ground = true })
---       ground: the edging brings its dark ground along, as on the main bar
+--       ground: the edging brings its dark ground along, as on the main bar. smoke = false: none
+--   aura:SetScale(scale)     thicker or thinner art, the rectangle stays
+--   Aura.Overhang(border, scale)   how much further out the rectangle must then lie, so that the hollow
+--       frame covers no more of what is inside
 --   aura:SetOutline(parts)   the hollow frame also goes around tabs and buttons at the sides,
 --       parts as in Outline.Layout, whose box is smaller than the rectangle by parts.outset.
 --       nil: the plain rectangle
@@ -21,6 +24,7 @@ ns.Aura = Aura
 Aura.MEDIA = "Interface\\AddOns\\PythonUI\\Media\\Shared\\"
 
 local BORDER_SIZE, BORDER_SLICE, BORDER_RIM = 256, 48, 30 -- the rim of the hollow frame ends 37 px inside
+local RIM_INSIDE = 9      -- that far it reaches into the rectangle, in pixels
 -- The painted band of the hollow frame, in pixels from its outer side. The frames with an own rim are wider.
 local BAND, WIDE_BAND = { 27, 38 }, { 8, 25 }
 local SLIM = 2.6          -- the line around a single tab or button
@@ -98,6 +102,13 @@ local function CreateSliced(parent, scale, rim, margin, layer)
 	return sliced
 end
 
+local function SizeBorder(border)
+	local corner = BORDER_SLICE * border.scale
+	for _, texture in ipairs(border.corners) do texture:SetSize(corner, corner) end
+	border.outer = (BORDER_RIM - border.rim) * border.scale
+	Outset(border, border.outer)
+end
+
 -- The hollow frame has to fit to the unit. The game shrinks the margins of a sliced picture by an
 -- amount that depends on the screen, so the frame is put together from its own eight pieces.
 -- Only anchors, no arithmetic with sizes: they may be secret.
@@ -105,8 +116,8 @@ local function CreateBorder(parent, scale)
 	local holder = CreateFrame("Frame", nil, parent)
 	holder:EnableMouse(false)
 	holder:SetFrameLevel(parent:GetFrameLevel())
-	local border = { holder = holder, scale = scale, pieces = {} }
-	local corner, cut = BORDER_SLICE * scale, BORDER_SLICE / BORDER_SIZE
+	local border = { holder = holder, scale = scale, rim = 0, pieces = {}, corners = {} }
+	local cut = BORDER_SLICE / BORDER_SIZE
 	local function Piece(left, right, top, bottom)
 		local texture = holder:CreateTexture(nil, "OVERLAY")
 		texture:SetTexCoord(left, right, top, bottom)
@@ -115,8 +126,8 @@ local function CreateBorder(parent, scale)
 	end
 	local function Corner(point, left, top)
 		local texture = Piece(left, left + cut, top, top + cut)
-		texture:SetSize(corner, corner)
 		texture:SetPoint(point, holder, point, 0, 0)
+		border.corners[#border.corners + 1] = texture
 		return texture
 	end
 	local far = 1 - cut
@@ -131,6 +142,7 @@ local function CreateBorder(parent, scale)
 	Between(bottomLeft, bottomRight, true, cut, far, far, 1)
 	Between(topLeft, bottomLeft, false, 0, cut, cut, far)
 	Between(topRight, bottomRight, false, far, 1, cut, far)
+	SizeBorder(border)
 	return border
 end
 
@@ -162,10 +174,10 @@ end
 
 local function PaintBorder(border, theme)
 	border.path = Skin.Texture(theme, "frameBorder")
-	border.wide = (Skin.Style(theme).rim or 0) > 0
-	border.outer = (BORDER_RIM - (Skin.Style(theme).rim or 0)) * border.scale
+	border.rim = Skin.Style(theme).rim or 0
+	border.wide = border.rim > 0
 	for _, texture in ipairs(border.pieces) do texture:SetTexture(border.path) end
-	Outset(border, border.outer)
+	SizeBorder(border)
 end
 
 local function PaintSliced(sliced, path)
@@ -180,7 +192,8 @@ function Aura.New(parent, style)
 	local frame = CreateFrame("Frame", nil, parent)
 	frame:EnableMouse(false)
 	frame:Hide()
-	local self = setmetatable({ frame = frame, style = style, time = math.random() * 60, wait = math.random() * STEP }, Aura)
+	local base = { smoke = style.smoke, border = style.border, edge = style.edge, flanks = style.flanks }
+	local self = setmetatable({ frame = frame, style = style, base = base, scale = 1, time = math.random() * 60, wait = math.random() * STEP }, Aura)
 
 	self.smoke = ns.Smoke.New(frame)
 	if style.plate then self.plate = CreateSliced(frame, PLATE_SCALE, PLATE_RIM, PLATE_SLICE, "BORDER") end
@@ -237,7 +250,7 @@ function Aura:Fit()
 end
 
 function Aura:Paint(theme, options)
-	self.smokePath = Skin.Texture(theme, "barSmoke")
+	self.smokePath = options.smoke ~= false and Skin.Texture(theme, "barSmoke") or nil
 	if self.smokePath then
 		self.smoke:SetTexture(self.smokePath)
 		self.smoke:SetStyle(Skin.Style(theme))
@@ -261,6 +274,24 @@ function Aura:Paint(theme, options)
 			self.smoke:Draw(self.time)
 		end
 	end or nil)
+	self:Fit()
+end
+
+function Aura.Overhang(border, scale)
+	return RIM_INSIDE * border * (scale - 1)
+end
+
+function Aura:SetScale(scale)
+	if scale == self.scale then return end
+	self.scale = scale
+	local base, style = self.base, self.style
+	style.smoke = base.smoke * scale
+	if base.edge then style.edge = base.edge * scale end
+	if self.border then
+		self.border.scale = base.border * scale
+		SizeBorder(self.border)
+	end
+	for _, texture in ipairs(self.flanks or {}) do texture:SetSize(base.flanks * scale, base.flanks * scale) end
 	self:Fit()
 end
 

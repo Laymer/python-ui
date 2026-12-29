@@ -23,6 +23,7 @@ local PX = 2.2            -- texture pixels per unit
 local PITCH = 47          -- button plus gap
 local TEX_W, TEX_H = 1024, 512
 local RIM = 4.5           -- the art reaches this far into the outline
+BarWrap.RIM = RIM
 local MARGIN_X = (TEX_W / PX - 7 * PITCH) / 2
 local MARGIN_Y = (TEX_H / PX - 2 * PITCH) / 2
 local CAP = 256 / PX

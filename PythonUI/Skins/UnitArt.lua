@@ -6,7 +6,8 @@
 --       place.size         the portrait's size compared with the player's
 --       place.bars         { left =, top =, right =, bottom = } around name, health and mana
 --       place.mirrored     the portrait is at the right end
---   art:Paint(theme, { bars =, ornament =, motion = }, scale)
+--   art:Paint(theme, { bars =, ornament =, smoke =, motion = }, scale)
+--   art:SetBottom(y)       another lower end of the frame around the bars, nil: as in place.bars
 --   art:Resize(scale)      without the frame around the bars, which always fits
 --   art:Outline(dragon, r, g, b)   a glowing outline around a picture of the frame, nil: none
 --   art.frame              all of it
@@ -101,6 +102,11 @@ function UnitArt:Outline(dragon, r, g, b)
 	end
 end
 
+function UnitArt:SetBottom(y)
+	local box = self.place.bars
+	self.bars.frame:SetPoint("BOTTOMRIGHT", self.host, "TOPLEFT", box.right, y or box.bottom)
+end
+
 function UnitArt:Resize(scale)
 	for _, texture in ipairs(self.sized) do
 		texture:SetSize(texture.baseSize * scale, texture.baseSize * scale)
@@ -119,7 +125,7 @@ function UnitArt:Paint(theme, options, scale)
 	self.sparks:SetVertexColor(r, g, b)
 	self.sparks:SetShown(options.motion and style.motes and true or false)
 	Aura.Play(self.sparkTurn, options.motion)
-	local smoke = Skin.Texture(theme, "minimapSmoke")
+	local smoke = options.smoke ~= false and Skin.Texture(theme, "minimapSmoke") or nil
 	for i, texture in ipairs(self.smoke) do
 		texture:SetTexture(smoke)
 		texture:SetAlpha(SMOKE[i].alpha * ns.Smoke.OPACITY * style.smoke)
@@ -129,7 +135,7 @@ function UnitArt:Paint(theme, options, scale)
 		texture:SetShown(smoke ~= nil)
 	end
 	self.bars.style.smoke = BAR_SMOKE * scale
-	self.bars:Paint(theme, { motion = options.motion, flanks = options.ornament })
+	self.bars:Paint(theme, { motion = options.motion, smoke = options.smoke, flanks = options.ornament })
 	self.bars:SetShown(options.bars and Skin.Texture(theme, "frameBorder") ~= nil)
 	self.ring:SetTexture(Skin.Texture(theme, "portraitRing"))
 	self.ring:SetShown(options.ornament)

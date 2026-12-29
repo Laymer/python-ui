@@ -40,6 +40,16 @@ ns.L = {
     newer = "Unsupported database version. Using temporary settings.",
     temporary = "Character unavailable. Using temporary settings.",
     invalid = "Invalid or duplicate registration", unavailable = "Settings unavailable",
+    setupTitle = "Welcome to Python UI", setupHint = "How much art do you want? You see it at once.",
+    setupStyle = "Art style", setupUse = "Use", setupWindow = "First-start setup", setupDone = "Done",
+    setupStats = "Show the window with stats, gear and gold farms",
+    setupLater = "Change it any time: /pythonui setup",
+    setupNames = { full = "Full", calm = "Calm", minimal = "Minimal" },
+    setupNotes = {
+        full = "Everything: ornaments, moving smoke and light.",
+        calm = "The same look, but nothing moves, and no large ornaments.",
+        minimal = "Only themed buttons and slim frames. No smoke.",
+    },
     open = "Open", later = "The settings open when the fight is over.",
     diagnostic = "Build %s (%s) · class %s · slot %s · config %s · points %s · auto %s · override %s · active %s · theme %s (%s) · pending %s · detection %s",
 }

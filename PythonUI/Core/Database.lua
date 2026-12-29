@@ -23,12 +23,13 @@ function ns:LoadDB()
         db.schemaVersion = i
     end
     db.schemaVersion = #migrations
-    self.characters = ensure(db, "characters")
+    self.database, self.characters = db, ensure(db, "characters")
 end
 
 function ns:BindCharacter()
     local guid = UnitGUID("player")
     if self:Readable(guid) and type(guid) == "string" and guid ~= "" then
+        self.newCharacter = self.characters[guid] == nil
         self.character = ensure(self.characters, guid)
     else
         self:Report(self.L.temporary)

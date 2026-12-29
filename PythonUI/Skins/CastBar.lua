@@ -116,11 +116,7 @@ local function Paint(bar)
 	Hide(bar.Border, art.ledger)
 	Hide(bar.TextBorder, art.ledger)
 	art.aura.style.smoke = SMOKE * artScale
-	art.aura:Paint(theme, { motion = db.motion and db.smoke, flanks = db.emblems })
-	if not db.smoke then
-		art.aura.smokePath = nil
-		art.aura:Fit()
-	end
+	art.aura:Paint(theme, { motion = db.motion, smoke = db.smoke, flanks = db.emblems })
 	-- The flash at the end of a cast is gold.
 	if bar.Flash then
 		art.ledger:Restore(bar.Flash)

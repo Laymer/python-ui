@@ -6,6 +6,7 @@ local Skin, Aura, BarWrap = ns.Skin, ns.Aura, ns.BarWrap
 local LAYOUT_KEY = "meters.layout"
 local CHECK = 0.5          -- seconds between looks for windows that opened, moved or closed
 local MAX_WINDOWS = 20
+local BORDER = 0.4
 local OUTSET = 2.5         -- the rim of the hollow frame then touches the window
 local JOIN = 25            -- windows this close (times 0.8) share one frame
 -- Details!: the rectangle of the window is only the part with the rows.
@@ -14,9 +15,10 @@ local TITLE, STATUS = 16, 14
 local Meters = {
 	id = "meters",
 	title = "Damage Meters",
-	defaults = { enabled = true, scale = 1, emblems = true, motion = true },
+	defaults = { enabled = true, scale = 1, emblems = true, smoke = true, motion = true },
 	options = {
 		{ key = "emblems", label = "Emblems at the sides", type = "toggle" },
+		{ key = "smoke", label = "Smoke", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
 	},
 }
@@ -69,18 +71,19 @@ end
 ---------------------------------------------------------------------------
 
 local function PaintAura(aura)
-	aura:Paint(theme, { motion = db.motion, flanks = db.emblems })
+	aura:Paint(theme, { motion = db.motion, smoke = db.smoke, flanks = db.emblems })
 end
 
 local function Place(aura, seed, outline)
 	local s, own, frame = seed.scale, seed.rect, aura.frame
+	local out = OUTSET + Aura.Overhang(BORDER, artScale)
 	frame:SetParent(seed.parent)
 	Skin.ToGround(frame)
 	frame:ClearAllPoints()
 	frame:SetPoint("TOPLEFT", seed.frame, "TOPLEFT",
-		(outline[1] - own[1]) / s - OUTSET, (outline[4] - own[4]) / s + seed.top + OUTSET)
+		(outline[1] - own[1]) / s - out, (outline[4] - own[4]) / s + seed.top + out)
 	frame:SetPoint("BOTTOMRIGHT", seed.frame, "BOTTOMRIGHT",
-		(outline[3] - own[3]) / s + OUTSET, (outline[2] - own[2]) / s - seed.bottom - OUTSET)
+		(outline[3] - own[3]) / s + out, (outline[2] - own[2]) / s - seed.bottom - out)
 end
 
 local function Arrange(list)
@@ -95,10 +98,10 @@ local function Arrange(list)
 		list, used = rest, used + 1
 		local aura = auras[used]
 		if not aura then
-			aura = Aura.New(UIParent, { smoke = 0.5 * artScale, border = 0.4, flanks = 46 })
+			aura = Aura.New(UIParent, { smoke = 0.5, border = BORDER, flanks = 46 })
 			auras[used] = aura
 		end
-		aura.style.smoke = 0.5 * artScale
+		aura:SetScale(artScale)
 		Place(aura, seed, outline)
 		PaintAura(aura)
 		aura:SetShown(true)

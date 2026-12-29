@@ -11,6 +11,8 @@ SlashCmdList.PYTHONUI = function(message)
             state.totals and table.concat(state.totals, "/") or "?", state.spec,
             ns.slot.override, key, theme.name, ns.Themes:Fallback(), tostring(ns:Pending()),
             state.error or (state.preview and ns.L.staged) or "OK"))
+    elseif message:lower():match("^%s*setup%s*$") and ns.started then
+        ns.Setup:Open()
     elseif ns.category then
         ns:OpenSettings(ns.category)
     else

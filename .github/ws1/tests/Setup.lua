@@ -1,0 +1,81 @@
+-- The window of the first start: styles, who sees it, and characters that come later.
+local c, ns, start = ...
+
+-- Every option that a style changes exists in the component of that name.
+local function read(path) local f = assert(io.open(path)); local s = f:read("*a"); f:close(); return s end
+local files = {actionBars="ActionBars", minimap="Minimap", portrait="Portrait", targetFrame="TargetArt", frames="Frames",
+    meters="Meters", loot="Loot", castBar="CastBar", wheel="Wheel", buffReminder="BuffReminder"}
+local function noop() end
+local function fake(space)
+    for id, file in pairs(files) do
+        local code = read("PythonUI/Skins/" .. file .. ".lua")
+        local defaults, options = assert(code:match("defaults = (%b{})"), id), {}
+        assert(code:find('id = "' .. id .. '"', 1, true))
+        local component = {id=id, title=id, defaults=assert(loadstring("return " .. defaults))(), options=options,
+            OnInitialize=noop, ApplyTheme=noop, SetScale=noop, SetEnabled=noop}
+        for key, kind in code:gmatch('{ key = "(%w+)", label = "[^"]+", type = "(%w+)"') do
+            if kind == "toggle" then options[#options + 1] = {key=key, type=kind, label=key} end
+        end
+        assert(space.Components:Register(component), id)
+    end
+end
+fake(ns)
+PythonUIDB = nil
+UISpecialFrames = {}
+c:event("ADDON_LOADED", "PythonUI")
+c:event("PLAYER_LOGIN")
+local setup, db = ns.Setup, function(id) return ns.Components.byID[id].db end
+assert(setup.root and setup.root.shown and UISpecialFrames[1] == "PythonUISetupFrame")
+assert(setup:Current() == "full" and PythonUIDB.setup.style == "full" and PythonUIDB.setup.stats)
+
+setup.cards.calm.scripts.OnClick()
+assert(setup:Current() == "calm" and PythonUIDB.setup.style == "calm")
+assert(not db("minimap").motion and not db("minimap").crown and db("minimap").ornament and db("actionBars").wrap)
+setup.cards.minimal.scripts.OnClick()
+assert(setup:Current() == "minimal" and not db("actionBars").wrap and db("actionBars").hideGround and not db("frames").smoke)
+assert(db("actionBars").enabled and db("portrait").bars and db("frames").chat)
+setup.cards.full.scripts.OnClick() -- everything back to how it was
+for id in pairs(files) do
+    local entry = ns.Components.byID[id]
+    for key, option in pairs(entry.keys) do assert(entry.db[key] == option.default, id .. "." .. key) end
+end
+db("minimap").crown = false
+assert(setup:Current() == nil) -- a mix of the player's own
+setup.stats.scripts.OnClick()
+assert(not db("specWindow").enabled and not PythonUIDB.setup.stats and not setup.stats.check.shown)
+setup.done.scripts.OnClick()
+assert(not setup.root.shown)
+setup.cards.minimal.scripts.OnClick()
+c.combat = true
+SlashCmdList.PYTHONUI("setup")
+assert(not setup.root.shown) -- after the fight
+c.combat = false
+ns:Drain()
+assert(setup.root.shown)
+
+-- The settings offer the same three styles.
+local rows = c.pages[1].rows
+local used = 0
+for _, row in ipairs(rows) do if row.data.buttonText == ns.L.setupUse then used = used + 1 end end
+assert(used == 3)
+
+-- Another character of the account gets the same answer and is not asked. A known one is left alone.
+local saved = PythonUIDB
+local function login(guid)
+    local client, space = start()
+    fake(space)
+    PythonUIDB, client.guid = saved, guid
+    client:event("ADDON_LOADED", "PythonUI")
+    client:event("PLAYER_LOGIN")
+    return space
+end
+local other = login("player2")
+assert(not other.Setup.root and other.Setup:Current() == "minimal" and not other.Components.byID.specWindow.db.enabled)
+other.Setup:Choose("full")
+other = login("player1")
+assert(not other.Setup.root and other.Setup:Current() == "minimal")
+-- Whoever used the addon before 1.0 is not asked either.
+saved = {schemaVersion=1, characters={player1={components={}}}}
+other = login("player1")
+assert(not other.Setup.root and other.Setup:Current() == "full")
+UISpecialFrames, PythonUISetupFrame = nil, nil

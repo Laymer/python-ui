@@ -23,7 +23,7 @@ local frame = {}
 local function noop() end
 for method in ([[
     RegisterEvent SetMovable SetClampedToScreen SetAllPoints EnableMouse RegisterForDrag
-    EnableMouseWheel SetScrollChild SetTexture SetVertexColor SetTextColor
+    EnableMouseWheel SetScrollChild SetTexture SetVertexColor SetTextColor SetFrameStrata SetFrameLevel
     SetJustifyH SetNonSpaceWrap ClearAllPoints ClearTextureSlice SetTextureSliceMargins StartMoving StopMovingOrSizing
     SetNormalTexture SetPushedTexture SetHighlightTexture SetFontObject SetColorTexture SetWordWrap SetTexCoord
 ]]):gmatch("%S+") do frame[method] = noop end
@@ -50,6 +50,7 @@ function frame:SetShown(v) self.shown=v end
 function frame:Hide() self.shown=false end
 function frame:Show() self.shown=true end
 function frame:IsVisible() return self.shown end
+function frame:GetFrameLevel() return 1 end
 function frame:GetEffectiveScale() return self.scale end
 function frame:SetScale(scale) self.scale=scale end
 function frame:GetRect() return self.left,self.bottom,self.w,self.h end

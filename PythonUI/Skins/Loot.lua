@@ -6,6 +6,7 @@ local _, ns = ...
 local L, Skin, Aura = ns.L, ns.Skin, ns.Aura
 
 local LAYOUT_KEY = "loot.layout"
+local FRAME = 0.36            -- size of the hollow frame
 local ROLLS = 4
 local BORDER = 128 / 104      -- the button frame around its opening
 local GLOW = 1.5              -- the flash reaches beyond the button frame
@@ -17,13 +18,14 @@ local COIN = "|TInterface\\MoneyFrame\\UI-GoldIcon:0|t "
 local Loot = {
 	id = "loot",
 	title = "Loot and Rolls",
-	defaults = { enabled = true, scale = 1, art = true, upgrades = true, greed = true, motion = true },
+	defaults = { enabled = true, scale = 1, art = true, upgrades = true, greed = true, smoke = true, motion = true },
 	options = {
 		{ key = "art", label = "Art on loot and roll windows", type = "toggle" },
 		{ key = "upgrades", label = "Point out upgrades and items on your gear list", type = "toggle",
 			tooltip = "An estimate from the stats your specialization wants at your level. Restoration Shamans use the list for level 60, because there is none for leveling." },
 		{ key = "greed", label = "Greed hint with the vendor price", type = "toggle",
 			tooltip = "Shown on items that are no upgrade for you. The price is what a vendor pays, not the auction house." },
+		{ key = "smoke", label = "Smoke", type = "toggle" },
 		{ key = "motion", label = "Moving smoke and flashing", type = "toggle" },
 	},
 }
@@ -34,7 +36,7 @@ local enabled, art = false, false
 local artScale = 1
 local waiting = false
 local ledger = Skin.NewLedger()
-local surrounds = {}                               -- window -> { aura, smoke, hidden = regions }
+local surrounds = {}                               -- window -> { aura, window, outset, hidden = regions }
 local items = setmetatable({}, { __mode = "k" })   -- row or window -> its decoration
 
 ---------------------------------------------------------------------------
@@ -52,9 +54,12 @@ local function Hide(region, hidden)
 end
 
 local function PaintSurround(entry)
-	entry.aura.style.smoke = entry.smoke * artScale
+	local window, out = entry.window, entry.outset + Aura.Overhang(FRAME, artScale)
+	entry.aura:SetScale(artScale)
+	entry.aura.frame:SetPoint("TOPLEFT", window, "TOPLEFT", -out, out)
+	entry.aura.frame:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", out, -out)
 	entry.aura:SetShown(art)
-	if art then entry.aura:Paint(theme, { motion = db.motion, plate = true }) end
+	if art then entry.aura:Paint(theme, { motion = db.motion, smoke = db.smoke, plate = true }) end
 	for _, region in ipairs(entry.hidden) do Hide(region, art) end
 end
 
@@ -63,10 +68,8 @@ end
 local function Surround(window, smoke, outset, below, hidden)
 	local entry = surrounds[window]
 	if not entry then
-		local aura = Aura.New(window, { smoke = smoke, border = 0.36, plate = true })
-		aura.frame:SetPoint("TOPLEFT", window, "TOPLEFT", -outset, outset)
-		aura.frame:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", outset, -outset)
-		entry = { aura = aura, smoke = smoke, hidden = {} }
+		local aura = Aura.New(window, { smoke = smoke, border = FRAME, plate = true })
+		entry = { aura = aura, window = window, outset = outset, hidden = {} }
 		for _, region in pairs(hidden) do entry.hidden[#entry.hidden + 1] = region end
 		surrounds[window] = entry
 		PaintSurround(entry)

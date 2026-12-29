@@ -24,10 +24,11 @@ local DRESSED_FIT = 1.06 -- light and smoke end just outside of a decorated drag
 local Portrait = {
 	id = "portrait",
 	title = "Player Frame",
-	defaults = { enabled = true, scale = 1, ornament = true, bars = true, motion = true, dragon = true, dress = true },
+	defaults = { enabled = true, scale = 1, ornament = true, bars = true, smoke = true, motion = true, dragon = true, dress = true },
 	options = {
 		{ key = "bars", label = "Art around name, health and mana", type = "toggle" },
 		{ key = "ornament", label = "Ornaments around the portrait", type = "toggle" },
+		{ key = "smoke", label = "Smoke", type = "toggle" },
 		{ key = "motion", label = "Moving smoke and light", type = "toggle" },
 		{ key = "dragon", label = "Outline and emblem for a portrait dragon", type = "toggle" },
 		{ key = "dress", label = "Class and spec decorations on a Mytikas dragon", type = "toggle" },

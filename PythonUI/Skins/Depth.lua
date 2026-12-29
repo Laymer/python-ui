@@ -13,7 +13,7 @@ Depth.__index = Depth
 ns.Depth = Depth
 
 local DROP = 1.5
-local SHADOW, RIM = 0.5, 0.3
+local SHADOW, RIM = 0.75, 0.3 -- a dark gap keeps the button apart from the art behind it
 local EMPTY = 0.3
 
 function Depth.New(button, round)

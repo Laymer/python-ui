@@ -13,6 +13,7 @@
 --   aura:SetOutline(parts)   the hollow frame also goes around tabs and buttons at the sides,
 --       parts as in Outline.Layout, whose box is smaller than the rectangle by parts.outset.
 --       nil: the plain rectangle
+--   aura:SetCalm(light, smoke)   1: as painted, less: darker edging and fainter smoke
 --   aura:SetShown(shown)
 local _, ns = ...
 local Skin = ns.Skin
@@ -229,6 +230,7 @@ function Aura:PlaceEdge(width, height)
 	local rows = wrap.Split(height, wrap.MARGIN_Y, 0.5, 1, wrap.TEX_H, open, scale)
 	for layer, pool in pairs(self.edge) do
 		wrap.PlacePieces(self.frame, pool, layer, self.edgePaths[layer], columns, rows, open)
+		if self.light then wrap.Shade(pool, self.light) end -- some may be new
 	end
 end
 
@@ -300,6 +302,12 @@ function Aura:SetGray(gray)
 	for _, texture in ipairs(self.border and self.border.pieces or {}) do texture:SetDesaturated(gray) end
 	for _, texture in ipairs(self.flanks or {}) do texture:SetDesaturated(gray) end
 	for _, piece in ipairs(self.smoke.pieces) do piece.texture:SetDesaturated(gray) end
+end
+
+function Aura:SetCalm(light, smoke)
+	self.light = light
+	for _, pool in pairs(self.edge or {}) do ns.BarWrap.Shade(pool, light) end
+	self.smoke:SetCalm(smoke)
 end
 
 function Aura:SetOutline(outline)

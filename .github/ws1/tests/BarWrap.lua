@@ -26,6 +26,7 @@ function object:SetPoint(point, _, _, x, y) self.points[point] = {x, y} end
 function object:SetTexCoord(...) self.coords = {...} end
 function object:SetTexture(path, mode) self.path, self.wrapMode = path, mode end
 function object:SetBlendMode() end
+function object:SetVertexColor(r) self.light = r end
 function object:SetGradient(way, from, to) self.fade = {way, from[4], to[4]} end
 
 local frames, originalFrame, originalColor = {}, CreateFrame, CreateColor
@@ -139,6 +140,21 @@ do
 	kb = collectgarbage("count") - kb
 	collectgarbage("restart")
 	assert(kb < 1, "smoke makes garbage: " .. kb .. " KB")
+end
+
+-- In a fight: darker art, fainter smoke, also after a new layout. Then all of it comes back.
+do
+    local full = 0
+    for _, t in ipairs(smoke) do full = math.max(full, t.fade[2], t.fade[3]) end
+    wrap.SetCalm(.5, .4)
+    wrap.Stack({one, two, three})
+    wrap.Paint(theme, db)
+    for _, path in ipairs({"b", "f", "c"}) do for _, t in ipairs(shown(path)) do assert(t.light == .5) end end
+    for _, t in ipairs(shown("s")) do assert(math.max(t.fade[2], t.fade[3]) <= full * .4 + .001) end
+    wrap.SetCalm(1, 1)
+    local again = 0
+    for _, t in ipairs(shown("s")) do again = math.max(again, t.fade[2], t.fade[3]) end
+    assert(near(again, full) and shown("b")[1].light == 1)
 end
 
 -- Bars come and go, also in combat.

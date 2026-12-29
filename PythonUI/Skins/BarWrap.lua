@@ -7,6 +7,7 @@
 --                                           Fits the art, returns the set of joined bars.
 --   BarWrap.Paint(theme, db)                textures and options
 --   BarWrap.IsActive()                      true if theme and options allow the art
+--   BarWrap.SetCalm(light, smoke)           1: as painted, less: darker art and fainter smoke
 --   BarWrap.SetNeighbor(frame, wanted, changed)  micro menu and bags: may become part of the block
 --   BarWrap.Embraces(frame)                 true while the art runs around that neighbor
 --
@@ -206,6 +207,22 @@ local function PlacePieces(frame, pool, layer, path, columns, rows, open)
 end
 BarWrap.PlacePieces = PlacePieces
 
+-- Darkens the pieces. They keep covering what is behind them, so the buttons stand out more.
+local function Shade(pool, light)
+	for _, texture in ipairs(pool) do texture:SetVertexColor(light, light, light) end
+end
+BarWrap.Shade = Shade
+
+local calm = 1
+function BarWrap.SetCalm(light, smoke)
+	calm = light
+	if not wrap then return end
+	Shade(wrap.back, light)
+	Shade(wrap.front, light)
+	Shade(wrap.caps, light)
+	wrap.smoke:SetCalm(smoke)
+end
+
 local function PlaceCaps(width, height)
 	local rows = height / (PITCH * scale)
 	local grown = scale * math.max(1, math.min(CAP_MAX, 1 + CAP_GROWTH * (rows - 1)))
@@ -273,6 +290,7 @@ local function Place(outline, own, level)
 	local rows = Split(height, MARGIN_Y, 0.5, 1, TEX_H, paint.open)
 	for layer in pairs(LAYERS) do
 		PlacePieces(frame, wrap[layer], layer, paint[layer], columns, rows, paint.open)
+		Shade(wrap[layer], calm) -- some may be new
 	end
 	PlaceCaps(width, height)
 	wrap.smoke:Place(width, height, scale)

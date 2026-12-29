@@ -31,6 +31,42 @@ LOOP = ((130, 156, 4.5), (141, 151.5, 5.5), (152, 148.5, 6.5), (164, 146.5, 6.5)
 BROW = ((163, 27), (166, 19), (175, 19), (184, 23), (193, 27), (201, 32), (206, 37), (200, 36), (194, 31), (187, 28), (181, 30), (180, 38), (173, 37), (168, 32))  # the skull above the eye
 
 
+GLOW_PAD = 56  # pixels of the dragon's picture around it that dragon_glow() covers
+
+
+def dragon_glow(size=256):
+    """White light in the shape of the dragon and the portrait: strongest at their edge, soft further out."""
+    m, w = Canvas(size, size, 2), SIZE + 2 * GLOW_PAD
+    shape = figure() + circle(*FACE, 70) + circle(FACE[0] - 46, FACE[1] + 58, 33)  # with the frame and the level
+    solid = m.raster(shape.tf(T(GLOW_PAD - w / 2, GLOW_PAD - w / 2)).tf(T(0, 0, 0, size / w)))
+    solid = np.asarray(solid, np.float32)
+    k = solid.shape[0] // size
+    d = ndi.distance_transform_edt(solid < .5) * w / size / k
+    a = np.exp(-(d / 24) ** 1.4)
+    if k > 1:
+        a = a.reshape(size, k, size, k).mean((1, 3))
+    y, x = np.mgrid[0:size, 0:size] + .5
+    edge = np.minimum.reduce([x, y, size - x, size - y])
+    # Not on name and bars, which are right of the portrait.
+    px, py = x * w / size - GLOW_PAD, y * w / size - GLOW_PAD
+    free = np.clip(np.maximum(np.maximum(47 - py, py - 140), 172 - px) / 8, 0, 1)
+    return ndi.gaussian_filter(a, 2) * free * np.clip((edge - 1) / 14, 0, 1) * .8
+
+
+def place(a, r=MID):
+    """A place on the body. INNER, MID and OUTER are its real edges and middle at this angle."""
+    a = a % 360 + (360 if a % 360 < 100 else 0)
+    lo, hi = (np.interp(a, BODY[:, 0], BODY[:, i]) for i in (1, 2))
+    r = hi + r - OUTER if r > OUTER else lo + (r - INNER) / (OUTER - INNER) * (hi - lo)
+    x, y = polar(a, r)
+    return FACE[0] + x, FACE[1] + y
+
+
+def figure():
+    """The outline of the dragon as simple shapes."""
+    return taper([place(a) for a in range(180, 380, 10)], [20, 26, 27, 27, 23, 18]) + poly(*MEMBRANE) + taper(TAIL, [6, 14, 16, 8]) + poly((160, 14), (190, 24), (210, 40), (185, 47), (156, 44))
+
+
 MARGIN = 3  # pixels around every picture that keep their color, so that no dark edge shows when it is scaled
 
 
@@ -60,12 +96,7 @@ class Dress:
         return self.p.to(T(x, y, rot, s, -1 if flip else 1))
 
     def body(self, a, r=MID):
-        """A place on the body. INNER, MID and OUTER are its real edges and middle at this angle."""
-        a = a % 360 + (360 if a % 360 < 100 else 0)
-        lo, hi = (np.interp(a, BODY[:, 0], BODY[:, i]) for i in (1, 2))
-        r = hi + r - OUTER if r > OUTER else lo + (r - INNER) / (OUTER - INNER) * (hi - lo)
-        x, y = polar(a, r)
-        return FACE[0] + x, FACE[1] + y
+        return place(a, r)
 
     def seats(self, angs):
         """As many places as angs, spread evenly over the free body beside the wing and the free neck."""
@@ -217,8 +248,7 @@ class Dress:
         # Our parts cast a shadow on the dragon, but not on the game behind it.
         m = Canvas(SIZE, SIZE, 1)
         k = OFFSET - SIZE / 2
-        body = taper([self.body(b) for b in range(180, 380, 10)], [20, 26, 27, 27, 23, 18])
-        solid = m.raster((body + poly(*MEMBRANE) + taper(TAIL, [6, 14, 16, 8]) + poly((160, 14), (190, 24), (210, 40), (185, 47), (156, 44))).tf(T(k, k)))
+        solid = m.raster(figure().tf(T(k, k)))
         solid = ndi.gaussian_filter(solid.astype(np.float32), 1.5)
         shade = ndi.gaussian_filter(ndi.shift(a[..., 3], (2.2, 1.6), order=1), 2.4) * .8 * solid
         a = over(a, np.dstack([np.zeros((SIZE, SIZE, 3)), shade.clip(0, 1)]))

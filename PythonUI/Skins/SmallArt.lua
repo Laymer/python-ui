@@ -16,8 +16,8 @@ local OTHER = { x = 22.5, y = -23.2, size = SIZE, small = true, bars = { left = 
 
 -- size: of ring and smoke, halo: of the glow compared with them, light: strength of the glow, border: thickness
 local LOOKS = {
-	slim = { size = 1, halo = 0.76, light = 0.6, border = 1 },
-	medium = { size = 1, halo = 0.85, light = 0.6, border = 1 },
+	slim = { size = 1, halo = 1, light = 0.6, border = 1 },
+	medium = { size = 1, halo = 1.12, light = 0.6, border = 1 },
 	full = { size = 1, halo = 1, light = 1, border = 1.08 },
 }
 local BESIDE_PETS = 0.88   -- rings and smoke are smaller while the game shows the pets of the group

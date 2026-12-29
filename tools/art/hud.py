@@ -143,11 +143,14 @@ def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z):
     fit = 1.06 if with_dragon else 1  # DRESSED_FIT in Portrait.lua
     q = A['style']
     k = .62 * q['smoke']
-    put(tint(shared('Halo'), c, pulse(q, time)), 170 * fit, True)
-    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 46), 116 * fit, q['add'], k)
+    if with_dragon:  # GLOW_PAD in Portrait.lua
+        paint(im, tint(shared('DragonGlow'), c, pulse(q, time)), cx - 95 * Z, cy - 73 * Z, 184 * Z, 184 * Z, add=True)
+    else:
+        put(tint(shared('Halo'), c, pulse(q, time)), 130, True)
+    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 46), 98 * fit, q['add'], k)
     if not with_dragon:  # its decorations take the place of the ring
         put(A['portraitRing'], 136)
-    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 29, True), 134 * fit, q['add'], .6 * k)
+    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 29, True), 110 * fit, q['add'], .6 * k)
     if q['motes']:
         put(turn(tint(shared('Motes'), c), -360 * time / 38), 150 * fit, True)
     if with_dragon:
@@ -214,10 +217,10 @@ def target(im, tid, x, y, time=9, Z=Z, calm=False, rank=None):
     im[int(y + 27 * Z):int(y + 71.5 * Z), int(x + 21 * Z):int(x + 162 * Z)] = (.10, .09, .08)
     q = A['style']
     s = .78 * q['smoke']
-    put(tint(shared('Halo'), c, pulse(q, time)), 170 * fit, True)
-    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 46), 116 * fit, q['add'], s)
+    put(tint(shared('Halo'), c, pulse(q, time)), 130 * fit, True)
+    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 46), 98 * fit, q['add'], s)
     put(A['portraitRing'][:, ::-1], 136 * fit)
-    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 29, True), 134 * fit, q['add'], .6 * s)
+    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 29, True), 110 * fit, q['add'], .6 * s)
     if q['motes']:
         put(turn(tint(shared('Motes'), c), -360 * time / 38), 150 * fit, True)
     if rank:

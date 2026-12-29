@@ -4,7 +4,7 @@ local c, ns, start = ...
 -- Every option that a style changes exists in the component of that name.
 local function read(path) local f = assert(io.open(path)); local s = f:read("*a"); f:close(); return s end
 local files = {actionBars="ActionBars", minimap="Minimap", portrait="Portrait", targetFrame="TargetArt", focusFrame="TargetArt", party="SmallArt", pet="SmallArt", targetOfTarget="SmallArt", frames="Frames",
-    meters="Meters", loot="Loot", windows="Windows", castBar="CastBar", wheel="Wheel", buffReminder="BuffReminder"}
+    meters="Meters", loot="Loot", windows="Windows", castBar="CastBar", wheel="Wheel", buffReminder="BuffReminder", chatBar="ChatBar", tooltip="Tooltip"}
 local function noop() end
 local function fake(space)
     for id, file in pairs(files) do
@@ -15,6 +15,7 @@ local function fake(space)
             OnInitialize=noop, ApplyTheme=noop, SetScale=noop, SetEnabled=noop}
         for key, kind in code:gmatch('{ key = "(%w+)", label = "[^"]+", type = "(%w+)"') do
             if kind == "toggle" then options[#options + 1] = {key=key, type=kind, label=key} end
+            if key == "design" then options[#options + 1] = {key=key, type=kind, label=key, choices={{value="slim", label=""}, {value="classic", label=""}}} end
         end
         assert(space.Components:Register(component), id)
     end
@@ -35,6 +36,7 @@ setup.cards.minimal.scripts.OnClick()
 assert(setup:Current() == "minimal" and not db("actionBars").wrap and db("actionBars").hideGround and not db("frames").smoke)
 assert(db("windows").enabled and db("windows").slots and not db("windows").ring and not db("windows").crest)
 assert(not db("party").enabled and not db("pet").enabled and db("focusFrame").enabled)
+assert(db("tooltip").design == "slim" and not db("tooltip").sigil and db("chatBar").enabled and not db("chatBar").emblem)
 assert(db("actionBars").enabled and db("portrait").bars and db("frames").chat)
 setup.cards.full.scripts.OnClick() -- everything back to how it was
 for id in pairs(files) do

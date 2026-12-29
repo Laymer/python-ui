@@ -50,7 +50,7 @@ assert(component.defaults.nested.flag)
 local controls = c.controls
 -- Settings: a page for each component, all of them short enough for a controller, and only stock rows.
 local pages, main = c.pages, c.pages[1]
-assert(#pages == 1 + #ns.Components.ordered and main.controls == 2) -- specialization and brightness
+assert(#pages == 1 + #ns.Components.ordered and main.controls == 3) -- specialization, brightness and borders
 for i = 2, #pages do
     assert(pages[i].name == ns.Components.ordered[i-1].component.title and pages[i].controls <= 14)
     main.rows[i+1].data.buttonClick()

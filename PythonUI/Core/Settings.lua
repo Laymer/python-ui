@@ -97,6 +97,11 @@ function ns:SetupSettings()
     control(category, "PythonUI_brightness", brightness, function() return self.brightness end,
         function(v) self:SetBrightness(v) end)
 
+    local borders = self.BORDERS_OFF
+    borders.label, borders.tooltip = L.bordersOff, L.bordersOffNote
+    control(category, "PythonUI_bordersOff", borders, function() return self:BordersOff() end,
+        function(v) self:SetBordersOff(v) end)
+
     statusHeader = CreateSettingsListSectionHeaderInitializer(status())
     layout:AddInitializer(statusHeader)
     for _, entry in ipairs(self.Components.ordered) do

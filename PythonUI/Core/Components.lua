@@ -67,6 +67,7 @@ end
 function registry:Initialize()
     local saved = ns.character and ns.character.brightness
     ns.brightness = ns:Valid(ns.BRIGHTNESS, saved) and saved or 1
+    if ns.Borders then ns.Borders:SetWanted(ns:BordersOff()) end
     for _, entry in ipairs(self.ordered) do
         entry.db = ns:ComponentDB(entry)
         entry.ready = call(entry, "OnInitialize", entry.db)
@@ -106,6 +107,19 @@ function ns:SetBrightness(value)
     self.brightness, self.character.brightness = value, value
     for _, entry in ipairs(registry.ordered) do entry.dirty.theme = true end
     self:QueueRefresh()
+end
+
+-- No borders while the player fights other players (Borders.lua)
+ns.BORDERS_OFF = { key = "bordersOff", type = "toggle", default = false }
+
+function ns:BordersOff()
+    return self.character ~= nil and self.character.bordersOff == true
+end
+
+function ns:SetBordersOff(value)
+    if not self:Valid(self.BORDERS_OFF, value) then return end
+    self.character.bordersOff = value
+    if self.Borders then self.Borders:SetWanted(value) end
 end
 
 function ns:ApplyChanges(initial)

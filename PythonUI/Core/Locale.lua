@@ -3,6 +3,8 @@ ns.L = {
     title = "Python UI", general = "General", window = "Spec Window",
     enabled = "Enable", scale = "Scale", locked = "Lock position", reset = "Reset position",
     brightness = "Brightness of glow and smoke", brightnessNote = "For all of the art. 100% is how it was made.",
+    bordersOff = "Disable borders during PvP",
+    bordersOffNote = "In battlegrounds and arenas, and while you fight another player anywhere else, the art around bars, unit frames and chat fades out. The thin frames of the buttons, the minimap ring and all windows stay.",
     override = "Specialization", auto = "Automatic", default = "Class default",
     status = "Detected %s  ·  %s (%s)%s", pending = "  ·  Pending combat changes",
     exact = "exact", fallback = "fallback", unknown = "Not available",

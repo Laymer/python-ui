@@ -142,7 +142,7 @@ function window:OnInitialize(db)
     root:SetMovable(true)
     root:SetClampedToScreen(true)
     if ns.Aura then
-        self.aura = ns.Aura.New(root, { smoke = 0.45 })
+        self.aura = ns.Aura.New(root, { smoke = 0.45, keep = true })
         self.aura.frame:SetFrameLevel(root:GetFrameLevel())
         self.aura.frame:SetPoint("TOPLEFT", root, "TOPLEFT", 14, -14)
         self.aura.frame:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", -14, 14)

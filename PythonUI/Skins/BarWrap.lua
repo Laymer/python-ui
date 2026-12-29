@@ -207,9 +207,12 @@ local function PlacePieces(frame, pool, layer, path, columns, rows, open)
 end
 BarWrap.PlacePieces = PlacePieces
 
--- Darkens the pieces. They keep covering what is behind them, so the buttons stand out more.
+-- Darkens the pieces. They keep covering what is behind them, so the buttons stand out more. Only while all
+-- borders are hidden (Borders.lua) nothing of them shows.
 local function Shade(pool, light)
-	for _, texture in ipairs(pool) do texture:SetVertexColor(light, light, light) end
+	for _, texture in ipairs(pool) do
+		texture:SetVertexColor(light, light, light, ns.Borders and ns.Borders.alpha or 1)
+	end
 end
 BarWrap.Shade = Shade
 
@@ -221,6 +224,13 @@ function BarWrap.SetCalm(light, smoke)
 	Shade(wrap.front, light)
 	Shade(wrap.caps, light)
 	wrap.smoke:SetCalm(smoke)
+end
+
+function BarWrap:SetBorderAlpha(alpha)
+	Shade(wrap.back, calm)
+	Shade(wrap.front, calm)
+	Shade(wrap.caps, calm)
+	wrap.smoke:SetVeil(alpha)
 end
 
 local function PlaceCaps(width, height)
@@ -275,6 +285,7 @@ function BarWrap.Layout(bar, container, artScale)
 	frame:Hide()
 	wrap = { frame = frame, back = {}, front = {}, caps = {}, smoke = ns.Smoke.New(frame) }
 	for side = 1, 2 do wrap.caps[side] = frame:CreateTexture(nil, "OVERLAY") end
+	if ns.Borders then ns.Borders:Watch(BarWrap) end
 end
 
 local function Place(outline, own, level)

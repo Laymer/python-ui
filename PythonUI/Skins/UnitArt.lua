@@ -75,6 +75,7 @@ function UnitArt.New(host, place)
 	bars.frame:SetPoint("TOPLEFT", host, "TOPLEFT", box.left, box.top)
 	bars.frame:SetPoint("BOTTOMRIGHT", host, "TOPLEFT", box.right, box.bottom)
 	self.bars = bars
+	if ns.Borders then ns.Borders:Watch(self) end
 	if place.small then return self end
 
 	-- The dragon's own shape, shifted in eight directions, forms the outline.
@@ -124,6 +125,11 @@ function UnitArt:Glow(file, dragon, pad)
 	halo:SetSize(width * (1 + 2 * pad), height * (1 + 2 * pad))
 	halo:ClearAllPoints()
 	halo:SetPoint("TOPLEFT", dragon, "TOPLEFT", -pad * width, pad * height)
+end
+
+function UnitArt:SetBorderAlpha(alpha)
+	self.borderAlpha = alpha
+	self.frame:SetAlpha((self.strength or 1) * alpha)
 end
 
 function UnitArt:SetBottom(y)
@@ -176,7 +182,8 @@ function UnitArt:Paint(theme, options, scale)
 	self.ring:SetTexture(Skin.Texture(theme, "portraitRing"))
 	self.ring:SetShown(options.ornament)
 	self.ring:SetDesaturated(gray)
-	self.frame:SetAlpha(gray and GRAY or 1)
+	self.strength = gray and GRAY or 1
+	self.frame:SetAlpha(self.strength * (self.borderAlpha or 1))
 	for _, texture in ipairs(self.sized) do
 		if texture ~= self.halo or not self.shaped then Round(self, texture) end
 	end

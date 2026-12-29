@@ -79,7 +79,7 @@ local function Create(wheel)
 	-- The title stands where the ornaments are: a plate of the theme keeps it readable. One level higher
 	-- than the ring, so level with the wheel, whose own text is drawn later.
 	if wheel.HeaderText then
-		art.title = Aura.New(frame, { smoke = 0.3, plate = true })
+		art.title = Aura.New(frame, { smoke = 0.3, plate = true, keep = true })
 		art.title.frame:SetPoint("TOPLEFT", wheel.HeaderText, "TOPLEFT", -TITLE_X, TITLE_Y)
 		art.title.frame:SetPoint("BOTTOMRIGHT", wheel.HeaderText, "BOTTOMRIGHT", TITLE_X, -TITLE_Y)
 	end

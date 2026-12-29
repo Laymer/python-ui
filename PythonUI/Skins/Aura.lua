@@ -3,7 +3,8 @@
 --   local aura = ns.Aura.New(parent, { smoke = 0.6, border = 0.4, plate = true })
 --       smoke: size of the smoke, border: size of the hollow frame (nil: none),
 --       plate: dark ground inside, edge: size of the edging that the main bar has (nil: none),
---       flanks: size of the emblems at the sides (nil: none), noLeft, noRight: only the other one
+--       flanks: size of the emblems at the sides (nil: none), noLeft, noRight: only the other one,
+--       keep: also stays in a fight against players, when the borders are hidden (Borders.lua)
 --   aura.frame            our own frame: anchor it, its rectangle is the outline
 --   aura:Paint(theme, { motion = true, plate = true, flanks = true, ground = true })
 --       ground: the edging brings its dark ground along, as on the main bar. smoke = false: none
@@ -207,7 +208,7 @@ function Aura.New(parent, style)
 		holder:EnableMouse(false)
 		holder:SetAllPoints(frame)
 		holder:SetFrameLevel(frame:GetFrameLevel() + 1)
-		self.flanks = {}
+		self.flanks, self.flankHolder = {}, holder
 		for side = style.noLeft and 2 or 1, style.noRight and 1 or 2 do
 			local texture = holder:CreateTexture(nil, "OVERLAY")
 			texture:SetTexCoord((side - 1) / 2, side / 2, 0, 1)
@@ -219,6 +220,7 @@ function Aura.New(parent, style)
 
 	frame:SetScript("OnSizeChanged", function() self:Fit() end)
 	frame:SetScript("OnShow", function() self:Fit() end)
+	if not style.keep and ns.Borders then ns.Borders:Watch(self) end
 	return self
 end
 
@@ -308,6 +310,17 @@ function Aura:SetCalm(light, smoke)
 	self.light = light
 	for _, pool in pairs(self.edge or {}) do ns.BarWrap.Shade(pool, light) end
 	self.smoke:SetCalm(smoke)
+end
+
+-- Everything but a plate and what others have put into the frame
+function Aura:SetBorderAlpha(alpha)
+	if self.border then self.border.holder:SetAlpha(alpha) end
+	if self.flankHolder then self.flankHolder:SetAlpha(alpha) end
+	if self.edge then
+		self.light = self.light or 1 -- from now on new pieces are shaded, too
+		for _, pool in pairs(self.edge) do ns.BarWrap.Shade(pool, self.light) end
+	end
+	self.smoke:SetVeil(alpha)
 end
 
 function Aura:SetOutline(outline)

@@ -180,7 +180,7 @@ assert(first.frame.shown and first.ring.path == "PRIEST/DEFAULT" and second.ring
 assert(not on(members[3]).frame.shown)
 -- Behind Blizzard's own art, around name and bars, slim: a light only
 assert(first.frame.level == 4 and first.bars.points.TOPLEFT[1] == 28 and first.bars.points.BOTTOMRIGHT[2] == -42.3)
-assert(not first.ring.shown and first.halo.shown and not first.smoke and math.abs(first.halo.w - 81.4) < .5)
+assert(not first.ring.shown and first.halo.shown and not first.smoke and math.abs(first.halo.w - 81.9) < .5)
 -- Asked one after the other, only those nearby, and not again once known
 rounds(4)
 assert(asked[1] == "party1")
@@ -229,7 +229,7 @@ assert(first.ring.path == "WARRIOR/ARMS")
 -- Full: ring and smoke, smaller next to pets
 ns.Components:Set("party", "style", "full") party:ApplyTheme()
 local look = on(members[1])
-assert(look.ring.shown and look.smoke.shown and math.abs(look.ring.w - 85.7) < .5 and math.abs(look.halo.w - 107) < .5)
+assert(look.ring.shown and look.smoke.shown and math.abs(look.ring.w - 85.7) < .5 and math.abs(look.halo.w - 81.9) < .5)
 pets = true fire("CVAR_UPDATE", "showPartyPets")
 assert(math.abs(look.ring.w - 85.7 * .88) < .5)
 ns.Components:Set("party", "style", "medium") party:ApplyTheme()

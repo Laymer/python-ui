@@ -224,6 +224,16 @@ local function look()
     local ring
     for _, t in ipairs(own.textures) do if t.path == "portraitRing" then ring = t end end
     assert(ring.shown == not dress and near(ring.w, 136 * (outline > 0 and 1.27 or dress and 1.06 or ring.w / 136)))
+    -- The light: round and behind the ring, or in the shape of a decorated dragon.
+    local light
+    for _, t in ipairs(own.textures) do if t.path and (t.path:find("Halo") or t.path:find("DragonGlow")) then assert(not light) light = t end end
+    if dress then
+        local at = light.points.TOPLEFT
+        assert(light.path:find("DragonGlow") and near(light.w, 184) and near(light.h, 184) and not light.points.CENTER)
+        assert(near(at[1], -28) and near(at[2], 28) and at[3] == dress.points.TOPLEFT[3])
+    else
+        assert(light.path:find("Halo") and near(light.w / ring.w, 130 / 136) and light.points.CENTER[1] == 54 and not light.points.TOPLEFT)
+    end
     return dress, emblem, outline
 end
 local function dragon(path, w, h)

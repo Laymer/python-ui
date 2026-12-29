@@ -3,7 +3,7 @@ import zlib
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-from . import pad
+from . import dress, pad
 from .render import Canvas, over, rgb
 from .shapes import Shape, T, poly
 from .theme import HALF, Pen, render_border
@@ -197,6 +197,7 @@ def shared():
     rays = .75 + .25 * np.sin(t * 9 + np.sin(t * 4) * 2) * np.sin(t * 5 + 1)
     a = np.clip((r - .5) / .09, 0, 1) * np.exp(-(np.clip(r - .57, 0, None) / .17) ** 1.5) * rays * np.clip((1 - r) / .1, 0, 1)
     out['Halo'] = flat((1, 1, 1), a * .8)
+    out['DragonGlow'] = flat((1, 1, 1), dress.dragon_glow())
     g, a = np.random.default_rng(5), np.zeros((256, 256))
     for i in range(13):  # a few faint motes for the small portrait
         q, k, s = (i + g.uniform(-.35, .35)) * 2 * np.pi / 13, g.uniform(.64, .86), g.uniform(.9, 1.5)

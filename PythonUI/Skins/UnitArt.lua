@@ -13,6 +13,8 @@
 --       (strength and size of the glow, 1), border (thickness, 1), gray (dead or offline)
 --   art:SetBottom(y)       another lower end of the frame around the bars, nil: as in place.bars
 --   art:Resize(scale)      without the frame around the bars, which always fits
+--   art:Glow(file, dragon, pad)    the light in the shape of a dragon: a picture that is larger than the
+--                          dragon's by pad of its size on every side. nil: round
 --   art:Outline(dragon, r, g, b)   a glowing outline around a picture of the frame, nil: none
 --   art.frame              all of it
 local _, ns = ...
@@ -23,11 +25,11 @@ UnitArt.__index = UnitArt
 ns.UnitArt = UnitArt
 
 local ART_SIZE = 136       -- portraitRing: opening for the round frame in the middle
-local HALO_SIZE = 170
+local HALO_SIZE = 130      -- the light begins behind the ring, at a quarter of this, and ends where its thorns do
 local SPARK_SIZE = 150
-local SMOKE = {
-	{ size = 116, seconds = 46, alpha = 1 },
-	{ size = 134, seconds = 29, alpha = 0.6, mirrored = true },
+local SMOKE = { -- it begins at 0.36 of the size: behind the ring, too
+	{ size = 98, seconds = 46, alpha = 1 },
+	{ size = 110, seconds = 29, alpha = 0.6, mirrored = true },
 }
 local BAR_SMOKE = 0.4
 local DRAGON_RIM = 2       -- width of the glowing outline
@@ -108,6 +110,22 @@ function UnitArt:Outline(dragon, r, g, b)
 	end
 end
 
+local function Round(self, texture)
+	texture:ClearAllPoints()
+	texture:SetPoint("CENTER", self.host, "TOPLEFT", self.place.x, self.place.y)
+end
+
+function UnitArt:Glow(file, dragon, pad)
+	local halo = self.halo
+	self.shaped = file ~= nil
+	halo:SetTexture(file or Aura.MEDIA .. "Halo.tga")
+	if not file then return Round(self, halo) end -- Resize sets its size
+	local width, height = dragon:GetWidth(), dragon:GetHeight()
+	halo:SetSize(width * (1 + 2 * pad), height * (1 + 2 * pad))
+	halo:ClearAllPoints()
+	halo:SetPoint("TOPLEFT", dragon, "TOPLEFT", -pad * width, pad * height)
+end
+
 function UnitArt:SetBottom(y)
 	local box = self.place.bars
 	self.bars.frame:SetPoint("BOTTOMRIGHT", self.host, "TOPLEFT", box.right, y or box.bottom)
@@ -115,8 +133,10 @@ end
 
 function UnitArt:Resize(scale)
 	for _, texture in ipairs(self.sized) do
-		local size = texture.baseSize * scale * (texture == self.halo and self.haloFit or 1)
-		texture:SetSize(size, size)
+		if texture ~= self.halo or not self.shaped then
+			local size = texture.baseSize * scale * (texture == self.halo and self.haloFit or 1)
+			texture:SetSize(size, size)
+		end
 	end
 end
 
@@ -158,8 +178,7 @@ function UnitArt:Paint(theme, options, scale)
 	self.ring:SetDesaturated(gray)
 	self.frame:SetAlpha(gray and GRAY or 1)
 	for _, texture in ipairs(self.sized) do
-		texture:ClearAllPoints()
-		texture:SetPoint("CENTER", self.host, "TOPLEFT", self.place.x, self.place.y)
+		if texture ~= self.halo or not self.shaped then Round(self, texture) end
 	end
 	self:Resize(scale)
 end

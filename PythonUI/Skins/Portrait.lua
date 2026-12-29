@@ -19,7 +19,8 @@ local EMBLEM = { size = 58, x = -3, y = -46 }
 -- portraitDress is drawn for the dragon of Mytikas: as large as its picture, and this part of the size
 -- further up and left (OFFSET in tools/art/pyart/dress.py).
 local DRESS_SHIFT = 28 / 256
-local DRESSED_FIT = 1.06 -- light and smoke end just outside of a decorated dragon
+local GLOW, GLOW_PAD = "DragonGlow.tga", 56 / 256 -- light in the shape of that dragon, see dragon_glow() there
+local DRESSED_FIT = 1.06 -- smoke ends just outside of a decorated dragon
 
 local Portrait = {
 	id = "portrait",
@@ -122,6 +123,7 @@ local function UpdateDragon(force)
 	local emblem = found ~= nil and db.dragon and db.ornament and not dressed -- the decorations have their own
 	art.emblem:SetShown(emblem)
 	art.front:SetShown(emblem or dressed)
+	art:Glow(dressed and ns.Aura.MEDIA .. GLOW or nil, found, GLOW_PAD)
 	Size()
 	art:Outline(db.dragon and found or nil, Skin.Color(theme, "glow"))
 end

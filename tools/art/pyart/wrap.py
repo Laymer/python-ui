@@ -268,23 +268,27 @@ class Window(Surface):
         return (max(1, round(f / 2)),) * 3
 
     def rail(self, mat, lo=-6, hi=15, wob=0, f=9, **kw):
-        super().rail(mat, lo - 2, hi + (5 if hi > 10 else 1), wob * 1.2, f, **kw)
+        super().rail(mat, lo - 2, hi - (2 if hi > 10 else 0), wob * .8, f, **kw)
 
     def strand(self, mat, width, n=4, amp=7, f=4, phase=0, **kw):
-        super().strand(mat, width * 1.35, n + 2, amp * 1.25, f, phase, **kw)
+        super().strand(mat, width * 1.05, n, amp * .9, f, phase, **kw)
 
     def grow(self, fn, gap, layer='back', scale=1, corner=1, **kw):
         kw['bottom'] = max(kw.get('bottom', 1), .8)
-        super().grow(fn, gap * 1.15, layer, scale=scale * 1.4, corner=corner, **kw)
+        super().grow(fn, gap * 1.7, layer, scale=scale * .85, corner=corner * 1.15, **kw)
+
+    def drips(self, mat, gap=46, length=(14, 46), width=7, n=10, **kw):
+        super().drips(mat, gap * 1.7, (length[0] * .7, length[1] * .7), width * .85, n, **kw)
 
     def halo(self, color, reach=26, strength=.5, layer='back'):
-        super().halo(color, reach * .8, strength * .55, layer)
+        super().halo(color, reach * .6, strength * .3, layer)
 
     def finish(self):
         a = over(self.front.finish(), self.back.finish())
         y, x = np.mgrid[0:512, 0:512] + .5 - 256
         n = np.maximum(abs(x) - self.HW, abs(y) - self.HH)
         a[..., 3] *= np.clip(n + self.IN, 0, 1) * np.clip((self.OUT - n) / 10, 0, 1)
+        a[..., :3] *= .82  # a window is large, its frame must not outshine what is inside
         return a
 
 

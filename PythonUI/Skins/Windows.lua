@@ -28,13 +28,13 @@ local BODY = 72            -- diameter of the ring without its ornaments
 local TOP_START, LEFT_START = 49, 39 -- the border begins below the ring
 local TITLE, TITLE_START, LINE_START = 21, 40, 58
 local LINE = 0.36          -- the line below the title, compared with the texture
-local CREST, CREST_Y = 96, 32 -- a medallion: its rim stands just above the window
+local CREST, CREST_Y = 72, 24 -- a medallion: its rim stands just above the window
 
 -- windowWrap, 512 pixels: the window's edge is WRAP_OUT pixels inside, the corners reach WRAP_IN pixels into the
 -- window, the 256 pixels between them repeat (class Window in tools/art/pyart/wrap.py).
 -- All of it lies behind the window, so it never covers a tab. Only a narrow band lies on the window's own edge.
 local WRAP, WRAP_OUT, WRAP_IN, WRAP_TILE, WRAP_BAND = 512, 80, 48, 256, 6
-local FIGURE, FIGURE_X, FIGURE_Y = 88, 16, -8 -- minimapFlanks behind the lower corners
+local FIGURE, FIGURE_X, FIGURE_Y = 60, 10, -5 -- minimapFlanks behind the lower corners
 
 local SLOT_BORDER = 1.16   -- the button frame around a gear slot. Slots are 6 units apart.
 local SLOT_LIGHT = 1.4

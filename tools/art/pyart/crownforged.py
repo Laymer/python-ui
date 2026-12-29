@@ -210,16 +210,16 @@ class Source:
         d = np.maximum(u, v)
         phase = np.where(u > v, y - 256, x - 256) / 64  # repeats after 256 pixels
         rail = self.metal(phase * 2, (d + 8) / 32)
-        rail[..., :3] *= .85  # a window is large, its rim must not outshine what is inside
+        rail[..., :3] *= .85
         rail[..., 3] *= np.clip(np.minimum(d + 8, 24 - d), 0, 1)
         im = Image.new('RGBA', (512, 512))
         stone = self.gem.crop((46, 0, 72, self.gem.height))  # without the rail to both sides
         for i in range(-2, 3):
             for a in range(0, 360, 90):
                 t = np.deg2rad(a)
-                cx, cy = i * 64, -half - 26
+                cx, cy = i * 64, -half - 18
                 if abs(cx) < half - 20:
-                    stamp(im, stone, 256 + cx * np.cos(t) - cy * np.sin(t), 256 + cx * np.sin(t) + cy * np.cos(t), 40 if i % 2 else 56, -a)
+                    stamp(im, stone, 256 + cx * np.cos(t) - cy * np.sin(t), 256 + cx * np.sin(t) + cy * np.cos(t), 30 if i % 2 else 42, -a)
         im.alpha_composite(to_image(rail))
         for i in range(-2, 3):
             for a in range(0, 360, 90):
@@ -229,9 +229,10 @@ class Source:
                     stamp(im, stone, 256 + cx * np.cos(t) - cy * np.sin(t), 256 + cx * np.sin(t) + cy * np.cos(t), 26, -a)
         for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):  # inside the corner pieces, which do not repeat
             side = self.side if sx < 0 else ImageOps.mirror(self.side)
-            height = min(112, 112 * side.height / side.width)
-            stamp(im, side, 256 + sx * (half + 12), 256 + sy * (half + 14), height)
-        a = array(im)
+            height = min(84, 84 * side.height / side.width)
+            stamp(im, side, 256 + sx * (half + 8), 256 + sy * (half + 8), height)
+        a = np.array(array(im))
+        a[..., :3] *= .85
         a[..., 3] *= np.clip(d + 8, 0, 1) * np.clip((out - d) / 10, 0, 1)
         return a
 

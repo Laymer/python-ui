@@ -13,6 +13,7 @@ local function resolve(attempt, ticket, initial)
         ns.Components:Initialize()
         ns:ApplyChanges(true)
         ns:Try("Settings", ns.SetupSettings, ns)
+        ns:Try("Setup", ns.Setup.Start, ns.Setup)
     else
         ns:QueueRefresh()
     end

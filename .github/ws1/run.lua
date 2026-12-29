@@ -5,7 +5,7 @@ local function start()
     for _, file in ipairs(files) do assert(loadfile(file))("PythonUI", ns) end
     return client, ns
 end
-for _, suite in ipairs({"Detection", "Core", "Window", "Gear", "Enchants", "Target", "Buffs", "Upgrade", "Loot", "BarWrap", "Outline", "Gamepad", "Meters", "CastBar", "QA", "Crownforged"}) do
+for _, suite in ipairs({"Detection", "Core", "Window", "Setup", "Gear", "Enchants", "Target", "Buffs", "Upgrade", "Loot", "BarWrap", "Outline", "Gamepad", "Meters", "CastBar", "QA", "Crownforged"}) do
     local c, ns = start()
     assert(loadfile(root .. "tests/" .. suite .. ".lua"))(c, ns, start)
     print(suite .. " passed")

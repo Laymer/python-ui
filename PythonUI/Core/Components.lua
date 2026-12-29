@@ -70,13 +70,26 @@ function registry:Initialize()
     end
 end
 
-function registry:Set(id, key, value)
-    local entry = self.byID[id]
+local function put(id, key, value)
+    local entry = registry.byID[id]
     if not entry or not entry.keys[key] or not ns:Valid(entry.keys[key], value) then return false end
     entry.db[key] = value
     entry.dirty[key == "enabled" and "enabled" or key == "scale" and "scale" or "theme"] = true
-    ns:QueueRefresh()
     return true
+end
+
+function registry:Set(id, key, value)
+    local ok = put(id, key, value)
+    if ok then ns:QueueRefresh() end
+    return ok
+end
+
+-- values: id -> { key = value }. Many options at once, drawn only once.
+function registry:SetAll(values)
+    for id, options in pairs(values) do
+        for key, value in pairs(options) do put(id, key, value) end
+    end
+    ns:QueueRefresh()
 end
 
 function ns:ApplyChanges(initial)
@@ -94,4 +107,5 @@ function ns:ApplyChanges(initial)
             end
         end
     end
+    if changed then self.Setup:Paint() end -- the specialization may become known a moment after the login
 end

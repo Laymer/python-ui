@@ -22,13 +22,14 @@ local STATUS_BARS = { "MainStatusTrackingBarContainer", "SecondaryStatusTracking
 local Frames = {
 	id = "frames",
 	title = "Bags, Menu, Chat and Experience",
-	defaults = { enabled = true, scale = 1, bags = true, micro = true, chat = true, experience = true, depth = true, motion = true },
+	defaults = { enabled = true, scale = 1, bags = true, micro = true, chat = true, experience = true, depth = true, smoke = true, motion = true },
 	options = {
 		{ key = "bags", label = "Art around the bags", type = "toggle" },
 		{ key = "micro", label = "Art around the micro menu", type = "toggle" },
 		{ key = "chat", label = "Art around chat windows, tabs and buttons", type = "toggle" },
 		{ key = "experience", label = "Art around experience and reputation bars", type = "toggle" },
 		{ key = "depth", label = "Soft shadow under the bag buttons", type = "toggle" },
+		{ key = "smoke", label = "Smoke", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
 	},
 }
@@ -48,19 +49,36 @@ local function Wanted(group)
 	return active and db[group] and true or false
 end
 
+-- The rim of the hollow frame then starts right outside the chat box.
+local CHAT_BORDER, CHAT_OUTSET = 0.4, 2.5
+local BAR_EDGE, BAR_OUTSET = 0.36, 1
+
+-- Thicker art lies further out, so that it covers no more of what is inside.
+local function Growth(group)
+	if group == "chat" then return Aura.Overhang(CHAT_BORDER, artScale) end
+	return group == "experience" and BarWrap.RIM * BAR_EDGE * (artScale - 1) or 0
+end
+
+local function Place(entry)
+	local frame, more = entry.aura.frame, Growth(entry.group)
+	local left, top, right, bottom = unpack(entry.outset)
+	entry.aura:SetScale(artScale)
+	frame:ClearAllPoints()
+	frame:SetPoint("TOPLEFT", entry.box, "TOPLEFT", -left - more, top + more)
+	frame:SetPoint("BOTTOMRIGHT", entry.box, "BOTTOMRIGHT", right + more, -bottom - more)
+	entry.key = nil -- the shape around tabs and buttons is drawn again
+end
+
 -- target: the frame to surround. parent: hides the art together with it.
 local function Surround(target, group, parent, outset, style)
 	local entry = auras[target]
 	if not entry then
-		style.smoke = style.smoke * artScale
 		local aura = Aura.New(parent, style)
 		-- Behind everything else on the screen, so no text or button is ever covered.
 		Skin.ToGround(aura.frame)
-		local left, top, right, bottom = unpack(outset)
-		aura.frame:SetPoint("TOPLEFT", target, "TOPLEFT", -left, top)
-		aura.frame:SetPoint("BOTTOMRIGHT", target, "BOTTOMRIGHT", right, -bottom)
-		entry = { aura = aura, group = group }
+		entry = { aura = aura, group = group, box = target, outset = outset }
 		auras[target] = entry
+		Place(entry)
 	end
 	return entry
 end
@@ -111,7 +129,7 @@ end
 ---------------------------------------------------------------------------
 
 local function PaintAura(entry)
-	entry.aura:Paint(theme, { motion = db.motion, plate = true })
+	entry.aura:Paint(theme, { motion = db.motion, smoke = db.smoke, plate = true })
 end
 
 -- What is painted on the screen. The window itself also holds tabs, buttons and the edit box.
@@ -119,9 +137,6 @@ local function ChatBox(window)
 	return window.background or window.backdrop or window.visuals and window.visuals.backgroundTex
 		or window.ScrollingMessagesWrapper or window.Background or window
 end
-
--- The rim of the hollow frame then starts right outside the box.
-local CHAT_OUTSET = 2.5
 
 -- Tabs and buttons around the box. Each gets a slim frame that runs into the border.
 local CHAT_BUTTONS = {
@@ -214,7 +229,7 @@ local function ChatOutline(window, box, scale)
 	local messages = window.TabsBar and window.ScrollingMessages
 	local text = messages and messages.GetRect and BarWrap.ScreenRect(messages) or box
 	return {
-		tabs = tabs, buttons = buttons, outset = CHAT_OUTSET,
+		tabs = tabs, buttons = buttons, outset = CHAT_OUTSET + Growth("chat"),
 		text = { (text[1] - box[1]) / scale, (text[3] - box[1]) / scale },
 	}
 end
@@ -251,20 +266,16 @@ end
 
 local function AddChat(window)
 	local entry, box = auras[window], ChatBox(window)
-	if entry and entry.box == box then return end
+	if entry and entry.box == box and entry.window then return end
 	if not entry then
-		entry = Surround(window, "chat", window, { 0, 0, 0, 0 }, { smoke = 0.5, border = 0.4 })
+		entry = Surround(window, "chat", window, { CHAT_OUTSET, CHAT_OUTSET, CHAT_OUTSET, CHAT_OUTSET }, { smoke = 0.5, border = CHAT_BORDER })
 	end
 	entry.box = box -- another skin of the chat addon may bring another box
-	local frame = entry.aura.frame
-	frame:ClearAllPoints()
-	frame:SetPoint("TOPLEFT", box, "TOPLEFT", -CHAT_OUTSET, CHAT_OUTSET)
-	frame:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", CHAT_OUTSET, -CHAT_OUTSET)
+	Place(entry)
 	entry.aura:RaiseBorder(window:GetFrameStrata(), window:GetFrameLevel() + 10)
 	PaintAura(entry)
 	entry.aura:SetShown(Wanted("chat"))
 	entry.window = window
-	entry.key = nil
 	UpdateShape(entry)
 end
 
@@ -276,8 +287,9 @@ local function FindChat()
 		end
 		return
 	end
-	for i = 1, NUM_CHAT_WINDOWS or 10 do
-		local window = _G["ChatFrame" .. i]
+	-- The game's own list also has the windows that open for a whisper.
+	for _, name in ipairs(CHAT_FRAMES or {}) do
+		local window = _G[name]
 		-- Docked windows take turns, so only the visible one shows its art.
 		if window and window:IsShown() then AddChat(window) end
 	end
@@ -293,7 +305,6 @@ local function StatusBarBox(container)
 	return bar or container -- all bars of a container share one place
 end
 
-local BAR_OUTSET = 1
 local BAR_LEVEL = 100 -- its edging shows on top of the art of action bars around it
 
 local function Create()
@@ -311,7 +322,7 @@ local function Create()
 			local bar = _G[name]
 			if bar then
 				local o = BAR_OUTSET
-				local entry = Surround(StatusBarBox(bar), "experience", bar, { o, o, o, o }, { smoke = 0.42, edge = 0.36 })
+				local entry = Surround(StatusBarBox(bar), "experience", bar, { o, o, o, o }, { smoke = 0.42, edge = BAR_EDGE })
 				entry.aura.frame:SetFrameLevel(BAR_LEVEL)
 			end
 		end
@@ -400,6 +411,9 @@ local function Layout()
 	if active then
 		InstallHooks()
 		Create()
+		for _, entry in pairs(auras) do
+			if entry.aura.scale ~= artScale then Place(entry) end
+		end
 	end
 	Paint()
 end
@@ -409,11 +423,7 @@ function Frames:OnInitialize(savedOptions)
 end
 
 function Frames:SetScale(scale)
-	scale = Skin.Clamp(scale, 0.75, 1.5, 1)
-	for _, entry in pairs(auras) do
-		entry.aura.style.smoke = entry.aura.style.smoke / artScale * scale
-	end
-	artScale = scale
+	artScale = Skin.Clamp(scale, 0.75, 1.5, 1)
 	ns:RunOutOfCombat(LAYOUT_KEY, Layout)
 end
 

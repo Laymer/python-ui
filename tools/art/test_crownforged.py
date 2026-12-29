@@ -53,6 +53,7 @@ class Crownforged(unittest.TestCase):
 
     def test_isolation(self):
         # Freeze the 0.5.0 inputs outside this release's allowlist, including all defaults.
+        # 1.0.0 packed every file with build.pack, which moves no color by more than 3 of 255 steps.
         media = {p.relative_to(ROOT) for p in (ROOT / 'Media').rglob('*.tga')}
         media = {p for p in media if p.parts[1] != 'Monsters'}  # new in 0.9.0
         media = {p for p in media if p.name != 'PortraitDress.tga'}  # new in 0.9.6
@@ -61,7 +62,7 @@ class Crownforged(unittest.TestCase):
         media = {p for p in media if p.name != 'ButtonHover.tga'}  # a ring since 0.9.5
         self.assertEqual(len(media - TARGETS), 696)
         untouched = {'PythonUI/' + p.as_posix(): (ROOT / p).read_bytes() for p in media - TARGETS}
-        self.assertEqual(digest(untouched), '760e4a475c7f3ab6d9770d5940d4d7748bd60bd49c83843b3a1831627af988f6')
+        self.assertEqual(digest(untouched), '591ffff8981de4be9c025eef53ce10f1e3c87bb6dfcc0b8d58b10c21e23e8f3b')
         regs = {}
         for file in (ROOT / 'Themes').glob('*.lua'):
             for block in re.findall(rb'ns.Themes:Register\(.*?\n}\)', file.read_bytes(), re.S):
@@ -82,12 +83,11 @@ class Crownforged(unittest.TestCase):
                 a = decode(file)
                 alpha = a[..., 3]
                 self.assertFalse(((alpha > 0) & (alpha < 8/255)).any())
-                # Low alpha must be removed before filling the transparent six-pixel margin.
+                # Low alpha must be removed before filling the transparent margin.
                 dist, (y, x) = ndi.distance_transform_edt(alpha == 0, return_indices=True)
-                reach = dress.MARGIN if path.name == 'PortraitDress.tga' else 6
-                margin = (dist > 0) & (dist < reach)
+                margin = (dist > 0) & (dist < dress.MARGIN)
                 self.assertTrue(np.array_equal(a[margin, :3], a[y[margin], x[margin], :3]))
-                self.assertFalse(a[dist >= reach, :3].any())
+                self.assertFalse(a[dist >= dress.MARGIN, :3].any())
 
     def test_exact_filter(self):
         with TemporaryDirectory() as work:

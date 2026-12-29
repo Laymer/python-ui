@@ -16,6 +16,7 @@
     <Script file="Data/Enchants.lua"/>
     <Script file="Data/Buffs.lua"/>
     <Script file="SpecWindow.lua"/>
+    <Script file="Setup.lua"/>
     <Script file="StatPriority.lua"/>
     <Script file="Pages.lua"/>
     <Script file="GearPage.lua"/>

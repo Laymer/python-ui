@@ -23,7 +23,7 @@ RIBS = (((56, 40), (30, 60), (14, 88), (9, 114)), ((57, 42), (37, 68), (25, 98),
 MEMBRANE = ((56, 40), (30, 58), (13, 88), (9, 114), (19, 106), (23, 130), (32, 116), (42, 158), (34, 110), (41, 80), (54, 54))
 
 
-MARGIN = 1.5  # pixels around our parts that keep their color, so that no dark edge shows when it is scaled
+MARGIN = 3  # pixels around every picture that keep their color, so that no dark edge shows when it is scaled
 
 
 def pack(a):

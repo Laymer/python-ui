@@ -42,6 +42,7 @@ local component = {
 		ornament = true,
 		crown = true,
 		sparks = true,
+		smoke = true,
 		motion = true,
 		fadeAddonButtons = true,
 		force = false,
@@ -50,6 +51,7 @@ local component = {
 		{ key = "ornament", label = "Show ornament", type = "toggle" },
 		{ key = "crown", label = "Large outer designs", type = "toggle" },
 		{ key = "sparks", label = "Light, and turning signs for some specs", type = "toggle" },
+		{ key = "smoke", label = "Smoke", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
 		{ key = "fadeAddonButtons", label = "Fade addon buttons", type = "toggle" },
 		{ key = "force", label = "Use even if another addon changes the minimap", type = "toggle" },
@@ -252,7 +254,7 @@ local function Paint()
 	local ornament = db.ornament and Skin.Texture(theme, "minimapOrnament") or nil
 	art.ornament:SetTexture(ornament)
 	art.ornament:SetShown(ornament ~= nil)
-	local smokePath = Skin.Texture(theme, "minimapSmoke")
+	local smokePath = db.smoke and Skin.Texture(theme, "minimapSmoke") or nil
 	local style = Skin.Style(theme)
 	for i, smoke in ipairs(art.smoke) do
 		smoke.texture:SetTexture(smokePath)

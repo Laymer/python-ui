@@ -91,5 +91,12 @@ function ns:SetupSettings()
     for _, entry in ipairs(self.Components.ordered) do
         self:Try(entry.component.id, addComponent, layout, entry)
     end
+    -- The same choices as in the window of the first start, also for controllers.
+    layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.setupStyle))
+    for _, style in ipairs(self.Setup.STYLES) do
+        layout:AddInitializer(CreateSettingsButtonInitializer(L.setupNames[style], L.setupUse,
+            function() self.Setup:Choose(style) end, L.setupNotes[style], false))
+    end
+    layout:AddInitializer(CreateSettingsButtonInitializer(L.setupWindow, L.open, function() self.Setup:Open() end, nil, false))
     Settings.RegisterAddOnCategory(category)
 end

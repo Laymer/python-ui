@@ -16,11 +16,12 @@ Arms carries the greatsword and crimson standards, Fury pairs twin axes with a b
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 0.9.7 release notes](docs/release/0.9.7.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.0.0 release notes](docs/release/1.0.0.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
 - Open **Settings → AddOns → Python UI** with `/pythonui`. Select Automatic, Class default or a specialization. The choice follows the current dual-spec slot. The action bars, minimap, player frame, damage meters, cast bar, controller main menu, window and the art around bags, menu, chat and experience bars each have their own page below it, where you adjust or disable them.
+- On the first start a small window asks how much art you want: **Full**, **Calm** (nothing moves, no large ornaments) or **Minimal** (themed buttons and slim frames). New characters get the same choice. `/pythonui setup` opens it again, and the main settings page has the same three styles.
 - With a controller, turn on the interface of the game under **Options → Gameplay → Gamepad**. Its action bars take the theme by themselves; **Themed controller bars** in the action bar settings switches that off. See [the 0.5.0 controller overview](tools/art/preview/G_controller.jpg).
 - The stat window opens in the upper left corner, or below the button list of the controller interface. Its − button folds it into its title, + opens it again.
 - The tabs **PvE**, **PvP**, **Gold**, **Gear** and **Enchants** switch its pages. The window remembers the last one.

@@ -16,15 +16,19 @@ local PLACE = {
 	bars = { left = 16.8, top = -22.6, right = 170, bottom = -75.3 },
 }
 
+-- The smallest creatures ("minus") have no mana bar: name and health end 20 units higher.
+local SMALL_BOTTOM = -55.3
+
 local Target = {
 	id = "targetFrame",
 	title = "Target Frame",
-	defaults = { enabled = true, scale = 1, monsters = true, dragon = true, ornament = true, bars = true, motion = true },
+	defaults = { enabled = true, scale = 1, monsters = true, dragon = true, ornament = true, bars = true, smoke = true, motion = true },
 	options = {
 		{ key = "monsters", label = "Art for creatures and NPCs, friendly ones too", type = "toggle" },
 		{ key = "dragon", label = "Glowing dragon: silver rare, gold elite, red boss", type = "toggle" },
 		{ key = "bars", label = "Art around name, health and mana", type = "toggle" },
 		{ key = "ornament", label = "Ornaments around the portrait", type = "toggle" },
+		{ key = "smoke", label = "Smoke", type = "toggle" },
 		{ key = "motion", label = "Moving smoke and light", type = "toggle" },
 	},
 }
@@ -121,7 +125,11 @@ local function Update()
 		art:Paint(theme, db, artScale)
 		fit = 1
 	end
-	if shown then UpdateDragon() end
+	if shown then
+		UpdateDragon()
+		local rank = UnitClassification("target")
+		art:SetBottom(not Skin.IsSecret(rank) and rank == "minus" and SMALL_BOTTOM or nil)
+	end
 	art.frame:SetShown(shown)
 end
 

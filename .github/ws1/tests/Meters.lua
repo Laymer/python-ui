@@ -147,6 +147,23 @@ db.emblems = false
 meters:ApplyTheme(theme)
 assert(count == 1 and has(art[1], "frameBorder") and not has(art[1], "minimapFlanks"))
 
+-- Thicker art: the frame, the emblems and the smoke grow, and it covers no more of the window.
+local function flank() for _, f in ipairs(frames) do if f.parent == art[1] then for _, t in ipairs(f.textures) do if t.path == "minimapFlanks" then return t end end end end end
+db.emblems = true
+meters:SetScale(1.5)
+local _, thick = has(art[1], "frameBorder")
+assert(near(thick.points.TOPLEFT[1], -18) and near(thick.textures[1].w, 28.8) and near(flank().w, 69))
+assert(near(art[1].points.TOPLEFT[1], -4.3) and near(art[1].points.BOTTOMRIGHT[1], 4.3))
+meters:SetScale(1)
+assert(near(art[1].points.TOPLEFT[1], -2.5) and near(thick.textures[1].w, 19.2) and near(flank().w, 46))
+local function smoke() for _, t in ipairs(art[1].textures) do if t.shown and t.path == "barSmoke" then return true end end return false end
+assert(smoke())
+db.smoke = false
+meters:ApplyTheme(theme)
+assert(not smoke() and has(art[1], "frameBorder"))
+db.smoke, db.emblems = true, false
+meters:ApplyTheme(theme)
+
 -- The rim of some themes lies further out: the frame moves in, so that it still touches the window.
 local _, holder = has(art[1], "frameBorder")
 assert(near(holder.points.TOPLEFT[1], -12) and holder.scale == 1)

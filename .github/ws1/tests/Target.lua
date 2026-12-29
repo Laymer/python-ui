@@ -276,6 +276,13 @@ local function rank(who)
 end
 assert(not rank({}))
 local plain = size
+-- The smallest creatures have no mana bar: the frame ends below their health.
+local box for _, f in ipairs(made) do if f.parent == frame and f.points.BOTTOMRIGHT then box = f end end
+assert(box.points.BOTTOMRIGHT[2] == -75.3)
+rank({rank="minus"})
+assert(box.points.BOTTOMRIGHT[2] == -55.3 and box.points.TOPLEFT[2] == -22.6)
+rank({rank=c.secret})
+assert(box.points.BOTTOMRIGHT[2] == -75.3)
 dragon.shown = true
 assert(rank({rank="rare"})[3] == 1 and rim.textures[1].atlas == "gold" and math.abs(size / plain - 1.27) < 0.001)
 assert(rank({rank="rareelite"})[3] == 1 and rank({rank="elite"})[3] == 0.2 and rank({rank="elite", boss=true})[2] == 0.14)

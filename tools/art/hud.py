@@ -16,7 +16,7 @@ from build import ROOT, WORKERS, light
 from pyart.motifs import Mat, T, blob, circle, poly, taper, wing
 from pyart.render import Canvas, rgb
 from pyart.theme import Pen
-from scene import CROWN, PITCH, STACK, STUB, art, button, ground, image, layout, minimap, paint, pulse, turn
+from scene import ability, CROWN, PITCH, STACK, STUB, art, button, ground, image, layout, minimap, paint, pulse, turn
 from themes import load
 
 Z = 1080 / 768            # pixels per unit at 1080p
@@ -84,7 +84,7 @@ def edge(im, A, x, y, w, h, scale, Z=Z, ground=False):
                     paint(im, A[key], x + q[1] * Z, y + r[1] * Z, q[2] * Z, r[2] * Z, (q[3], r[3], q[3], r[4], q[4], r[3], q[4], r[4]))
 
 
-def aura(im, A, c, x, y, w, h, scale, plate=False, border=None, Z=Z, flanks=None, left=True):
+def aura(im, A, c, x, y, w, h, scale, plate=False, border=None, Z=Z, flanks=None, left=True, right=True):
     parts = smoke(im, A['barSmoke'], x, y, w, h, scale, A['style'], Z=Z)
     for front, p in parts:
         if not front:
@@ -99,7 +99,7 @@ def aura(im, A, c, x, y, w, h, scale, plate=False, border=None, Z=Z, flanks=None
         nine(im, A['frameBorder'], 48, x - o, y - o, w + 2 * o, h + 2 * o, border * Z)
     if flanks:  # FLANK_OUT in Aura.lua
         n = flanks * Z
-        for side in range(0 if left else 1, 2):
+        for side in range(0 if left else 1, 2 if right else 1):
             cx = x + w + 12 * Z if side else x - 12 * Z
             paint(im, A['minimapFlanks'][:, side * 256:(side + 1) * 256], cx - n / 2, y + h / 2 - n / 2, n, n)
 
@@ -172,10 +172,35 @@ def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z):
         paint(im, A['minimapFlanks'][:, :256], cx - 32 * Z, cy + 17 * Z, 58 * Z, 58 * Z)
 
 
+def target(im, tid, x, y, time=9, Z=Z):
+    """Another player in the target frame, as in TargetArt.lua. x, y: top left of TargetFrame."""
+    i = next(i for i, t in enumerate(load()) if t.id == tid)
+    A, c = art(i), [float(v) for v in light(load()[i])]
+    k = 58 / 60
+    cx, cy = x + 177 * Z, y + 48 * Z
+    put = lambda a, size, add=False, alpha=1: paint(im, a, cx - size * k * Z / 2, cy - size * k * Z / 2, size * k * Z, size * k * Z, add=add, alpha=alpha)
+    aura(im, A, c, x + 15.8 * Z, y + 20.8 * Z, 150.2 * Z, 53.4 * Z, .4, border=.36, Z=Z, flanks=40, right=False)
+    im[int(y + 22.5 * Z):int(y + 72.5 * Z), int(x + 17.5 * Z):int(x + 162 * Z)] = (.55, .47, .33)
+    im[int(y + 25 * Z):int(y + 70 * Z), int(x + 20 * Z):int(x + 162 * Z)] = (.10, .09, .08)
+    q = A['style']
+    s = .78 * q['smoke']
+    put(tint(shared('Halo'), c, pulse(q, time)), 170, True)
+    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 46), 116, q['add'], s)
+    put(A['portraitRing'][:, ::-1], 136)
+    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 29, True), 134, q['add'], .6 * s)
+    if q['motes']:
+        put(turn(tint(shared('Motes'), c), -360 * time / 38), 150, True)
+    r = np.hypot(*np.mgrid[-1:1:160j, -1:1:160j])
+    put(np.dstack([.16 * (r < .98), .18 * (r < .98), .24 * (r < .98), r < .98]).astype(np.float32), 60)
+    put((np.dstack([np.full_like(r, .62), np.full_like(r, .5), np.full_like(r, .28), np.ones_like(r)]) * ((r > .84) & (r < .98))[..., None]).astype(np.float32), 70)
+    for dy, h, col in ((44, 15, (.1, .55, .12)), (59, 10, (.1, .25, .7))):
+        im[int(y + dy * Z):int(y + (dy + h) * Z), int(x + 22 * Z):int(x + 145 * Z)] = col
+
+
 STAT = '''
 local measure = ...
 local list, region = {}, {}
-region.__index = function(_, k) return rawget(region, k) or function() end end
+region.__index = function(_, k) return rawget(region, k) or k:match("^%u") and function() end or nil end
 region.shown = false
 function CreateFrame() return setmetatable({}, region) end
 local function add(kind) return function() local t = setmetatable({kind=kind}, region); list[#list+1] = t; return t end end
@@ -186,7 +211,7 @@ function region:SetWidth(v) self.w = v end
 function region:SetSize(w, h) self.w, self.h = w, h end
 function region:SetHeight(v) self.h = v end
 function region:SetText(v) self.text = tostring(v) end
-function region:SetPoint(_, a, b, x, y) if y then self.x, self.y = x, -y else self.x, self.y = a, -b end end
+function region:SetPoint(_, a, b, x, y) if y then self.x, self.y = x, -y elseif b then self.x, self.y = a, -b end end
 function region:SetTextColor(...) self.color = {...} end
 region.SetColorTexture = region.SetTextColor
 function region:Show() self.shown = true end
@@ -210,8 +235,8 @@ def wrap(text, name, width, Z=Z):
     return [l for l in lines if l]
 
 
-PAGES = ('StatPriority', 'PvpPage', 'GoldPage')
-TABS = ('PvE', 'PvP', 'Gold')
+PAGES = ('StatPriority', 'PvpPage', 'GoldPage', 'GearPage')
+TABS = ('PvE', 'PvP', 'Gold', 'Gear')
 TAB_ROW = 24              # height of the tabs with their gap
 
 
@@ -220,10 +245,10 @@ def stats(t, page=0, Z=Z):
     rt = lua51.LuaRuntime(unpack_returned_tuples=True)
     items = rt.eval('function(s, m) return assert(loadstring(s))(m) end')(STAT, lambda s, f, w: len(wrap(s, f, w, Z)) * (FONTS[f] + 2))
     ns = rt.table(Stats=rt.table(), slot=rt.table(override='AUTO', variants=rt.table()), state=rt.table(), Readable=lambda *a: True)
-    ns.SpecWindow = rt.table(CONTENT=WINDOW - 2 * RIM, RegisterModule=lambda *a: None)
+    ns.SpecWindow = rt.table(CONTENT=WINDOW - 2 * RIM, db=rt.table(gearMode='pve', gearStage='first'), RegisterModule=lambda *a: None)
     load_ = rt.eval('function(s, n, ns) assert(loadstring(s, n))("PythonUI", ns) end')
     load_((ROOT / 'Core/Locale.lua').read_text('utf-8'), 'Locale', ns)
-    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'Data/Pvp', 'Data/Gold', 'StatPriority', 'Pages'):
+    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'Data/Pvp', 'Data/Gold', 'Data/Gear', 'StatPriority', 'Pages', 'GearPage'):
         load_((ROOT / f'Modules/{f}.lua').read_text('utf-8'), f, ns)
     s = ns[PAGES[page]]
     colors = rt.table(**{k: rt.table(*(float(v) for v in (light(t) if k == 'accent' else rgb(t.colors[k])))) for k in ('accent', 'text')})
@@ -234,7 +259,13 @@ def stats(t, page=0, Z=Z):
             ns.slot.variants[t.key + ':60'] = e.variant
             break
     s.Refresh(s, t.token, t.key)
-    return [q for q in items.values() if q.shown is True], s.y
+    return [q for q in items.values() if q.shown is True and q.x is not None], s.y
+
+
+def rt_part(q):
+    """The ground of a small button, with the place of the button."""
+    q.ground.x, q.ground.y, q.ground.w, q.ground.h = q.x, q.y, q.w, q.h
+    return q.ground
 
 
 def window(im, A, t, x, y, limit=230, page=0, Z=Z, minimized=False):
@@ -254,24 +285,30 @@ def window(im, A, t, x, y, limit=230, page=0, Z=Z, minimized=False):
     layer = im[clip].copy()
     x, y = x - b.start, y - a.start
     x0, y0 = x + RIM * Z, y + (37 + TAB_ROW) * Z
-    width = (WINDOW - 2 * RIM + 3) / 3 - 3
-    for i in range(0 if minimized else 3):
+    width = (WINDOW - 2 * RIM + 3) / len(TABS) - 3
+    for i in range(0 if minimized else len(TABS)):
         at, ty = x0 + i * (width + 3) * Z, y + 37 * Z
         for a, b, k in ((ty, ty + 20 * Z, .3 if i == page else .08), (ty + 18 * Z, ty + 20 * Z, 1 if i == page else .25)):
             q = slice(int(a), int(b)), slice(int(at), int(at + width * Z))
             layer[q] = layer[q] * (1 - k) + np.array(c) * k
     for q in pieces:
-        if q.kind == 'card':
+        if q.kind == 'card' and not q.color:
+            paint(layer, ability(int(q.y) % 24), x0 + q.x * Z, y0 + q.y * Z, q.w * Z, q.h * Z)
+        elif q.kind == 'card' or q.ground:
+            q = q if q.color else rt_part(q)
             col = list(q.color.values())
             a, b = slice(int(y0 + q.y * Z), int(y0 + (q.y + q.h) * Z)), slice(int(x0 + q.x * Z), int(x0 + (q.x + q.w) * Z))
             layer[a, b] = layer[a, b] * (1 - col[3]) + np.array(col[:3]) * col[3]
-        elif q.kind == 'button':
+        elif q.kind == 'button' and q.text:
             a, b = slice(int(y0 + q.y * Z), int(y0 + (q.y + q.h) * Z)), slice(int(x0 + q.x * Z), int(x0 + (q.x + q.w) * Z))
             layer[a, b] = (.35, .06, .05)
     p = image(layer)
     d = ImageDraw.Draw(p)
     for q in pieces:
-        if q.kind == 'button':
+        if q.label:
+            col = tuple(int(255 * v) for v in list(q.label.color.values())[:3])
+            d.text((x0 + (q.x + q.w / 2) * Z, y0 + (q.y + q.h / 2) * Z), q.label.text, fill=col, font=font('GameFontHighlightSmall', Z), anchor='mm')
+        elif q.kind == 'button' and q.text:
             d.text((x0 + (q.x + q.w / 2) * Z, y0 + (q.y + 10) * Z), q.text, fill=(255, 210, 60), font=font('GameFontNormal', Z), anchor='mm')
         if q.kind != 'text':
             continue
@@ -302,7 +339,7 @@ def window(im, A, t, x, y, limit=230, page=0, Z=Z, minimized=False):
     return h
 
 
-def hud(tid, opened=False, size=(W, H), ui_scale=1, with_dragon=True):
+def hud(tid, opened=False, size=(W, H), ui_scale=1, with_dragon=True, other='DRUID_RESTORATION'):
     W, H = size
     Z = H / 768 * ui_scale
     i = next(i for i, t in enumerate(load()) if t.id == tid)
@@ -310,6 +347,7 @@ def hud(tid, opened=False, size=(W, H), ui_scale=1, with_dragon=True):
     c = [float(v) for v in light(t)]
     im = ground(W, H)
     portrait(im, A, c, 43 * Z, 43 * Z, with_dragon=with_dragon, Z=Z)
+    target(im, other, 290 * Z, 45 * Z, Z=Z)
     window(im, A, t, 4 * Z, 164 * Z, Z=Z)
     # main bars
     ox, oy = W / 2 - 281 * Z, H - 43 * Z
@@ -380,12 +418,12 @@ def hud(tid, opened=False, size=(W, H), ui_scale=1, with_dragon=True):
 
 
 def pages(out, ids):
-    """All three pages of the window, long enough to read all of the text."""
-    im = ground(3 * len(ids) * 370, 1130)
+    """All pages of the window, long enough to read all of the text."""
+    im = ground(len(PAGES) * len(ids) * 370, 1130)
     for n, tid in enumerate(ids):
         i = next(i for i, t in enumerate(load()) if t.id == tid)
-        for page in range(3):
-            window(im, art(i), load()[i], (3 * n + page) * 370 + 10, 8, 700, page)
+        for page in range(len(PAGES)):
+            window(im, art(i), load()[i], (len(PAGES) * n + page) * 370 + 10, 8, 700, page)
     image(im).save(out / 'pages.png')
 
 

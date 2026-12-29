@@ -125,6 +125,76 @@ local function detect(result)
     committed[slot] = { class = token, config = config, spec = result.spec, totals = totals }
 end
 
+-- The specialization of the player that was inspected last. The client keeps those talents in a
+-- configuration with a fixed number. The three trees are blocks of columns side by side.
+local function spentRanks(node)
+    local most = 0
+    for _, field in ipairs({ "ranksPurchased", "activeRank", "currentRank" }) do
+        local ranks = node[field]
+        if not ns:Readable(ranks) then return end
+        if type(ranks) == "number" and ranks > most then most = ranks end
+    end
+    return most
+end
+
+local function readColumns(class, config)
+    local nodes = C_Traits.GetTreeNodes(class.tree)
+    if not isTable(nodes) then return end
+    local ranks, columns = {}, {}
+    for i = 1, #nodes do
+        local node = ns:Readable(nodes[i]) and C_Traits.GetNodeInfo(config, nodes[i])
+        if not isTable(node) or not ns:Readable(node.posX) or type(node.posX) ~= "number" then return end
+        local spent = spentRanks(node)
+        if not spent then return end
+        if not ranks[node.posX] then columns[#columns + 1] = node.posX end
+        ranks[node.posX] = (ranks[node.posX] or 0) + spent
+    end
+    if #columns < 4 then return end
+    table.sort(columns)
+    local gaps = {}
+    for i = 2, #columns do gaps[i - 1] = { at = i, size = columns[i] - columns[i - 1] } end
+    table.sort(gaps, function(a, b) return a.size > b.size end)
+    if gaps[2].size < 1.5 * gaps[3].size then return end
+    local second, third = math.min(gaps[1].at, gaps[2].at), math.max(gaps[1].at, gaps[2].at)
+    local totals = { 0, 0, 0 }
+    for i, x in ipairs(columns) do
+        local tree = i < second and 1 or i < third and 2 or 3
+        totals[tree] = totals[tree] + ranks[x]
+    end
+    return totals
+end
+
+local function readInspected(token)
+    local class = ns.Classes[token]
+    if not (class and C_Traits and C_Traits.GetConfigInfo and C_Traits.GetTreeNodes and C_Traits.GetNodeInfo) then return end
+    if C_Traits.HasValidInspectData then
+        local valid = C_Traits.HasValidInspectData()
+        if ns:Readable(valid) and valid == false then return end
+    end
+    local fixed = Constants and Constants.TraitConsts and Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID or -1
+    local info = C_Traits.GetConfigInfo(fixed)
+    if not isTable(info) or not isTable(info.treeIDs) then return end
+    local tree = info.treeIDs[1]
+    if not ns:Readable(tree) or tree ~= class.tree then return end
+    local totals = readColumns(class, fixed)
+    if not totals then return end
+    local highest, key = 0, "DEFAULT"
+    for i, spent in ipairs(totals) do
+        if spent > highest then
+            highest, key = spent, class[i].key
+        elseif spent == highest then
+            key = "DEFAULT"
+        end
+    end
+    return key
+end
+
+-- "DEFAULT" without a clear specialization, nil if the game does not tell
+function ns:ReadInspected(token)
+    local ok, key = pcall(readInspected, token)
+    return ok and key or nil
+end
+
 function ns:Detect()
     local result = { spec = "DEFAULT" }
     -- Transient API failures must still leave a readable class and slot available

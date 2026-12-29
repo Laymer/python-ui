@@ -1,0 +1,183 @@
+-- Another player's specialization, and the target frame that wears its art.
+local c, ns = ...
+local kept = {C_Traits=C_Traits, UnitGUID=UnitGUID, UnitClass=UnitClass, CreateFrame=CreateFrame, Constants=Constants, Enum=Enum, CreateColor=CreateColor, UIParent=UIParent}
+local class = ns.Classes.ROGUE
+
+-- Three trees side by side, 5 columns each.
+local spent, tree, valid = {5, 11, 35}, class.tree, true
+Constants = {TraitConsts={INSPECT_TRAIT_CONFIG_ID=-1}}
+local function use(shape)
+    C_Traits = {
+        HasValidInspectData=function() return valid end,
+        GetConfigInfo=function(id) assert(id == -1); return {ID=id, treeIDs={tree}} end,
+        GetTreeNodes=function() local t = {} for i = 1, 15 do t[i] = i end return t end,
+        GetNodeInfo=function(_, i)
+            local block, column = math.floor((i - 1) / 5), (i - 1) % 5
+            return {posX=shape == "one" and i * 450 or 1020 + block * 4000 + column * 450, activeRank=column == 1 and spent[block + 1] or 0, ranksPurchased=shape == "secret" and c.secret or 0}
+        end,
+    }
+end
+use()
+assert(ns:ReadInspected("ROGUE") == class[3].key)
+spent = {31, 20, 0}
+assert(ns:ReadInspected("ROGUE") == class[1].key)
+spent = {20, 20, 11}
+assert(ns:ReadInspected("ROGUE") == "DEFAULT")
+spent = {0, 0, 0}
+assert(ns:ReadInspected("ROGUE") == "DEFAULT")
+spent = {5, 11, 35}
+valid = false
+assert(not ns:ReadInspected("ROGUE"))
+valid, tree = true, -5
+assert(not ns:ReadInspected("ROGUE"))
+tree = class.tree
+use("one") assert(not ns:ReadInspected("ROGUE"))
+use("secret") assert(not ns:ReadInspected("ROGUE"))
+assert(not ns:ReadInspected("DEATHKNIGHT") and not ns:ReadInspected(nil))
+use()
+
+local object = {}
+object.__index = object
+local function new(parent) return setmetatable({parent=parent, shown=true, level=1, points={}, scripts={}, textures={}}, object) end
+for name in ([[EnableMouse SetAllPoints SetBlendMode SetLooping SetSmoothing SetFromAlpha SetToAlpha SetDuration SetOrigin
+    SetDegrees SetVertexColor SetTextureSliceMargins SetTextureSliceMode SetGradient SetAlpha RegisterEvent SetFrameStrata]]):gmatch("%S+") do
+    object[name] = function() end
+end
+function object:CreateTexture() local t = new(self); self.textures[#self.textures+1] = t; return t end
+function object:CreateAnimationGroup() return new(self) end
+function object:CreateAnimation() return new(self) end
+function object:Play() self.playing = true end
+function object:Stop() self.playing = false end
+function object:IsPlaying() return self.playing end
+function object:Show() self.shown = true end
+function object:Hide() self.shown = false end
+function object:SetShown(v) assert(type(v) == "boolean"); self.shown = v end
+function object:IsShown() return self.shown end
+function object:IsVisible() return self.shown end
+function object:GetParent() return self.parent end
+function object:SetFrameLevel(v) self.level = v end
+function object:GetFrameLevel() return self.level end
+function object:SetScale() end
+function object:GetEffectiveScale() return 1 end
+function object:GetRect() return 0, 0, 150, 53 end
+function object:GetSize() return 150, 53 end
+function object:SetSize(w, h) assert(w > 0 and h > 0); self.w, self.h = w, h end
+function object:SetTexture(path) self.path = path end
+function object:SetTexCoord(...) self.coords = {...} end
+function object:SetScript(name, fn) self.scripts[name] = fn end
+function object:HookScript(name, fn) self.scripts[name] = fn end
+function object:ClearAllPoints() self.points = {} end
+function object:SetPoint(point, to, _, x, y) self.points[point] = {x, y, to} end
+local made = {}
+CreateFrame = function(_, _, parent) assert(not c.combat, "frame made in combat"); local f = new(parent); made[#made+1] = f; return f end
+CreateColor = function(...) return {...} end
+UIParent, Enum = new(), {UITextureSliceMode={Stretched=0}}
+
+-- The world: who is targeted, who can be inspected
+local unit, asked = {}, 0
+local clock = 100
+GetTime = function() return clock end
+UnitGUID = function() return unit.guid end
+UnitClass = function() return "", unit.class end
+UnitIsPlayer = function() return unit.player end
+UnitIsUnit = function() return unit.own or false end
+CanInspect = function() return unit.near or false end
+NotifyInspect = function() asked = asked + 1 end
+TargetFrame = new()
+TargetFrame.TargetFrameContainer = new(TargetFrame)
+
+local parts, queue = {}, {}
+local themes = {}
+for _, key in ipairs({"DEFAULT", "ASSASSINATION", "COMBAT", "SUBTLETY"}) do
+    themes[key] = {name=key, colors={accent={1, 0, 0, 1}}, textures={portraitRing=key, frameBorder="b" .. key, minimapSmoke="s", minimapFlanks="f", barSmoke="s"}}
+end
+local own = {name="own", colors=themes.DEFAULT.colors, textures={portraitRing="own"}}
+local art = setmetatable({Components={Register=function(_, part) parts[part.id] = part end}, Classes=ns.Classes,
+    Inspect=setmetatable({known={}}, {__index=ns.Inspect}),
+    Themes={Get=function(_, token, key) assert(token == "ROGUE"); return themes[key] end, GetActive=function() return own, "ROGUE", "COMBAT" end},
+}, {__index=ns})
+ns.Inspect.known = art.Inspect.known
+function art:RunOutOfCombat(key, fn) if c.combat then queue[key] = fn else fn() end end
+for _, file in ipairs({"Util", "Smoke", "Aura", "UnitArt", "TargetArt"}) do assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", art) end
+local part = parts.targetFrame
+local db = {}
+for key, value in pairs(part.defaults) do db[key] = value end
+part:OnInitialize(db)
+part:SetScale(1)
+part:SetEnabled(true)
+part:ApplyTheme(own)
+local frame, events
+for _, f in ipairs(made) do
+    if f.parent == TargetFrame then frame = f end
+    if f.scripts.OnEvent then events = f end
+end
+assert(frame and events and not frame.shown)
+local function ring() for _, t in ipairs(frame.textures) do if t.path and (themes[t.path] or t.path == "own") then return t end end end
+-- Runs what is due now, for some rounds. Returns how many timers are left.
+local function rounds(n)
+    for _ = 1, n do
+        local due = c.timers
+        c.timers = {}
+        for _, timer in ipairs(due) do timer[2]() end
+    end
+    return #c.timers
+end
+local function target(who)
+    unit = who
+    clock = clock + 10
+    events.scripts.OnEvent(events, "PLAYER_TARGET_CHANGED")
+end
+
+-- A player out of reach shows the art of the class, also in combat. It is looked at again,
+-- in case that player comes closer.
+c.combat = true
+target({guid="a", class="ROGUE", player=true})
+assert(frame.shown and ring().path == "DEFAULT" and ring().coords[1] == 1)
+assert(ring().points.CENTER[1] == 177 and ring().points.CENTER[2] == -48)
+assert(rounds(9) == 1 and asked == 0)
+-- Close by: asked once, answered, remembered.
+target({guid="b", class="ROGUE", player=true, near=true})
+assert(rounds(1) == 1 and asked == 1) -- nothing left of the old target
+events.scripts.OnEvent(events, "INSPECT_READY", "a") -- somebody else's answer
+assert(ring().path == "DEFAULT")
+events.scripts.OnEvent(events, "INSPECT_READY", c.secret)
+events.scripts.OnEvent(events, "INSPECT_READY", "b")
+assert(ring().path == class[3].key)
+rounds(3)
+assert(asked == 1)
+target({guid="b", class="ROGUE", player=true, near=true})
+assert(ring().path == class[3].key)
+rounds(3)
+assert(asked == 1)
+-- The player's own inspection is left alone.
+InspectFrame = new()
+target({guid="d", class="ROGUE", player=true, near=true})
+assert(rounds(9) == 1 and asked == 1)
+InspectFrame = nil
+-- No answer: a few questions, then silence.
+target({guid="e", class="ROGUE", player=true, near=true})
+assert(rounds(9) == 0 and asked == 6)
+-- A new target makes the old question void.
+target({guid="g", class="ROGUE", player=true, near=true})
+target({guid="b", class="ROGUE", player=true, near=true})
+rounds(3)
+assert(asked == 6)
+c.combat = false
+-- Monsters, nobody and unreadable players keep Blizzard's look. Oneself wears the own theme.
+target({guid="m", class="ROGUE", player=false}) assert(not frame.shown)
+target({}) assert(not frame.shown)
+target({guid="b", class="ROGUE", player=c.secret}) assert(not frame.shown)
+target({guid="b", class=c.secret, player=true}) assert(not frame.shown)
+target({guid=c.secret, class="ROGUE", player=true}) assert(frame.shown and ring().path == "DEFAULT")
+target({guid="player1", class="ROGUE", player=true, own=true}) assert(frame.shown and ring().path == "own")
+rounds(3)
+assert(asked == 6)
+target({guid="b", class="ROGUE", player=true})
+db.ornament = false
+part:ApplyTheme(own)
+assert(not ring().shown)
+part:SetEnabled(false) assert(not frame.shown)
+part:SetEnabled(true) assert(frame.shown)
+c.timers = {}
+for name in ("UnitIsPlayer UnitIsUnit CanInspect NotifyInspect GetTime TargetFrame"):gmatch("%S+") do _G[name] = nil end
+for name in ("C_Traits UnitGUID UnitClass CreateFrame Constants Enum CreateColor UIParent"):gmatch("%S+") do _G[name] = kept[name] end

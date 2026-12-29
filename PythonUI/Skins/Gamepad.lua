@@ -73,6 +73,7 @@ local function Refresh(button)
 	if not (active and own) then return end
 	local empty = IsEmpty(button)
 	own.border:SetAlpha(empty and EMPTY_ALPHA or 1)
+	own.depth:SetEmpty(empty)
 	if empty then own.range:Hide() end
 end
 
@@ -122,10 +123,13 @@ local function AttachButton(button, round)
 		border = button:CreateTexture(nil, "OVERLAY", nil, -1),
 		range = button:CreateTexture(nil, "ARTWORK", nil, 0),
 		glow = button:CreateTexture(nil, "OVERLAY", nil, 6),
+		depth = ns.Depth.New(button, round),
 	}
 	buttons[button] = own
 	Outset(own.border, button, FRAME_OUTSET)
 	Outset(own.glow, button, GLOW_OUTSET)
+	Outset(own.depth.rim, button, FRAME_OUTSET)
+	own.depth:Around(button, GLOW_OUTSET)
 	own.range:SetAllPoints(button)
 	own.range:SetColorTexture(0.8, 0.08, 0.08, 0.45)
 	local mask = round and button.CircleMask or button.SquareMask
@@ -149,6 +153,7 @@ local function PaintButton(button, own)
 		own.border:SetTexture(border)
 		own.border:SetTexCoord(0, own.round and 0.5 or 1, 0, 1)
 	end
+	own.depth:Paint(theme, border, db.depth and border ~= nil)
 	if own.glowPath then
 		own.glow:SetTexture(own.glowPath)
 		own.glow:SetTexCoord(own.round and 0.5 or 0, 1, 0, 1)
@@ -253,6 +258,7 @@ function GamepadSkin.Restore()
 	end
 	for button, own in pairs(buttons) do
 		own.border:Hide()
+		own.depth:Paint(nil, nil, false)
 		own.range:Hide()
 		SyncGlow(button)
 		local normal = button:GetNormalTexture()

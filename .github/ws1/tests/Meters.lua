@@ -49,7 +49,7 @@ local parts = {}
 local ns = {Components={}}
 function ns.Components:Register(part) parts[part.id] = part end
 function ns:RunOutOfCombat(_, fn) fn() end
-for _, file in ipairs({"Util", "Smoke", "Aura", "BarWrap", "Portrait", "Meters"}) do
+for _, file in ipairs({"Util", "Smoke", "Aura", "BarWrap", "UnitArt", "Portrait", "Meters"}) do
     assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", ns)
 end
 local theme = {colors={accent={1, 0, 0, 1}}, textures={}}

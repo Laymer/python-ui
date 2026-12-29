@@ -114,6 +114,7 @@ local function CreateState(button)
 		backdrop = button:CreateTexture(nil, "BACKGROUND", nil, -1),
 		border = button:CreateTexture(nil, "OVERLAY", nil, -1),
 		range = button:CreateTexture(nil, "ARTWORK", nil, 0),
+		depth = ns.Depth.New(button),
 	}
 	state.range:SetColorTexture(0.8, 0.08, 0.08, 0.45)
 	state.range:Hide()
@@ -149,6 +150,7 @@ local function Refresh(button)
 	if not state then return end
 	local empty = IsEmpty(state)
 	state.border:SetAlpha(empty and EMPTY_ALPHA or 1)
+	state.depth:SetEmpty(empty)
 	if empty or not config.db.rangeTint then
 		state.range:Hide()
 	elseif button.action then
@@ -336,6 +338,8 @@ end
 local function FitOwn(button, state)
 	Centre(state.backdrop, button, state.canvas)
 	Centre(state.border, button, state.canvas)
+	Centre(state.depth.rim, button, state.canvas)
+	state.depth:Around(state.border, state.canvas * ns.Depth.REACH)
 	state.range:ClearAllPoints()
 	state.range:SetAllPoints(state.icon)
 	if state.glow then Centre(state.glow, button, state.canvas * GLOW_SIZE) end
@@ -448,6 +452,8 @@ end
 local function Theme(button, state)
 	PaintOwn(state.backdrop, Skin.Texture(config.theme, "buttonBackdrop"), state.options.backdrop ~= false and not config.db.hideGround)
 	PaintOwn(state.border, Skin.Texture(config.theme, "buttonBorder"), not state.options.covered)
+	state.depth:Paint(config.theme, Skin.Texture(config.theme, "buttonBorder"),
+		config.db.depth and not state.options.covered and Skin.Texture(config.theme, "buttonBorder") ~= nil)
 	StyleStates(button, state)
 	if button.Name then button.Name:SetAlpha(config.db.macroNames and 1 or 0) end
 	SyncAlert(button, state)
@@ -481,6 +487,7 @@ local function Detach(button, state)
 	SyncAlert(button, state)
 	state.backdrop:Hide()
 	state.border:Hide()
+	state.depth:Paint(nil, nil, false)
 	state.range:Hide()
 	state.ledger:RestoreAll()
 	state.outlined = {}

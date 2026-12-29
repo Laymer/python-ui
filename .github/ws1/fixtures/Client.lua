@@ -25,7 +25,7 @@ for method in ([[
     RegisterEvent SetMovable SetClampedToScreen SetAllPoints EnableMouse RegisterForDrag
     EnableMouseWheel SetScrollChild SetTexture SetVertexColor SetTextColor
     SetJustifyH SetNonSpaceWrap ClearAllPoints ClearTextureSlice SetTextureSliceMargins StartMoving StopMovingOrSizing
-    SetNormalTexture SetPushedTexture SetHighlightTexture SetFontObject SetColorTexture SetWordWrap
+    SetNormalTexture SetPushedTexture SetHighlightTexture SetFontObject SetColorTexture SetWordWrap SetTexCoord
 ]]):gmatch("%S+") do frame[method] = noop end
 function CreateFrame()
     local f = setmetatable({scripts={}, scale=1}, {__index=frame})

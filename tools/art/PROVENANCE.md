@@ -10,4 +10,4 @@ The [recipes](themes/crownforged) trace the crest, left flank and jewel separate
 
 The reference board and complete frames guided the visual review. The collection's gallery, example portraits, ability icons and sample text are excluded from the build. Synthetic icons, terrain, text and portrait placeholders in the review images are for offline inspection only.
 
-All 33 other themes and the three shared textures retain their procedural artwork from the shape and material recipes in this directory. The installation ZIP contains only the runtime addon, including finished TGA files.
+All 33 other themes and the four shared textures retain their procedural artwork from the shape and material recipes in this directory. The installation ZIP contains only the runtime addon, including finished TGA files.

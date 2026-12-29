@@ -24,10 +24,11 @@ local ActionBars = {
 	id = "actionBars",
 	title = "Action Bars",
 	defaults = {
-		enabled = true, scale = 1, glow = true, rangeTint = true, platesMainOnly = false,
+		enabled = true, scale = 1, glow = true, depth = true, rangeTint = true, platesMainOnly = false,
 		endCaps = true, wrap = true, sideArt = true, hideGround = false, motion = true, gamepad = true, macroNames = false, force = false,
 	},
 	options = {
+		{ key = "depth", label = "Shadow, bright rim and soft light on the buttons", type = "toggle" },
 		{ key = "glow", label = "Themed proc glow", type = "toggle" },
 		{ key = "rangeTint", label = "Red icons when out of range", type = "toggle" },
 		{ key = "platesMainOnly", label = "Bar background on main bar only", type = "toggle" },

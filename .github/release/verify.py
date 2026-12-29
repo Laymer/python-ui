@@ -44,7 +44,7 @@ def check_install(root, version):
                 textures.update(root / 'Media/Shared' / name for name in re.findall(r'"(\w+\.tga)"', code))
     actual = {p for p in root.rglob('*') if p.is_file()}
     require(actual == files | textures, f'Unexpected or missing installation files: {actual ^ (files | textures)}')
-    require(len(textures) == 871, f'Unexpected texture count {len(textures)}')
+    require(len(textures) == 907, f'Unexpected texture count {len(textures)}')
 
 
 def verify(path, ref):

@@ -155,7 +155,10 @@ end
 
 local function UpdateCalm()
 	local goal = fighting and db.calm and 1 or 0
-	if calmed == goal then return end
+	if calmed == goal then
+		if fader then fader:SetScript("OnUpdate", nil) end -- it may be on its way to the other goal
+		return
+	end
 	fader = fader or CreateFrame("Frame")
 	fader:SetScript("OnUpdate", function(self, elapsed)
 		local step = elapsed / CALM_SECONDS

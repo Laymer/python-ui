@@ -175,12 +175,12 @@ hooks.GroupLootFrame_SetupItemDisplay(w)
 assert(textOf(w) == "" and not greed.shown and not need.shown)
 
 -- Loading items are asked for again, others are not.
-local function rowsAsked() asked = nil; events.scripts.OnEvent(events, "GET_ITEM_INFO_RECEIVED"); c:flush(); return asked ~= nil end
+local function rowsAsked(success) asked = nil; events.scripts.OnEvent(events, "GET_ITEM_INFO_RECEIVED", 1, success); c:flush(); return asked ~= nil end
 assert(not rowsAsked())
 verdicts = {loot1="wait"}
 hooks[LootFrame.ScrollBox]()
 c:flush()
-assert(rowsAsked())
+assert(rowsAsked(true) and not rowsAsked(false)) -- one that cannot be loaded would be asked for without an end
 verdicts = {loot1={kind="upgrade"}, loot2={kind="sell", price=600}, roll1={kind="upgrade"}}
 
 -- Options

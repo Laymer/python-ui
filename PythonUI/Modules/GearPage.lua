@@ -105,6 +105,7 @@ local function worn()
             local link = GetInventoryItemLink and GetInventoryItemLink("player", place)
             if not ns:Readable(link) then link = nil end
             local name, _, _, level, _, _, _, _, where = itemInfo(link or id)
+            if not name then gear.waiting[id] = true end
             local exact = link and C_Item and C_Item.GetDetailedItemLevelInfo and C_Item.GetDetailedItemLevelInfo(link)
             list[place] = { id = id, name = name, level = exact or level, link = link, two = ns:Readable(where) and where == "INVTYPE_2HWEAPON" }
         end
@@ -149,8 +150,9 @@ function gear:Create(parent)
     events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
     events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
     pcall(events.RegisterUnitEvent, events, "UNIT_INVENTORY_CHANGED", "player") -- also a new enchant
-    events:SetScript("OnEvent", function(_, event, item)
-        if event == "GET_ITEM_INFO_RECEIVED" and not (ns:Readable(item) and item and self.waiting[item]) then return end
+    events:SetScript("OnEvent", function(_, event, item, success)
+        -- An item that cannot be loaded would be asked for again with every drawing.
+        if event == "GET_ITEM_INFO_RECEIVED" and (success == false or not (ns:Readable(item) and item and self.waiting[item])) then return end
         self:Later()
     end)
 end

@@ -47,7 +47,7 @@ ns.Themes:Register("WARLOCK", "DEMONOLOGY", {
         text = { 0.945, 0.973, 0.902, 1 },
         glow = { 0.400, 0.941, 0.125, 1 },
     },
-    style = { smoke = 0.85, speed = 0.45, sway = 1.2, low = 0.35, high = 0.75, seconds = 1.1, sigils = true, motes = false, add = false },
+    style = { smoke = 0.77, speed = 0.45, sway = 1.2, low = 0.3, high = 0.64, seconds = 1.1, sigils = true, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\ButtonBackdrop.tga",
@@ -84,7 +84,7 @@ ns.Themes:Register("WARLOCK", "DESTRUCTION", {
         text = { 1.000, 0.918, 0.867, 1 },
         glow = { 1.000, 0.416, 0.110, 1 },
     },
-    style = { smoke = 0.95, speed = 1.1, sway = 1.5, low = 0.4, high = 0.9, seconds = 0.6, sigils = false, motes = false, add = false },
+    style = { smoke = 0.95, speed = 1.1, sway = 1.5, low = 0.39, high = 0.88, seconds = 0.6, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\ButtonBackdrop.tga",

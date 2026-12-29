@@ -10,7 +10,7 @@ ns.Themes:Register("SHAMAN", "ELEMENTAL", {
         text = { 0.918, 0.961, 0.992, 1 },
         glow = { 0.561, 0.831, 1.000, 1 },
     },
-    style = { smoke = 1.0, speed = 3.0, sway = 0.4, low = 0.25, high = 0.9, seconds = 0.2, sigils = false, motes = false, add = true },
+    style = { smoke = 0.75, speed = 3.0, sway = 0.4, low = 0.19, high = 0.69, seconds = 0.2, sigils = false, motes = false, add = true },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\ButtonBackdrop.tga",
@@ -47,7 +47,7 @@ ns.Themes:Register("SHAMAN", "ENHANCEMENT", {
         text = { 0.984, 0.945, 0.863, 1 },
         glow = { 0.247, 0.902, 0.816, 1 },
     },
-    style = { smoke = 0.8, speed = 3.2, sway = 1.2, low = 0.3, high = 0.7, seconds = 0.9, sigils = true, motes = false, add = false },
+    style = { smoke = 0.73, speed = 3.2, sway = 1.2, low = 0.27, high = 0.63, seconds = 0.9, sigils = true, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\ButtonBackdrop.tga",
@@ -84,7 +84,7 @@ ns.Themes:Register("SHAMAN", "RESTORATION", {
         text = { 0.933, 0.984, 0.980, 1 },
         glow = { 0.498, 0.941, 0.894, 1 },
     },
-    style = { smoke = 0.85, speed = 0.9, sway = 0.8, low = 0.35, high = 0.65, seconds = 3.2, sigils = false, motes = false, add = false },
+    style = { smoke = 0.77, speed = 0.9, sway = 0.8, low = 0.31, high = 0.57, seconds = 3.2, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\ButtonBackdrop.tga",

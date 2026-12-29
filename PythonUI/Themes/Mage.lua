@@ -10,7 +10,7 @@ ns.Themes:Register("MAGE", "ARCANE", {
         text = { 0.965, 0.925, 1.000, 1 },
         glow = { 0.878, 0.486, 1.000, 1 },
     },
-    style = { smoke = 0.75, speed = 1.5, sway = 0.8, low = 0.35, high = 0.85, seconds = 1.5, sigils = true, motes = true, add = true },
+    style = { smoke = 0.56, speed = 1.5, sway = 0.8, low = 0.32, high = 0.78, seconds = 1.5, sigils = true, motes = true, add = true },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\ButtonBackdrop.tga",
@@ -47,7 +47,7 @@ ns.Themes:Register("MAGE", "FIRE", {
         text = { 1.000, 0.945, 0.863, 1 },
         glow = { 1.000, 0.541, 0.110, 1 },
     },
-    style = { smoke = 1.0, speed = 0.7, sway = 1.8, low = 0.5, high = 0.8, seconds = 0.3, sigils = false, motes = false, add = false },
+    style = { smoke = 0.9, speed = 0.7, sway = 1.8, low = 0.48, high = 0.76, seconds = 0.3, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\ButtonBackdrop.tga",
@@ -84,7 +84,7 @@ ns.Themes:Register("MAGE", "FROST", {
         text = { 0.941, 0.980, 1.000, 1 },
         glow = { 0.659, 0.925, 1.000, 1 },
     },
-    style = { smoke = 0.85, speed = 0.3, sway = 0.3, low = 0.4, high = 0.55, seconds = 6, sigils = false, motes = false, add = false },
+    style = { smoke = 0.73, speed = 0.3, sway = 0.3, low = 0.38, high = 0.53, seconds = 6, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\ButtonBackdrop.tga",
@@ -121,7 +121,7 @@ ns.Themes:Register("MAGE", "DEFAULT", {
         text = { 0.925, 0.976, 0.992, 1 },
         glow = { 0.247, 0.780, 0.922, 1 },
     },
-    style = { smoke = 0.6, speed = 1.0, sway = 0.8, low = 0.35, high = 0.5, seconds = 4, sigils = true, motes = false, add = true },
+    style = { smoke = 0.45, speed = 1.0, sway = 0.8, low = 0.35, high = 0.5, seconds = 4, sigils = true, motes = false, add = true },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\ButtonBackdrop.tga",

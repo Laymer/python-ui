@@ -17,7 +17,7 @@ from pyart.dress import MARGIN
 from pyart.kit import GROUPS, KEYS, lum, render_group, shared
 from pyart.render import rgb, to_image
 from themes import CLASSES, dragons, load
-from themes.styles import STYLES
+from themes.styles import SOFTER, STYLES, calm_pulse
 from themes.wraps import WRAPS
 
 ROOT = Path(__file__).resolve().parents[2] / 'PythonUI'
@@ -40,6 +40,16 @@ def write(path, data):
             if wait is None:
                 raise
             time.sleep(wait)
+
+
+def soften(a, much):
+    """Takes the glare out of white and very bright parts. Dark parts and all hues stay."""
+    if not much:
+        return a
+    a, bright = np.array(a, float), (np.asarray(a)[..., :3] * (.2126, .7152, .0722)).sum(-1)
+    k = np.where(bright > .35, (.35 + (bright - .35) * (1 - much)) / np.maximum(bright, .35), 1)
+    a[..., :3] *= k[..., None]
+    return a
 
 
 def pack(a):
@@ -86,10 +96,10 @@ def job(a):
     d = out / folder(t)
     d.mkdir(parents=True, exist_ok=True)
     if group == 'dress':  # the same way for every theme
-        return write(d / 'PortraitDress.tga', tga(dragons.render(t)))
+        return write(d / 'PortraitDress.tga', tga(soften(dragons.render(t), SOFTER.get(tid, 0))))
     render = crownforged.render if tid in crownforged.IDS else render_group
     for k, v in render(t, WRAPS[tid], group, STYLES[tid]['kind']).items():
-        write(d / f'{cap(k)}.tga', tga(v))
+        write(d / f'{cap(k)}.tga', tga(soften(v, SOFTER.get(tid, 0))))
 
 
 def common(out):
@@ -117,7 +127,7 @@ def lua(themes):
             L.append(f'        {k} = {{ ' + ', '.join(f'{v:.3f}' for v in rgb(t.colors[k])) + ', 1 },')
         L.append('        glow = { ' + ', '.join(f'{v:.3f}' for v in light(t)) + ', 1 },')
         L.append('    },')
-        s = STYLES[t.id]
+        s = calm_pulse(STYLES[t.id], np.dot(light(t), (.2126, .7152, .0722)))
         L.append('    style = { ' + ', '.join(f'{k} = {str(v).lower() if isinstance(v, bool) else v}' for k, v in s.items() if k != 'kind') + ' },')
         L.append('    textures = {')
         for k in KEYS:

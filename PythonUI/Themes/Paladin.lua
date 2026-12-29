@@ -10,7 +10,7 @@ ns.Themes:Register("PALADIN", "HOLY", {
         text = { 1.000, 0.965, 0.894, 1 },
         glow = { 1.000, 0.812, 0.604, 1 },
     },
-    style = { smoke = 0.85, speed = 0.25, sway = 0.8, low = 0.45, high = 0.85, seconds = 4.5, sigils = true, motes = false, add = true },
+    style = { smoke = 0.59, speed = 0.25, sway = 0.8, low = 0.34, high = 0.65, seconds = 4.5, sigils = true, motes = false, add = true },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\ButtonBackdrop.tga",
@@ -47,7 +47,7 @@ ns.Themes:Register("PALADIN", "PROTECTION", {
         text = { 0.933, 0.961, 1.000, 1 },
         glow = { 0.749, 0.878, 1.000, 1 },
     },
-    style = { smoke = 0.6, speed = 0.1, sway = 0.3, low = 0.45, high = 0.55, seconds = 5, sigils = false, motes = false, add = true },
+    style = { smoke = 0.45, speed = 0.1, sway = 0.3, low = 0.44, high = 0.53, seconds = 5, sigils = false, motes = false, add = true },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\ButtonBackdrop.tga",
@@ -84,7 +84,7 @@ ns.Themes:Register("PALADIN", "RETRIBUTION", {
         text = { 1.000, 0.941, 0.855, 1 },
         glow = { 1.000, 0.827, 0.416, 1 },
     },
-    style = { smoke = 0.65, speed = 0.5, sway = 1.1, low = 0.4, high = 0.8, seconds = 1.2, sigils = false, motes = false, add = true },
+    style = { smoke = 0.49, speed = 0.5, sway = 1.1, low = 0.32, high = 0.63, seconds = 1.2, sigils = false, motes = false, add = true },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\ButtonBackdrop.tga",
@@ -121,7 +121,7 @@ ns.Themes:Register("PALADIN", "DEFAULT", {
         text = { 1.000, 0.953, 0.969, 1 },
         glow = { 0.957, 0.549, 0.729, 1 },
     },
-    style = { smoke = 0.6, speed = 0.2, sway = 0.6, low = 0.45, high = 0.85, seconds = 4.5, sigils = false, motes = false, add = true },
+    style = { smoke = 0.45, speed = 0.2, sway = 0.6, low = 0.4, high = 0.75, seconds = 4.5, sigils = false, motes = false, add = true },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\ButtonBackdrop.tga",

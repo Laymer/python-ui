@@ -54,6 +54,7 @@ class Crownforged(unittest.TestCase):
     def test_isolation(self):
         # Freeze the 0.5.0 inputs outside this release's allowlist, including all defaults.
         # 1.0.0 packed every file with build.pack, which moves no color by more than 3 of 255 steps.
+        # 1.0.1 softened the bright themes: SOFTER and calm_pulse in themes/styles.py.
         media = {p.relative_to(ROOT) for p in (ROOT / 'Media').rglob('*.tga')}
         media = {p for p in media if p.parts[1] != 'Monsters'}  # new in 0.9.0
         media = {p for p in media if p.name != 'PortraitDress.tga'}  # new in 0.9.6
@@ -62,7 +63,7 @@ class Crownforged(unittest.TestCase):
         media = {p for p in media if p.name != 'ButtonHover.tga'}  # a ring since 0.9.5
         self.assertEqual(len(media - TARGETS), 696)
         untouched = {'PythonUI/' + p.as_posix(): (ROOT / p).read_bytes() for p in media - TARGETS}
-        self.assertEqual(digest(untouched), '591ffff8981de4be9c025eef53ce10f1e3c87bb6dfcc0b8d58b10c21e23e8f3b')
+        self.assertEqual(digest(untouched), '37d7c765ae48e7dcc0b2cff1f4b36758cb848e9e19f0b5bd36073f9a14cf5307')
         regs = {}
         for file in (ROOT / 'Themes').glob('*.lua'):
             for block in re.findall(rb'ns.Themes:Register\(.*?\n}\)', file.read_bytes(), re.S):
@@ -72,7 +73,7 @@ class Crownforged(unittest.TestCase):
         self.assertEqual(len(regs), 36)
         for key in IDS:
             del regs[key]
-        self.assertEqual(digest(regs), '6834b936a9516f75aaab70cfaf2f42e044d1e60291a07abf7e23150d2b8e35d0')
+        self.assertEqual(digest(regs), '0f1ea92049e59a7addd3e2de1014d2282585c9dc8330f17b8ffc3ad4c75c2c62')
         self.assertEqual((ROOT / 'Themes/Warrior.lua').read_bytes(), build.lua(build.load(['warrior'])).encode())
 
     def test_edges(self):

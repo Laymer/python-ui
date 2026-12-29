@@ -254,7 +254,7 @@ local list, region = {}, {}
 region.__index = function(_, k) return rawget(region, k) or k:match("^%u") and function() end or nil end
 region.shown = false
 function CreateFrame() return setmetatable({}, region) end
-local function add(kind) return function() local t = setmetatable({kind=kind}, region); list[#list+1] = t; return t end end
+local function add(kind) return function(self, _, _, font) local t = setmetatable({kind=kind, parent=self, font=font}, region); list[#list+1] = t; return t end end
 region.CreateFontString, region.CreateTexture = add("text"), add("card")
 function region:SetFontObject(f) self.font = f end
 function region:SetJustifyH(v) self.align = v end
@@ -262,14 +262,16 @@ function region:SetWidth(v) self.w = v end
 function region:SetSize(w, h) self.w, self.h = w, h end
 function region:SetHeight(v) self.h = v end
 function region:SetText(v) self.text = tostring(v) end
-function region:SetPoint(_, a, b, x, y) if y then self.x, self.y = x, -y elseif b then self.x, self.y = a, -b end end
+function region:SetTexture(v) self.path = v end
+function region:SetTexCoord(...) self.coords = {...} end
+function region:SetPoint(point, a, b, x, y) self.point = point if y then self.x, self.y = x, -y elseif b then self.x, self.y = a, -b end end
 function region:SetTextColor(...) self.color = {...} end
 region.SetColorTexture = region.SetTextColor
 function region:Show() self.shown = true end
 function region:Hide() self.shown = false end
 function region:GetStringHeight() return measure(self.text, self.font, self.w) end
 local old = CreateFrame
-function CreateFrame() local b = old(); b.kind = "button"; list[#list+1] = b; return b end
+function CreateFrame(_, _, parent) local b = old(); b.kind, b.parent = "button", parent; list[#list+1] = b; return b end
 return list
 '''
 
@@ -285,9 +287,29 @@ def wrap(text, name, width, Z=Z):
     return [l for l in lines if l]
 
 
-PAGES = ('StatPriority', 'PvpPage', 'GoldPage', 'GearPage', 'EnchantPage')
-TABS = ('PvE', 'PvP', 'Gold', 'Gear', 'Enchants')
-TAB_ROW = 24              # height of the tabs with their gap
+PAGES = ('StatPriority', 'PvpPage', 'GoldPage', 'GearPage', 'EnchantPage', 'QuestPage')
+TABS = ('PvE', 'PvP', 'Gold', 'Gear', 'Enchants', 'Quests')
+TAB_ROW = 47              # height of the two rows of tabs with their gaps
+
+
+def places():
+    """Column, row and width of the tabs, as in SpecWindow.lua."""
+    words, each, all_ = [font('GameFontNormal').getlength(s) for s in TABS], -(-len(TABS) // 2), WINDOW - 2 * RIM + 3
+    for i, word in enumerate(words):
+        row = words[i // each * each:][:each]
+        extra = (all_ - sum(w + 3 for w in row)) / len(row)
+        yield sum(w + extra + 3 for w in row[:i % each]), i // each * 23, word + extra
+
+
+# A session, and earlier ones, to look at
+SESSION = '''
+local ns = ...
+GetTime, GetRealZoneText = function() return 0 end, function() return "Tanaris" end
+function ns:Money(v) local g, s = math.floor(v / 10000), math.floor(v / 100) % 100 return g > 0 and ("%dg %ds"):format(g, s) or ("%ds %dc"):format(s, v % 100) end
+ns.Themes = {GetActive=function() return ns.theme end}
+ns.character = {gold={session={time=2530, coins=214300, items=163200, zones={}, running=true}, history={
+    {zone="Tanaris", time=3700, coins=300000, items=190000}, {zone="Un'Goro Crater", time=5400, coins=310000, items=260000}, {zone="Felwood", time=1900, coins=60000, items=90000}}}}
+'''
 
 
 def stats(t, page=0, Z=Z, level=60):
@@ -296,20 +318,33 @@ def stats(t, page=0, Z=Z, level=60):
     items = rt.eval('function(s, m) return assert(loadstring(s))(m) end')(STAT, lambda s, f, w: len(wrap(s, f, w, Z)) * (FONTS[f] + 2))
     rt.globals().UnitLevel = lambda *a: level
     ns = rt.table(Stats=rt.table(), slot=rt.table(override='AUTO', variants=rt.table()), state=rt.table(), Readable=lambda *a: True)
+    side = ('Alliance', 'NightElf') if t.token in ('PALADIN', 'DRUID', 'HUNTER') else ('Horde', 'Scourge')
+    rt.globals().UnitFactionGroup = lambda *a: side[0]
+    rt.globals().UnitRace = lambda *a: side
     ns.SpecWindow = rt.table(CONTENT=WINDOW - 2 * RIM, db=rt.table(gearMode='pve', gearStage='first', gearGoal=False), RegisterModule=lambda *a: None)
     load_ = rt.eval('function(s, n, ns) assert(loadstring(s, n))("PythonUI", ns) end')
     load_((ROOT / 'Core/Locale.lua').read_text('utf-8'), 'Locale', ns)
-    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'Data/Pvp', 'Data/Gold', 'Data/Gear', 'Data/Leveling', 'Data/Enchants', 'StatPriority', 'Pages', 'GearPage', 'EnchantPage'):
+    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'Data/Pvp', 'Data/Gold', 'Data/Gear', 'Data/Leveling', 'Data/Enchants', 'Data/Quests', 'StatPriority', 'Pages', 'GoldTracker', 'GearPage', 'EnchantPage', 'QuestPage'):
         load_((ROOT / f'Modules/{f}.lua').read_text('utf-8'), f, ns)
     s = ns[PAGES[page]]
-    colors = rt.table(**{k: rt.table(*(float(v) for v in (light(t) if k == 'accent' else rgb(t.colors[k])))) for k in ('accent', 'text')})
+    colors = rt.table(**{k: rt.table(*(float(v) for v in (light(t) if k == 'accent' else rgb(t.colors[k]))), 1.0) for k in ('accent', 'text')})
     s.Create(s, rt.eval('CreateFrame()'))
-    s.ApplyTheme(s, rt.table(colors=colors))
+    colors.glow = colors.accent
+    ns.theme = rt.table(colors=colors, textures=rt.table(windowHeader='windowHeader'))
+    rt.eval('function(s, ns) assert(loadstring(s))(ns) end')(SESSION, ns)
+    s.ApplyTheme(s, ns.theme)
     for e in ns.Stats[t.token][t.key].values():
         if e.minLevel == 60:
             ns.slot.variants[t.key + ':60'] = e.variant
             break
     s.Refresh(s, t.token, t.key)
+    panel = ns.GoldTracker.panel
+    for q in items.values():
+        if panel and q.parent is not None and rt.eval('rawequal')(q.parent, panel) and q.x is not None:
+            q.shown = True  # its points count from the middle
+            q.x, q.y = q.x + (panel.w / 2 - q.w / 2 if q.point == 'TOP' else 0), panel.y + (-q.y if q.point == 'TOP' and q.y < 0 else q.y)
+            q.align = 'CENTER'
+            q.color = q.color or (rt.table(1, .82, 0, 1) if q.font == 'GameFontNormal' else rt.table(1, 1, 1, 1))
     return [q for q in items.values() if q.shown is True and q.x is not None], s.y
 
 
@@ -336,16 +371,17 @@ def window(im, A, t, x, y, limit=230, page=0, Z=Z, minimized=False, level=60):
     layer = im[clip].copy()
     x, y = x - b.start, y - a.start
     x0, y0 = x + RIM * Z, y + (37 + TAB_ROW) * Z
-    words = [font('GameFontNormal').getlength(s) for s in TABS]  # as in SpecWindow.lua
-    widths = [w + (WINDOW - 2 * RIM + 3 - sum(words)) / len(TABS) - 3 for w in words]
-    places = [sum(widths[:i]) + 3 * i for i in range(len(TABS))]
-    for i in range(0 if minimized else len(TABS)):
-        at, ty, width = x0 + places[i] * Z, y + 37 * Z, widths[i]
+    spots = [] if minimized else list(places())
+    for i, (at, row, width) in enumerate(spots):
+        at, ty = x0 + at * Z, y + (37 + row) * Z
         for a, b, k in ((ty, ty + 20 * Z, .3 if i == page else .08), (ty + 18 * Z, ty + 20 * Z, 1 if i == page else .25)):
             q = slice(int(a), int(b)), slice(int(at), int(at + width * Z))
             layer[q] = layer[q] * (1 - k) + np.array(c) * k
     for q in pieces:
-        if q.kind == 'card' and not q.color:
+        if q.path == 'windowHeader':
+            u, v = q.coords[1], q.coords[2]
+            paint(layer, A['windowHeader'], x0 + q.x * Z, y0 + q.y * Z, q.w * Z, q.h * Z, (u, 0, u, 1, v, 0, v, 1))
+        elif q.kind == 'card' and not q.color:
             paint(layer, ability(int(q.y) % 24), x0 + q.x * Z, y0 + q.y * Z, q.w * Z, q.h * Z)
         elif q.kind == 'card' or q.ground:
             q = q if q.color else rt_part(q)
@@ -374,9 +410,9 @@ def window(im, A, t, x, y, limit=230, page=0, Z=Z, minimized=False, level=60):
             py = y0 + (q.y + i * (FONTS[q.font] + 2)) * Z
             d.text((px + 1, py + 1), line, fill=(0, 0, 0), font=f)
             d.text((px, py), line, fill=fill, font=f)
-    for i, tab in enumerate(() if minimized else TABS):
+    for i, (at, row, width) in enumerate(spots):
         col = c if i == page else rgb(t.colors['text'])
-        d.text((x0 + (places[i] + widths[i] / 2) * Z, y + 47 * Z), tab, fill=tuple(int(255 * v) for v in col), font=font('GameFontNormal', Z), anchor='mm')
+        d.text((x0 + (at + width / 2) * Z, y + (47 + row) * Z), TABS[i], fill=tuple(int(255 * v) for v in col), font=font('GameFontNormal', Z), anchor='mm')
     name = ' '.join(t.name.split())
     d.text((x + WINDOW * Z / 2, y + 17.5 * Z), name, fill=tuple(int(255 * v) for v in rgb(t.colors['text'])), font=font('GameFontNormal', Z), anchor='mm')
     d.rectangle([x + 202 * Z, y + 9.5 * Z, x + 218 * Z, y + 25.5 * Z], fill=(60, 48, 20), outline=(220, 180, 70), width=2)

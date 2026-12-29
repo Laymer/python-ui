@@ -11,7 +11,7 @@ local CHANGES = {
     calm = {
         actionBars = STILL, minimap = { motion = false, crown = false, sparks = false },
         portrait = STILL, targetFrame = STILL, focusFrame = STILL, frames = STILL, meters = STILL, loot = STILL,
-        castBar = STILL, wheel = { motion = false, crown = false }, buffReminder = STILL,
+        castBar = STILL, hud = STILL, wheel = { motion = false, crown = false }, buffReminder = STILL,
         party = STILL, pet = STILL, targetOfTarget = STILL, windows = { wrap = false, crest = false },
         chatBar = STILL, tooltip = STILL,
     },
@@ -24,7 +24,7 @@ local CHANGES = {
         party = OFF, pet = OFF, targetOfTarget = OFF,
         frames = { motion = false, smoke = false }, loot = { motion = false, smoke = false },
         meters = { motion = false, smoke = false, emblems = false },
-        castBar = { motion = false, smoke = false, emblems = false },
+        castBar = { motion = false, smoke = false, emblems = false }, hud = { motion = false, smoke = false },
         wheel = { motion = false, smoke = false, crown = false, emblems = false }, buffReminder = STILL,
         windows = { wrap = false, ring = false, crest = false },
         chatBar = { design = "slim", ornaments = false, emblem = false, smoke = false, haze = false, motion = false },

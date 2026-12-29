@@ -4,7 +4,7 @@ local c, ns, start = ...
 -- Every option that a style changes exists in the component of that name.
 local function read(path) local f = assert(io.open(path)); local s = f:read("*a"); f:close(); return s end
 local files = {actionBars="ActionBars", minimap="Minimap", portrait="Portrait", targetFrame="TargetArt", focusFrame="TargetArt", party="SmallArt", pet="SmallArt", targetOfTarget="SmallArt", frames="Frames",
-    meters="Meters", loot="Loot", windows="Windows", castBar="CastBar", wheel="Wheel", buffReminder="BuffReminder", chatBar="ChatBar", tooltip="Tooltip"}
+    meters="Meters", loot="Loot", windows="Windows", castBar="CastBar", hud="Hud", wheel="Wheel", buffReminder="BuffReminder", chatBar="ChatBar", tooltip="Tooltip"}
 local function noop() end
 local function fake(space)
     for id, file in pairs(files) do

@@ -12,6 +12,7 @@ local BORDER = 128 / 104      -- the button frame around its opening
 local GLOW = 1.5              -- the flash reaches beyond the button frame
 local LIGHT = 0.24            -- the light of the quality, beyond the icon
 local FLASH = { 0.2, 1, 0.55 } -- from, to, seconds
+local RING, RINGS = 48, "Interface\\AddOns\\PythonUI\\Media\\Resources\\" -- around the picture of a button (tools/art/resources.py)
 local GOLD = { 1, 0.82, 0.25 }
 local STACK = 100             -- from one roll window to the next, as in GroupLootContainer
 local COIN = "|TInterface\\MoneyFrame\\UI-GoldIcon:0|t "
@@ -102,6 +103,7 @@ local function Decorate(host, icon, size, sub)
 	front:EnableMouse(false)
 	front:SetAllPoints(host)
 	front:SetFrameLevel(host:GetFrameLevel() + 2)
+	item.front = front
 	item.border = front:CreateTexture(nil, "OVERLAY", nil, 1)
 	Center(item.border, icon, size * BORDER)
 	item.glow = front:CreateTexture(nil, "OVERLAY", nil, 2)
@@ -122,13 +124,13 @@ local function PaintItem(item, quality)
 	if color then item.light:SetVertexColor(color.r, color.g, color.b, 0.9) end
 end
 
--- A light behind the button that fits best
-local function ButtonLight(host, item, name, button)
+-- A ring of light around the button that fits best, in the outline of its dice or its coin
+local function ButtonLight(item, name, file, button)
 	if not item[name] then
-		local light = host:CreateTexture(nil, "BACKGROUND", nil, 4)
-		light:SetTexture(Aura.MEDIA .. "Halo.tga")
+		local light = item.front:CreateTexture(nil, "ARTWORK")
+		light:SetTexture(RINGS .. file)
 		light:SetBlendMode("ADD")
-		Center(light, button, 62)
+		Center(light, button, RING)
 		item[name], item[name .. "Pulse"] = light, Aura.Pulse(light)
 		Aura.SetPulse(item[name .. "Pulse"], unpack(FLASH))
 	end
@@ -246,8 +248,8 @@ local function PaintRoll(window)
 	local buttons = window.LootButtonContainer
 	if not buttons then return end
 	local kind = verdict and verdict.kind
-	Light(ButtonLight(window, item, "need", buttons.NeedButton), item.needPulse, kind == "upgrade" and need and color or nil, true)
-	Light(ButtonLight(window, item, "greed", buttons.GreedButton), item.greedPulse, kind == "sell" and greed and color or nil, false)
+	Light(ButtonLight(item, "need", "RollNeed.tga", buttons.NeedButton), item.needPulse, kind == "upgrade" and need and color or nil, true)
+	Light(ButtonLight(item, "greed", "RollGreed.tga", buttons.GreedButton), item.greedPulse, kind == "sell" and greed and color or nil, false)
 end
 
 -- Who won what

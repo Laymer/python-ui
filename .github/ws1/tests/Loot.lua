@@ -8,8 +8,11 @@ local function new(parent, more)
     for k, v in pairs(more or {}) do f[k] = v end
     return f
 end
-function object:CreateTexture() return new(self) end
+local drawn = {}
+function object:CreateTexture() local t = new(self); drawn[#drawn + 1] = t; return t end
 object.CreateFontString, object.CreateAnimationGroup, object.CreateAnimation = object.CreateTexture, object.CreateTexture, object.CreateTexture
+function object:SetSize(v) self.w = v end
+function object:SetPoint(_, to) self.at = to end
 function object:Show() self.shown = true end
 function object:Hide() self.shown = false end
 function object:SetShown(v) assert(type(v) == "boolean"); self.shown = v end
@@ -145,10 +148,15 @@ assert(listed.Background.alpha == 0 and listed.Border.alpha == 0 and textOf(list
 
 -- Need and greed
 local w = rollWindow(7)
-local lights = watch(w)
+watch(w)
+drawn = {}
 verdicts.roll7 = {kind="upgrade"}
 hooks.GroupLootFrame_SetupItemDisplay(w)
-local need, greed = lights[2], lights[3]
+local need, greed
+for _, t in ipairs(drawn) do
+    if t.path and t.path:find("RollNeed.tga", 1, true) then need = t elseif t.path and t.path:find("RollGreed.tga", 1, true) then greed = t end
+end
+assert(need.w == 48 and greed.w == 48 and need.at == w.LootButtonContainer.NeedButton and greed.at == w.LootButtonContainer.GreedButton) -- each around its own button
 assert(textOf(w) == "Upgrade" and need.shown and not greed.shown and need.color[1] == 0.1)
 rolls.need = false
 hooks.GroupLootFrame_SetupItemDisplay(w)

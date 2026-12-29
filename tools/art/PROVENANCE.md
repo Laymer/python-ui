@@ -14,4 +14,6 @@ The frames around the windows (`WindowWrap.tga`) and the medallions on top of th
 
 The decorations for the portrait dragon (`PortraitDress.tga`) are procedural for all 36 themes, also for the Crownforged Warriors. They are drawn to fit the outline of the dragon in the separate Mytikas addon. That picture is neither part of this repository nor of the addon; previews show a simple stand-in.
 
+The patterns on the power bar, the combo points, soul shards and totem rings and the light around the need and greed buttons (`Media/Resources`, drawn by `resources.py`) are procedural for all 36 themes. The two lights follow the outline of the buttons of the game; no picture of the game is part of them.
+
 All 33 other themes, the eleven looks of enemies in the target frame (`monsters.py`) and the four shared textures retain their procedural artwork from the shape and material recipes in this directory. The installation ZIP contains only the runtime addon, including finished TGA files.

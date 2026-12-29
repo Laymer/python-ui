@@ -56,7 +56,7 @@ class Crownforged(unittest.TestCase):
         # 1.0.0 packed every file with build.pack, which moves no color by more than 3 of 255 steps.
         # 1.0.1 softened the bright themes: SOFTER and calm_pulse in themes/styles.py.
         media = {p.relative_to(ROOT) for p in (ROOT / 'Media').rglob('*.tga')}
-        media = {p for p in media if p.parts[1] != 'Monsters'}  # new in 0.9.0
+        media = {p for p in media if p.parts[1] not in ('Monsters', 'Resources')}  # new in 0.9.0 and 1.4.0
         media = {p for p in media if p.name not in ('PortraitDress.tga', 'WindowCrest.tga', 'WindowWrap.tga', 'SlotFrame.tga')}  # newer than the source
         self.assertEqual(len(media), 798)
         media.remove(Path('Media/Shared/SmokeFill.tga'))  # new in 1.2.9

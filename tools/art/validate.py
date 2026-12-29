@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 from lupa import lua51
 import monsters
+import resources
 import scene
 from build import WORKERS
 from pyart import dress, pad
@@ -337,10 +338,26 @@ def main():
         steps = np.abs(np.roll(haze, -1, axis) - haze).max(1 - axis)
         if steps[-1] > steps[:-1].max():
             bad.append('SmokeFill: visible seam')
+    own = {p for p in have if p.startswith('Media/Resources/')}
+    have -= own
+    if own != {f'Media/Resources/{n}.tga' for n in resources.JOBS}:
+        bad.append(f'wrong resource files: {sorted(own)[:6]}')
+    for name in resources.JOBS:
+        a = decode(ROOT / f'Media/Resources/{name}.tga')
+        e = a[..., 3]
+        if a.shape[:2] != resources.size_of(name)[::-1] or e.max() < .3 or name.startswith('Power') and (e.max() > .6 or (e > .1).mean() < .1):
+            bad.append(f'{name}: wrong size or strength')
+        elif not name.startswith('Power'):
+            cells = np.split(e, dict(Point=2, Totem=4).get(name[:5], 1), 1)
+            if any(max(v.max() for v in (c[0], c[-1], c[:, 0], c[:, -1])) > .2 for c in cells):
+                bad.append(f'{name} is cut off at the edge')
+            y, x = np.mgrid[0:e.shape[0], 0:e.shape[0]] + .5 - e.shape[0] / 2
+            if name == 'Totems' and any(c[np.hypot(x, y) < resources.OPEN / resources.TOTEM_UNITS * 128 - 1].any() for c in cells):
+                bad.append('Totems covers the icon')
     enemies = {p for p in have if p.startswith('Media/Monsters/')}
     have -= enemies
-    if (own := check_monsters(rt, bad)) != enemies:
-        bad.append(f'monster file mismatch: {sorted(own ^ enemies)[:6]}')
+    if (looks := check_monsters(rt, bad)) != enemies:
+        bad.append(f'monster file mismatch: {sorted(looks ^ enemies)[:6]}')
     if used != have:
         bad.append(f'file mismatch: {sorted(used ^ have)[:6]}')
     with ProcessPoolExecutor(WORKERS) as p:
@@ -366,10 +383,10 @@ def main():
     code = (ROOT / 'Skins/Gamepad.lua').read_text('utf-8')
     if f'COVER_X, COVER_Y = {pad.COVER[0]} / {pad.BAR[0]}, {pad.COVER[1]} / {pad.BAR[1]}\n' not in code:
         bad.append('Gamepad.lua and pyart/pad.py disagree on the size of the art')
-    size = sum((ROOT / f).stat().st_size for f in have | common | enemies) / 1e6
+    size = sum((ROOT / f).stat().st_size for f in have | common | enemies | own) / 1e6
     if size > 80:
         bad.append(f'{size:.1f} MB is over 80 MB')
-    print(f'{len(reg)} themes, {len(have)} theme + {len(common)} shared + {len(enemies)} monster textures, {size:.1f} MB, lowest text contrast {min(d[1] for *_, d in res if d):.1f}:1')
+    print(f'{len(reg)} themes, {len(have)} theme + {len(common)} shared + {len(enemies)} monster + {len(own)} resource textures, {size:.1f} MB, lowest text contrast {min(d[1] for *_, d in res if d):.1f}:1')
     print('\n'.join('FAIL ' + b for b in bad) or 'All checks passed.')
     return bool(bad)
 

@@ -57,9 +57,10 @@ class Crownforged(unittest.TestCase):
         media = {p for p in media if p.parts[1] != 'Monsters'}  # new in 0.9.0
         self.assertEqual(len(media), 796)
         media.remove(Path('Media/Shared/ButtonDepth.tga'))  # new in 0.8.0
-        self.assertEqual(len(media - TARGETS), 729)
+        media = {p for p in media if p.name != 'ButtonHover.tga'}  # a ring since 0.9.5
+        self.assertEqual(len(media - TARGETS), 696)
         untouched = {'PythonUI/' + p.as_posix(): (ROOT / p).read_bytes() for p in media - TARGETS}
-        self.assertEqual(digest(untouched), 'e289422af256e04f485ac8fc4e28fcd0b1d252238469dc57df80385368260551')
+        self.assertEqual(digest(untouched), '760e4a475c7f3ab6d9770d5940d4d7748bd60bd49c83843b3a1831627af988f6')
         regs = {}
         for file in (ROOT / 'Themes').glob('*.lua'):
             for block in re.findall(rb'ns.Themes:Register\(.*?\n}\)', file.read_bytes(), re.S):

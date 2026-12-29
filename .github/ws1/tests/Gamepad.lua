@@ -26,6 +26,8 @@ function object:SetSize(w, h) assert(w > 0 and h > 0); self.w, self.h = w, h end
 function object:SetAlpha(v) self.alpha = v end
 function object:SetTexture(v) self.path = v end
 function object:GetTexture() return self.path end
+function object:SetAtlas(v) self.atlas, self.path = v, nil end
+function object:GetAtlas() return not self.path and self.atlas or nil end
 function object:SetTexCoord(...) self.coords = {...} end
 function object:SetDesaturated(v) self.grey = v end
 function object:SetVertexColor(...) self.color = {...} end
@@ -66,7 +68,7 @@ main.PageUnit = {actionBars={bottomBar=bottom, topBar=group(), odd={}}}
 local created = {}
 local ns = {Aura={MEDIA="", Pulse=function(r) return new(r) end, SetPulse=function() end, Play=function(g, on) g.playing = on end},
     ButtonSkin={HasDefaultAlert=function(b) return ActionButtonSpellAlertManager:HasAlert(b) end},
-    Skin={GROUND="BACKGROUND", IsSecret=function(v) return v == SECRET end, Texture=function(t, k) return t.textures[k] end, Color=function() return .5, .2, .1 end,
+    Skin={NewLedger=function() return {RestoreAll=function() end} end, GROUND="BACKGROUND", IsSecret=function(v) return v == SECRET end, Texture=function(t, k) return t.textures[k] end, Color=function() return .5, .2, .1 end,
         ToGround=function(f) f:SetFrameStrata("BACKGROUND"); f:SetFixedFrameStrata(true) end}}
 function ns.Aura.New(parent)
     local aura = {frame=new(parent), Paint=function(self, _, o) self.motion = o.motion end, SetShown=function(self, v) self.shown = v and true or false end}
@@ -102,6 +104,16 @@ local border = function(b) return find(b, "OVERLAY", -1) end
 assert(border(square).path == "square" and border(square).coords[2] == 1)
 assert(border(round).path == "round" and border(round).coords[2] == .5)
 assert(square.NormalTexture.alpha == 0 and square.HighlightTexture.grey)
+
+-- Mouseover: only the frame lights up, also after Blizzard chose its own art again.
+theme.textures.buttonHover = "hover"
+square.HighlightTexture.atlas, round.HighlightTexture.atlas = "blizzard square", "blizzard round"
+skin.Layout(theme, db, function() end)
+assert(square.HighlightTexture.path == "hover" and not square.HighlightTexture.grey)
+assert(round.HighlightTexture.path == "round" and round.HighlightTexture.coords[2] == .5 and round.HighlightTexture.grey)
+square.HighlightTexture:SetAtlas("blizzard new")
+square:SetShapeToSquare()
+assert(square.HighlightTexture.path == "hover")
 
 -- Shadow and rim: below the button, in its shape, quiet on an empty one, and optional. No tinted light: it
 -- would color the gaps between the buttons.
@@ -172,6 +184,7 @@ ActionButtonSpellAlertManager:ShowAlert(square)
 skin.Restore()
 assert(not wrap.parent.shown and not border(square).shown and square.NormalTexture.alpha == 1)
 assert(not rim(square).shown and not shade(square).parent.shown)
+assert(square.HighlightTexture.atlas == "blizzard new" and square.HighlightTexture.path == nil and round.HighlightTexture.atlas == "blizzard round")
 assert(square.SpellActivationAlert.alpha == 1 and square.HighlightTexture.grey == false)
 square:SetShapeToSquare()
 assert(square.NormalTexture.alpha == 1, "hooks must rest after Restore")

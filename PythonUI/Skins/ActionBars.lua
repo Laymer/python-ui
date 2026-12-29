@@ -25,7 +25,7 @@ local ActionBars = {
 	title = "Action Bars",
 	defaults = {
 		enabled = true, scale = 1, glow = true, depth = true, rangeTint = true, platesMainOnly = false,
-		endCaps = true, wrap = true, sideArt = true, hideGround = false, motion = true, gamepad = true, macroNames = false, force = false,
+		endCaps = true, wrap = true, sideArt = true, hideGround = false, motion = true, gamepad = true, clearText = true, macroNames = false, force = false,
 	},
 	options = {
 		{ key = "depth", label = "Shadow and bright rim on the buttons", type = "toggle" },
@@ -38,6 +38,7 @@ local ActionBars = {
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
 		{ key = "gamepad", label = "Themed controller bars", type = "toggle" },
 		{ key = "endCaps", label = "Themed end caps", type = "toggle" },
+		{ key = "clearText", label = "Larger, sharper text on the buttons", type = "toggle" },
 		{ key = "macroNames", label = "Show macro names", type = "toggle" },
 		{ key = "force", label = "Use with other bar addons", type = "toggle" },
 	},
@@ -45,6 +46,7 @@ local ActionBars = {
 
 local db, theme
 local enabled, active = false, false
+local writes = false -- the buttons wear our text
 local artScale = 1
 local ledger = Skin.NewLedger()
 local plates = {}        -- bar -> { frame, texture, buttons }
@@ -388,6 +390,9 @@ local function Layout()
 	end
 	active = true
 	InstallHooks()
+	-- Back to Blizzard's fonts first: only the ledger of a button knows them.
+	if writes and not db.clearText then ButtonSkin.DetachAll() end
+	writes = db.clearText
 	ButtonSkin.Configure(theme, db, artScale)
 	AttachAll()
 	LayoutPlates()

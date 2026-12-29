@@ -18,4 +18,6 @@
 	<Script file="Frames.lua"/>
 	<Script file="Loot.lua"/>
 	<Script file="Meters.lua"/>
+	<Script file="CastBar.lua"/>
+	<Script file="Wheel.lua"/>
 </Ui>

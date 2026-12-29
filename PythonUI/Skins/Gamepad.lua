@@ -17,6 +17,7 @@ local COVER_X, COVER_Y = 320 / 266, 160 / 86
 local SMOKE, SMOKE_INSET = 0.42, 7
 local FRAME_OUTSET, GLOW_OUTSET = 1, 6
 local EMPTY_ALPHA = 0.55
+local COUNT_SIZE = 16
 local HALF = 4 -- buttons 1 to 4 are square, 5 to 8 are round
 
 local bars = {}    -- Blizzard's group -> our art
@@ -32,8 +33,13 @@ end
 -- Buttons
 ---------------------------------------------------------------------------
 
+local function Outset(texture, anchor, by)
+	texture:SetPoint("TOPLEFT", anchor, "TOPLEFT", -by, by)
+	texture:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", by, -by)
+end
+
 local TINTED = {
-	"HighlightTexture", "PushedTexture", "CheckedTexture", "SpellHighlightTexture",
+	"PushedTexture", "CheckedTexture", "SpellHighlightTexture",
 	"SquareShadowFocus", "CircleShadowFocus",
 }
 
@@ -51,6 +57,40 @@ local function Untint(region)
 	region:SetVertexColor(1, 1, 1)
 end
 
+-- Under the mouse only the frame around the icon lights up. Blizzard picks its own art for each shape again
+-- and again, so the last one is kept for the way back.
+local function Ring(button, own)
+	local ring = button.HighlightTexture
+	if not ring then return end
+	own.hoverArt = ring:GetAtlas() or own.hoverArt
+	local path = Skin.Texture(theme, own.round and "padButton" or "buttonHover")
+	if not path then
+		Tint(ring)
+		return
+	end
+	ring:SetTexture(path)
+	ring:SetTexCoord(0, own.round and 0.5 or 1, 0, 1)
+	ring:SetBlendMode(own.round and "ADD" or "BLEND")
+	-- The ring of the square buttons already has its color.
+	if own.round then Tint(ring) else Untint(ring) end
+	ring:ClearAllPoints()
+	Outset(ring, button, FRAME_OUTSET)
+	own.ringed = true
+end
+
+local function Unring(button, own)
+	local ring = button.HighlightTexture
+	if not ring then return end
+	Untint(ring)
+	if not own.ringed then return end
+	own.ringed = nil
+	ring:SetTexCoord(0, 1, 0, 1)
+	ring:SetBlendMode("BLEND")
+	if own.hoverArt then ring:SetAtlas(own.hoverArt) end
+	ring:ClearAllPoints()
+	ring:SetAllPoints(button)
+end
+
 -- Blizzard sets its art again whenever a group grows, shrinks or a button is pressed.
 local function Dress(button)
 	local own = buttons[button]
@@ -58,6 +98,7 @@ local function Dress(button)
 	local normal = button:GetNormalTexture()
 	if normal then normal:SetAlpha(0) end
 	for _, key in ipairs(TINTED) do Tint(button[key]) end
+	Ring(button, own)
 end
 
 local function IsEmpty(button)
@@ -103,11 +144,6 @@ local function SyncGlow(button)
 	Aura.Play(own.pulse, ours)
 end
 
-local function Outset(texture, anchor, by)
-	texture:SetPoint("TOPLEFT", anchor, "TOPLEFT", -by, by)
-	texture:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", by, -by)
-end
-
 local HOOKS = {
 	SetShapeToSquare = Dress,
 	SetShapeToCircle = Dress,
@@ -124,6 +160,7 @@ local function AttachButton(button, round)
 		range = button:CreateTexture(nil, "ARTWORK", nil, 0),
 		glow = button:CreateTexture(nil, "OVERLAY", nil, 6),
 		depth = ns.Depth.New(button, round),
+		ledger = Skin.NewLedger(),
 	}
 	buttons[button] = own
 	Outset(own.border, button, FRAME_OUTSET)
@@ -159,6 +196,8 @@ local function PaintButton(button, own)
 		own.glow:SetTexCoord(own.round and 0.5 or 0, 1, 0, 1)
 	end
 	if not db.rangeTint then own.range:Hide() end
+	own.ledger:RestoreAll()
+	if db.clearText and button.Count then ns.ButtonSkin.Sharpen(button.Count, own.ledger, COUNT_SIZE) end
 	Dress(button)
 	Refresh(button)
 	SyncGlow(button)
@@ -264,5 +303,7 @@ function GamepadSkin.Restore()
 		local normal = button:GetNormalTexture()
 		if normal then normal:SetAlpha(1) end
 		for _, key in ipairs(TINTED) do Untint(button[key]) end
+		Unring(button, own)
+		own.ledger:RestoreAll()
 	end
 end

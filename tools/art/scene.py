@@ -153,10 +153,10 @@ def ability(b, binding=False):
     if binding:
         if b == 2:
             ImageDraw.Draw(icon, 'RGBA').pieslice((-28, -28, 156, 156), -90, 135, fill=(0, 0, 0, 170))
-        style = dict(fill='white', font=ImageFont.load_default(33), stroke_width=4, stroke_fill='black')
-        d.text((124, 7), '1234567890-='[b % 12], anchor='rt', **style)
+        style = dict(fill='white', font=ImageFont.load_default(44), stroke_width=4, stroke_fill='black')
+        d.text((123, 6), '1234567890-='[b % 12], anchor='rt', **style)
         if b == 5:
-            d.text((124, 122), '12', anchor='rb', **style)
+            d.text((123, 121), '12', anchor='rb', **dict(style, font=ImageFont.load_default(50)))
     return np.asarray(icon.convert('RGBA'), np.float32) / 255
 
 

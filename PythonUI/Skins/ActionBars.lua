@@ -25,7 +25,7 @@ local ActionBars = {
 	title = "Action Bars",
 	defaults = {
 		enabled = true, scale = 1, glow = true, depth = true, rangeTint = true, platesMainOnly = false,
-		endCaps = true, wrap = true, sideArt = true, hideGround = false, motion = true, calm = true, gamepad = true, clearText = true, textSize = 1, macroNames = false, force = false,
+		endCaps = true, wrap = true, sideArt = true, hideGround = false, motion = true, calm = true, gamepad = true, clearText = true, textSize = 1, shortKeys = true, hideKeys = false, keyColor = "white", macroNames = false, force = false,
 	},
 	options = {
 		{ key = "depth", label = "Shadow and bright rim on the buttons", type = "toggle" },
@@ -42,6 +42,12 @@ local ActionBars = {
 		{ key = "clearText", label = "Sharper text on the buttons", type = "toggle" },
 		{ key = "textSize", label = "Size of the sharper text", type = "slider", min = 0.7, max = 1.5, step = 0.05, percent = true,
 			tooltip = "Keys, item counts and macro names on the ability buttons." },
+		{ key = "shortKeys", label = "Short key names", type = "toggle",
+			tooltip = "C1 in place of c-1, M4 in place of Mouse Button 4." },
+		{ key = "keyColor", label = "Color of the key names", type = "select",
+			choices = { { value = "white", label = "White" }, { value = "theme", label = "Color of the specialization" } },
+			tooltip = "Keys still turn red when the target is out of range." },
+		{ key = "hideKeys", label = "Hide the key names", type = "toggle" },
 		{ key = "macroNames", label = "Show macro names", type = "toggle" },
 		{ key = "force", label = "Use with other bar addons", type = "toggle" },
 	},
@@ -49,7 +55,7 @@ local ActionBars = {
 
 local db, theme
 local enabled, active = false, false
-local writes = false -- the buttons wear our text
+local worn -- the choices for the text that the buttons wear
 local artScale = 1
 local ledger = Skin.NewLedger()
 local plates = {}        -- bar -> { frame, texture, buttons }
@@ -425,8 +431,9 @@ local function Layout()
 	active = true
 	InstallHooks()
 	-- Back to Blizzard's fonts first: only the ledger of a button knows them.
-	if writes and not db.clearText then ButtonSkin.DetachAll() end
-	writes = db.clearText
+	local text = ("%s %s %s %s"):format(tostring(db.clearText), tostring(db.shortKeys), tostring(db.hideKeys), tostring(db.keyColor))
+	if worn and worn ~= text then ButtonSkin.DetachAll() end
+	worn = text
 	ButtonSkin.Configure(theme, db, artScale)
 	AttachAll()
 	LayoutPlates()

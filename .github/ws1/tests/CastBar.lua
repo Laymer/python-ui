@@ -48,7 +48,7 @@ function object:SetShadowOffset(...) self.shadow = {...} end
 function object:GetShadowOffset() return unpack(self.shadow) end
 function object:SetShadowColor(...) self.shade = {...} end
 function object:GetShadowColor() return unpack(self.shade) end
-function object:GetText() return self.text end
+function object:GetText() return self.text end function object:SetText(v) self.text = v end
 function object:SetScript(name, fn) self.scripts[name] = fn end
 function object:ClearAllPoints() self.points = {} end
 function object:SetAllPoints(to) self.points = {{"ALL", to}} end
@@ -227,6 +227,30 @@ short.HotKey:SetVertexColor(c.secret, c.secret, c.secret)
 short:Update()
 skin.DetachAll()
 assert(short.HotKey.font[2] == 12 and short.HotKey.shade[4] == 0 and long.HotKey.color[1] == .6 and short.Count.font[3] == "")
+-- Short names, hidden names and the color of the specialization. Off again, everything is the game's.
+KEY_BUTTON4, KEY_SPACE, RANGE_INDICATOR = "Mouse Button 4", "Spacebar", "*"
+for key, wanted in pairs({["c-1"]="C1", ["a-c-s-F12"]="ACSF12", ["s-Mouse Button 4"]="SM4", Spacebar="SP", ["c--"]="C-", ["-"]="-", ["*"]="*", ["|Apad|a"]="|Apad|a", ["7"]="7"}) do
+    assert(skin.Shorten(key) == wanted, key .. " " .. skin.Shorten(key))
+end
+options.shortKeys, options.keyColor = true, "theme"
+skin.Attach(long)
+assert(long.HotKey.text == "C1" and long.HotKey.font[2] == 10)
+local r = theme.colors.accent[1]
+assert(math.abs(long.HotKey.color[1] - (1 + r) / 2) < .001)
+skin.Attach(long) assert(long.HotKey.text == "C1")
+long.HotKey:SetVertexColor(1, .1, .1) long:Update() assert(long.HotKey.color[2] == .1, "out of range")
+long.HotKey:SetVertexColor(.6, .6, .6) long:Update() assert(math.abs(long.HotKey.color[1] - (1 + r) / 2) < .001)
+local other = setmetatable({colors=setmetatable({accent={0, 0, 1, 1}}, {__index=theme.colors})}, {__index=theme})
+skin.Configure(other, options, 1) skin.ThemeAll()
+assert(long.HotKey.color[1] == .5 and long.HotKey.color[3] == 1, "a new specialization changes the color")
+skin.Configure(theme, options, 1)
+long.HotKey.text = "s-2" long:UpdateHotkeys() assert(long.HotKey.text == "S2") -- the player binds another key
+options.hideKeys = true skin.Attach(long) assert(long.HotKey.alpha == 0)
+skin.DetachAll()
+assert(long.HotKey.text == "s-2" and long.HotKey.alpha ~= 0 and long.HotKey.color[1] == .6 and long.HotKey.color[3] == .6)
+long.HotKey.text = "c-1"
+options.shortKeys, options.keyColor, options.hideKeys = false, "white", false
+KEY_BUTTON4, KEY_SPACE, RANGE_INDICATOR = nil, nil, nil
 options.clearText = false
 skin.Attach(long)
 assert(long.HotKey.font[2] == 12 and long.HotKey.font[3] == "" and long.HotKey.color[1] == .6)

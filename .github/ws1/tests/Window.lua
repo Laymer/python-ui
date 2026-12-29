@@ -4,7 +4,7 @@ c:event("ADDON_LOADED","PythonUI")
 c:event("PLAYER_LOGIN")
 local w, stats = ns.SpecWindow, ns.StatPriority
 local root = w.root
-assert(root.shown and root.x==4 and root.y==-4 and w.nav.shown and #w.tabs==4 and w.selected==1)
+assert(root.shown and root.x==4 and root.y==-4 and w.nav.shown and #w.tabs==5 and w.selected==1)
 local function occupy(x,y,width,height)
     local f=CreateFrame()
     f.left,f.bottom=x,768-y-height
@@ -147,14 +147,14 @@ local module={id="test",title="Test",Create=function(self,parent) parent:SetHeig
     ApplyTheme=function(self,theme) self.theme=theme end,
     Refresh=function(self,_,key) self.key=key end}
 assert(w:RegisterModule(module) and not w:RegisterModule(module))
-assert(w.nav.shown and #w.tabs==5 and module.theme==ns.Neutral and module.key=="FERAL")
-w.tabs[5].scripts.OnClick()
-assert(w.selected==5 and w.db.page=="test" and root.h*root.scale<=768)
+assert(w.nav.shown and #w.tabs==6 and module.theme==ns.Neutral and module.key=="FERAL")
+w.tabs[6].scripts.OnClick()
+assert(w.selected==6 and w.db.page=="test" and root.h*root.scale<=768)
 -- Tabs also switch in combat, and the page is remembered.
 c.combat=true
 w.tabs[2].scripts.OnClick()
 c.combat=false
-assert(w.selected==2 and w.db.page=="pvpStats" and w.modules[2].container.shown and not w.modules[5].container.shown)
+assert(w.selected==2 and w.db.page=="pvpStats" and w.modules[2].container.shown and not w.modules[6].container.shown)
 w.selected=1
 w:PlaceTabs()
 assert(w.selected==2)

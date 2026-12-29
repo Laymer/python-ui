@@ -218,17 +218,26 @@ end
 
 function window:PlaceTabs()
     local gap = 3
-    local width = (self.CONTENT + gap) / #self.modules - gap
+    local words = {}
+    local rest = self.CONTENT + gap
     for i, item in ipairs(self.modules) do
         local tab = self.tabs[i] or createTab(i)
         self.tabs[i] = tab
+        tab.label:SetWordWrap(false)
+        tab.label:SetWidth(0) -- as long as the word
+        tab.label:SetText(item.module.tab or item.module.title)
+        words[i] = math.ceil(tab.label:GetStringWidth())
+        rest = rest - words[i] - gap
+    end
+    local x = 0
+    for i, item in ipairs(self.modules) do
+        local tab, width = self.tabs[i], words[i] + rest / #self.modules
         tab:SetSize(width, 20)
         tab:ClearAllPoints()
-        tab:SetPoint("TOPLEFT", self.nav, "TOPLEFT", (i - 1) * (width + gap), 0)
+        tab:SetPoint("TOPLEFT", self.nav, "TOPLEFT", x, 0)
         tab.line:SetSize(width, 2)
-        tab.label:SetWidth(width - 4)
-        tab.label:SetWordWrap(false)
-        tab.label:SetText(item.module.tab or item.module.title)
+        tab.label:SetWidth(width)
+        x = x + width + gap
         if item.module.id == self.db.page then self.selected = i end
     end
 end

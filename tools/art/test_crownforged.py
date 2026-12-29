@@ -54,6 +54,7 @@ class Crownforged(unittest.TestCase):
     def test_isolation(self):
         # Freeze the 0.5.0 inputs outside this release's allowlist, including all defaults.
         media = {p.relative_to(ROOT) for p in (ROOT / 'Media').rglob('*.tga')}
+        media = {p for p in media if p.parts[1] != 'Monsters'}  # new in 0.9.0
         self.assertEqual(len(media), 796)
         media.remove(Path('Media/Shared/ButtonDepth.tga'))  # new in 0.8.0
         self.assertEqual(len(media - TARGETS), 729)

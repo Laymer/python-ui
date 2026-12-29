@@ -96,6 +96,7 @@ function gear:Create(parent)
     local events = CreateFrame("Frame", nil, parent)
     events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
     events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+    pcall(events.RegisterUnitEvent, events, "UNIT_INVENTORY_CHANGED", "player") -- also a new enchant
     events:SetScript("OnEvent", function(_, event, item)
         if event == "GET_ITEM_INFO_RECEIVED" and not (ns:Readable(item) and item and self.waiting[item]) then return end
         self:Later()
@@ -161,6 +162,7 @@ function gear:Choose(options, selected, pick)
 end
 
 -- Shows the game's own tooltip. With the usual keys, a click links or tries on the item.
+-- item: a number, or "spell:123"
 function gear:Spot(item, y, height)
     self.s = self.s + 1
     local spot, icon = self.spots[self.s], self.icons[self.s]
@@ -170,11 +172,12 @@ function gear:Spot(item, y, height)
         icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
         spot:SetScript("OnEnter", function()
             GameTooltip:SetOwner(spot, "ANCHOR_RIGHT")
-            GameTooltip:SetHyperlink("item:" .. spot.item)
+            GameTooltip:SetHyperlink(type(spot.item) == "string" and spot.item or "item:" .. spot.item)
             GameTooltip:Show()
         end)
         spot:SetScript("OnLeave", function() GameTooltip:Hide() end)
         spot:SetScript("OnClick", function()
+            if type(spot.item) == "string" then return end
             local _, link = itemInfo(spot.item)
             if link and HandleModifiedItemClick then HandleModifiedItemClick(link) end
         end)
@@ -185,7 +188,10 @@ function gear:Spot(item, y, height)
     spot:SetPoint("TOPLEFT", self.parent, "TOPLEFT", 0, -y)
     spot:SetSize(ns.SpecWindow.CONTENT, height)
     spot:Show()
-    local picture = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(item)
+    local spell = type(item) == "string" and tonumber(item:match("%d+"))
+    local picture
+    if spell then picture = C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(spell)
+    else picture = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(item) end
     icon:SetTexture(picture or "Interface\\Icons\\INV_Misc_QuestionMark")
     icon:ClearAllPoints()
     icon:SetPoint("TOPLEFT", self.parent, "TOPLEFT", 6, -y - 5)

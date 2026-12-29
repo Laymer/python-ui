@@ -1,7 +1,7 @@
 -- Component "portrait": the whole player frame. Light, smoke and ornaments around the portrait, a
 -- themed frame that joins it around the name, health and mana, and a glowing outline for a dragon that another addon (Olympus, Mytikas and others) puts on it.
 local _, ns = ...
-local Skin, Aura, UnitArt = ns.Skin, ns.Aura, ns.UnitArt
+local Skin, UnitArt = ns.Skin, ns.UnitArt
 
 local LAYOUT_KEY = "portrait.layout"
 
@@ -9,9 +9,6 @@ local LAYOUT_KEY = "portrait.layout"
 local CENTER_X, CENTER_Y = 54, -49
 local DRAGON_CHECK = 0.5
 local DRAGON_MIN = 60      -- anything smaller is a badge, not a dragon
-local DRAGON_RIM = 2       -- width of the glowing outline
-local DRAGON_LIGHT = 0.5   -- eight copies add up, more would turn every color white
-local DRAGON_FIT = 1.27    -- the art grows by this much, so that it frames the dragon
 -- The theme's side piece of the minimap as an emblem in front of the dragon, below the portrait.
 -- Name, health and mana. Blizzard's frame around them ends at -24.5, 214.5 and -74.5, measured on the
 -- screen. The rim of ours reaches 2.5 units into this rectangle, so it starts just below that edge.
@@ -40,22 +37,6 @@ local dragon -- the texture that is being outlined
 local function CreateArt()
 	local result = UnitArt.New(PlayerFrame, { x = CENTER_X, y = CENTER_Y, bars = BARS })
 	local frame = result.frame
-	result.outline = {}
-
-	-- The dragon's own shape, shifted in eight directions, forms the outline.
-	local rim = CreateFrame("Frame", nil, frame)
-	rim:EnableMouse(false)
-	rim:SetAllPoints(frame)
-	rim:SetFrameLevel(frame:GetFrameLevel())
-	rim:Hide()
-	for i = 1, 8 do
-		local texture = rim:CreateTexture(nil, "BORDER", nil, 0)
-		texture:SetBlendMode("ADD")
-		texture:SetDesaturated(true)
-		result.outline[i] = texture
-	end
-	result.rim = rim
-
 	local front = CreateFrame("Frame", nil, frame)
 	front:EnableMouse(false)
 	front:SetAllPoints(frame)
@@ -64,7 +45,6 @@ local function CreateArt()
 	result.front = front
 	result.emblem = front:CreateTexture(nil, "ARTWORK")
 	result.emblem:SetTexCoord(0, 0.5, 0, 1) -- the left one of two
-	result.rimPulse = Aura.Pulse(rim)
 	return result
 end
 
@@ -95,35 +75,18 @@ local function FindDragon()
 	end
 end
 
-local function CopyPicture(from, to)
-	local atlas = from:GetAtlas()
-	if atlas then to:SetAtlas(atlas) else to:SetTexture(from:GetTexture()) end
-	to:SetTexCoord(from:GetTexCoord()) -- may be mirrored
-end
-
 -- Everything sits around the middle of the portrait, wider around a dragon.
 local function Size()
-	art:Resize(artScale * (dragon and DRAGON_FIT or 1))
+	art:Resize(artScale * (dragon and UnitArt.DRAGON_FIT or 1))
 end
 
 local function UpdateDragon(force)
 	local found = active and db.dragon and FindDragon() or nil
 	if found == dragon and not force then return end
 	dragon = found
-	art.rim:SetShown(found ~= nil)
 	art.front:SetShown(found ~= nil and db.ornament)
 	Size()
-	if not found then return end
-	local r, g, b = Skin.Color(theme, "glow")
-	for i, texture in ipairs(art.outline) do
-		CopyPicture(found, texture)
-		local angle = i * math.pi / 4
-		local x, y = math.cos(angle) * DRAGON_RIM, math.sin(angle) * DRAGON_RIM
-		texture:ClearAllPoints()
-		texture:SetPoint("TOPLEFT", found, "TOPLEFT", x, y)
-		texture:SetPoint("BOTTOMRIGHT", found, "BOTTOMRIGHT", x, y)
-		texture:SetVertexColor(r, g, b, DRAGON_LIGHT)
-	end
+	art:Outline(found, Skin.Color(theme, "glow"))
 end
 
 ---------------------------------------------------------------------------
@@ -132,9 +95,6 @@ end
 
 local function Paint()
 	art:Paint(theme, db, artScale)
-	local style = Skin.Style(theme)
-	Aura.SetPulse(art.rimPulse, 0.4 + style.low / 2, 1, style.seconds)
-	Aura.Play(art.rimPulse, db.motion)
 	art.emblem:SetTexture(Skin.Texture(theme, "minimapFlanks"))
 	art.emblem:SetSize(EMBLEM.size * artScale, EMBLEM.size * artScale)
 	art.emblem:ClearAllPoints()

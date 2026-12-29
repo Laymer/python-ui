@@ -12,7 +12,9 @@
 	<Script file="MinimapButtons.lua"/>
 	<Script file="UnitArt.lua"/>
 	<Script file="Portrait.lua"/>
+	<Script file="MonsterThemes.lua"/>
 	<Script file="TargetArt.lua"/>
+	<Script file="BuffReminder.lua"/>
 	<Script file="Frames.lua"/>
 	<Script file="Meters.lua"/>
 </Ui>

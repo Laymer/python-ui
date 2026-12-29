@@ -6,6 +6,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
 from lupa import lua51
+import monsters
 import scene
 from build import WORKERS
 from pyart import pad
@@ -210,6 +211,50 @@ def check(item):
     return tok, key, err, (looks, con)
 
 
+def check_monsters(rt, bad):
+    """The looks of enemies in the target frame. Returns their own files."""
+    look = lambda v: {k: look(x) for k, x in v.items()} if lua51.lua_type(v) == 'table' else v
+    ns = rt.eval('{}')
+    rt.eval('function(s) return assert(loadstring(s)) end')((ROOT / 'Skins/MonsterThemes.lua').read_text())('PythonUI', ns)
+    themes, own = look(ns.MonsterThemes), set()
+    if set(themes) != set(monsters.LOOKS):
+        bad.append(f'wrong monster looks: {sorted(set(themes) ^ set(monsters.LOOKS))}')
+    for key, theme in themes.items():
+        if set(theme['style']) - {'rim'} != STYLE or not {'portraitRing', 'frameBorder', 'minimapFlanks'} <= set(theme['textures']):
+            bad.append(f'{key}: wrong fields')
+            continue
+        A = {}
+        for k, path in theme['textures'].items():
+            file = path[len(PREFIX):].replace('\\', '/')
+            if file.startswith('Media/Monsters/'):
+                own.add(file)
+            try:
+                A[k] = decode(ROOT / file)
+            except Exception as e:
+                bad.append(f'{key}/{k}: {e}')
+                continue
+            if A[k].shape[:2] != SIZES[k][::-1]:
+                bad.append(f'{key}/{k}: size {A[k].shape}')
+            e = A[k][..., 3]
+            if e.max() < .3:
+                bad.append(f'{key}/{k}: almost empty')
+            if k in ('portraitRing', 'minimapFlanks') and max(v.max() for v in (e[0], e[-1], e[:, 0], e[:, -1])) > .2:
+                bad.append(f'{key}/{k} is cut off at the edge')
+        if len(A) < len(theme['textures']):
+            continue
+        e = A['portraitRing'][..., 3]
+        y, x = np.mgrid[0:e.shape[0], 0:e.shape[1]] - (e.shape[0] - 1) / 2
+        if (e[np.hypot(x, y) < 58] > .05).any():
+            bad.append(f'{key}: portraitRing covers the portrait')
+        e = A['frameBorder'][..., 3]
+        if e[64:192, 64:192].max() > .05:
+            bad.append(f'{key}: frameBorder is not hollow')
+        inner = np.nonzero(e[128, :128] > .3)[0].max() + theme['style'].get('rim', 0)
+        if inner != 39:
+            bad.append(f'{key}: rim ends at {inner}, not at 39')
+    return own
+
+
 def main():
     bad, reg = [], {}
     rt = lua51.LuaRuntime(unpack_returned_tuples=True)
@@ -253,6 +298,10 @@ def main():
         expected = (256, 512 if file.endswith(('/PadGround.tga', '/ButtonDepth.tga')) else 256, 4)
         if decode(ROOT / file).shape != expected:
             bad.append(f'{file}: wrong size')
+    enemies = {p for p in have if p.startswith('Media/Monsters/')}
+    have -= enemies
+    if (own := check_monsters(rt, bad)) != enemies:
+        bad.append(f'monster file mismatch: {sorted(own ^ enemies)[:6]}')
     if used != have:
         bad.append(f'file mismatch: {sorted(used ^ have)[:6]}')
     with ProcessPoolExecutor(WORKERS) as p:
@@ -278,10 +327,10 @@ def main():
     code = (ROOT / 'Skins/Gamepad.lua').read_text('utf-8')
     if f'COVER_X, COVER_Y = {pad.COVER[0]} / {pad.BAR[0]}, {pad.COVER[1]} / {pad.BAR[1]}\n' not in code:
         bad.append('Gamepad.lua and pyart/pad.py disagree on the size of the art')
-    size = sum((ROOT / f).stat().st_size for f in have | common) / 1e6
+    size = sum((ROOT / f).stat().st_size for f in have | common | enemies) / 1e6
     if size > 100:
         bad.append(f'{size:.1f} MB is over 100 MB')
-    print(f'{len(reg)} themes, {len(have)} theme + {len(common)} shared textures, {size:.1f} MB, lowest text contrast {min(d[1] for *_, d in res if d):.1f}:1')
+    print(f'{len(reg)} themes, {len(have)} theme + {len(common)} shared + {len(enemies)} monster textures, {size:.1f} MB, lowest text contrast {min(d[1] for *_, d in res if d):.1f}:1')
     print('\n'.join('FAIL ' + b for b in bad) or 'All checks passed.')
     return bool(bad)
 

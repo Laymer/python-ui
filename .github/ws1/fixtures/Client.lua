@@ -43,6 +43,7 @@ function frame:SetVerticalScroll(v) self.scroll=v end
 function frame:GetVerticalScroll() return self.scroll or 0 end
 function frame:GetVerticalScrollRange() return 5000 end
 function frame:GetStringHeight() return 14 end
+function frame:GetStringWidth() return #(self.text or "") * 6 end
 function frame:SetPoint(_,a,b,c,d) self.x,self.y=c or a,d or b end
 function frame:SetText(text) self.text=text end
 function frame:SetShown(v) self.shown=v end

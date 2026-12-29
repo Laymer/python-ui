@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 from lupa import lua51
 from PIL import Image, ImageDraw, ImageFont
+import monsters
 from build import ROOT, WORKERS, light
 from pyart.motifs import Mat, T, blob, circle, poly, taper, wing
 from pyart.render import Canvas, rgb
@@ -172,10 +173,27 @@ def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z):
         paint(im, A['minimapFlanks'][:, :256], cx - 32 * Z, cy + 17 * Z, 58 * Z, 58 * Z)
 
 
-def target(im, tid, x, y, time=9, Z=Z):
-    """Another player in the target frame, as in TargetArt.lua. x, y: top left of TargetFrame."""
-    i = next(i for i, t in enumerate(load()) if t.id == tid)
-    A, c = art(i), [float(v) for v in light(load()[i])]
+AMBER, RANKS = (1, .75, .28), dict(rare=(.72, .84, 1), elite=(1, .72, .2), boss=(1, .14, .08))  # TargetArt.lua
+
+
+@lru_cache
+def monster(key):
+    A = {k: np.asarray(Image.open(ROOT / f).convert('RGBA'), np.float32) / 255 for k, f in monsters.files(key).items()}
+    for a in A.values():
+        a[..., :3] *= a[..., 3:]
+    return dict(dict.fromkeys(monsters.SMOKE, np.zeros((256, 512, 4), np.float32)), **A, style=monsters.STYLES[key])
+
+
+def target(im, tid, x, y, time=9, Z=Z, calm=False, rank=None):
+    """The target frame as in TargetArt.lua. x, y: top left of TargetFrame.
+    tid: a theme for another player or MONSTER_<look>, calm: a neutral one, rank: with a dragon."""
+    if tid.startswith('MONSTER_'):
+        key = tid[8:]
+        A, c = monster(key), AMBER if calm else [float(v) for v in light(monsters.LOOKS[key])]
+    else:
+        i = next(i for i, t in enumerate(load()) if t.id == tid)
+        A, c = art(i), [float(v) for v in light(load()[i])]
+    fit = 1.27 if rank else 1
     k = 58 / 60
     cx, cy = x + 177 * Z, y + 48 * Z
     put = lambda a, size, add=False, alpha=1: paint(im, a, cx - size * k * Z / 2, cy - size * k * Z / 2, size * k * Z, size * k * Z, add=add, alpha=alpha)
@@ -184,17 +202,35 @@ def target(im, tid, x, y, time=9, Z=Z):
     im[int(y + 25 * Z):int(y + 70 * Z), int(x + 20 * Z):int(x + 162 * Z)] = (.10, .09, .08)
     q = A['style']
     s = .78 * q['smoke']
-    put(tint(shared('Halo'), c, pulse(q, time)), 170, True)
-    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 46), 116, q['add'], s)
-    put(A['portraitRing'][:, ::-1], 136)
-    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 29, True), 134, q['add'], .6 * s)
+    put(tint(shared('Halo'), c, pulse(q, time)), 170 * fit, True)
+    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 46), 116 * fit, q['add'], s)
+    put(A['portraitRing'][:, ::-1], 136 * fit)
+    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 29, True), 134 * fit, q['add'], .6 * s)
     if q['motes']:
-        put(turn(tint(shared('Motes'), c), -360 * time / 38), 150, True)
+        put(turn(tint(shared('Motes'), c), -360 * time / 38), 150 * fit, True)
+    if rank:
+        d = dragon()[:, ::-1]
+        lum = d[..., :3].mean(2, keepdims=True)
+        glow = np.dstack([lum * np.array(RANKS[rank], np.float32), d[..., 3:]])
+        for angle in np.arange(8) * (np.pi / 4):
+            paint(im, glow, cx + (2 * np.cos(angle) - 64) * Z, cy + (2 * np.sin(angle) - 64) * Z, 128 * Z, 128 * Z, add=True, alpha=.4)
     r = np.hypot(*np.mgrid[-1:1:160j, -1:1:160j])
     put(np.dstack([.16 * (r < .98), .18 * (r < .98), .24 * (r < .98), r < .98]).astype(np.float32), 60)
     put((np.dstack([np.full_like(r, .62), np.full_like(r, .5), np.full_like(r, .28), np.ones_like(r)]) * ((r > .84) & (r < .98))[..., None]).astype(np.float32), 70)
     for dy, h, col in ((44, 15, (.1, .55, .12)), (59, 10, (.1, .25, .7))):
         im[int(y + dy * Z):int(y + (dy + h) * Z), int(x + 22 * Z):int(x + 145 * Z)] = col
+    if rank:
+        paint(im, d if rank != 'rare' else np.dstack([lum.repeat(3, 2), d[..., 3:]]), cx - 64 * Z, cy - 64 * Z, 128 * Z, 128 * Z)
+
+
+def zoo(out):
+    """Every look of a target frame, neutral ones in the last two rows, and the three ranks."""
+    Z = 2.6
+    looks = [(k, False, None) for k in monsters.LOOKS] + [('BEAST', True, None)] + [('DRAGONKIN', False, r) for r in RANKS]
+    im = ground(int(3 * 270 * Z), int(5 * 128 * Z))
+    for n, (key, calm, rank) in enumerate(looks):
+        target(im, 'MONSTER_' + key, (22 + n % 3 * 270) * Z, (14 + n // 3 * 128) * Z, Z=Z, calm=calm, rank=rank)
+    image(im).save(out / 'monsters.png')
 
 
 STAT = '''
@@ -235,8 +271,8 @@ def wrap(text, name, width, Z=Z):
     return [l for l in lines if l]
 
 
-PAGES = ('StatPriority', 'PvpPage', 'GoldPage', 'GearPage')
-TABS = ('PvE', 'PvP', 'Gold', 'Gear')
+PAGES = ('StatPriority', 'PvpPage', 'GoldPage', 'GearPage', 'EnchantPage')
+TABS = ('PvE', 'PvP', 'Gold', 'Gear', 'Enchants')
 TAB_ROW = 24              # height of the tabs with their gap
 
 
@@ -248,7 +284,7 @@ def stats(t, page=0, Z=Z):
     ns.SpecWindow = rt.table(CONTENT=WINDOW - 2 * RIM, db=rt.table(gearMode='pve', gearStage='first'), RegisterModule=lambda *a: None)
     load_ = rt.eval('function(s, n, ns) assert(loadstring(s, n))("PythonUI", ns) end')
     load_((ROOT / 'Core/Locale.lua').read_text('utf-8'), 'Locale', ns)
-    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'Data/Pvp', 'Data/Gold', 'Data/Gear', 'StatPriority', 'Pages', 'GearPage'):
+    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'Data/Pvp', 'Data/Gold', 'Data/Gear', 'Data/Enchants', 'StatPriority', 'Pages', 'GearPage', 'EnchantPage'):
         load_((ROOT / f'Modules/{f}.lua').read_text('utf-8'), f, ns)
     s = ns[PAGES[page]]
     colors = rt.table(**{k: rt.table(*(float(v) for v in (light(t) if k == 'accent' else rgb(t.colors[k])))) for k in ('accent', 'text')})
@@ -285,9 +321,11 @@ def window(im, A, t, x, y, limit=230, page=0, Z=Z, minimized=False):
     layer = im[clip].copy()
     x, y = x - b.start, y - a.start
     x0, y0 = x + RIM * Z, y + (37 + TAB_ROW) * Z
-    width = (WINDOW - 2 * RIM + 3) / len(TABS) - 3
+    words = [font('GameFontNormal').getlength(s) for s in TABS]  # as in SpecWindow.lua
+    widths = [w + (WINDOW - 2 * RIM + 3 - sum(words)) / len(TABS) - 3 for w in words]
+    places = [sum(widths[:i]) + 3 * i for i in range(len(TABS))]
     for i in range(0 if minimized else len(TABS)):
-        at, ty = x0 + i * (width + 3) * Z, y + 37 * Z
+        at, ty, width = x0 + places[i] * Z, y + 37 * Z, widths[i]
         for a, b, k in ((ty, ty + 20 * Z, .3 if i == page else .08), (ty + 18 * Z, ty + 20 * Z, 1 if i == page else .25)):
             q = slice(int(a), int(b)), slice(int(at), int(at + width * Z))
             layer[q] = layer[q] * (1 - k) + np.array(c) * k
@@ -323,7 +361,7 @@ def window(im, A, t, x, y, limit=230, page=0, Z=Z, minimized=False):
             d.text((px, py), line, fill=fill, font=f)
     for i, tab in enumerate(() if minimized else TABS):
         col = c if i == page else rgb(t.colors['text'])
-        d.text((x0 + (i * (width + 3) + width / 2) * Z, y + 47 * Z), tab, fill=tuple(int(255 * v) for v in col), font=font('GameFontNormal', Z), anchor='mm')
+        d.text((x0 + (places[i] + widths[i] / 2) * Z, y + 47 * Z), tab, fill=tuple(int(255 * v) for v in col), font=font('GameFontNormal', Z), anchor='mm')
     name = ' '.join(t.name.split())
     d.text((x + WINDOW * Z / 2, y + 17.5 * Z), name, fill=tuple(int(255 * v) for v in rgb(t.colors['text'])), font=font('GameFontNormal', Z), anchor='mm')
     d.rectangle([x + 202 * Z, y + 9.5 * Z, x + 218 * Z, y + 25.5 * Z], fill=(60, 48, 20), outline=(220, 180, 70), width=2)
@@ -428,6 +466,8 @@ def pages(out, ids):
 
 
 def job(a):
+    if len(a) == 1:
+        return zoo(*a)
     if len(a) == 2:
         return pages(*a)
     tid, out, opened = a
@@ -443,4 +483,4 @@ if __name__ == '__main__':
     out.mkdir(parents=True, exist_ok=True)
     ids = args[1:] or [t.id for t in load() if t.key != 'DEFAULT']
     with ProcessPoolExecutor(min(WORKERS, 8)) as p:
-        list(p.map(job, [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))
+        list(p.map(job, [(out,)] if '--monsters' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))

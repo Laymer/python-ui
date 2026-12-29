@@ -8,6 +8,7 @@
 -- The pieces are hidden one by one, not their frame: What's Training copies them, with their opacity.
 --
 -- Pages.lua and Bags.lua belong to this component. They use the pieces in ns.WindowArt.
+-- Menus.lua is a component of its own with more windows: they are in the same list, with its switches as owner.
 local _, ns = ...
 local Skin, Aura = ns.Skin, ns.Aura
 local Art = { parts = {}, extra = {}, late = {} }
@@ -17,6 +18,11 @@ local LAYOUT_KEY = "windows.layout"
 local PIECES = {
 	"TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner",
 	"TopEdge", "BottomEdge", "LeftEdge", "RightEdge",
+}
+-- An older template of the game (BasicFrameTemplate) has them on the window itself, under other names.
+local BASIC = {
+	"TopLeftCorner", "TopRightCorner", "BotLeftCorner", "BotRightCorner",
+	"TopBorder", "BottomBorder", "LeftBorder", "RightBorder", "TitleBg",
 }
 
 -- frameBorder, as in Aura.lua: 256 pixels, corners of 48, the window's edge at pixel 30.
@@ -49,9 +55,16 @@ local SLOT_LIGHT = 1.4
 -- A side tab (common-sidetab-c60) is 55 units large. What can be seen of its icon is 44 units, a little left of the
 -- middle. The frame begins at the window's edge.
 local TAB, TAB_X, TAB_CUT, TAB_SHADE = 45, -3.25, 13, 0.72
+local MARK, MARK_CUT = 32, 8 -- the bookmarks at the side of the guild window
+local MARKS = {
+	"ChatTab", "RosterTab", "GuildBenefitsTab", "GuildInfoTab", "GuildPreferredPlaySettingsTab",
+	"ClubFinderSearchTab", "ClubFinderPendingTab",
+}
+local TRIM = 6             -- the metal of a dialog begins at its edge, its ground this far inside
 local SPELL, SPELL_TEXT = 36, 13 -- the spells of a profession; their name moves away from the ornaments
 local PROFESSIONS = { "PrimaryProfession1", "PrimaryProfession2", "SecondaryProfession1", "SecondaryProfession2", "SecondaryProfession3" }
 local HEADER = 38          -- windowHeader behind the titles of the stats
+local HEADER_BACK = 17     -- height of the bar in it
 local PANE_OUT, PANE_CREST = 11, 186
 local PLATE_U, PLATE_V = 32 / 512, 32 / 128 -- the corners of barPlate
 local PLATE_CORNER = 8
@@ -60,7 +73,10 @@ local SLOTS = {
 	"Finger0", "Finger1", "Trinket0", "Trinket1", "MainHand", "SecondaryHand", "Ranged", "Ammo",
 }
 
--- option -> the windows. border: the child that carries the template
+-- option -> the windows. border: the child that carries the template. owner: the component with the option
+-- child: a window that belongs to the one of that name
+-- dialog: a box with a border on all sides (DialogBorderTemplate), without a title line. clear: keeps its own ground
+-- basic: the older template
 local WINDOWS = {
 	{ key = "character", name = "CharacterFrame" },
 	{ key = "spellbook", name = "PlayerSpellsFrame" },
@@ -116,8 +132,8 @@ local Windows = {
 }
 
 local db, theme
-local enabled, active = false, false
-local artScale = 1
+local enabled, active, themed = false, false, false
+local OWN = { on = false, scale = 1 } -- on, scale, db: the same three for the windows of another component
 local ledger = Skin.NewLedger()
 local entries = {} -- name of the window -> its art
 local slots = {}   -- gear button -> its textures
@@ -157,13 +173,14 @@ local function PaintText(text, on, white, golden)
 	end
 end
 
--- inset: some windows are drawn this much narrower on the left
-local function Layer(parent, inset)
+-- inset: some windows are drawn this much narrower on the left. trim: on all sides
+local function Layer(parent, inset, trim)
 	local frame = CreateFrame("Frame", nil, parent)
 	frame:EnableMouse(false)
-	if inset then
-		frame:SetPoint("TOPLEFT", inset, 0)
-		frame:SetPoint("BOTTOMRIGHT")
+	if inset or trim then
+		trim = trim or 0
+		frame:SetPoint("TOPLEFT", (inset or 0) + trim, -trim)
+		frame:SetPoint("BOTTOMRIGHT", -trim, trim)
 	else
 		frame:SetAllPoints(parent)
 	end
@@ -331,7 +348,7 @@ end
 -- The large art: the same picture once behind the window and once, as a narrow band, on its edge.
 local function CreateWrap(entry)
 	entry.wraps = {
-		{ frame = Layer(entry.window, entry.inset), out = WRAP_OUT, top = 0, left = 0, textures = {} },
+		{ frame = Layer(entry.dialog and entry.host or entry.window, entry.inset, entry.trim), out = WRAP_OUT, top = 0, left = 0, textures = {} },
 		{ frame = Layer(entry.front), out = WRAP_BAND, top = entry.topStart, left = entry.leftStart, textures = {} },
 	}
 	entry.figures = {}
@@ -348,8 +365,8 @@ end
 local function FitWrap(entry)
 	local path = db.wrap and not entry.plain and Skin.Texture(theme, "windowWrap")
 	local width, height = entry.window:GetSize()
-	width = width - (entry.inset or 0)
-	local k = SCALE * artScale
+	width, height = width - (entry.inset or 0) - 2 * entry.trim, height - 2 * entry.trim
+	local k = SCALE * entry.owner.scale
 	local corner = WRAP_IN * k
 	if not path or width <= 2 * corner or height <= 2 * corner then return end
 	if entry.wrapPath == path and entry.wrapWidth == width and entry.wrapHeight == height and entry.wrapScale == k then return end
@@ -408,12 +425,15 @@ local function FindDivider(window)
 end
 
 local function Create(window, host, item)
-	local picture = item.picture or PICTURE
+	local picture = item.dialog and NO_PICTURE or item.picture or PICTURE
 	local x, y, k = picture[1], picture[2], picture[3]
-	local entry = { window = window, host = host, nine = host.NineSlice, key = item.key, plain = item.plain, inset = item.inset,
-		loose = item.loose, x = x, y = y, k = k, topStart = x + TOP_START * k, leftStart = LEFT_START * k - y }
+	local dialog = item.dialog
+	local entry = { window = window, host = host, nine = item.basic and window or dialog and host or host.NineSlice,
+		pieces = item.pieces or item.basic and BASIC or PIECES, owner = item.owner or OWN, dialog = dialog, trim = dialog and TRIM or 0,
+		key = item.key, plain = item.plain, inset = item.inset, loose = item.loose, x = x, y = y, k = k, topStart = x + TOP_START * k, leftStart = LEFT_START * k - y }
 	-- The ground of the title lies behind the picture, the rest in front of it, below title and close button.
-	entry.back, entry.front = Layer(host, item.inset), Layer(host, item.inset)
+	-- A dialog measures itself by its children, so ours belong to its border.
+	entry.back, entry.front = Layer(host, item.inset, entry.trim), Layer(host, item.inset, entry.trim)
 	entry.title = entry.back:CreateTexture(nil, "BACKGROUND")
 	entry.title:SetPoint("TOPLEFT", math.max(1, x + TITLE_START * k), -1)
 	entry.title:SetPoint("BOTTOMRIGHT", entry.back, "TOPRIGHT", -2, -TITLE)
@@ -428,16 +448,29 @@ local function Create(window, host, item)
 	entry.crest:SetSize(CREST, CREST)
 	entry.crest:SetPoint("CENTER", entry.front, "TOP", 0, CREST_Y)
 	entry.divider, entry.ownDivider = FindDivider(window)
-	if item.ground then
+	if dialog and not item.clear then
+		entry.pane = CreatePane(host, { TRIM, -TRIM, -TRIM, TRIM }, { open = true, centered = true, calm = true })
+		entry.grounds = { host.Bg or false, host.Bottom or false }
+	elseif item.ground then
 		entry.pane = CreatePane(host, { (item.inset or 0) + 1, -TITLE, -2, 2 }, { open = true, centered = true, calm = true })
 		entry.grounds = { host.Bg or false, host.TopTileStreaks or false, host.Background or false }
+	end
+	local header = dialog and window.Header
+	if header and header.CenterBG then
+		entry.headerGrounds = { header.LeftBG, header.CenterBG, header.RightBG }
+		entry.header = CreateHeader(header, HEADER)
+		-- The plate is hollow: behind it the ornaments of the border would run through the title.
+		entry.headerBack = header:CreateTexture(nil, "BACKGROUND", nil, 0)
+		entry.headerBack:SetPoint("TOPLEFT", entry.header[1], "LEFT", HEADER / 2, HEADER_BACK / 2)
+		entry.headerBack:SetPoint("BOTTOMRIGHT", entry.header[3], "LEFT", HEADER / 3, -HEADER_BACK / 2)
+		entry.headerBack:SetTexCoord(0.25, 0.75, 0.4, 0.5)
 	end
 	return entry
 end
 
 local function Paint(entry)
 	local path, rim = Skin.Texture(theme, "frameBorder"), Skin.Style(theme).rim or 0
-	local band, scale = rim > 0 and WIDE_BAND or BAND, SCALE * artScale
+	local band, scale = rim > 0 and WIDE_BAND or BAND, SCALE * entry.owner.scale
 	for _, texture in ipairs(entry.edges) do texture:SetTexture(path) end
 	for _, texture in ipairs(entry.corners) do texture:SetSize(CORNER * scale, CORNER * scale) end
 	local outer = (EDGE - rim) * scale
@@ -458,6 +491,8 @@ local function Paint(entry)
 	end
 
 	entry.title:SetTexture(Skin.Texture(theme, "windowPanel"))
+	entry.title:SetShown(not entry.dialog)
+	entry.line:SetShown(not entry.dialog)
 	entry.line:SetTexture(path)
 	entry.line:SetTexCoord(CUT, 1 - CUT, band[1] / 256, band[2] / 256)
 	entry.line:SetHeight((band[2] - band[1]) * LINE)
@@ -470,7 +505,7 @@ local function Paint(entry)
 		entry.round:SetTexture(Skin.Texture(theme, "padButton"))
 		entry.round:SetShown(not ring)
 	end
-	local crest = db.crest and not entry.plain and Skin.Texture(theme, "windowCrest")
+	local crest = db.crest and not entry.plain and not entry.header and Skin.Texture(theme, "windowCrest")
 	if crest then entry.crest:SetTexture(crest) end
 	entry.crest:SetShown(crest and true or false)
 	if entry.ownDivider then
@@ -486,7 +521,8 @@ local SyncTabs
 local function Sync(entry)
 	local window = entry.window
 	local full = entry.key == "map" and window.IsMaximized and window:IsMaximized() -- the spellbook may be wide
-	local shown = active and db[entry.key] and not full or false
+	local owner = entry.owner
+	local shown = themed and owner.on and owner.db[entry.key] and not full or false
 	-- Baganator hides the metal when its player wants no borders.
 	if entry.loose and not entry.nine:IsShown() then shown = false end
 	if shown then
@@ -494,10 +530,11 @@ local function Sync(entry)
 		local level = entry.nine:GetFrameLevel()
 		local picture = entry.host.PortraitContainer and entry.host.PortraitContainer:GetFrameLevel() or level
 		entry.back:SetFrameLevel(math.max(0, math.min(level, picture) - 1))
-		entry.front:SetFrameLevel(level + 2)
-		entry.holder:SetFrameLevel(level + 1)
+		-- The title and the buttons of a dialog are only one level above it.
+		entry.front:SetFrameLevel(entry.dialog and level or level + 2)
+		entry.holder:SetFrameLevel(entry.dialog and level or level + 1)
 		entry.wraps[1].frame:SetFrameLevel(math.max(0, window:GetFrameLevel() - 1))
-		entry.wraps[2].frame:SetFrameLevel(level + 1)
+		entry.wraps[2].frame:SetFrameLevel(entry.dialog and level or level + 1)
 		FitWrap(entry)
 	end
 	entry.back:SetShown(shown)
@@ -512,7 +549,14 @@ local function Sync(entry)
 		-- Baganator can make its windows transparent.
 		if entry.loose then entry.pane.ground:SetAlpha(entry.nine:GetAlpha()) end
 	end
-	for _, name in ipairs(PIECES) do Hide(entry.nine[name], shown) end
+	for _, name in ipairs(entry.pieces) do Hide(entry.nine[name], shown) end
+	if entry.header then
+		local plate = shown and Skin.Texture(theme, "windowHeader")
+		PaintNine(entry.header, plate)
+		entry.headerBack:SetTexture(Skin.Texture(theme, "windowPanel"))
+		entry.headerBack:SetShown(plate and true or false)
+		for _, ground in ipairs(entry.headerGrounds) do Hide(ground, plate) end
+	end
 	Hide(entry.divider, shown)
 	if entry.ownDivider then entry.ownDivider:SetShown(shown) end
 	SyncTabs(entry, shown)
@@ -614,11 +658,44 @@ local function TabsOf(entry)
 		for _, tab in ipairs(lists[i] or {}) do list[#list + 1] = tab end
 	end
 	list[#list + 1] = window.ProfessionsOverviewTab
+	if window.socialTabPool then -- the friends list
+		for tab in window.socialTabPool:EnumerateActive() do list[#list + 1] = tab end
+	end
+	if entry.key == "group" and LFGParentFrame then
+		for _, name in ipairs({ "ListingTab", "BrowsingTab", "WhoListingTab" }) do list[#list + 1] = LFGParentFrame[name] end
+	end
 	return list
+end
+
+-- The bookmarks of the guild window: small square icons on a strip of parchment
+local marks = {}
+local function SyncMarks(entry, path)
+	local window = entry.window
+	for _, page in ipairs({ window, window.GuildFinderFrame or false, window.CommunityFinderFrame or false }) do
+		for _, name in ipairs(page and MARKS or {}) do
+			local mark = page[name]
+			local own = mark and marks[mark]
+			if mark and path and not own then
+				own = { grounds = {} }
+				for _, region in ipairs({ mark:GetRegions() }) do
+					if region:GetObjectType() == "Texture" and region:GetDrawLayer() == "BORDER" then own.grounds[#own.grounds + 1] = region end
+				end
+				own.border, own.rim = CreateFrameArt(mark, "OVERLAY", 1, MARK, 0, MARK_CUT)
+				own.rim:Hide()
+				marks[mark] = own
+			end
+			if own then
+				if path then own.border:SetTexture(path) end
+				own.border:SetShown(path and true or false)
+				for _, region in ipairs(own.grounds) do Hide(region, path) end
+			end
+		end
+	end
 end
 
 function SyncTabs(entry, shown)
 	local path = shown and db.tabs and Skin.Texture(theme, "slotFrame")
+	if entry.key == "guild" then SyncMarks(entry, path) end
 	for _, tab in ipairs(TabsOf(entry)) do
 		local own = tabs[tab]
 		if path and not own and tab.Icon then
@@ -732,16 +809,23 @@ end
 -- Layout
 ---------------------------------------------------------------------------
 
-local function AttachItem(item)
+local function Find(item)
 	local window = item.window or _G[item.name]
-	local host = window and (item.border and window[item.border] or window)
-	local id = item.name or window
-	if not host or entries[id] or not host.NineSlice then return end
+	if window and item.child then window = window[item.child] end
+	return window, item.child and item.name .. "." .. item.child or item.name or window
+end
+
+local function AttachItem(item)
+	local window, id = Find(item)
+	if not window or entries[id] or item.border and not window[item.border] then return end
+	local host = item.border and window[item.border] or window
+	if not (item.dialog or item.basic or host.NineSlice) then return end
 	local entry = Create(window, host, item)
 	entries[id] = entry
 	local function Update() Sync(entry) end
 	window:HookScript("OnShow", Update)
 	window:HookScript("OnSizeChanged", Update) -- also when the map fills the screen
+	if window.socialTabPool and window.RefreshTabs then hooksecurefunc(window, "RefreshTabs", Update) end
 end
 
 local function Attach()
@@ -762,7 +846,8 @@ local function InstallHooks()
 	events:RegisterEvent("ADDON_LOADED")
 	events:SetScript("OnEvent", function()
 		for _, item in ipairs(WINDOWS) do
-			if not entries[item.name] and _G[item.name] then return Windows:Request() end
+			local window, id = Find(item)
+			if window and not entries[id] then return Windows:Request() end
 		end
 		for name in pairs(Art.late) do -- pages that arrive on their own
 			if _G[name] then
@@ -775,9 +860,10 @@ end
 
 local function Layout()
 	-- Without the hollow frame this is no theme of ours.
-	active = enabled and Skin.Texture(theme, "frameBorder") ~= nil
+	themed = Skin.Texture(theme, "frameBorder") ~= nil
+	active = enabled and themed
 	Art.active, Art.theme, Art.db = active, theme, db
-	if active then
+	if active or themed and Art.menus and Art.menus.on then
 		InstallHooks()
 		if Art.FindBags then Art.FindBags() end
 		Attach()
@@ -796,16 +882,17 @@ function Windows:Request()
 end
 
 function Windows:OnInitialize(savedOptions)
-	db = savedOptions
+	db, OWN.db = savedOptions, savedOptions
 end
 
 function Windows:SetScale(scale)
-	artScale = Skin.Clamp(scale, 0.75, 1.5, 1)
+	OWN.scale = Skin.Clamp(scale, 0.75, 1.5, 1)
 	self:Request()
 end
 
 function Windows:SetEnabled(isEnabled)
 	enabled = isEnabled and true or false
+	OWN.on = enabled
 	self:Request()
 end
 
@@ -814,6 +901,7 @@ function Windows:ApplyTheme(newTheme)
 	self:Request()
 end
 
+Art.windows = WINDOWS
 Art.Hide, Art.PaintText, Art.Nine, Art.PaintNine = Hide, PaintText, Nine, PaintNine
 Art.CreatePane, Art.PaintPane, Art.CreatePlate, Art.CreateHeader = CreatePane, PaintPane, CreatePlate, CreateHeader
 Art.CreateFrameArt, Art.CreateSlim, Art.Region = CreateFrameArt, CreateSlim, Region

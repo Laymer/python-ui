@@ -2,6 +2,7 @@
 --
 --   local smoke = ns.Smoke.New(frame)     frame: one of our own, its size is the outline
 --   smoke:Place(width, height, scale)     fits the strips around the outline
+--   smoke.outside = true                  none of it lies inside the outline, where text may be
 --   smoke:SetTexture(path)                a theme's barSmoke
 --   smoke:SetStyle(style)                 strength and movement, see Skin.Style
 --   smoke:SetCalm(part)                   1: full strength, less: fainter, as in a fight
@@ -74,6 +75,7 @@ end
 
 function Smoke:Place(width, height, scale)
 	local out, inside, ends = SMOKE_OUT * scale, SMOKE_IN * scale, SMOKE_ENDS * scale
+	if self.outside then out, inside = out + inside, 0 end
 	for _, piece in ipairs(self.pieces) do
 		local length = piece.number % 2 == 1 and width or height
 		local inner = math.min(ends, length / 2)

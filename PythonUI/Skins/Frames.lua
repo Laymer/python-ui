@@ -51,6 +51,7 @@ end
 
 -- The rim of the hollow frame then starts right outside the chat box.
 local CHAT_BORDER, CHAT_OUTSET = 0.4, 2.5
+local CHAT_SMOKE = 0.6 -- faint, and only around the box: messages and the names on the tabs stay easy to read
 local BAR_EDGE, BAR_OUTSET = 0.36, 1
 
 -- Thicker art lies further out, so that it covers no more of what is inside.
@@ -268,7 +269,7 @@ local function AddChat(window)
 	local entry, box = auras[window], ChatBox(window)
 	if entry and entry.box == box and entry.window then return end
 	if not entry then
-		entry = Surround(window, "chat", window, { CHAT_OUTSET, CHAT_OUTSET, CHAT_OUTSET, CHAT_OUTSET }, { smoke = 0.5, border = CHAT_BORDER })
+		entry = Surround(window, "chat", window, { CHAT_OUTSET, CHAT_OUTSET, CHAT_OUTSET, CHAT_OUTSET }, { smoke = 0.5, border = CHAT_BORDER, clear = CHAT_SMOKE })
 	end
 	entry.box = box -- another skin of the chat addon may bring another box
 	Place(entry)

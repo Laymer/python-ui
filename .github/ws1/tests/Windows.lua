@@ -349,6 +349,130 @@ for _, off in ipairs({function() part:ApplyTheme({textures={}}) end, function() 
     assert(divider.alpha == 1 and CharacterHeadSlot.IconBorder.alpha == 1 and find(CharacterHeadSlot, "s") == 0)
     assert(plain(first) and plain(second) and original(head) and original(value) and original(more) and stats.ClassBackground.alpha == 1 and pet.Border.alpha == 1)
 end
+
+-- Friends list and other menus: a component of its own that also works while the windows are off.
+local windows = part
+function object:GetDrawLayer() return self.layer end
+local function dialog(host, header) -- its metal belongs to the border itself
+    for _, name in ipairs(PIECES) do host[name] = new("Texture", host) end
+    host.Bg = new("Texture", host)
+    host.level = host.parent.level -- useParentLevel in the template
+    return host
+end
+local function edges(host, names)
+    local n = 0
+    for _, name in ipairs(names or PIECES) do n = n + host[name].alpha end
+    return n
+end
+local made = {}
+local function named(name, more) local f = new("Frame", UIParent, more); _G[name] = f; made[#made + 1] = name; return f end
+
+local social = template(named("SocialUIFrame"))
+local pool = {tab(social), tab(social)}
+local free = tab(social) -- waits in the pool
+social.socialTabPool = {EnumerateActive=function() local i = 0; return function() i = i + 1; return pool[i] end end}
+social.RefreshTabs = function() pool[3] = free end
+social.IgnoreListFrame = template(new("Frame", social))
+social.BattleNetBroadcastFrame = new("Frame", social, {width=300, height=120})
+social.BattleNetBroadcastFrame.Border = dialog(new("Frame", social.BattleNetBroadcastFrame))
+pool[1]:SetChecked(true)
+
+local menu = named("GameMenuFrame", {width=260, height=420})
+menu.Border, menu.Header = dialog(new("Frame", menu)), new("Frame", menu)
+for _, key in ipairs({"LeftBG", "CenterBG", "RightBG"}) do menu.Header[key] = new("Texture", menu.Header) end
+local popup = named("StaticPopup1", {width=320, height=90})
+popup.BG = new("Frame", popup, {level=popup.level})
+popup.BG.Top, popup.BG.Bottom = new("Texture", popup.BG), new("Texture", popup.BG)
+local BASIC = {"TopLeftCorner", "TopRightCorner", "BotLeftCorner", "BotRightCorner", "TopBorder", "BottomBorder", "LeftBorder", "RightBorder", "TitleBg"}
+local taxi = named("TaxiFrame", {width=590, height=608})
+for _, key in ipairs(BASIC) do taxi[key] = new("Texture", taxi) end
+local guild = template(named("CommunitiesFrame", {width=814, height=426}))
+local function bookmark(parent)
+    local b = new("Frame", parent)
+    b.Icon, b.strip = new("Texture", b, {layer="ARTWORK"}), new("Texture", b, {layer="BORDER"})
+    return b
+end
+guild.ChatTab, guild.GuildFinderFrame = bookmark(guild), new("Frame", guild)
+guild.GuildFinderFrame.ClubFinderSearchTab = bookmark(guild.GuildFinderFrame)
+local party = named("LFGParentFrame")
+party.ListingTab, party.BrowsingTab, party.WhoListingTab = tab(party), tab(party), tab(party)
+template(named("LFGBrowseFrame"))
+
+assert(loadfile("PythonUI/Skins/Menus.lua"))("PythonUI", world)
+local menus, settings = part, {}
+assert(menus ~= windows and menus.id == "menus")
+for k, v in pairs(menus.defaults) do settings[k] = v end
+local keys, count = {}, 2 -- the switch of the whole part and its size
+for _, option in ipairs(menus.options) do assert(settings[option.key] == true); keys[option.key] = true; count = count + 1 end
+assert(count <= 14)
+for _, item in ipairs(world.WindowArt.windows) do
+    if item.owner then assert(keys[item.key], item.name .. " has no switch") else assert(windows.defaults[item.key]) end
+end
+menus:OnInitialize(settings)
+menus:SetScale(1)
+menus:SetEnabled(true)
+menus:ApplyTheme(theme)
+
+local function ours(host) return find(host, "p") + find(host, "f") + find(host, "r") + find(host, "c") + find(host, "w") + find(host, "m") + find(host, "s") + find(host, "h") + find(host, "t") end
+local function blizzards() -- everything of the game is back and nothing of ours is left
+    for _, host in ipairs({social, social.IgnoreListFrame, guild, LFGBrowseFrame}) do assert(metal(host) == 8) end
+    assert(edges(menu.Border) == 8 and edges(social.BattleNetBroadcastFrame.Border) == 8 and edges(taxi, BASIC) == 9)
+    assert(popup.BG.Top.alpha == 1 and popup.BG.Bottom.alpha == 1 and menu.Border.Bg.alpha == 1 and menu.Header.CenterBG.alpha == 1)
+    assert(guild.ChatTab.strip.alpha == 1 and plain(pool[1]) and plain(party.ListingTab))
+    for _, host in ipairs({social, menu, popup, taxi, guild, party, LFGBrowseFrame}) do assert(ours(host) == 0) end
+end
+local function dressed()
+    assert(metal(social) == 0 and find(social, "r") == 4 and framed(pool[1], true) and framed(pool[2]))
+    assert(metal(social.IgnoreListFrame) == 0 and find(social.IgnoreListFrame, "r") == 0) -- it has no picture
+    assert(edges(social.BattleNetBroadcastFrame.Border) == 0 and find(social.BattleNetBroadcastFrame, "w") == 0)
+    -- The game menu: large art, a plate behind its title instead of a crest, our ground.
+    assert(edges(menu.Border) == 0 and find(menu, "w") > 0 and find(menu.Header, "t") == 3 and menu.Header.LeftBG.alpha == 0 and menu.Border.Bg.alpha == 0)
+    assert(find(menu.Header, "p") == 1) -- and the border stays below that title
+    for _, f in ipairs(all) do if f.parent == menu.Border and f.kind == "Frame" then assert(f.level < menu.Header.level) end end
+    assert(edges(taxi, BASIC) == 0 and find(taxi, "w") > 0 and find(taxi, "r") + find(taxi, "o") == 0)
+    assert(popup.BG.Top.alpha == 0 and popup.BG.Bottom.alpha == 0 and find(popup, "f") == 8 and find(popup, "w") == 0)
+    for _, b in ipairs({guild.ChatTab, guild.GuildFinderFrame.ClubFinderSearchTab}) do
+        assert(find(b, "s") == 1 and find(b, "h") == 0 and b.strip.alpha == 0 and b.Icon.alpha == 1)
+    end
+    assert(metal(LFGBrowseFrame) == 0 and framed(party.ListingTab) and framed(party.WhoListingTab))
+end
+dressed()
+assert(metal(CharacterFrame) == 8 and ours(CharacterFrame) == 0) -- the other windows are still off
+assert(plain(free))
+social:RefreshTabs() -- a tab that comes later, as for a raid
+assert(framed(free))
+-- The game measures these by their children and textures: ours must belong to the border.
+for _, f in ipairs(all) do
+    if f.parent == popup then assert(f == popup.BG) end
+    if f.parent == menu then assert(f == menu.Border or f == menu.Header) end
+end
+-- A dialog is as large as the text in it.
+popup.height = 140
+popup.hooks.OnSizeChanged()
+popup.hooks.OnShow()
+assert(find(popup, "f") == 8)
+-- Each switch alone, the part, and a theme without our textures
+settings.system, settings.popups = false, false
+menus:SetEnabled(true)
+assert(edges(menu.Border) == 8 and ours(menu) == 0 and ours(popup) == 0 and metal(social) == 0)
+settings.system, settings.popups = true, true
+menus:SetEnabled(true)
+dressed()
+menus:SetEnabled(false)
+blizzards()
+menus:SetEnabled(true)
+dressed()
+windows:ApplyTheme({textures={}})
+blizzards()
+windows:ApplyTheme(theme)
+windows:SetEnabled(true)
+dressed()
+assert(metal(CharacterFrame) == 0)
+menus:SetEnabled(false)
+blizzards()
+assert(metal(CharacterFrame) == 0)
+windows:SetEnabled(false)
+for _, name in ipairs(made) do _G[name] = nil end
 CreateColor, ScrollUtil = kept.CreateColor, kept.ScrollUtil
 for k, v in pairs(kept) do _G[k] = v end
 hooksecurefunc = kept.hooksecurefunc

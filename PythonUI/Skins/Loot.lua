@@ -68,7 +68,7 @@ end
 local function Surround(window, smoke, outset, below, hidden)
 	local entry = surrounds[window]
 	if not entry then
-		local aura = Aura.New(window, { smoke = smoke, border = FRAME, plate = true })
+		local aura = Aura.New(window, { smoke = smoke, border = FRAME, plate = true, keep = true })
 		entry = { aura = aura, window = window, outset = outset, hidden = {} }
 		for _, region in pairs(hidden) do entry.hidden[#entry.hidden + 1] = region end
 		surrounds[window] = entry

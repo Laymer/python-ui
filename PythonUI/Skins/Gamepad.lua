@@ -242,6 +242,8 @@ local function AttachBar(bar)
 	art.aura.frame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -SMOKE_INSET, SMOKE_INSET)
 	frame:SetScript("OnSizeChanged", function() Fit(art) end)
 	bars[bar] = art
+	function art:SetBorderAlpha(alpha) self.frame:SetAlpha(alpha) end
+	if ns.Borders then ns.Borders:Watch(art) end
 	Fit(art)
 	for i, button in ipairs(bar.actionButtons) do AttachButton(button, i > HALF) end
 end

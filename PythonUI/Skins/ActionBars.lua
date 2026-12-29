@@ -261,7 +261,10 @@ local function CreatePlate(parent, buttons)
 	local texture = frame:CreateTexture(nil, "BACKGROUND")
 	texture:SetAllPoints(frame)
 	WatchButtons(buttons)
-	return { frame = frame, texture = texture, buttons = buttons }
+	local plate = { frame = frame, texture = texture, buttons = buttons }
+	function plate:SetBorderAlpha(alpha) self.frame:SetAlpha(alpha) end
+	if ns.Borders then ns.Borders:Watch(plate) end
+	return plate
 end
 
 local function LayoutPlate(bar, parent, buttons)

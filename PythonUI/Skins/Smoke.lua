@@ -5,6 +5,7 @@
 --   smoke:SetTexture(path)                a theme's barSmoke
 --   smoke:SetStyle(style)                 strength and movement, see Skin.Style
 --   smoke:SetCalm(part)                   1: full strength, less: fainter, as in a fight
+--   smoke:SetVeil(alpha)                  0: gone, for as long as the borders are hidden
 --   smoke:Draw(time)                      seconds
 local _, ns = ...
 
@@ -100,7 +101,7 @@ end
 
 function Smoke:SetStyle(style)
 	self.strength, self.speed, self.sway = Smoke.OPACITY * style.smoke, style.speed, style.sway
-	self.opacity = self.strength * (self.calm or 1)
+	self.opacity = self.strength * (self.calm or 1) * (self.veil or 1)
 	for _, piece in ipairs(self.pieces) do
 		piece.texture:SetBlendMode(style.add and "ADD" or "BLEND")
 		Fade(piece, self.opacity)
@@ -109,8 +110,13 @@ end
 
 function Smoke:SetCalm(part)
 	self.calm = part
-	self.opacity = (self.strength or Smoke.OPACITY) * part
+	self.opacity = (self.strength or Smoke.OPACITY) * part * (self.veil or 1)
 	for _, piece in ipairs(self.pieces) do Fade(piece, self.opacity) end
+end
+
+function Smoke:SetVeil(alpha)
+	self.veil = alpha
+	self:SetCalm(self.calm or 1)
 end
 
 function Smoke:Hide()

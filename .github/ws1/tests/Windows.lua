@@ -1,0 +1,166 @@
+-- Art on the game's own windows: every piece of metal goes and comes back, the map, late windows and gear slots.
+local c, ns = ...
+local kept = {CreateFrame=CreateFrame, UIParent=UIParent, hooksecurefunc=hooksecurefunc}
+local object, all = {}, {}
+object.__index = function(_, k)
+    return object[k] or type(k) == "string" and (k:match("^Set%u") or k:match("^ClearAll")) and function() end or nil
+end
+local function new(kind, parent, more)
+    local f = setmetatable({kind=kind, parent=parent, shown=true, alpha=1, level=(parent and parent.level or 0) + 1,
+        hooks={}, scripts={}, events={}, regions={}, children={}}, object)
+    for k, v in pairs(more or {}) do f[k] = v end
+    if parent then local list = kind == "Frame" and parent.children or parent.regions; list[#list + 1] = f end
+    all[#all + 1] = f
+    return f
+end
+function object:CreateTexture() return new("Texture", self) end
+function object:CreateMaskTexture() return new("Mask", self) end
+function object:AddMaskTexture(mask) self.mask = mask end
+function object:EnableMouse(on) assert(on == false) end -- our art never catches a click
+function object:RegisterEvent(event) self.events[event] = true end
+function object:SetScript(name, fn) self.scripts[name] = fn end
+function object:HookScript(name, fn) self.hooks[name] = fn end
+function object:SetShown(v) assert(type(v) == "boolean"); self.shown = v end
+function object:SetAlpha(v) self.alpha = v end
+function object:GetAlpha() return self.alpha end
+function object:SetTexture(v) self.path = v end
+function object:SetVertexColor(...) self.color = {...} end
+function object:SetFrameLevel(v) assert(v >= 0); self.level = v end
+function object:GetFrameLevel() return self.level end
+function object:GetObjectType() return self.kind end
+function object:GetAtlas() return self.atlas end
+function object:GetRegions() return unpack(self.regions) end
+function object:GetChildren() return unpack(self.children) end
+function object:GetWidth() return 37 end
+function object:GetID() return self.id end
+function object:GetNormalTexture() end
+UIParent = new("Frame")
+CreateFrame = function(_, _, parent) return new("Frame", parent or UIParent) end
+ITEM_QUALITY_COLORS = {[1]={r=1, g=1, b=1}, [4]={r=0.6, g=0.2, b=0.9}}
+
+local PIECES = {"TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopEdge", "BottomEdge", "LeftEdge", "RightEdge"}
+local function template(host)
+    host.NineSlice = new("Frame", host, {level=host.level + 500})
+    host.PortraitContainer = new("Frame", host, {level=host.level + 400})
+    for _, name in ipairs(PIECES) do host.NineSlice[name] = new("Texture", host.NineSlice) end
+    return host
+end
+local function metal(host) -- how many pieces of the game's border can be seen
+    local n = 0
+    for _, name in ipairs(PIECES) do n = n + host.NineSlice[name].alpha end
+    return n
+end
+local function find(host, path) -- visible textures of ours inside a window
+    local n = 0
+    local function look(frame)
+        if not frame.shown then return end
+        for _, t in ipairs(frame.regions) do if t.shown and t.path == path then n = n + 1 end end
+        for _, child in ipairs(frame.children) do look(child) end
+    end
+    look(host)
+    return n
+end
+
+CharacterFrame, QuestFrame, GossipFrame = template(new("Frame", UIParent)), template(new("Frame", UIParent)), template(new("Frame", UIParent))
+CharacterFrame.RightPaneHost = new("Frame", CharacterFrame)
+local divider = new("Texture", new("Frame", CharacterFrame.RightPaneHost), {atlas="common-framedivider"})
+WorldMapFrame = new("Frame", UIParent)
+WorldMapFrame.BorderFrame = template(new("Frame", WorldMapFrame))
+local full = false
+function WorldMapFrame:IsMaximized() return full end
+local function slot(id)
+    local b = new("Frame", CharacterFrame, {id=id})
+    b.IconBorder, b.BorderFrame = new("Texture", b), new("Frame", b)
+    new("Texture", b.BorderFrame)
+    return b
+end
+CharacterHeadSlot, CharacterNeckSlot, CharacterMainHandSlot = slot(1), slot(2), slot(3)
+local quality = {4, 1}
+GetInventoryItemQuality = function(unit, id) assert(unit == "player"); return quality[id] end
+PaperDollItemSlotButton_Update = function() end
+local update
+hooksecurefunc = function(name, fn) assert(name == "PaperDollItemSlotButton_Update" and not update); update = fn end
+
+local part
+local waiting
+local world = setmetatable({Components={Register=function(_, it) part = it end}, Aura={MEDIA="m/"}}, {__index=ns})
+local fighting = false
+function world:RunOutOfCombat(_, fn) if fighting then waiting = fn else fn() end end
+for _, file in ipairs({"Util", "Windows"}) do assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", world) end
+local textures = {frameBorder="f", windowPanel="p", portraitRing="r", padButton="o", windowCrest="c", buttonBorder="b"}
+local theme = {name="x", colors={accent={1, 0, 0, 1}}, textures=textures, style={}}
+local db = {}
+for k, v in pairs(part.defaults) do db[k] = v end
+part:OnInitialize(db)
+part:SetScale(1)
+part:SetEnabled(true)
+part:ApplyTheme(theme)
+
+local border = WorldMapFrame.BorderFrame
+for _, host in ipairs({CharacterFrame, QuestFrame, GossipFrame, border}) do
+    assert(metal(host) == 0 and find(host, "p") == 1 and find(host, "r") == 4 and find(host, "c") == 1 and find(host, "o") == 0)
+    assert(host.NineSlice.alpha == 1) -- other addons copy the pieces, not the frame
+end
+assert(divider.alpha == 0)
+-- The title's ground is behind the picture, the art above the metal and below title and close button.
+local base = CharacterFrame.level
+for _, f in ipairs(CharacterFrame.children) do
+    if find(f, "p") == 1 then assert(f.level < base + 400) end
+    if find(f, "c") == 1 then assert(f.level > base + 500 and f.level < base + 510) end
+end
+CharacterFrame.NineSlice.level, CharacterFrame.PortraitContainer.level = 900, 800 -- the game lifts the window
+CharacterFrame.hooks.OnShow()
+for _, f in ipairs(CharacterFrame.children) do if find(f, "c") == 1 then assert(f.level > 900 and f.level < 910) end end
+
+-- The map in full size keeps the look of the game.
+full = true
+WorldMapFrame.hooks.OnSizeChanged()
+assert(metal(border) == 8 and find(border, "c") == 0 and metal(QuestFrame) == 0)
+full = false
+WorldMapFrame.hooks.OnSizeChanged()
+assert(metal(border) == 0 and find(border, "c") == 1)
+
+-- Gear slots: a frame on each, light only for uncommon and better items.
+assert(find(CharacterHeadSlot, "b") == 2 and find(CharacterNeckSlot, "b") == 1 and find(CharacterMainHandSlot, "b") == 1)
+assert(find(CharacterHeadSlot, "m/ButtonDepth.tga") == 1 and find(CharacterNeckSlot, "m/ButtonDepth.tga") == 0)
+assert(CharacterHeadSlot.IconBorder.alpha == 0 and CharacterHeadSlot.BorderFrame.regions[1].alpha == 0)
+quality[1], quality[3] = nil, 4
+CharacterHeadSlot.IconBorder.alpha = 1 -- as after SetVertexColor
+update(CharacterHeadSlot)
+update(CharacterMainHandSlot)
+update(new("Frame", UIParent)) -- not one of ours
+assert(find(CharacterHeadSlot, "b") == 1 and CharacterHeadSlot.IconBorder.alpha == 0 and find(CharacterMainHandSlot, "b") == 2)
+
+-- The spellbook arrives when it is first opened, and never changes during a fight.
+local events
+for _, f in ipairs(all) do if f.events.ADDON_LOADED then assert(not events); events = f end end
+PlayerSpellsFrame = template(new("Frame", UIParent))
+function PlayerSpellsFrame:IsMaximized() return true end -- wide, but not over the whole screen
+fighting = true
+events.scripts.OnEvent()
+assert(metal(PlayerSpellsFrame) == 8)
+fighting = false
+waiting()
+assert(metal(PlayerSpellsFrame) == 0 and find(PlayerSpellsFrame, "r") == 4)
+
+-- Switches
+db.quest, db.ring, db.crest, db.slots = false, false, false, false
+part:ApplyTheme(theme)
+assert(metal(QuestFrame) == 8 and metal(GossipFrame) == 8 and find(QuestFrame, "p") == 0 and metal(CharacterFrame) == 0)
+assert(find(CharacterFrame, "r") == 0 and find(CharacterFrame, "o") == 1 and find(CharacterFrame, "c") == 0)
+assert(find(CharacterHeadSlot, "b") == 0 and CharacterHeadSlot.IconBorder.alpha == 1 and CharacterHeadSlot.BorderFrame.regions[1].alpha == 1)
+db.quest, db.ring, db.crest, db.slots = true, true, true, true
+-- A theme without our textures, and the switch of the whole part, bring everything back.
+for _, off in ipairs({function() part:ApplyTheme({textures={}}) end, function() part:SetEnabled(false) end}) do
+    part:SetEnabled(true)
+    part:ApplyTheme(theme)
+    assert(metal(CharacterFrame) == 0 and find(CharacterHeadSlot, "b") > 0)
+    off()
+    for _, host in ipairs({CharacterFrame, QuestFrame, GossipFrame, border, PlayerSpellsFrame}) do
+        assert(metal(host) == 8 and find(host, "p") + find(host, "f") + find(host, "r") + find(host, "c") == 0)
+    end
+    assert(divider.alpha == 1 and CharacterHeadSlot.IconBorder.alpha == 1 and find(CharacterHeadSlot, "b") == 0)
+end
+for k, v in pairs(kept) do _G[k] = v end
+hooksecurefunc = kept.hooksecurefunc
+for _, name in ipairs({"CharacterFrame", "QuestFrame", "GossipFrame", "WorldMapFrame", "PlayerSpellsFrame", "CharacterHeadSlot", "CharacterNeckSlot", "CharacterMainHandSlot"}) do _G[name] = nil end

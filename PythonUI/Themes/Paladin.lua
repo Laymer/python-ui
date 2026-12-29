@@ -35,6 +35,7 @@ ns.Themes:Register("PALADIN", "HOLY", {
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\PortraitDress.tga",
+        windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\WindowCrest.tga",
     },
 })
 
@@ -72,6 +73,7 @@ ns.Themes:Register("PALADIN", "PROTECTION", {
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\PortraitDress.tga",
+        windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\WindowCrest.tga",
     },
 })
 
@@ -109,6 +111,7 @@ ns.Themes:Register("PALADIN", "RETRIBUTION", {
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\PortraitDress.tga",
+        windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\WindowCrest.tga",
     },
 })
 
@@ -146,5 +149,6 @@ ns.Themes:Register("PALADIN", "DEFAULT", {
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\PortraitDress.tga",
+        windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\WindowCrest.tga",
     },
 })

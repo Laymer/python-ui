@@ -202,6 +202,10 @@ class Source:
         stamp(im, self.crest, 469, 32, 49)
         return array(im)
 
+    def top(self):
+        k = 108 / max(self.crest.size)
+        return kit.on_dark(array(resize(self.crest, (round(self.crest.width * k), round(self.crest.height * k)))))
+
     def small(self, th):
         b, back = self.button()
         glow = kit.glow(th, b)
@@ -210,7 +214,8 @@ class Source:
         return dict(buttonBorder=b, buttonBackdrop=back, buttonHover=kit.hover(th, b),
                     buttonPressed=kit.pressed(th, b), buttonGlow=glow, padButton=rounds,
                     barPlate=self.panel('barPlate', 32), windowPanel=self.panel('windowPanel', 48),
-                    frameBorder=self.panel('frameBorder', 48), windowHeader=self.header())
+                    frameBorder=self.panel('frameBorder', 48), windowHeader=self.header(),
+                    windowCrest=self.top())
 
     def bar(self, th):
         y, x = np.mgrid[:512, :1024] + .5

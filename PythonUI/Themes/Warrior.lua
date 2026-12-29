@@ -35,6 +35,7 @@ ns.Themes:Register("WARRIOR", "ARMS", {
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\PortraitDress.tga",
+        windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\WindowCrest.tga",
     },
 })
 
@@ -72,6 +73,7 @@ ns.Themes:Register("WARRIOR", "FURY", {
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\PortraitDress.tga",
+        windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\WindowCrest.tga",
     },
 })
 
@@ -109,6 +111,7 @@ ns.Themes:Register("WARRIOR", "PROTECTION", {
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\PortraitDress.tga",
+        windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\WindowCrest.tga",
     },
 })
 
@@ -146,5 +149,6 @@ ns.Themes:Register("WARRIOR", "DEFAULT", {
         padWrap = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\PadWrap.tga",
         padButton = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\PadButton.tga",
         portraitDress = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\PortraitDress.tga",
+        windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Default\\WindowCrest.tga",
     },
 })

@@ -15,7 +15,7 @@ from build import ROOT, WORKERS, cap, folder, light
 from pyart.kit import KEYS
 from pyart.render import rgb
 from themes import load
-from themes.styles import STYLES
+from themes.styles import STYLES, calm_pulse
 
 PITCH, BUTTON, OPENING = 47, 45, 104 / 128
 LAYERS = {'BACKGROUND': 0, 'BORDER': 1, 'ARTWORK': 2, 'OVERLAY': 3}
@@ -94,7 +94,7 @@ def art(i):
     A = {k: np.asarray(Image.open(ROOT / folder(t) / f'{cap(k)}.tga').convert('RGBA'), np.float32) / 255 for k in KEYS}
     for a in A.values():
         a[..., :3] *= a[..., 3:]
-    A['style'] = STYLES[t.id]
+    A['style'] = calm_pulse(STYLES[t.id], np.dot(light(t), (.2126, .7152, .0722)))
     A['accent'] = rgb(t.colors['accent'])
     A['light'] = [float(v) for v in light(t)]
     return A

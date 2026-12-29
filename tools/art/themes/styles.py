@@ -63,3 +63,21 @@ STYLES = {
     'DRUID_RESTORATION': style('mist', .75, .4, .9, (.4, .75, 3.6), motes=True),
     'DRUID_DEFAULT': style('mist', .5, .5, .8, CALM),
 }
+
+# Specializations with much white or strong light: how much their highlights are softened, 0 to 1 (build.soften).
+SOFTER = dict(
+    PRIEST_DEFAULT=.3, PRIEST_DISCIPLINE=.3, PRIEST_HOLY=.3, PALADIN_HOLY=.3, MAGE_FROST=.28,
+    SHAMAN_ELEMENTAL=.25, MAGE_ARCANE=.25, MAGE_DEFAULT=.25, PALADIN_DEFAULT=.25, PALADIN_PROTECTION=.25,
+    PALADIN_RETRIBUTION=.25, DRUID_BALANCE=.25, SHAMAN_RESTORATION=.2, WARLOCK_DEMONOLOGY=.2, MAGE_FIRE=.2,
+    WARRIOR_PROTECTION=.2, SHAMAN_ENHANCEMENT=.17, WARRIOR_ARMS=.17,
+)
+# Their smoke and rays are thinner by up to a third, most of all where they are made of light.
+for _id, _much in SOFTER.items():
+    STYLES[_id]['smoke'] = round(STYLES[_id]['smoke'] * (1 - _much * (1 if STYLES[_id]['add'] else .5)), 2)
+
+
+def calm_pulse(style, bright):
+    """The light behind portrait and minimap, for a glow of this luminance: what shines more than .45 is softened."""
+    top = style['high'] * bright
+    k = min(1, (.45 + (top - .45) * .35) / top)
+    return dict(style, low=round(style['low'] * k, 2), high=round(style['high'] * k, 2))

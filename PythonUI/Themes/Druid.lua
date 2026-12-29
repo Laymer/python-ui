@@ -10,7 +10,7 @@ ns.Themes:Register("DRUID", "BALANCE", {
         text = { 0.933, 0.953, 1.000, 1 },
         glow = { 0.812, 0.878, 1.000, 1 },
     },
-    style = { smoke = 0.75, speed = 0.5, sway = 1.0, low = 0.4, high = 0.8, seconds = 3, sigils = true, motes = true, add = true },
+    style = { smoke = 0.56, speed = 0.5, sway = 1.0, low = 0.31, high = 0.62, seconds = 3, sigils = true, motes = true, add = true },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\ButtonBackdrop.tga",
@@ -84,7 +84,7 @@ ns.Themes:Register("DRUID", "RESTORATION", {
         text = { 0.949, 0.984, 0.910, 1 },
         glow = { 0.651, 0.941, 0.376, 1 },
     },
-    style = { smoke = 0.75, speed = 0.4, sway = 0.9, low = 0.4, high = 0.75, seconds = 3.6, sigils = false, motes = true, add = false },
+    style = { smoke = 0.75, speed = 0.4, sway = 0.9, low = 0.33, high = 0.61, seconds = 3.6, sigils = false, motes = true, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\ButtonBackdrop.tga",

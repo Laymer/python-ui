@@ -10,7 +10,7 @@ ns.Themes:Register("WARRIOR", "ARMS", {
         text = { 1.000, 0.945, 0.859, 1 },
         glow = { 1.000, 0.718, 0.333, 1 },
     },
-    style = { smoke = 0.42, speed = 0.42, sway = 0.5, low = 0.24, high = 0.48, seconds = 5, sigils = false, motes = true, add = false, rim = 15 },
+    style = { smoke = 0.38, speed = 0.42, sway = 0.5, low = 0.24, high = 0.48, seconds = 5, sigils = false, motes = true, add = false, rim = 15 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\ButtonBackdrop.tga",
@@ -84,7 +84,7 @@ ns.Themes:Register("WARRIOR", "PROTECTION", {
         text = { 0.957, 0.969, 1.000, 1 },
         glow = { 0.325, 0.682, 1.000, 1 },
     },
-    style = { smoke = 0.4, speed = 0.25, sway = 0.2, low = 0.34, high = 0.44, seconds = 6, sigils = true, motes = true, add = true, rim = 15 },
+    style = { smoke = 0.32, speed = 0.25, sway = 0.2, low = 0.34, high = 0.44, seconds = 6, sigils = true, motes = true, add = true, rim = 15 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\ButtonBackdrop.tga",

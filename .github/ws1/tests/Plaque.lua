@@ -116,6 +116,14 @@ assert(#haze == 2 and haze[1].color[1] > 5 * haze[1].color[2] and haze[2].color[
 for _, t in ipairs({haze[1], haze[2], find(box, "barSmoke")[1]}) do
     assert(t.layer == "BACKGROUND" and t.points.ALL[1] == art and t.color[4] > 0 and t.color[4] <= 1 and not t.gradient and not t.animated)
 end
+-- A dark veil lies between the smoke and the text, strongest in the middle, and is never animated.
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+local veil = find(box, WHITE)
+assert(#veil == 3)
+for _, t in ipairs(veil) do
+    assert(t.layer == "BACKGROUND" and t.parent == art and t.gradient and not t.animated)
+    for _, smoke in ipairs({haze[1], haze[2], find(box, "barSmoke")[1]}) do assert(t.sub > smoke.sub, "the smoke covers its veil") end
+end
 local mover
 for _, f in ipairs(frames) do if f.parent == art and f.scripts.OnUpdate then assert(not mover); mover = f end end
 local before = {haze[1].coords[1], haze[2].coords[1]}

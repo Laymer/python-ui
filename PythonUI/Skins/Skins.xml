@@ -23,6 +23,7 @@
 	<Script file="Windows.lua"/>
 	<Script file="Pages.lua"/>
 	<Script file="Bags.lua"/>
+	<Script file="Menus.lua"/>
 	<Script file="Meters.lua"/>
 	<Script file="CastBar.lua"/>
 	<Script file="Wheel.lua"/>

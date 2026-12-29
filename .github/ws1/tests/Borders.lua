@@ -25,6 +25,20 @@ local function aura(style)
     return a
 end
 local chat, bar, loot = aura({smoke=.5, border=.4, flanks=40}), aura({smoke=.5, edge=.9}), aura({smoke=.5, border=.4, keep=true})
+-- Around a chat window no smoke lies inside of the box, where the messages are, and it is faint.
+local box = aura({smoke=.5, border=.4, clear=.6})
+assert(math.abs(box.smoke.opacity / loot.smoke.opacity - .6) < .001)
+for _, pair in ipairs({{box, true}, {loot, false}}) do
+    local none = true
+    for _, piece in ipairs(pair[1].smoke.pieces) do
+        if piece.used then
+            local at, w, h = piece.texture.points.TOPLEFT, piece.texture:GetSize()
+            local x, y = at[2], -at[3]
+            none = none and (x >= 300 or y >= 45 or x + w <= 0 or y + h <= 0)
+        end
+    end
+    assert(none == pair[2])
+end
 local unit = ns.UnitArt.New(new(), {x=0, y=0, bars={left=0, top=0, right=100, bottom=-40}})
 unit:Paint(theme, {bars=true, ornament=true, smoke=true, motion=true, gray=true}, 1)
 local count = #frames

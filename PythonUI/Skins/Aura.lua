@@ -3,6 +3,7 @@
 --   local aura = ns.Aura.New(parent, { smoke = 0.6, border = 0.4, plate = true })
 --       smoke: size of the smoke, border: size of the hollow frame (nil: none),
 --       plate: dark ground inside, edge: size of the edging that the main bar has (nil: none),
+--       clear: the smoke stays outside of the rectangle and is this strong (1: as everywhere)
 --       flanks: size of the emblems at the sides (nil: none), noLeft, noRight: only the other one,
 --       keep: also stays in a fight against players, when the borders are hidden (Borders.lua)
 --   aura.frame            our own frame: anchor it, its rectangle is the outline
@@ -198,6 +199,10 @@ function Aura.New(parent, style)
 	local self = setmetatable({ frame = frame, style = style, base = base, scale = 1, time = math.random() * 60, wait = math.random() * STEP }, Aura)
 
 	self.smoke = ns.Smoke.New(frame)
+	if style.clear then
+		self.smoke.outside = true
+		self.smoke:SetCalm(style.clear)
+	end
 	if style.plate then self.plate = CreateSliced(frame, PLATE_SCALE, PLATE_RIM, PLATE_SLICE, "BORDER") end
 	if style.border then self.border = CreateBorder(frame, style.border) end
 

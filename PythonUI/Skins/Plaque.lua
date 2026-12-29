@@ -31,6 +31,8 @@ local HAZE = {
 	{ width = 210, speed = 7, alpha = 0.65, color = 0.7, own = true },
 }
 local PALE = 0.5 -- a brighter color than this is dimmed down to it, so that white text stays easy to read
+-- Behind the text the smoke is veiled, up to this far from the upper and lower edge, where it fades in.
+local VEIL, VEIL_FADE = 0.72, 7
 local OWN_TOP, OWN_BOTTOM = 0.56, 0.955 -- the wisps in barSmoke, see Smoke.lua
 local STEP = 1 / 30
 local THIN = 0.68 -- the border of the slim design, compared with the others
@@ -62,6 +64,20 @@ function Plaque.New(parent, style)
 			self.haze[i] = Ground(2 + i)
 			if not HAZE[i].own then self.haze[i]:SetTexture(Aura.MEDIA .. "SmokeFill.tga", "REPEAT", "REPEAT") end
 		end
+		-- Above the smoke. The gradients never change, see below.
+		self.veil = {}
+		for i = 1, 3 do
+			local texture = frame:CreateTexture(nil, "BACKGROUND", nil, 6)
+			texture:SetTexture("Interface\\Buttons\\WHITE8X8")
+			self.veil[i] = texture
+		end
+		local top, middle, bottom = unpack(self.veil)
+		top:SetPoint("TOPLEFT", frame, "TOPLEFT")
+		top:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, -VEIL_FADE)
+		bottom:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, VEIL_FADE)
+		bottom:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT")
+		middle:SetPoint("TOPLEFT", top, "BOTTOMLEFT")
+		middle:SetPoint("BOTTOMRIGHT", bottom, "TOPRIGHT")
 	else
 		self.ground:SetTexCoord(0.25, 0.75, 0.25, 0.75) -- the calm middle of windowPanel
 		-- Never animate or fade it: the game then forgets the colors of a gradient and paints them white.
@@ -162,6 +178,11 @@ function Plaque:PaintHaze(theme, options)
 			texture:SetVertexColor(r * c, g * c, b * c, layer.alpha * options.fill)
 		end
 		texture:SetShown(shown and (not layer.own or own ~= nil))
+	end
+	local clear, dark = CreateColor(0, 0, 0, 0), CreateColor(0, 0, 0, VEIL * options.fill)
+	for i, texture in ipairs(self.veil) do
+		texture:SetGradient("VERTICAL", i == 3 and clear or dark, i == 1 and clear or dark)
+		texture:SetShown(shown)
 	end
 	self.holder:SetScript("OnUpdate", shown and options.motion and function(_, elapsed)
 		self.time, self.wait = self.time + elapsed, self.wait + elapsed

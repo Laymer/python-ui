@@ -103,6 +103,27 @@ c.slot=1
 c:event("PLAYER_ENTERING_WORLD")
 c:flush()
 assert(component.key=="FURY" and controls.PythonUI_OVERRIDE.get()=="FURY")
+-- Changes in the group and the end of a fight bring no news for the window: it is not built again.
+do
+    local apply, asked = ns.ApplyChanges, 0
+    function ns:ApplyChanges(...) if self.refreshWindow then asked = asked + 1 end return apply(self, ...) end
+    for _, event in ipairs({"GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED", "UNIT_PET"}) do c:event(event) c:flush() end
+    assert(asked == 0)
+    c.level = c.level - 1
+    c:event("GROUP_ROSTER_UPDATE") c:flush() assert(asked == 1)
+    c.level = c.level + 1
+    c:event("UI_SCALE_CHANGED") c:flush() assert(asked == 2)
+    ns.ApplyChanges = apply
+end
+-- The same error is told once.
+do
+    local said, print_ = 0, print
+    print = function() said = said + 1 end
+    for _ = 1, 3 do ns:Try("again", function() error("x") end) end
+    ns:Try("again", function() error("y") end)
+    print = print_
+    assert(said == 2)
+end
 c.slot=c.secret
 c:event("PLAYER_TALENT_UPDATE")
 c:flush()

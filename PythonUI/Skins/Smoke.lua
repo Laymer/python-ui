@@ -130,6 +130,7 @@ local sin = math.sin
 local us, vs = { 0, 0, 0, 0 }, { 0, 0, 0, 0 } -- reused: this runs all the time and must not make garbage
 
 function Smoke:Draw(time)
+	if self.opacity <= 0 then return end -- hidden together with the borders
 	local pieces, speed, sway = self.pieces, self.speed, self.sway
 	for i = 1, #pieces do
 		local piece = pieces[i]

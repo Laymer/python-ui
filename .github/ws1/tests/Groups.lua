@@ -35,6 +35,7 @@ function object:SetShown(v)
     if v and not before and self.scripts.OnShow then self.scripts.OnShow(self) end
 end
 function object:IsShown() return self.shown end
+function object:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
 function object:GetParent() return self.parent end
 function object:GetFrameLevel() return self.level end
 function object:SetFrameLevel(v) assert(v >= 0); self.level = v end
@@ -204,6 +205,15 @@ for _, field in ipairs({"dead", "online"}) do
     fire("UNIT_HEALTH", "party1")
     assert(not first.ring.gray and first.halo.shown and first.frame.alpha == 1)
 end
+-- While raid frames take their place, health costs nothing; back on the screen, the frame knows.
+PartyFrame.shown = false
+units.party1.dead = true
+fire("UNIT_HEALTH", "party1") assert(not first.ring.gray)
+PartyFrame.shown = true
+fire("UNIT_HEALTH", "party2") assert(not first.ring.gray) -- of somebody else
+fire("UNIT_HEALTH", "party1") assert(first.ring.gray)
+units.party1.dead = nil
+fire("UNIT_HEALTH", "party1") assert(not first.ring.gray)
 units.party1.online, units.party1.dead = c.secret, c.secret
 fire("UNIT_HEALTH", "party1")
 assert(first.frame.shown and not first.ring.gray)

@@ -97,6 +97,24 @@ local fresh = button(1) fire("ACTIONBAR_UPDATE_COOLDOWN") flush() assert(not par
 combat = false fire("PLAYER_REGEN_ENABLED") flush() assert(parts(fresh))
 db.ready = false holder.alpha = 0 clock.scripts.OnCooldownDone() assert(holder.alpha == 0)
 fire("ACTIONBAR_UPDATE_COOLDOWN") assert(#timers == 0) db.ready = true
+-- Many buttons: a few for each picture, all of them in the end, and news on the way is not lost.
+do
+    local normal, looked = C_ActionBar.GetActionCooldownDuration, 0
+    C_ActionBar.GetActionCooldownDuration = function(...) looked = looked + 1 return normal(...) end
+    local before = #buttons
+    for _ = 1, 60 do button(1) end
+    fire("ACTIONBAR_UPDATE_COOLDOWN")
+    local most, all, pictures = 0, 0, 0
+    while #timers > 0 do
+        looked = 0 flush()
+        most, all, pictures = math.max(most, looked), all + looked, pictures + 1
+        if pictures == 2 then for _ = 1, 3 do fire("ACTIONBAR_UPDATE_COOLDOWN") end end
+        assert(pictures < 30 and #timers <= 1)
+    end
+    assert(most <= 12 and all >= 120 and pictures > 10, most .. " " .. all)
+    for i = #buttons, before + 1, -1 do buttons[i] = nil end
+    C_ActionBar.GetActionCooldownDuration = normal
+end
 -- The game refuses: one message, then quiet.
 local allowed = C_ActionBar.GetActionCooldownDuration
 C_ActionBar.GetActionCooldownDuration = function() error("no") end

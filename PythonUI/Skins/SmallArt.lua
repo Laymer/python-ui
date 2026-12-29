@@ -202,7 +202,13 @@ local function FindParty(part)
 		part.Update()
 	end)
 	for index = 1, 4 do
-		Listen("UNIT_HEALTH UNIT_CONNECTION UNIT_FLAGS UNIT_NAME_UPDATE UNIT_THREAT_SITUATION_UPDATE", "party" .. index, part.Update)
+		-- Only the frame of this member, and none while raid frames take their place: health changes all the time.
+		local unit = "party" .. index
+		Listen("UNIT_HEALTH UNIT_CONNECTION UNIT_FLAGS UNIT_NAME_UPDATE UNIT_THREAT_SITUATION_UPDATE", unit, function()
+			for host, small in pairs(part.frames) do
+				if small.unitOf() == unit and host:IsVisible() then small:Update() end
+			end
+		end)
 	end
 	PartyFrame:HookScript("OnShow", function() C_Timer.After(0, part.Refresh) end)
 	if EventRegistry then

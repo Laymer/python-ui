@@ -6,6 +6,8 @@ function ns:Readable(value)
         and (not canaccessvalue or canaccessvalue(value))
 end
 
+local told = {}
+
 function ns:Report(context, detail)
     if not self:Readable(detail) then detail = "?" end
     print("|cffe7bf73Python UI|r", context, detail or "")
@@ -13,7 +15,14 @@ end
 
 function ns:Try(context, fn, ...)
     local ok, err = pcall(fn, ...)
-    if not ok then self:Report(context, err) end
+    if not ok then
+        -- The same error once: something that runs all the time must not fill the chat.
+        local message = tostring(context) .. (self:Readable(err) and tostring(err) or "?")
+        if not told[message] then
+            told[message] = true
+            self:Report(context, err)
+        end
+    end
     return ok
 end
 

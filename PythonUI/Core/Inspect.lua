@@ -14,6 +14,7 @@ ns.Inspect = Inspect
 local GAP, AGAIN = 1, 2.5     -- seconds between questions: for a new target, for the same one
 local PATIENCE = 1            -- seconds that Pending lasts for an answer that does not come
 local MOST = 5                -- questions for one target without an answer; one too far away is looked at again
+local SAME = 30               -- seconds in which another answer about the same one brings nothing new
 local FRESH = 900             -- seconds until a known one is asked again
 
 local ROUND, SLOW = 3, 6      -- seconds between two members of the group: one answers, all are too far away
@@ -235,6 +236,9 @@ function Inspect:Watch(callback)
         end
         local unit = ns:Readable(guid) and type(guid) == "string" and unitOf(guid)
         if not unit then return end
+        -- Other addons ask, too, and reading a whole talent tree takes a moment.
+        local last = self.known[guid]
+        if last and GetTime() - last.time < SAME then return end
         local _, token = UnitClass(unit)
         local key = ns:Readable(token) and ns:ReadInspected(token)
         if not key then return end

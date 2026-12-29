@@ -9,6 +9,7 @@
 - Which blessing or armor is named first is our own choice by specialization. Any other one counts too.
 
 - 1.6.1: Water Shield, Aspect of the Viper, Heart of the Lion, Fel Armor, Molten Armor and Commanding Shout exist in Forever (Wowhead, 2026-12-29) and count. A rank that is not in the lists is found by its name with `C_Spell.GetSpellInfo`. Rogues are asked for poisons from level 20 on.
+- 1.6.2: in battlegrounds `C_UnitAuras.GetAuraDataByIndex` itself can raise an error ("Auras cannot be accessed when secret while tainted"), also outside of combat. The reminder then says nothing about buffs; weapons are still read.
 - 1.6.1: a hidden buff no longer silences everything. `C_Secrets.ShouldSpellAuraBeSecret` tells whether it can be the one in question, and weapons do not depend on buffs at all.
 
 ## Party members (1.4.3)

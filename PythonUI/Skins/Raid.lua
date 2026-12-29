@@ -82,8 +82,10 @@ local function Paint(host, art, force)
 	local theme = class and ns.Themes:Get(class, "DEFAULT")
 	local path = Skin.Texture(theme, "frameBorder")
 	gone = gone and true or false
-	if not force and art.path == path and art.gone == gone then return end
-	art.path, art.gone = path, gone
+	local height = path and host:GetHeight() or 0
+	if Skin.IsSecret(height) or height < 1 then height = 36 end
+	if not force and art.path == path and art.gone == gone and art.height == height then return end
+	art.path, art.gone, art.height = path, gone, height
 	local shown = path ~= nil
 	local light = gone and GRAY or 1
 	for _, texture in ipairs(art.pieces) do
@@ -108,8 +110,6 @@ local function Paint(host, art, force)
 	local crest = shown and db.emblem and Skin.Texture(theme, "windowCrest") or nil
 	art.emblem:SetShown(crest ~= nil)
 	if crest then
-		local height = host:GetHeight()
-		if Skin.IsSecret(height) or height < 1 then height = 36 end
 		local size = math.min(EMBLEM_MOST, height * EMBLEM)
 		art.emblem:SetTexture(crest)
 		art.emblem:SetSize(size, size)
@@ -140,7 +140,11 @@ local function EachHost(visit)
 	end
 end
 
+local repaint = false -- an option has changed: paint all of them again
+
 local function Layout()
+	local force = repaint
+	repaint = false
 	if enabled then
 		EachHost(function(host)
 			if members[host] then return end
@@ -149,10 +153,16 @@ local function Layout()
 			host:HookScript("OnShow", function() Paint(host, art) end)
 		end)
 	end
-	Update(true)
+	Update(force)
 end
 
-local function Request() ns:RunOutOfCombat(LAYOUT_KEY, Layout) end
+-- For frames that are new. In a battleground somebody comes or goes every few seconds.
+local function Look() ns:RunOutOfCombat(LAYOUT_KEY, Layout) end
+
+local function Request()
+	repaint = true
+	Look()
+end
 
 -- Art around frames can be hidden in fights between players, see Borders.lua.
 function Raid:SetBorderAlpha(alpha)
@@ -170,7 +180,7 @@ local function Watch()
 	local later = Skin.Debounce(function()
 		if not enabled then return end
 		Update()
-		Request()
+		Look()
 	end)
 	local events = CreateFrame("Frame")
 	for _, event in ipairs({ "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "PLAYER_ROLES_ASSIGNED" }) do

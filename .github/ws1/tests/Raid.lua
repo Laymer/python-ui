@@ -84,6 +84,15 @@ assert(#timers == 1) flush()
 assert(art(one)[1].path == "WARRIORBorder" and #art(CompactRaidGroup2.memberUnitFrames[1]) == 0)
 combat = false waiting["raid.layout"]()
 assert(visible(CompactRaidGroup2.memberUnitFrames[1]) == 9)
+-- Somebody comes or goes: whoever stays is not painted again, unless the frame has another height.
+do
+    local set, painted = object.SetTexture, 0
+    function object:SetTexture(...) painted = painted + 1 return set(self, ...) end
+    fire("GROUP_ROSTER_UPDATE") flush() assert(painted == 0, painted)
+    one:SetSize(72, 20) fire("GROUP_ROSTER_UPDATE") flush() assert(painted == 9 and art(one)[9].h == 14)
+    one:SetSize(72, 36) fire("GROUP_ROSTER_UPDATE") flush()
+    object.SetTexture = set
+end
 one:Hide() one.unit = nil one:Show() assert(visible(one) == 0)
 one.unit = "raid1" one:Hide() one:Show() assert(visible(one) == 9)
 -- Hidden in fights between players, emblem off, everything off

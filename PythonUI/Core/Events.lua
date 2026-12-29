@@ -3,12 +3,27 @@ local frame = CreateFrame("Frame")
 local queued, generation = false, 0
 local delays = { .1, .4, 1 }
 
+-- These come all the time in a battleground, mostly without any news about the player.
+local COMMON = { GROUP_ROSTER_UPDATE = true, PLAYER_REGEN_DISABLED = true, PLAYER_REGEN_ENABLED = true, UNIT_PET = true }
+local news, last = true, nil
+
+-- Everything that the window of the addon shows about the player
+local function signature(state)
+    local level, parts = UnitLevel and UnitLevel("player"), {}
+    for _, key in ipairs({ "class", "slot", "config", "spec", "error", "preview" }) do parts[#parts + 1] = tostring(state[key]) end
+    for _, spent in ipairs(state.totals or {}) do parts[#parts + 1] = tostring(spent) end
+    parts[#parts + 1] = ns:Readable(level) and tostring(level) or "?"
+    return table.concat(parts, "|")
+end
+
 local function resolve(attempt, ticket, initial)
     if ticket ~= generation then return end
     local state = ns:Detect()
     ns.state = state
     ns:BindSlot(state)
-    ns.refreshWindow = true
+    local now = signature(state)
+    if initial or news or now ~= last then ns.refreshWindow = true end
+    news, last = false, now
     if initial then
         ns.Components:Initialize()
         ns:ApplyChanges(true)
@@ -43,6 +58,7 @@ frame:SetScript("OnEvent", function(_, event, name)
             ns:Drain()
             ns:UpdateSettings()
         end
+        news = news or not COMMON[event]
         ns:Schedule()
     end
 end)

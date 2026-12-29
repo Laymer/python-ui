@@ -6,7 +6,7 @@
 --   ButtonSkin.SetCalm(light)                light of the frames, less than 1 in a fight; icons keep theirs
 --   ButtonSkin.Refresh(button)               empty and range state
 --   ButtonSkin.DetachAll()                   Blizzard's look again (geometry)
---   ButtonSkin.Sharpen(text, ledger, size)   a crisp outline and a shadow, larger if size is given
+--   ButtonSkin.Sharpen(text, ledger, size)   a crisp outline and a shadow, in this size if given
 --
 -- options: padding  = gap to the next button, default 2. The frame never reaches past it.
 --          backdrop = false: no backdrop, a covered button below brings it
@@ -27,9 +27,9 @@ local DEFAULT_SIZE = 45
 local DEFAULT_PADDING = 2
 local CROP = 0.07
 local EMPTY_ALPHA = 0.45
--- Text on a button of the default size. Smaller buttons get smaller text, but never less than the minimum.
-local KEY_SIZE, LONG_KEY_SIZE, COUNT_SIZE, NAME_SIZE, MIN_SIZE = 14, 12, 16, 10, 10
-local LONG_KEY = 3 -- letters
+-- Text on a button of the default size, before the player's own choice (textSize). Smaller buttons get smaller text, but never less than the minimum.
+local KEY_SIZE, LONG_KEY_SIZE, COUNT_SIZE, NAME_SIZE, MIN_SIZE = 12, 10, 13, 9, 8
+local LONG_KEY = 2 -- letters. Keys with a modifier, like "c-1", are longer
 
 local NO_OPTIONS = {}
 local HIDDEN_ART = { "SlotArt", "SlotBackground", "overlayTex" }
@@ -388,7 +388,7 @@ end
 
 local function Write(state, text, size)
 	if not config.db.clearText then return end
-	size = math.max(MIN_SIZE, math.floor(size * state.iconSide / (DEFAULT_SIZE * OPENING) + 0.5))
+	size = math.max(MIN_SIZE, math.floor(size * (config.db.textSize or 1) * state.iconSide / (DEFAULT_SIZE * OPENING) + 0.5))
 	ButtonSkin.Sharpen(text, state.ledger, size)
 	return size
 end

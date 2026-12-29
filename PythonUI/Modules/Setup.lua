@@ -27,7 +27,7 @@ local CHANGES = {
         castBar = { motion = false, smoke = false, emblems = false },
         wheel = { motion = false, smoke = false, crown = false, emblems = false }, buffReminder = STILL,
         windows = { wrap = false, ring = false, crest = false },
-        chatBar = { design = "slim", ornaments = false, emblem = false, smoke = false, motion = false },
+        chatBar = { design = "slim", ornaments = false, emblem = false, smoke = false, haze = false, motion = false },
         tooltip = { design = "slim", ornaments = false, sigil = false, crest = false, smoke = false, motion = false },
     },
 }

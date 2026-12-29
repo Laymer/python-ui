@@ -25,12 +25,13 @@ local DRESSED_FIT = 1.06 -- smoke ends just outside of a decorated dragon
 local Portrait = {
 	id = "portrait",
 	title = "Player Frame",
-	defaults = { enabled = true, scale = 1, ornament = true, bars = true, smoke = true, motion = true, dragon = true, dress = true },
+	defaults = { enabled = true, scale = 1, ornament = true, bars = true, smoke = true, motion = true, aggro = true, dragon = true, dress = true },
 	options = {
 		{ key = "bars", label = "Art around name, health and mana", type = "toggle" },
 		{ key = "ornament", label = "Ornaments around the portrait", type = "toggle" },
 		{ key = "smoke", label = "Smoke", type = "toggle" },
-		{ key = "motion", label = "Moving smoke and light", type = "toggle" },
+		{ key = "motion", label = "Moving smoke", type = "toggle" },
+		{ key = "aggro", label = "Flash when you have aggro", type = "toggle", tooltip = "While a creature is attacking you. At all other times the light around the portrait is steady." },
 		{ key = "dragon", label = "Outline and emblem for a portrait dragon", type = "toggle" },
 		{ key = "dress", label = "Class and spec decorations on a Mytikas dragon", type = "toggle" },
 	},
@@ -129,6 +130,16 @@ local function UpdateDragon(force)
 end
 
 ---------------------------------------------------------------------------
+-- Aggro
+---------------------------------------------------------------------------
+
+-- 2 and 3: a creature is attacking the player. The game may keep it secret; its own frame then still shows it.
+local function UpdateAggro()
+	local status = active and db.aggro and UnitThreatSituation and UnitThreatSituation("player") or nil
+	art:SetAlarm(status ~= nil and not Skin.IsSecret(status) and status >= 2)
+end
+
+---------------------------------------------------------------------------
 -- Component
 ---------------------------------------------------------------------------
 
@@ -140,6 +151,7 @@ local function Paint()
 	art.emblem:SetPoint("CENTER", PlayerFrame.PlayerFrameContainer, "TOPLEFT",
 		CENTER_X + EMBLEM.x * artScale, CENTER_Y + EMBLEM.y * artScale)
 	UpdateDragon(true)
+	UpdateAggro()
 end
 
 local function Layout()
@@ -154,6 +166,10 @@ local function Layout()
 			wait = 0
 			UpdateDragon()
 		end)
+		for _, event in ipairs({ "UNIT_THREAT_SITUATION_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do
+			art.frame:RegisterEvent(event)
+		end
+		art.frame:SetScript("OnEvent", UpdateAggro)
 	end
 	if not art then return end
 	art.frame:SetShown(active)

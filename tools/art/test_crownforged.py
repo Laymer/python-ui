@@ -58,7 +58,8 @@ class Crownforged(unittest.TestCase):
         media = {p.relative_to(ROOT) for p in (ROOT / 'Media').rglob('*.tga')}
         media = {p for p in media if p.parts[1] != 'Monsters'}  # new in 0.9.0
         media = {p for p in media if p.name not in ('PortraitDress.tga', 'WindowCrest.tga', 'WindowWrap.tga', 'SlotFrame.tga')}  # newer than the source
-        self.assertEqual(len(media), 797)
+        self.assertEqual(len(media), 798)
+        media.remove(Path('Media/Shared/SmokeFill.tga'))  # new in 1.2.9
         media.remove(Path('Media/Shared/DragonGlow.tga'))  # new in 1.2.6
         media.remove(Path('Media/Shared/ButtonDepth.tga'))  # new in 0.8.0
         media = {p for p in media if p.name != 'ButtonHover.tga'}  # a ring since 0.9.5

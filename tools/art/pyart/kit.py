@@ -3,7 +3,7 @@ import zlib
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-from . import dress, pad
+from . import dress, haze, pad
 from .render import Canvas, over, rgb
 from .shapes import Shape, T, poly
 from .theme import HALF, Pen, render_border
@@ -204,6 +204,7 @@ def shared():
         a = np.maximum(a, g.uniform(.2, .42) * np.exp(-(((x - k * np.sin(q)) * 128) ** 2 + ((y + k * np.cos(q)) * 128) ** 2) / (2 * s * s)))
     out['Motes'] = flat((1, 1, 1), a)
     out['PadGround'] = pad.ground()
+    out['SmokeFill'] = flat((1, 1, 1), haze.fill())
     out['ButtonDepth'] = pad.depth()
     return out
 

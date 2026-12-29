@@ -96,18 +96,49 @@ assert(ground and ground.parent.parent == box and ground.parent.level < box.leve
 assert(ChatFrame1EditBoxLeft.alpha == 0 and ChatFrame1EditBoxFocusLeft.alpha == 0)
 box:UpdateHeader()
 assert(ChatFrame1EditBoxFocusLeft.alpha == 0 and box.ink[2] == .5 and box.insets[1] == 55 and box.font[2] == 14)
-assert(#find(box, "frameBorder") == 8 and #find(box, "windowWrap") == 0 and #find(box, "minimapFlanks") == 2 and #find(box, "barSmoke") == 0)
+-- One piece of the theme's smoke is inside of the bar, the others are around it.
+assert(#find(box, "frameBorder") == 8 and #find(box, "windowWrap") == 0 and #find(box, "minimapFlanks") == 2 and #find(box, "barSmoke") == 1)
 choose("ornate")
 assert(#find(box, "frameBorder") == 0 and #find(box, "windowWrap") >= 8 and #find(box, "minimapFlanks") == 0)
 for _, t in ipairs(find(box, "windowWrap")) do assert(t.w > 0 and t.h > 0 and t.coords[1] < t.coords[2] and t.coords[3] < t.coords[4]) end
 local count, pieces = #frames, #find(box, "windowWrap")
 choose("royal")
-assert(#find(box, "barSmoke") > 0 and #find(box, "minimapFlanks") == 2 and #find(box, "windowWrap") == pieces and #frames == count, "a second pass creates nothing")
+assert(#find(box, "barSmoke") > 1 and #find(box, "minimapFlanks") == 2 and #find(box, "windowWrap") == pieces and #frames == count, "a second pass creates nothing")
 choose("slim")
 assert(#find(box, "frameBorder") == 8 and #find(box, "minimapFlanks") == 0)
 
 -- A light only while the player types.
--- The ground is one plain color of the theme, dark enough for white text, and nothing else lies on it.
+-- Smoke in the color of the theme drifts through the bar, behind the text, and never leaves it.
+local FILL = "Interface\\AddOns\\PythonUI\\Media\\Shared\\SmokeFill.tga"
+local haze = find(box, FILL)
+local art = find(box, "plain")[1].parent
+assert(#haze == 2 and haze[1].color[1] > 5 * haze[1].color[2] and haze[2].color[1] < haze[1].color[1] / 5)
+for _, t in ipairs({haze[1], haze[2], find(box, "barSmoke")[1]}) do
+    assert(t.layer == "BACKGROUND" and t.points.ALL[1] == art and t.color[4] > 0 and t.color[4] <= 1 and not t.gradient and not t.animated)
+end
+local mover
+for _, f in ipairs(frames) do if f.parent == art and f.scripts.OnUpdate then assert(not mover); mover = f end end
+local before = {haze[1].coords[1], haze[2].coords[1]}
+mover.scripts.OnUpdate(mover, 1)
+assert(haze[1].coords[1] ~= before[1] and haze[2].coords[1] ~= before[2])
+for _ = 1, 500 do mover.scripts.OnUpdate(mover, 1.7) end
+for _, t in ipairs(haze) do local a = t.coords; assert(a[1] >= 0 and a[1] < 1 and a[2] > a[1] and a[4] > a[3]) end
+-- As fine in a short bar as in a long one
+local span = haze[1].coords[2] - haze[1].coords[1]
+resize(box, 211, 24)
+assert(math.abs(haze[1].coords[2] - haze[1].coords[1] - span / 2) < .001)
+resize(box, c.secret, c.secret) -- keeps what it had
+assert(math.abs(haze[1].coords[2] - haze[1].coords[1] - span / 2) < .001)
+resize(box, 422, 24)
+db.motion = false
+parts.chatBar:ApplyTheme(theme)
+assert(not mover.scripts.OnUpdate and #find(box, FILL) == 2, "it stands still")
+local smoky = find(box, "plain")[1].plain[1]
+db.motion, db.haze = true, false
+parts.chatBar:ApplyTheme(theme)
+assert(not mover.scripts.OnUpdate and #find(box, FILL) == 0 and #find(box, "barSmoke") == 0 and smoky < find(box, "plain")[1].plain[1])
+
+-- Without the smoke the ground is one plain color of the theme, dark enough for white text, and nothing else lies on it.
 local function lit() return find(box, "plain")[1].plain[1] > .3 end
 local plain = find(box, "plain")[1].plain
 assert(plain[1] > 5 * plain[2] and plain[1] < .4 and plain[4] == 1 and #find(box, "Interface\\Buttons\\WHITE8X8") == 0)

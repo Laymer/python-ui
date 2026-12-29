@@ -3,11 +3,11 @@
 --
 --   local plaque = ns.Plaque.New(parent, { border = 0.36, wrap = 0.2, smoke = 0.3, flanks = 28, sigil = 90, crest = 52, keep = true })
 --       border, smoke, flanks, keep: as in Aura.New. wrap: units per pixel of the large ornaments.
---       solid: the ground is one plain color of the theme
+--       solid: the ground is one plain color of the theme, and with options.haze smoke drifts through it
 --       sigil: largest size of the faint emblem in the ground, crest: size of the medallion on top (nil: none)
 --   plaque.frame                  anchor it, its rectangle is the panel
 --   plaque:Paint(theme, options, scale)
---       design, ornaments, emblem, sigil, crest, smoke, motion, dark or, for a solid ground, fill (its strength, 0 to 1)
+--       design, ornaments, emblem, sigil, crest, smoke, haze, motion, dark or, for a solid ground, fill (its strength, 0 to 1)
 --   plaque:SetLit(lit)            a solid ground gets brighter, as while typing
 --   plaque:SetShown(shown)
 local _, ns = ...
@@ -23,6 +23,16 @@ Plaque.DESIGNS = {
 	{ value = "ornate", label = "Ornate" },
 	{ value = "royal", label = "Royal" },
 }
+-- The smoke inside: two layers of the shared picture, then the theme's own smoke that rises from the lower edge.
+-- Units, seconds. color: strength of the theme's color, or of its own colors.
+local HAZE = {
+	{ width = 260, height = 65, speed = 9, rise = 0.10, riseTime = 23, alpha = 1, color = 0.66 },
+	{ width = 200, height = 50, speed = -13, rise = 0.14, riseTime = 17, alpha = 0.5, color = 0.03 },
+	{ width = 210, speed = 7, alpha = 0.65, color = 0.7, own = true },
+}
+local PALE = 0.5 -- a brighter color than this is dimmed down to it, so that white text stays easy to read
+local OWN_TOP, OWN_BOTTOM = 0.56, 0.955 -- the wisps in barSmoke, see Smoke.lua
+local STEP = 1 / 30
 local THIN = 0.68 -- the border of the slim design, compared with the others
 
 -- windowWrap, as in Windows.lua: the edge is 80 of 512 pixels inside, the corners reach 48 pixels further,
@@ -31,6 +41,7 @@ local WRAP, WRAP_OUT, WRAP_IN, WRAP_TILE = 512, 80, 48, 256
 local FIRST, LAST = (WRAP_OUT + WRAP_IN) / WRAP, 1 - (WRAP_OUT + WRAP_IN) / WRAP
 local CREST_Y = 0.38       -- the medallion stands this part of its size above the edge
 local SIGIL, SHINE = 0.2, 0.07
+local HAZE_SOLID, HAZE_LIT = 0.13, 0.19 -- the same under the smoke
 local SOLID, LIT = 0.26, 0.36 -- strength of the theme's color in a solid ground, and while it is lit
 
 function Plaque.New(parent, style)
@@ -45,7 +56,13 @@ function Plaque.New(parent, style)
 		return texture
 	end
 	self.ground = Ground(2)
-	if not style.solid then
+	if style.solid then
+		self.haze, self.time, self.wait = {}, math.random() * 60, 0
+		for i in ipairs(HAZE) do
+			self.haze[i] = Ground(2 + i)
+			if not HAZE[i].own then self.haze[i]:SetTexture(Aura.MEDIA .. "SmokeFill.tga", "REPEAT", "REPEAT") end
+		end
+	else
 		self.ground:SetTexCoord(0.25, 0.75, 0.25, 0.75) -- the calm middle of windowPanel
 		-- Never animate or fade it: the game then forgets the colors of a gradient and paints them white.
 		self.shine = Ground(4)
@@ -112,12 +129,57 @@ function Plaque:Wrap(path, width, height)
 	for i = used + 1, #self.pieces do self.pieces[i]:Hide() end
 end
 
+-- Runs all the time: no garbage.
+function Plaque:Drift(time)
+	local width, height, speed = self.width or 420, self.height or 24, self.speed
+	for i = 1, #HAZE do
+		local layer, texture = HAZE[i], self.haze[i]
+		local from = (-time * layer.speed * speed / layer.width) % 1
+		if layer.own then
+			texture:SetTexCoord(from, from + width / layer.width, OWN_TOP, OWN_BOTTOM)
+		else
+			local top = 0.5 + layer.rise * math.sin(2 * math.pi * time / layer.riseTime)
+			texture:SetTexCoord(from, from + width / layer.width, top, top + height / layer.height)
+		end
+	end
+end
+
+function Plaque:PaintHaze(theme, options)
+	local shown = options.haze and true or false
+	local r, g, b = Skin.Color(theme, "glow")
+	local dim = math.min(1, PALE / math.max(0.01, 0.2126 * r + 0.7152 * g + 0.0722 * b))
+	local style = Skin.Style(theme)
+	local own = Skin.Texture(theme, "barSmoke")
+	self.hazy, self.speed = shown, style.speed
+	for i, texture in ipairs(self.haze) do
+		local layer = HAZE[i]
+		local c = layer.color
+		if layer.own then
+			texture:SetTexture(own, "REPEAT", "CLAMP")
+			texture:SetVertexColor(c, c, c, layer.alpha * options.fill)
+		else
+			c = c * dim
+			texture:SetVertexColor(r * c, g * c, b * c, layer.alpha * options.fill)
+		end
+		texture:SetShown(shown and (not layer.own or own ~= nil))
+	end
+	self.holder:SetScript("OnUpdate", shown and options.motion and function(_, elapsed)
+		self.time, self.wait = self.time + elapsed, self.wait + elapsed
+		if self.wait < STEP then return end
+		self.wait = self.wait % STEP
+		self:Drift(self.time)
+	end or nil)
+	self:Drift(self.time)
+end
+
 function Plaque:Fit()
 	if not self.path then return end
 	local width, height = self.frame:GetSize()
 	-- The game may keep the size of a tooltip secret. The hollow border needs no numbers.
 	local known = not Skin.IsSecret(width) and not Skin.IsSecret(height)
 	if known and (width <= 4 or height <= 4) then return end
+	if known then self.width, self.height = width, height end
+	if self.hazy then self:Drift(self.time) end
 	local wrapped = known and self.wrapPath ~= nil
 	if wrapped then
 		self:Wrap(self.wrapPath, width, height)
@@ -149,6 +211,7 @@ function Plaque:Paint(theme, options, scale)
 		self.shine:SetGradient("VERTICAL", CreateColor(r, g, b, 0), CreateColor(r, g, b, SHINE))
 	else
 		self.solid = { r, g, b, options.fill }
+		self:PaintHaze(theme, options)
 	end
 	local medallion = Skin.Texture(theme, "windowCrest")
 	if self.sigil then
@@ -171,7 +234,7 @@ function Plaque:SetLit(lit)
 	self.lit = lit and true or false
 	if not self.solid then return end
 	local r, g, b, alpha = unpack(self.solid)
-	local light = self.lit and LIT or SOLID
+	local light = self.hazy and (self.lit and HAZE_LIT or HAZE_SOLID) or self.lit and LIT or SOLID
 	self.ground:SetColorTexture(r * light, g * light, b * light, alpha)
 end
 

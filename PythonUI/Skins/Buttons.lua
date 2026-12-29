@@ -596,6 +596,13 @@ function ButtonSkin.ThemeAll()
 	end
 end
 
+-- visit(button, size of its frame) for every ability button that wears our art
+function ButtonSkin.Each(visit)
+	for button, state in pairs(states) do
+		if state.active and not state.options.covered then visit(button, state.canvas * GLOW_SIZE) end
+	end
+end
+
 local function Detach(button, state)
 	state.active = false
 	SyncAlert(button, state)

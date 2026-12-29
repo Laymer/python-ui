@@ -27,4 +27,7 @@
     <Script file="QuestPage.lua"/>
     <Script file="Upgrade.lua"/>
     <Script file="SpellRanks.lua"/>
+    <Script file="OldRanks.lua"/>
+    <Script file="GoldGoal.lua"/>
+    <Script file="Town.lua"/>
 </Ui>

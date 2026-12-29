@@ -13,16 +13,19 @@ local SETTLE = 0.6              -- buffs often change several at once
 local SOON, LONG = 120, 600     -- a buff of at least LONG seconds is due when SOON are left
 local ICON, GAP, MOST = 34, 14, 3 -- MOST: of the own buffs and of those for the party
 local SURE = 2                  -- seconds a buff of a member must be missing: the game tells them a moment late
+local CROWD = 3                 -- more names than this become a number
 local SLOTS = { main = 16, off = 17 }
 
 local Reminder = {
     id = "buffReminder",
     title = "Buff Reminder",
-    defaults = { enabled = true, scale = 1, height = 120, party = true, resting = false, stay = false, motion = true },
+    defaults = { enabled = true, scale = 1, height = 120, party = true, raid = true, resting = false, stay = false, motion = true },
     options = {
         { key = "height", label = "Distance from the top of the screen", type = "slider", min = 20, max = 400, step = 10 },
         { key = "party", label = "Also when party members need my buffs", type = "toggle",
             tooltip = "For priests, mages, druids and paladins. Names the members nearby who miss a buff that you can cast on them." },
+        { key = "raid", label = "Also when raid members need my buffs", type = "toggle",
+            tooltip = "The same for the whole raid. When many miss a buff, it shows how many instead of their names." },
         { key = "stay", label = "Stay until the buff is back", type = "toggle" },
         { key = "resting", label = "Also in cities and inns", type = "toggle" },
         { key = "motion", label = "Moving smoke and light", type = "toggle" },
@@ -180,11 +183,12 @@ end
 -- { { spell =, name =, soon =, who = { names }, marks = { } }, ... }, and whether a member has to be looked at again.
 -- at once: also what was not missing a moment ago
 function Reminder:Party(now, atOnce)
-    local rules, list, byName, seen, unsure = db.party and ns.PartyBuffs[class], {}, {}, {}, false
+    local raid = ask(IsInRaid)
+    local rules, list, byName, seen, unsure = db[raid and "raid" or "party"] and ns.PartyBuffs[class], {}, {}, {}, false
     if rules and ask(IsInGroup) then
-        for index = 1, 4 do
-            local unit = "party" .. index
-            local buffs = nearby(unit) and readBuffs(unit)
+        for index = 1, raid and 40 or 4 do
+            local unit = (raid and "raid" or "party") .. index
+            local buffs = nearby(unit) and not (raid and ask(UnitIsUnit, unit, "player")) and readBuffs(unit)
             local _, token = UnitClass(unit)
             local guid, who = UnitGUID(unit), buffs and ns:Readable(token) and token and called(unit, token)
             if who and ns:Readable(guid) and guid then
@@ -317,7 +321,8 @@ function Reminder:Show(own, party)
         end
         if item then
             if item.who then
-                lines[#lines + 1] = (item.soon and L.buffPartySoon or L.buffParty):format(table.concat(item.who, ", "), item.name)
+                lines[#lines + 1] = (item.soon and L.buffPartySoon or L.buffParty):format(
+                    #item.who > CROWD and L.buffMany:format(#item.who) or table.concat(item.who, ", "), item.name)
             else
                 names[i], soon = item.name, soon and item.soon
             end
@@ -388,9 +393,11 @@ end
 
 -- Members change their buffs all the time. One look after the first change, however many follow.
 local function lookAtParty()
-    if planned or not (enabled and db.party and ns.PartyBuffs[class]) or InCombatLockdown() then return end
+    if planned or not (enabled and ns.PartyBuffs[class]) or InCombatLockdown() then return end
+    local raid = ask(IsInRaid)
+    if not db[raid and "raid" or "party"] then return end
     planned = true
-    C_Timer.After(1, function()
+    C_Timer.After(raid and 3 or 1, function() -- a raid has ten times as many buffs to read
         planned = false
         if not InCombatLockdown() and GetTime() >= begin then Reminder:Look() end
     end)
@@ -426,11 +433,12 @@ local function layout()
         for _, event in ipairs({ "UNIT_AURA", "UNIT_INVENTORY_CHANGED" }) do
             pcall(events.RegisterUnitEvent, events, event, "player")
         end
-        for index = 1, 4 do
+        for index = 1, 44 do
+            local unit = index <= 4 and "party" .. index or "raid" .. index - 4
             local member = CreateFrame("Frame")
             member:SetScript("OnEvent", lookAtParty)
             for _, event in ipairs({ "UNIT_AURA", "UNIT_IN_RANGE_UPDATE", "UNIT_CONNECTION" }) do
-                pcall(member.RegisterUnitEvent, member, event, "party" .. index)
+                pcall(member.RegisterUnitEvent, member, event, unit)
             end
         end
     end

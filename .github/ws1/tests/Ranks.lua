@@ -108,6 +108,19 @@ again() bar[1] = nil learn(12) assert(not bar[1])
 -- Turned off: nothing changes, also not later for what was learned meanwhile.
 again() db.newRanks = false learn(12) assert(on(1) == 11)
 db.newRanks = true learn() assert(on(1) == 11 and puts == 0)
+-- The list of old ranks that the player asks for, and only what he has chosen changes.
+again() known[12], known[21], known[22] = true, true, true
+bar = {[1]={"spell", 11}, [9]={"spell", 11}, [2]={"spell", 21}, [3]={"spell", 22}, [4]={"macro", 11}, [5]={"spell", c.secret}, [6]={"spell", 30}}
+C_Spell.GetSpellTexture = function(id) return id end
+local list = ns.SpellRanks:Old()
+assert(#list == 2 and list[1].from == "Fire Blast (Rank 1)" and list[1].to == "Fire Blast (Rank 2)" and list[1].icon == 22)
+assert(list[2].old == 11 and list[2].new == 12 and #list[2].slots == 2 and puts == 0)
+cursor = {"item", 5} assert(ns.SpellRanks:Replace(list) == nil and cursor and puts == 0) cursor = nil
+bar[9] = {"spell", 30} -- changed since the list was made
+local names = ns.SpellRanks:Replace({list[2]})
+assert(#names == 1 and names[1] == "Frostbolt (Rank 2)" and on(1) == 12 and on(9) == 30 and on(2) == 21 and not cursor)
+assert(#ns.SpellRanks:Old() == 1)
+broken = true assert(#ns.SpellRanks:Replace(ns.SpellRanks:Old()) == 0) broken = false
 -- A game without these functions
 again() C_SpellBook = nil known[12] = true fire("SPELLS_CHANGED") c:flush() assert(on(1) == 11)
 ns.Components.byID.actionBars, ns.Report = nil, report

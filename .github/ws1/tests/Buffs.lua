@@ -172,7 +172,7 @@ local function member(name, class, ...)
 end
 local partyEvents = {}
 for _, f in ipairs(made) do if f.scripts.OnEvent and f ~= events then partyEvents[#partyEvents+1] = f end end
-assert(#partyEvents == 4)
+assert(#partyEvents == 44)
 local function party(class, key, spells, own, group)
     part:ApplyTheme(theme, class, key)
     book = {}
@@ -238,6 +238,21 @@ assert(not party("DRUID", "BALANCE", {1126, 467}, {"Mark"}, {party2=tank}))
 specs = {party3="FERAL"}
 assert(party("PALADIN", "HOLY", {19742, 19740}, {"Wisdom"}, {party1=member("Anna", "MAGE"), party2=member("Ben", "WARRIOR", "Greater Might"), party3=member("Dora", "DRUID")})
     == "Buff Anna: Wisdom\nBuff Dora: Might")
+-- A raid: names of a few, a number for many, never the player, and a switch of its own.
+IsInRaid = function() return state.IsInRaid or false end
+UnitIsUnit = function(a, b) return a == b or a == "raid1" and b == "player" end
+state.IsInRaid = true
+local function crowd(n) local list = {} for i = 1, n do list["raid" .. i] = member("R" .. i, "MAGE") end return list end
+assert(party("PRIEST", "HOLY", {1243}, {"Fortitude"}, crowd(4)) == "Buff R2, R3, R4: Fortitude")
+assert(party("PRIEST", "HOLY", {1243}, {"Fortitude"}, crowd(40)) == "Buff 39 players: Fortitude")
+for _, f in ipairs(partyEvents) do f.scripts.OnEvent(f, "UNIT_AURA", c.secret) end
+local slow = 0
+for _, timer in ipairs(c.timers) do if timer[1] == 3 then slow = slow + 1 end end
+assert(slow == 1)
+db.party = false assert(party("PRIEST", "HOLY", {1243}, {"Fortitude"}, crowd(2)) == "Buff R2: Fortitude")
+db.party, db.raid = true, false assert(not party("PRIEST", "HOLY", {1243}, {"Fortitude"}, crowd(40)))
+db.raid, state.IsInRaid = true, false
+IsInRaid, UnitIsUnit = nil, nil
 -- Alone, turned off, in a fight, and classes without such buffs
 state.IsInGroup = false
 assert(not party("PRIEST", "HOLY", {1243}, {"Fortitude"}, group()))

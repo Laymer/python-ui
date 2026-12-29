@@ -4,6 +4,7 @@ addon's own Lua files; the rest is placed with the same numbers as in PythonUI/S
 
 hud.py OUTDIR [--open] [THEME_ID ...]    --open: without the background behind the buttons
 hud.py OUTDIR --pages THEME_ID ...       only the stat window, all of its pages
+hud.py OUTDIR --loot THEME_ID ...        all five windows for loot and rolls
 """
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -455,6 +456,112 @@ def hud(tid, opened=False, size=(W, H), ui_scale=1, with_dragon=True, other='DRU
     return image(im)
 
 
+QUALITY = [(.62, .62, .62), (1, 1, 1), (.12, 1, 0), (0, .44, .87), (.64, .21, .93), (1, .5, 0)]
+GOLD = (1, .82, .25)
+
+
+def decorate(im, A, x, y, size, quality, flash, Z):
+    """The icon of an item as in Skins/Loot.lua. x, y: its top left corner."""
+    cx, cy = x + size * Z / 2, y + size * Z / 2
+    put = lambda a, k, add=False, alpha=1: paint(im, a, cx - k * size * Z / 2, cy - k * size * Z / 2, k * size * Z, k * size * Z, add=add, alpha=alpha)
+    if quality > 1:
+        put(tint(shared('ButtonDepth')[:, :256], QUALITY[quality]), 1.48, True, .9)
+    put(ability(quality + int(y) % 5), 1)
+    put(A['buttonBorder'], 128 / 104)
+    if flash:
+        put(A['buttonGlow'], 1.5, True, flash)
+
+
+def loot(out, ids):
+    """For each theme all five windows: loot, need and greed, results, controller list, master looter.
+    The flash at its brightest. Letters and circles stand in for the game's own buttons."""
+    Z = 1.7
+    WIDE, HIGH = 1470, 400
+    im = ground(int(WIDE * Z), int(HIGH * Z * len(ids)))
+    words = []
+
+    def text(s, x, y, col, size=12, anchor='la'):
+        words.append((s, x, y, col, size, anchor))
+
+    def frame(A, c, x, y, w, h, smoke, outset):
+        aura(im, A, c, (x - outset) * Z, (y - outset) * Z, (w + 2 * outset) * Z, (h + 2 * outset) * Z, smoke, plate=True, border=.36, Z=Z)
+
+    def card(q, x, y, w, h):
+        area = im[int(y * Z):int((y + h) * Z), int(x * Z):int((x + w) * Z)]
+        area[:] = area * .6 + np.array(QUALITY[q], np.float32) * .07
+
+    def disc(name, x, y, col, size=32):
+        r = np.hypot(*np.mgrid[-1:1:64j, -1:1:64j])
+        paint(im, np.dstack([(r < .7) * v for v in col] + [r < .7]).astype(np.float32), x * Z, y * Z, size * Z, size * Z)
+        text(name, x + size / 2, y + size / 2, (0, 0, 0), anchor='mm')
+
+    def roll(A, x, y, item, spots):
+        name, q, hint, col, flash, best = item
+        decorate(im, A, (x + 10) * Z, (y + 11) * Z, 34, q, flash, Z)
+        for part, (bx, by) in spots.items():
+            if part == best:
+                paint(im, tint(shared('Halo'), col), (x + bx - 15) * Z, (y + by - 15) * Z, 62 * Z, 62 * Z, add=True, alpha=1 if part == 'need' else .6)
+            disc(part[0].upper(), x + bx, y + by, dict(need=(.9, .75, .5), greed=GOLD).get(part, (.8, .2, .15)))
+        for right, colour in ((193, (0, 0, 0)), (140, (.75, .7, .1))):
+            im[int((y + 57) * Z):int((y + 65) * Z), int((x + 3) * Z):int((x + right) * Z)] = colour
+        lines = wrap(name, 'GameFontNormal', 125, Z)
+        for j, line in enumerate(lines):
+            text(line, x + 60, y + 30 + (j - (len(lines) - 1) / 2) * 12, QUALITY[q], anchor='lm')
+        text(hint, x + 60, y + 50, col, 10, 'lm')
+
+    for n, tid in enumerate(ids):
+        i = next(i for i, t in enumerate(load()) if t.id == tid)
+        A, c, top = art(i), [float(v) for v in light(load()[i])], HIGH * n + 28
+        # Loot
+        x, rows = 30, [('Truefaith Gloves', 4, 'Upgrade', c, 1), ('Archivist Cape', 3, 'On your gear list', c, .6),
+                       ('Green Lens', 2, 'o Sells for 1g 20s', GOLD, 0), ('Runecloth', 1, 'Common', (1, 1, 1), 0)]
+        frame(A, c, x, top, 220, 243, .5, 2)
+        text('Items', x + 110, top + 11, GOLD, anchor='mm')
+        for k, (name, q, hint, col, flash) in enumerate(rows):
+            rx, ry = x + 10, top + 28 + 48 * k
+            card(q, rx, ry, 200, 46)
+            decorate(im, A, (rx + 5) * Z, (ry + 4) * Z, 37, q, flash, Z)
+            text(name, rx + 50, ry + 14, QUALITY[q])
+            text(hint, rx + 196, ry + 2, col, 9, 'ra')
+        # Need and greed
+        rolls = [('Truefaith Vestments of the Owl', 4, 'Upgrade', c, 1, 'need'), ('Cadaverous Belt', 3, 'o Greed: sells for 1g 20s', GOLD, 0, 'greed'),
+                 ('Green Lens of Healing', 2, 'Upgrade at level 24', c, .6, None)]
+        for k, item in enumerate(rolls):
+            y = top + 6 + 100 * k
+            frame(A, c, 300, y, 277, 67, .42, 4)
+            roll(A, 300, y, item, dict(need=(202, 7), greed=(202, 34), Pass=(240, 5)))
+        # Results of the rolls
+        x = 630
+        frame(A, c, x, top, 261, 330, .6, 2)
+        text('Loot Rolls', x + 130, top + 11, GOLD, anchor='mm')
+        for k, (name, q, winner) in enumerate((('Truefaith Vestments', 4, 'Mira 94'), ('Cadaverous Belt', 3, 'Toran 61'), ('Green Lens', 2, 'Mira 12'))):
+            rx, ry = x + 16, top + 96 + 64 * k
+            card(q, rx, ry, 218, 58)
+            decorate(im, A, (rx + 6) * Z, (ry + 5) * Z, 48, q, 0, Z)
+            text(name, rx + 60, ry + 8, QUALITY[q])
+            text(winner, rx + 211, ry + 38, (.3, 1, .3), 12, 'ra')
+        # List of the controller
+        x = 940
+        frame(A, c, x, top, 300, 45 + 75 * 3, .6, 2)
+        text('Loot Rolls', x + 150, top + 11, GOLD, anchor='mm')
+        for k, item in enumerate(rolls):
+            rx, ry = x + 11, top + 31 + 75 * k
+            im[int(ry * Z):int((ry + 67) * Z), int(rx * Z):int((rx + 277) * Z)] *= .65
+            roll(A, rx, ry, item, dict(need=(216, 34), greed=(198, 7), Pass=(242, 7)))
+        # Master looter
+        x = 1250 + 20
+        frame(A, c, x, top, 180, 63 + 23 * 5, .5, 2)
+        decorate(im, A, (x + 14) * Z, (top + 29) * Z, 28, 4, 0, Z)
+        text('Truefaith Vestments', x + 50, top + 43, QUALITY[4], 10, 'lm')
+        for k, name in enumerate(('Mira', 'Toran', 'Selwyn', 'Brakka', 'Ondre')):
+            text(name, x + 18, top + 73 + 23 * k, (1, .96, .41), 12, 'lm')
+    pic = image(im)
+    d = ImageDraw.Draw(pic)
+    for s, x, y, col, size, anchor in words:
+        d.text((x * Z, y * Z), s, fill=tuple(int(255 * v) for v in col), font=ImageFont.load_default(size * Z), anchor=anchor, stroke_width=1, stroke_fill='black')
+    pic.save(out / 'loot.png')
+
+
 def pages(out, ids):
     """All pages of the window, long enough to read all of the text."""
     im = ground(len(PAGES) * len(ids) * 370, 1130)
@@ -468,6 +575,8 @@ def pages(out, ids):
 def job(a):
     if len(a) == 1:
         return zoo(*a)
+    if len(a) == 4:
+        return loot(*a[:2])
     if len(a) == 2:
         return pages(*a)
     tid, out, opened = a
@@ -483,4 +592,4 @@ if __name__ == '__main__':
     out.mkdir(parents=True, exist_ok=True)
     ids = args[1:] or [t.id for t in load() if t.key != 'DEFAULT']
     with ProcessPoolExecutor(min(WORKERS, 8)) as p:
-        list(p.map(job, [(out,)] if '--monsters' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))
+        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out,)] if '--monsters' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))

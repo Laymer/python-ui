@@ -33,6 +33,8 @@ ns.L = {
     enchantModes = { cat = "Cat", tank = "Bear" },
     enchantShield = "Off hand or shield",
     buffMissing = "Rebuff: %s", buffSoon = "Running out: %s", buffPoison = "Poison", buffMain = "%s on the main hand", buffOff = "%s on the off hand",
+    lootUpgrade = "Upgrade", lootLater = "Upgrade at level %d", lootList = "On your gear list",
+    lootGreed = "Greed: sells for %s", lootSell = "Sells for %s",
     newer = "Unsupported database version. Using temporary settings.",
     temporary = "Character unavailable. Using temporary settings.",
     invalid = "Invalid or duplicate registration", unavailable = "Settings unavailable",

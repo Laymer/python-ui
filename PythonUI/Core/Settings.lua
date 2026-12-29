@@ -36,7 +36,7 @@ local function control(category, variable, option, getter, setter)
     local setting = Settings.RegisterProxySetting(category, variable, type(option.default),
         option.label, option.default, getter, setter)
     if option.type == "toggle" then
-        Settings.CreateCheckbox(category, setting)
+        Settings.CreateCheckbox(category, setting, option.tooltip)
     elseif option.type == "slider" then
         local options = Settings.CreateSliderOptions(option.min, option.max, option.step)
         if option.key == "scale" then

@@ -62,8 +62,9 @@ class Dress:
 
     # --- parts -------------------------------------------------------------
     def spine(self, fn, angs, r=OUTER - 3, s=.5, rot=0):
+        """Smaller where the wing lies next to the body, so that the wing stays in sight."""
         for a in angs:
-            fn(self.ring(a, r, s, rot), self.g)
+            fn(self.ring(a, r, s * (.66 if 200 < a < 302 else 1), rot), self.g)
 
     def bands(self, mat, angs, w=7, slant=7, trim=None, eng=()):
         for a in angs:

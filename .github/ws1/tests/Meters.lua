@@ -204,6 +204,9 @@ local function look()
             end
         end
     end
+    local ring
+    for _, t in ipairs(own.textures) do if t.path == "portraitRing" then ring = t end end
+    assert(ring.shown == not dress and near(ring.w, 136 * (outline > 0 and 1.27 or dress and 1.06 or ring.w / 136)))
     return dress, emblem, outline
 end
 local function dragon(path, w, h)

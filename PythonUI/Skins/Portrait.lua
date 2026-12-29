@@ -19,7 +19,7 @@ local EMBLEM = { size = 58, x = -3, y = -46 }
 -- portraitDress is drawn for the dragon of Mytikas: as large as its picture, and this part of the size
 -- further up and left (OFFSET in tools/art/pyart/dress.py).
 local DRESS_SHIFT = 28 / 256
-local BEHIND = 0.55 -- the ring is this bright behind a decorated dragon, which has the same colors
+local DRESSED_FIT = 1.06 -- light and smoke end just outside of a decorated dragon
 
 local Portrait = {
 	id = "portrait",
@@ -39,6 +39,7 @@ local enabled, active = false, false
 local artScale = 1
 local art
 local dragon -- the texture that is being outlined
+local dressed = false -- it wears our decorations
 
 local function CreateArt()
 	local result = UnitArt.New(PlayerFrame, { x = CENTER_X, y = CENTER_Y, bars = BARS })
@@ -96,8 +97,6 @@ end
 
 local function Dress(found)
 	local file = found and db.dress and IsMytikas(found) and Skin.Texture(theme, "portraitDress")
-	local light = file and BEHIND or 1
-	art.ring:SetVertexColor(light, light, light)
 	art.dress:SetShown(file and true or false)
 	if not file then return false end
 	local width, height = found:GetWidth(), found:GetHeight()
@@ -110,14 +109,15 @@ end
 
 -- Everything sits around the middle of the portrait, wider around a dragon.
 local function Size()
-	art:Resize(artScale * (dragon and UnitArt.DRAGON_FIT or 1))
+	art:Resize(artScale * (dressed and DRESSED_FIT or dragon and UnitArt.DRAGON_FIT or 1))
 end
 
 local function UpdateDragon(force)
 	local found = active and (db.dragon or db.dress) and FindDragon() or nil
 	if found == dragon and not force then return end
 	dragon = found
-	local dressed = Dress(found)
+	dressed = Dress(found)
+	art.ring:SetShown(db.ornament and not dressed) -- behind the decorations it only made a tangle
 	local emblem = found ~= nil and db.dragon and db.ornament and not dressed -- the decorations have their own
 	art.emblem:SetShown(emblem)
 	art.front:SetShown(emblem or dressed)

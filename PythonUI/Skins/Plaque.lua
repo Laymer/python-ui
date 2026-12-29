@@ -3,11 +3,12 @@
 --
 --   local plaque = ns.Plaque.New(parent, { border = 0.36, wrap = 0.2, smoke = 0.3, flanks = 28, sigil = 90, crest = 52, keep = true })
 --       border, smoke, flanks, keep: as in Aura.New. wrap: units per pixel of the large ornaments.
+--       solid: the ground is one plain color of the theme
 --       sigil: largest size of the faint emblem in the ground, crest: size of the medallion on top (nil: none)
 --   plaque.frame                  anchor it, its rectangle is the panel
 --   plaque:Paint(theme, options, scale)
---       design, ornaments, emblem, sigil, crest, smoke, motion, dark (strength of the ground, 0 to 1)
---   plaque:SetLit(lit)            a light from below, as while typing
+--       design, ornaments, emblem, sigil, crest, smoke, motion, dark or, for a solid ground, fill (its strength, 0 to 1)
+--   plaque:SetLit(lit)            a solid ground gets brighter, as while typing
 --   plaque:SetShown(shown)
 local _, ns = ...
 local Skin, Aura = ns.Skin, ns.Aura
@@ -29,7 +30,8 @@ local THIN = 0.68 -- the border of the slim design, compared with the others
 local WRAP, WRAP_OUT, WRAP_IN, WRAP_TILE = 512, 80, 48, 256
 local FIRST, LAST = (WRAP_OUT + WRAP_IN) / WRAP, 1 - (WRAP_OUT + WRAP_IN) / WRAP
 local CREST_Y = 0.38       -- the medallion stands this part of its size above the edge
-local SIGIL, SHINE, LIT = 0.2, 0.07, 0.2
+local SIGIL, SHINE = 0.2, 0.07
+local SOLID, LIT = 0.26, 0.36 -- strength of the theme's color in a solid ground, and while it is lit
 
 function Plaque.New(parent, style)
 	local aura = Aura.New(parent, { border = style.border, smoke = style.smoke, flanks = style.flanks, keep = style.keep })
@@ -43,19 +45,18 @@ function Plaque.New(parent, style)
 		return texture
 	end
 	self.ground = Ground(2)
-	self.ground:SetTexCoord(0.25, 0.75, 0.25, 0.75) -- the calm middle of windowPanel
+	if not style.solid then
+		self.ground:SetTexCoord(0.25, 0.75, 0.25, 0.75) -- the calm middle of windowPanel
+		-- Never animate or fade it: the game then forgets the colors of a gradient and paints them white.
+		self.shine = Ground(4)
+		self.shine:SetTexture("Interface\\Buttons\\WHITE8X8")
+		self.shine:SetBlendMode("ADD")
+	end
 	if style.sigil then
 		self.sigil = frame:CreateTexture(nil, "BACKGROUND", nil, 3)
 		self.sigil:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -3, 3)
 		self.sigil:SetAlpha(SIGIL)
 	end
-	self.shine, self.light = Ground(4), Ground(5)
-	for _, texture in ipairs({ self.shine, self.light }) do
-		texture:SetTexture("Interface\\Buttons\\WHITE8X8")
-		texture:SetBlendMode("ADD")
-	end
-	self.light:Hide()
-	self.pulse = Aura.Pulse(self.light)
 
 	local holder = CreateFrame("Frame", nil, frame)
 	holder:EnableMouse(false)
@@ -134,7 +135,6 @@ function Plaque:Paint(theme, options, scale)
 	self.path = Skin.Texture(theme, "frameBorder")
 	self.wrapPath = options.ornaments and Skin.Texture(theme, "windowWrap") or nil
 	self.wrapScale = self.style.wrap * scale
-	self.motion = options.motion and true or false
 
 	local aura = self.aura
 	aura:SetScale(scale * (options.design == "slim" and THIN or 1))
@@ -142,8 +142,14 @@ function Plaque:Paint(theme, options, scale)
 	aura:Paint(theme, { motion = options.motion, smoke = options.smoke and true or false, flanks = options.emblem })
 	for _, texture in ipairs(aura.flanks or {}) do texture:SetSize(self.style.flanks * scale, self.style.flanks * scale) end
 
-	self.ground:SetTexture(Skin.Texture(theme, "windowPanel"))
-	self.ground:SetAlpha(options.dark)
+	local r, g, b = Skin.Color(theme, "glow")
+	if self.shine then
+		self.ground:SetTexture(Skin.Texture(theme, "windowPanel"))
+		self.ground:SetAlpha(options.dark)
+		self.shine:SetGradient("VERTICAL", CreateColor(r, g, b, 0), CreateColor(r, g, b, SHINE))
+	else
+		self.solid = { r, g, b, options.fill }
+	end
 	local medallion = Skin.Texture(theme, "windowCrest")
 	if self.sigil then
 		self.sigil:SetTexture(medallion)
@@ -157,18 +163,16 @@ function Plaque:Paint(theme, options, scale)
 		self.crest:SetPoint("CENTER", self.holder, "TOP", 0, size * CREST_Y)
 		self.crest:SetShown(options.crest and medallion ~= nil)
 	end
-	local r, g, b = Skin.Color(theme, "glow")
-	self.shine:SetGradient("VERTICAL", CreateColor(r, g, b, 0), CreateColor(r, g, b, SHINE))
-	self.light:SetGradient("VERTICAL", CreateColor(r, g, b, Skin.Light(LIT)), CreateColor(r, g, b, 0))
-	Aura.SetPulse(self.pulse, 0.6, 1, Skin.Style(theme).seconds)
 	self:SetLit(self.lit)
 	self:Fit()
 end
 
 function Plaque:SetLit(lit)
 	self.lit = lit and true or false
-	self.light:SetShown(self.lit)
-	Aura.Play(self.pulse, self.lit and self.motion)
+	if not self.solid then return end
+	local r, g, b, alpha = unpack(self.solid)
+	local light = self.lit and LIT or SOLID
+	self.ground:SetColorTexture(r * light, g * light, b * light, alpha)
 end
 
 function Plaque:SetBorderAlpha(alpha)

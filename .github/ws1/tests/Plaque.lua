@@ -91,7 +91,7 @@ local box, second = editbox("ChatFrame1EditBox"), nil
 box:UpdateHeader()
 parts.chatBar:ApplyTheme(theme)
 resize(box, 422, 24)
-local ground = find(box, "windowPanel")[1]
+local ground = find(box, "plain")[1]
 assert(ground and ground.parent.parent == box and ground.parent.level < box.level, "the art covers the text")
 assert(ChatFrame1EditBoxLeft.alpha == 0 and ChatFrame1EditBoxFocusLeft.alpha == 0)
 box:UpdateHeader()
@@ -107,7 +107,10 @@ choose("slim")
 assert(#find(box, "frameBorder") == 8 and #find(box, "minimapFlanks") == 0)
 
 -- A light only while the player types.
-local function lit() return #find(box, "Interface\\Buttons\\WHITE8X8") == 2 end
+-- The ground is one plain color of the theme, dark enough for white text, and nothing else lies on it.
+local function lit() return find(box, "plain")[1].plain[1] > .3 end
+local plain = find(box, "plain")[1].plain
+assert(plain[1] > 5 * plain[2] and plain[1] < .4 and plain[4] == 1 and #find(box, "Interface\\Buttons\\WHITE8X8") == 0)
 assert(not lit())
 box.focus = true; box.scripts.OnEditFocusGained(box); assert(lit())
 box.focus = false; box.scripts.OnEditFocusLost(box); assert(not lit())
@@ -144,11 +147,11 @@ parts.chatBar:ApplyTheme(theme)
 local third = editbox("ChatFrame3EditBox")
 CHAT_FRAMES[3] = "ChatFrame3"
 ChatFrameUtil.ActivateChat(third)
-assert(#find(second, "windowPanel") == 1 and #find(third, "windowPanel") == 1)
+assert(#find(second, "plain") == 1 and #find(third, "plain") == 1)
 
 -- Off: everything as it was.
 parts.chatBar:SetEnabled(false)
-assert(#find(box, "windowPanel") == 0 and ChatFrame1EditBoxLeft.alpha == 1 and box.font[2] == 20 and box.header.font[2] == 20)
+assert(#find(box, "plain") == 0 and ChatFrame1EditBoxLeft.alpha == 1 and box.font[2] == 20 and box.header.font[2] == 20)
 box:UpdateHeader()
 assert(ChatFrame1EditBoxFocusLeft.alpha == 1 and box.font[2] == 20, "hooks must rest while it is off")
 
@@ -158,9 +161,9 @@ box.background = new(box)
 local fresh = editbox("ChatFrame4EditBox")
 CHAT_FRAMES[4] = "ChatFrame4"
 parts.chatBar:SetEnabled(true)
-assert(box.background.alpha == 0 and #find(box, "windowPanel") == 1 and #find(fresh, "windowPanel") == 0)
+assert(box.background.alpha == 0 and #find(box, "plain") == 1 and #find(fresh, "plain") == 0)
 parts.chatBar:ApplyTheme({colors={}, textures={}})
-assert(box.background.alpha == 1 and #find(box, "windowPanel") == 0)
+assert(box.background.alpha == 1 and #find(box, "plain") == 0)
 
 -- Tooltips
 local function tooltip(worn)

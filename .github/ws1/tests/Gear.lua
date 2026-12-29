@@ -49,6 +49,12 @@ faction = c.secret -- not readable: no error
 assert(ns:GearList("ROGUE", "SUBTLETY", "pve", "first").head)
 faction = "Horde"
 
+local create, listeners = CreateFrame, {}
+CreateFrame = function(...)
+    local f = create(...)
+    f.RegisterEvent = function(_, event) if event == "GET_ITEM_INFO_RECEIVED" then listeners[#listeners + 1] = f end end
+    return f
+end
 PythonUIDB = nil
 c.class = "ROGUE"
 c:event("ADDON_LOADED", "PythonUI")
@@ -77,7 +83,6 @@ C_Item = {
     GetItemIconByID = function(item) return item end,
 }
 ITEM_QUALITY_COLORS = {[4] = {r=.6, g=.2, b=.9}}
-local events
 for _, spot in ipairs(page.spots) do assert(spot.item) end
 local function equip(items)
     wearing = items
@@ -88,6 +93,18 @@ assert(equip({[1] = list.head}) == 1 and texts():match(ns.L.gearWorn))
 names[1], names[list.head] = "Same", "Same"
 assert(equip({[1] = 1}) == 1)
 names[1], names[list.head] = nil, nil
+-- The page is drawn again when an item arrives, also a worn one, but not for an item that the game cannot load:
+-- each drawing would ask for it again, without an end.
+local function received(item, success)
+    c:flush()
+    for _, f in ipairs(listeners) do f.scripts.OnEvent(f, "GET_ITEM_INFO_RECEIVED", item, success) end
+    return c:flush()
+end
+equip({[1] = 1})
+assert(received(list.head, true) == 1 and received(987654, true) == 0)
+assert(received(list.head, false) == 0, "asks forever")
+assert(received(1, true) == 1, "a worn item")
+CreateFrame = create
 assert(equip({[12] = list.ring1}) == 1)
 -- One ring never counts for two places.
 local pve, a, b, d = ns.GearList, list.head, later.head, list.chest

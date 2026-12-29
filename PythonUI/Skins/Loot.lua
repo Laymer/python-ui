@@ -523,8 +523,9 @@ local function InstallHooks()
 	for _, event in ipairs({ "LOOT_OPENED", "LOOT_SLOT_CHANGED", "GET_ITEM_INFO_RECEIVED", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP" }) do
 		pcall(events.RegisterEvent, events, event)
 	end
-	events:SetScript("OnEvent", function(_, event)
-		if enabled and (event ~= "GET_ITEM_INFO_RECEIVED" or waiting) then Soon() end
+	events:SetScript("OnEvent", function(_, event, _, success)
+		-- An item that cannot be loaded would be asked for again and again.
+		if enabled and (event ~= "GET_ITEM_INFO_RECEIVED" or waiting and success ~= false) then Soon() end
 	end)
 end
 

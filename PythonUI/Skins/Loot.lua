@@ -13,6 +13,7 @@ local GLOW = 1.5              -- the flash reaches beyond the button frame
 local LIGHT = 0.24            -- the light of the quality, beyond the icon
 local FLASH = { 0.2, 1, 0.55 } -- from, to, seconds
 local RING, RINGS = 48, "Interface\\AddOns\\PythonUI\\Media\\Resources\\" -- around the picture of a button (tools/art/resources.py)
+local SWELL, PALE = { 0.05, 0.6, 0.7 }, 0.2 -- of the light around a roll button: from, to, seconds; how much white is in it
 local GOLD = { 1, 0.82, 0.25 }
 local STACK = 100             -- from one roll window to the next, as in GroupLootContainer
 local COIN = "|TInterface\\MoneyFrame\\UI-GoldIcon:0|t "
@@ -124,17 +125,38 @@ local function PaintItem(item, quality)
 	if color then item.light:SetVertexColor(color.r, color.g, color.b, 0.9) end
 end
 
--- A ring of light around the button that fits best, in the outline of its dice or its coin
+-- Rings of light around the button that fits best, in the outline of its dice or its coin: one shines all the
+-- time, a paler one on top of it swells and fades.
 local function ButtonLight(item, name, file, button)
-	if not item[name] then
-		local light = item.front:CreateTexture(nil, "ARTWORK")
-		light:SetTexture(RINGS .. file)
-		light:SetBlendMode("ADD")
-		Center(light, button, RING)
-		item[name], item[name .. "Pulse"] = light, Aura.Pulse(light)
-		Aura.SetPulse(item[name .. "Pulse"], unpack(FLASH))
+	local light = item[name]
+	if not light then
+		light = {}
+		for i = 1, 2 do
+			local ring = item.front:CreateTexture(nil, "ARTWORK", nil, i)
+			ring:SetTexture(RINGS .. file)
+			ring:SetBlendMode("ADD")
+			Center(ring, button, RING)
+			light[i] = ring
+		end
+		light.pulse = Aura.Pulse(light[2])
+		Aura.SetPulse(light.pulse, unpack(SWELL))
+		item[name] = light
 	end
-	return item[name]
+	return light
+end
+
+-- color: nil for no light
+local function Shine(light, color)
+	for i, ring in ipairs(light) do
+		ring:SetShown(color ~= nil)
+		if color then
+			local white = i == 2 and PALE or 0
+			ring:SetVertexColor(color[1] + (1 - color[1]) * white, color[2] + (1 - color[2]) * white, color[3] + (1 - color[3]) * white)
+		end
+	end
+	local moving = color ~= nil and db.motion
+	Aura.Play(light.pulse, moving)
+	if not moving then light[2]:SetAlpha(0.35) end
 end
 
 local function Light(texture, pulse, color, flash)
@@ -248,8 +270,8 @@ local function PaintRoll(window)
 	local buttons = window.LootButtonContainer
 	if not buttons then return end
 	local kind = verdict and verdict.kind
-	Light(ButtonLight(item, "need", "RollNeed.tga", buttons.NeedButton), item.needPulse, kind == "upgrade" and need and color or nil, true)
-	Light(ButtonLight(item, "greed", "RollGreed.tga", buttons.GreedButton), item.greedPulse, kind == "sell" and greed and color or nil, false)
+	Shine(ButtonLight(item, "need", "RollNeed.tga", buttons.NeedButton), kind == "upgrade" and need and color or nil)
+	Shine(ButtonLight(item, "greed", "RollGreed.tga", buttons.GreedButton), kind == "sell" and greed and color or nil)
 end
 
 -- Who won what
@@ -511,9 +533,11 @@ local function Clear()
 	for _, item in pairs(items) do
 		item.light:Hide()
 		item.border:Hide()
-		for name in pairs({ glow = true, need = true, greed = true, card = true }) do
+		for name in pairs({ glow = true, card = true }) do
 			if item[name] then item[name]:Hide() end
 		end
+		if item.need then Shine(item.need, nil) end
+		if item.greed then Shine(item.greed, nil) end
 		if item.hint then item.hint:SetText("") end
 	end
 	ledger:RestoreAll()

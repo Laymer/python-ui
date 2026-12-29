@@ -324,9 +324,9 @@ def roll_ring(name):
     inside = c.raster(Shape([spline([(x * k, y * k) for x, y in OUTLINE[name]], closed=True)]))
     d = ndi.distance_transform_edt(~inside) - ndi.distance_transform_edt(inside)
     d = ndi.gaussian_filter(d, 6).reshape(ROLL[1], 4, ROLL[0], 4).mean((1, 3)) / 4 / k  # units outside of the picture
-    rim = np.clip((d + .3) / .5, 0, 1) * np.clip((2.1 - d) / .6, 0, 1)
-    glow = np.where(d > 0, .5 * np.exp(-(np.clip(d - 1, 0, None) / 2.6) ** 1.4), 0)
-    return flat((1, 1, 1), np.maximum(rim, glow) * np.clip((8.5 - d) / 2, 0, 1))
+    rim = np.clip((d + .3) / .5, 0, 1) * np.clip((2.7 - d) / .8, 0, 1)
+    glow = np.where(d > 0, .8 * np.exp(-(np.clip(d - 1.6, 0, None) / 3.6) ** 1.3), 0)
+    return flat((1, 1, 1), np.maximum(rim, glow) * np.clip((9.6 - d) / 3, 0, 1))
 
 
 JOBS = {f'Power_{i}': (power, i) for i in RELIEF} | {f'Point_{i}': (point, i) for i in POINTS} | {

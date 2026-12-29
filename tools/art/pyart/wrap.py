@@ -299,7 +299,7 @@ def crown(th, w):
     return s.finish()
 
 
-def portrait(th, w):
+def portrait(th, w, rail=(-14, 12)):
     """Around the player portrait: 512 pixels are 136 units, the round frame ends at 36 units."""
     s = Halo(th, 'portrait', 138, 1.55, 118, 1.35, 180)
     s.railed = True
@@ -307,7 +307,7 @@ def portrait(th, w):
     base = s.finish()
     r = Halo(th, 'portraitrail', 138, 1, 118)
     r.railed = True
-    Surface.rail(r, w.rail, -14, 12, 3, 7, bevel=9)
+    Surface.rail(r, w.rail, *rail, 3, 7, bevel=9)
     a = over(r.finish(), base)
     c = Canvas(512, 512, 2, th.id + 'pe')
     th.emblem(Pen(c, at(-38, 146, 1.35)))

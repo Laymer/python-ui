@@ -4,7 +4,7 @@
 
 Python UI for WoW Forever 1.60.1 selects a theme and stat priorities from the character’s committed talents. A unique positive leader wins. A tie or an empty build selects the class default. The addon supports all nine classes and 27 specializations.
 
-The addon wraps the main action bar, and every bar stacked on it, in themed art with moving smoke, from black smoke and blood to vines or ice. Side bars, bags, micro menu, chat windows, experience bars, damage meters (the one of the game and Details!), the whole player frame, the target frame of other players and the minimap match it, and so do the controller bars of the game. A movable window lists the stats your specialization wants, why each one matters and which ones to skip, for PvE and PvP, a third page shows where your class farms gold, and a fourth recommends an item for every slot. It ships with 27 specialization themes and nine class defaults. See [player frames and damage meters](tools/art/preview/H_frames.jpg), [the whole interface](tools/art/preview/F_interface_subtlety.jpg), [preview the 0.5.0 themes](tools/art/preview/D_stacked.png) or see [the smoke move](tools/art/preview/E_motion_subtlety.gif).
+The addon wraps the main action bar, and every bar stacked on it, in themed art with moving smoke, from black smoke and blood to vines or ice. Side bars, bags, micro menu, chat windows, experience bars, damage meters (the one of the game and Details!), the whole player frame, the target frame of other players and enemies and the minimap match it, and so do the controller bars of the game. A movable window lists the stats your specialization wants, why each one matters and which ones to skip, for PvE and PvP, a third page shows where your class farms gold, a fourth recommends an item for every slot, and a fifth the best enchants. When a buff of your specialization is missing, a reminder fades in at the top of the screen. It ships with 27 specialization themes and nine class defaults. See [player frames and damage meters](tools/art/preview/H_frames.jpg), [the whole interface](tools/art/preview/F_interface_subtlety.jpg), [preview the 0.5.0 themes](tools/art/preview/D_stacked.png) or see [the smoke move](tools/art/preview/E_motion_subtlety.gif).
 
 ## Crownforged Warriors
 
@@ -16,14 +16,14 @@ Arms carries the greatsword and crimson standards, Fury pairs twin axes with a b
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 0.8.0 release notes](docs/release/0.8.0.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 0.9.0 release notes](docs/release/0.9.0.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
 - Open **Settings → AddOns → Python UI** with `/pythonui`. Select Automatic, Class default or a specialization. The choice follows the current dual-spec slot. The action bars, minimap, player frame, damage meters, window and the art around bags, menu, chat and experience bars each have their own page below it, where you adjust or disable them.
 - With a controller, turn on the interface of the game under **Options → Gameplay → Gamepad**. Its action bars take the theme by themselves; **Themed controller bars** in the action bar settings switches that off. See [the 0.5.0 controller overview](tools/art/preview/G_controller.jpg).
 - The stat window opens in the upper left corner, or below the button list of the controller interface. Its − button folds it into its title, + opens it again.
-- The tabs **PvE**, **PvP**, **Gold** and **Gear** switch its pages. The window remembers the last one.
+- The tabs **PvE**, **PvP**, **Gold**, **Gear** and **Enchants** switch its pages. The window remembers the last one.
 - Unlock the Spec Window to drag its header outside combat. Reset position restores automatic placement. Component preferences and positions follow the character.
 - Choose a variant when prompted. Scroll with the mouse wheel for the full list. Select **Show source** for the date, game version and guide. The level-60 preview is optional when no leveling list applies.
 - Run `/pythonui status` for the build, class, active configuration, totals, override, theme, fallback and pending state. During combat the last requested settings take effect once combat ends.
@@ -52,5 +52,6 @@ For full client testing, install the complete `PythonUI` directory and follow th
 - [Controller bars of the game](docs/research/ws2-controller.md)
 - [PvP stats and gold farms, with sources](docs/research/ws1-pvp-and-gold.md)
 - [Gear recommendations, with sources](docs/research/gear.md)
+- [Enchants](docs/research/enchants.md) and [buff reminder](docs/research/buffs.md)
 - [Glade UI research](docs/research/ws1-glade-ui.md)
 - [Laymer on CurseForge](https://www.curseforge.com/members/laymer/projects)

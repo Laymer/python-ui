@@ -8,6 +8,7 @@
 --       place.mirrored     the portrait is at the right end
 --   art:Paint(theme, { bars =, ornament =, motion = }, scale)
 --   art:Resize(scale)      without the frame around the bars, which always fits
+--   art:Outline(dragon, r, g, b)   a glowing outline around a picture of the frame, nil: none
 --   art.frame              all of it
 local _, ns = ...
 local Skin, Aura = ns.Skin, ns.Aura
@@ -24,6 +25,9 @@ local SMOKE = {
 	{ size = 134, seconds = 29, alpha = 0.6, mirrored = true },
 }
 local BAR_SMOKE = 0.4
+local DRAGON_RIM = 2       -- width of the glowing outline
+local DRAGON_LIGHT = 0.5   -- eight copies add up, more would turn every color white
+UnitArt.DRAGON_FIT = 1.27  -- the art grows by this much, so that it frames the dragon
 
 function UnitArt.New(host, place)
 	-- Same level as the unit frame itself: behind the portrait, its ring, the bars and any dragon.
@@ -63,7 +67,38 @@ function UnitArt.New(host, place)
 	bars.frame:SetPoint("TOPLEFT", host, "TOPLEFT", box.left, box.top)
 	bars.frame:SetPoint("BOTTOMRIGHT", host, "TOPLEFT", box.right, box.bottom)
 	self.bars = bars
+
+	-- The dragon's own shape, shifted in eight directions, forms the outline.
+	local rim = CreateFrame("Frame", nil, frame)
+	rim:EnableMouse(false)
+	rim:SetAllPoints(frame)
+	rim:SetFrameLevel(frame:GetFrameLevel())
+	rim:Hide()
+	self.rim, self.outline = rim, {}
+	for i = 1, 8 do
+		local texture = rim:CreateTexture(nil, "BORDER", nil, 0)
+		texture:SetBlendMode("ADD")
+		texture:SetDesaturated(true)
+		self.outline[i] = texture
+	end
+	self.rimPulse = Aura.Pulse(rim)
 	return self
+end
+
+function UnitArt:Outline(dragon, r, g, b)
+	self.rim:SetShown(dragon ~= nil)
+	if not dragon then return end
+	local atlas = dragon:GetAtlas()
+	for i, texture in ipairs(self.outline) do
+		if atlas then texture:SetAtlas(atlas) else texture:SetTexture(dragon:GetTexture()) end
+		texture:SetTexCoord(dragon:GetTexCoord()) -- may be mirrored
+		local angle = i * math.pi / 4
+		local x, y = math.cos(angle) * DRAGON_RIM, math.sin(angle) * DRAGON_RIM
+		texture:ClearAllPoints()
+		texture:SetPoint("TOPLEFT", dragon, "TOPLEFT", x, y)
+		texture:SetPoint("BOTTOMRIGHT", dragon, "BOTTOMRIGHT", x, y)
+		texture:SetVertexColor(r, g, b, DRAGON_LIGHT)
+	end
 end
 
 function UnitArt:Resize(scale)
@@ -79,6 +114,8 @@ function UnitArt:Paint(theme, options, scale)
 	self.halo:SetAlpha((style.low + style.high) / 2)
 	Aura.SetPulse(self.pulse, style.low, style.high, style.seconds)
 	Aura.Play(self.pulse, options.motion)
+	Aura.SetPulse(self.rimPulse, 0.4 + style.low / 2, 1, style.seconds)
+	Aura.Play(self.rimPulse, options.motion)
 	self.sparks:SetVertexColor(r, g, b)
 	self.sparks:SetShown(options.motion and style.motes and true or false)
 	Aura.Play(self.sparkTurn, options.motion)

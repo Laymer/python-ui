@@ -43,6 +43,7 @@ for name in ([[EnableMouse SetAllPoints SetBlendMode SetLooping SetSmoothing Set
     SetDegrees SetVertexColor SetTextureSliceMargins SetTextureSliceMode SetGradient SetAlpha RegisterEvent SetFrameStrata]]):gmatch("%S+") do
     object[name] = function() end
 end
+function object:SetVertexColor(...) self.color = {...} end
 function object:CreateTexture() local t = new(self); self.textures[#self.textures+1] = t; return t end
 function object:CreateAnimationGroup() return new(self) end
 function object:CreateAnimation() return new(self) end
@@ -50,6 +51,10 @@ function object:Play() self.playing = true end
 function object:Stop() self.playing = false end
 function object:IsPlaying() return self.playing end
 function object:Show() self.shown = true end
+function object:SetDesaturated() end
+function object:SetAtlas(atlas) self.atlas = atlas end
+function object:GetAtlas() return self.atlas end
+function object:GetTexCoord() return 0, 1, 0, 1 end
 function object:Hide() self.shown = false end
 function object:SetShown(v) assert(type(v) == "boolean"); self.shown = v end
 function object:IsShown() return self.shown end
@@ -85,6 +90,19 @@ CanInspect = function() return unit.near or false end
 NotifyInspect = function() asked = asked + 1 end
 TargetFrame = new()
 TargetFrame.TargetFrameContainer = new(TargetFrame)
+local dragon = new(TargetFrame)
+dragon.shown, dragon.atlas = false, "gold"
+TargetFrame.TargetFrameContainer.BossPortraitFrameTexture = dragon
+local hooks = {}
+TargetFrame.CheckClassification, TargetFrame.CheckFaction = function() end, function() end
+hooksecurefunc = function(on, name, fn) assert(on == TargetFrame); hooks[name] = fn end
+UnitExists = function() return unit.guid ~= nil end
+UnitCanAttack = function(a, b) assert(a == "player" and b == "target"); return unit.fight or false end
+UnitPlayerControlled = function() return unit.pet or false end
+UnitReaction = function(a, b) assert(a == "target" and b == "player"); return unit.reaction end
+UnitCreatureType = function() return "Localized", unit.kind end
+UnitClassification = function() return unit.rank or "normal" end
+UnitIsBossMob = function() return unit.boss or false end
 
 local parts, queue = {}, {}
 local themes = {}
@@ -98,7 +116,7 @@ local art = setmetatable({Components={Register=function(_, part) parts[part.id] 
 }, {__index=ns})
 ns.Inspect.known = art.Inspect.known
 function art:RunOutOfCombat(key, fn) if c.combat then queue[key] = fn else fn() end end
-for _, file in ipairs({"Util", "Smoke", "Aura", "UnitArt", "TargetArt"}) do assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", art) end
+for _, file in ipairs({"Util", "Smoke", "Aura", "UnitArt", "MonsterThemes", "TargetArt"}) do assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", art) end
 local part = parts.targetFrame
 local db = {}
 for key, value in pairs(part.defaults) do db[key] = value end
@@ -163,8 +181,63 @@ target({guid="b", class="ROGUE", player=true, near=true})
 rounds(3)
 assert(asked == 6)
 c.combat = false
--- Monsters, nobody and unreadable players keep Blizzard's look. Oneself wears the own theme.
-target({guid="m", class="ROGUE", player=false}) assert(not frame.shown)
+-- Whatever can be fought wears the look of its type, also in combat. Friends and pets keep Blizzard's.
+local function look() return ring() and ring().shown and ring().path:match("Monsters\\(%w+)\\PortraitRing") end
+ring = function() for _, t in ipairs(frame.textures) do if t.coords and t.coords[1] == 1 and t.coords[2] == 0 and t.path and not t.path:find("Smoke") and t.path ~= "s" then return t end end end
+local function monster(who)
+    who.guid, who.player, who.fight = who.guid or "m", false, who.fight == nil or who.fight
+    target(who)
+    return frame.shown and look()
+end
+c.combat = true
+for id, name in ipairs({"Beast", "Dragonkin", "Demon", "Elemental", "Giant", "Undead", "Humanoid", "Critter", "Mechanical", "Default", "Default"}) do
+    assert(monster({kind=id, reaction=2}) == name, name)
+end
+assert(monster({kind=c.secret, reaction=2}) == "Default" and monster({kind=1, reaction=c.secret}) == "Beast")
+local function light() for _, t in ipairs(frame.textures) do if t.path and t.path:find("Halo") then return t.color end end end
+assert(monster({kind=1, reaction=2}) == "Beast")
+local red = light()
+assert(monster({kind=1, reaction=4}) == "Beast" and light()[3] == 0.28 and light()[1] ~= red[2])
+assert(monster({kind=7, reaction=4}) == "Neutral" and monster({kind=8, reaction=4}) == "Critter")
+unit.reaction = 2 -- it has been attacked
+hooks.CheckFaction()
+assert(look() == "Critter")
+assert(not monster({kind=7, reaction=4, fight=false}) and not monster({kind=1, reaction=2, pet=true}))
+assert(not monster({kind=7, fight=c.secret}))
+-- The dragon: outlined by rank, and the art grows around it.
+local rim for _, f in ipairs(made) do if f.parent == frame and #f.textures == 8 then rim = f end end
+local size
+local function rank(who)
+    who.kind, who.reaction = 7, 2
+    monster(who)
+    size = ring().w
+    return rim.shown and rim.textures[1].color
+end
+assert(not rank({}))
+local plain = size
+dragon.shown = true
+assert(rank({rank="rare"})[3] == 1 and rim.textures[1].atlas == "gold" and math.abs(size / plain - 1.27) < 0.001)
+assert(rank({rank="rareelite"})[3] == 1 and rank({rank="elite"})[3] == 0.2 and rank({rank="elite", boss=true})[2] == 0.14)
+assert(rank({rank="worldboss"})[2] == 0.14 and not rank({rank=c.secret}))
+db.dragon = false
+assert(not rank({rank="elite"}) and size > plain)
+db.dragon = true
+-- Blizzard shows and hides its dragon after the event.
+dragon.shown = false
+rank({rank="elite"})
+assert(size == plain)
+dragon.shown = true
+hooks.CheckClassification()
+assert(rim.shown and ring().w > plain)
+target({guid="b", class="ROGUE", player=true})
+dragon.shown = false
+hooks.CheckClassification()
+assert(not rim.shown and ring().w == plain)
+c.combat = false
+db.monsters = false
+assert(not monster({kind=1, reaction=2}))
+db.monsters = true
+-- Nobody and unreadable players keep Blizzard's look. Oneself wears the own theme.
 target({}) assert(not frame.shown)
 target({guid="b", class="ROGUE", player=c.secret}) assert(not frame.shown)
 target({guid="b", class=c.secret, player=true}) assert(not frame.shown)
@@ -179,5 +252,5 @@ assert(not ring().shown)
 part:SetEnabled(false) assert(not frame.shown)
 part:SetEnabled(true) assert(frame.shown)
 c.timers = {}
-for name in ("UnitIsPlayer UnitIsUnit CanInspect NotifyInspect GetTime TargetFrame"):gmatch("%S+") do _G[name] = nil end
+for name in ("UnitExists UnitCanAttack UnitPlayerControlled UnitReaction UnitCreatureType UnitClassification UnitIsBossMob hooksecurefunc UnitIsPlayer UnitIsUnit CanInspect NotifyInspect GetTime TargetFrame"):gmatch("%S+") do _G[name] = nil end
 for name in ("C_Traits UnitGUID UnitClass CreateFrame Constants Enum CreateColor UIParent"):gmatch("%S+") do _G[name] = kept[name] end

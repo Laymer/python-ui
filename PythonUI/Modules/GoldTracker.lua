@@ -190,7 +190,7 @@ local function priceOf(link)
 end
 
 function Tracker:OnLoot(text)
-    if not self:Session().running or not ns:Readable(text) or type(text) ~= "string" then return end
+    if not ns:Readable(text) or type(text) ~= "string" then return end
     self.many, self.one = self.many or pattern(LOOT_ITEM_SELF_MULTIPLE), self.one or pattern(LOOT_ITEM_SELF)
     local item, amount
     if self.many then item, amount = text:match(self.many) end
@@ -198,6 +198,8 @@ function Tracker:OnLoot(text)
     local id = item and tonumber(item:match("|Hitem:(%d+)"))
     if not id then return end
     amount = tonumber(amount) or 1
+    ns.Gather:Loot(id, amount)
+    if not self:Session().running then return end
     local link = item:match("|H(item:[^|]+)|h")
     local price = priceOf(link)
     if price then

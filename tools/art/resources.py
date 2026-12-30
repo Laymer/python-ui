@@ -27,7 +27,7 @@ from soften import soften
 from bold import bold
 
 FOLDER = Path('Media/Resources')
-POINT, CELL = (128, 64), 64      # full on the left, empty on the right; each about 32 units on the screen
+POINT, CELL = (256, 128), 128    # full on the left, empty on the right; each 26 units on the screen
 POWER = (512, 32)                # over a bar of 124 x 10 units
 TOTEMS, OPEN, TOTEM_UNITS = (512, 128), 11, 44  # each cell shows 44 units, the icon has a radius of 11
 ROLL, ROLL_UNITS = (128, 128), 48
@@ -148,26 +148,55 @@ POINTS = {
 }
 
 
-def point(tid):
+SYMBOL = dict(WARLOCK_DESTRUCTION=.98, DRUID_DEFAULT=.92, DRUID_FERAL=.92)  # sizes that differ from the others
+
+
+def socket(tid):
+    """Soul shards: a round socket with a metal rim. Full: lit rim, bright symbol. Empty: dark."""
     fn, mats = POINTS[tid]
-    c = Canvas(CELL, CELL, 6, tid + 'q')
-    fn(Pen(c, T(s=1.0)), mats)
+    glow = np.asarray(light(themes_by_id()[tid]))
+    k = CELL / 64
+    hexed = lambda c: '#' + ''.join(f'{round(255 * v):02x}' for v in np.clip(c, 0, 1))
+    metal = Mat(f'{hexed(glow * .12)} {hexed(glow * .62 + .05)} {hexed(glow * .96 + .04)} #ffffff', 'brushed', .25, .8)
+    c = Canvas(CELL, CELL, 4, tid + 'rim')
+    Pen(c)(band(23.4 * k, 29 * k), metal, 3 * k)
+    rim = c.finish()
+    c = Canvas(CELL, CELL, 4, tid + 'q')
+    fn(Pen(c, T(s=k * SYMBOL.get(tid, .92))), mats)
     a = c.finish()
-    solid = np.pad(a[..., 3], 8)
-    halo = ndi.gaussian_filter(solid, 3)[8:-8, 8:-8]
-    glow = light(themes_by_id()[tid])
-    edge = np.clip(ndi.gaussian_filter(solid, 1.2)[8:-8, 8:-8] * 2.8, 0, 1)  # a dark line that sets it off from anything behind it
-    full = over(a, over(flat((.02, .02, .03), edge * .9), flat(glow, np.clip(halo * 1.2, 0, 1) ** 1.6 * .36)))
+    a[..., :3] = np.clip(a[..., :3] * 1.18, 0, 1)
+    y, x = np.mgrid[0:CELL, 0:CELL] + .5 - CELL / 2
+    r = np.hypot(x, y) / k
+    disc = lambda e: np.clip((e - r) * k, 0, 1)
+    ground = flat((.015, .015, .02), disc(30.6))  # a dark line around the rim
+    pit = flat(glow * .2, disc(24) * np.clip(1 - r / 26, 0, 1) ** .7)  # the color of the point, deep in the socket
+    edge = np.clip(ndi.gaussian_filter(a[..., 3], 1.1 * k) * 2.6, 0, 1) * disc(29)
+    full = over(a, over(flat((.01, .01, .015), edge), over(rim, over(pit, ground))))
+    gray = lambda b: (b[..., :3] * (.3, .59, .11)).sum(-1, keepdims=True)
+    dull = np.dstack([(gray(rim) * .5 + glow * .1).clip(0, 1), rim[..., 3]])
+    faint = np.dstack([(gray(a) * .15 + glow * .05).clip(0, 1), a[..., 3]])
+    return np.concatenate([full, over(faint, over(dull, ground))], 1)
+
+
+def point(tid):
+    """Combo points: the shape itself, with a dark line and a clean thin one in the color of the theme around it. Empty: dark, with a dull line."""
+    if tid.startswith('WARLOCK'):
+        return socket(tid)
+    fn, mats = POINTS[tid]
+    glow, k = np.asarray(light(themes_by_id()[tid])), CELL / 64
+    c = Canvas(CELL, CELL, 4, tid + 'q')
+    fn(Pen(c, T(s=k * SYMBOL.get(tid, .98))), mats)
+    a = c.finish()
+    a[..., :3] = np.clip(a[..., :3] * 1.22 + .02, 0, 1)
+    d = ndi.gaussian_filter(ndi.distance_transform_edt(a[..., 3] < .5), .8) / k  # how far outside of the shape
+    within = lambda r: np.clip((r - d) * k + .5, 0, 1)
+    dark, line = flat((.01, .01, .015), within(5.2)), lambda c: flat(np.clip(c, 0, 1), within(3.6))
+    inner = flat((.01, .01, .015), within(1.5))
+    full = over(a, over(inner, over(line(glow * .85 + .25), dark)))
     gray = (a[..., :3] * (.3, .59, .11)).sum(-1, keepdims=True)
-    # Empty: a dark hollow with a thin rim in the color of the theme, so that nobody takes it for a full one.
-    rim = np.clip(solid - ndi.gaussian_filter(solid, 1.1), 0, 1)[8:-8, 8:-8, None] * 2.2
-    dim = gray * .1 + np.asarray(glow) * .03 + np.asarray(glow) * rim * .8
-    empty = over(np.dstack([dim.clip(0, 1), a[..., 3] * .9]), flat((.01, .01, .015), edge * .85))
-    out = np.concatenate([full, empty], 1)
-    y, x = np.mgrid[0:CELL, 0:CELL * 2] + .5
-    x = x % CELL
-    out[..., 3] *= np.clip(np.minimum(np.minimum(x, CELL - x), np.minimum(y, CELL - y)) / 3 - .2, 0, 1)
-    return out
+    faint = np.dstack([(gray * .1 + glow * .03).clip(0, 1), a[..., 3]])
+    empty = over(faint, over(inner, over(line(glow * .42 + .06), dark)))
+    return np.concatenate([full, empty], 1)
 
 
 # --- relief on the power bar: a canvas of 512 x 40 px, origin in the middle -----------
@@ -485,7 +514,8 @@ def totem_ring(kind):
             q(feather(26, 12), mats[1], 4, eng=[[(0, 0), (0, -21)]])
         p.to(T(0, -r - 7))(gem(15, 17), mats[2], 4)
         p(circle(0, r + 6, 6), mats[2], 5)
-    a = bleed(c.finish())
+    a = c.finish()
+    a = bleed(over(a, flat((.01, .01, .015), np.clip(ndi.gaussian_filter(a[..., 3], 1.6) * 2.8, 0, 1))))  # a dark line sets it off from the ground
     y, x = np.mgrid[0:128, 0:128] + .5 - 64
     a[..., 3] *= np.clip(np.hypot(x, y) - r + 1, 0, 1)
     return a

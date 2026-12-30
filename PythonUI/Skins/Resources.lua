@@ -9,13 +9,16 @@ local Skin = ns.Skin
 local LAYOUT_KEY = "resources.layout"
 local MEDIA = "Interface\\AddOns\\PythonUI\\Media\\Resources\\"
 -- The game puts the points on a tight arc over the portrait of the target, where they cover each other and lie on
--- the art of the ring. Ours stand in a row above the name, larger. Units of the target frame, before the scale.
-local POINT, POINT_STEP = 29, 24 -- one half of a Point picture, and from one to the next
-local ROW = { x = 70, y = -7, below = -88 } -- middle of the row, which ends before the art of the portrait. below: when the buffs of the target are above it
+-- the art of the ring. Ours stand on the upper edge of the frame. Units of the target frame, before the scale.
+local POINT, POINT_STEP = 26, 18 -- one half of a Point picture, and from one to the next
+local WIDE_STEP = { ROGUE_COMBAT = 21, DRUID_BALANCE = 22, ROGUE_ASSASSINATION = 19.5, ROGUE_DEFAULT = 19.5 }
+local ROW = { left = 38, base = -21.5, foot = 10.3 } -- middle of the first one, right of the corner; the edge; from the middle of a point to its lower end
+-- When the buffs of the target are above its frame, the row is below: the cast bar hangs there, too, and lower while there is a target of the target.
+local BELOW, BELOW_CAST = -108, -146
 local TOTEM = 44                 -- one quarter of Totems.tga around an icon of 22 units
 local CELL = { 0, 1, 2, 3 }      -- slots of the game: fire, earth, water, air
 local SHARD = 6265               -- the item
-local SHARD_PLACE = { x = 228, y = -84, size = 40 } -- at the lower right corner of the player frame, beside the pet
+local SHARD_PLACE = { x = 228, y = -88, size = 30 } -- at the lower right corner of the player frame, beside the pet
 local SHARD_LEVEL = 3            -- above the frame and its corner
 
 local Resources = {
@@ -70,11 +73,14 @@ local function PlacePoints()
 	if not rowed then return end
 	local frame = ComboFrame
 	local most = frame.maxComboPoints or #frame.ComboPoints
-	local y = TargetFrame.buffsOnTop and ROW.below or ROW.y
+	local y = ROW.base + ROW.foot * artScale
+	if TargetFrame.buffsOnTop then y = TargetFrame.haveToT and BELOW or BELOW_CAST end
+	local step = (WIDE_STEP[class .. "_" .. key] or POINT_STEP) * artScale
+	local left = ROW.left + POINT * (artScale - 1) / 2
 	for i, point in ipairs(frame.ComboPoints) do
 		if i <= most then
 			local scale = point:GetScale()
-			local x = ROW.x + (most - i - (most - 1) / 2) * POINT_STEP * artScale
+			local x = left + (most - i) * step
 			point:ClearAllPoints()
 			point:SetPoint("CENTER", TargetFrame, "TOPLEFT", x / scale, y / scale)
 		end
@@ -89,6 +95,10 @@ local function LayoutPoints()
 	if movable and path and not rowHooked then
 		rowHooked = true
 		hooksecurefunc(ComboFrame, "LayoutPointsCircle", PlacePoints)
+		local bar = TargetFrame.spellbar
+		if bar and bar.AdjustPosition then
+			hooksecurefunc(bar, "AdjustPosition", function() if TargetFrame.buffsOnTop then PlacePoints() end end)
+		end
 	end
 	local before = rowed
 	rowed = movable and path ~= nil or false
@@ -209,8 +219,8 @@ local function CreateShard()
 	frame:SetFrameLevel(PlayerFrame:GetFrameLevel() + SHARD_LEVEL)
 	frame.icon = frame:CreateTexture(nil, "ARTWORK")
 	frame.icon:SetAllPoints(frame)
-	frame.count = frame:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
-	frame.count:SetPoint("LEFT", frame, "CENTER", 7, -5)
+	frame.count = frame:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
+	frame.count:SetPoint("CENTER", frame, "BOTTOMRIGHT", -3, 6)
 	frame:SetScript("OnEvent", CountShards)
 	return frame
 end

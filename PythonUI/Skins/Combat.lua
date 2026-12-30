@@ -1,8 +1,10 @@
--- Component "combat": three short signals in the art of the specialization, each with a switch of its own.
+-- Component "combat": four short signals in the art of the specialization, each with a switch of its own.
 --
 --   ready    a flash on an ability button when its cooldown is over, for longer cooldowns only
+--   big      the icon of that ability near the middle of the screen, off at first (BigSignal.lua)
 --   health   smoke along the edges of the screen, together with the game's own warning for low health
---   stun     a dark panel with border and smoke around the game's stun alert; text, icon and time stay
+--   stun     a small dark panel with border and smoke around the game's stun alert; text, icon and time stay.
+--            The alert itself is smaller, too: stunSize, on top of the size in the Edit Mode
 --
 -- In combat the game keeps health and cooldowns secret. Nothing here reads them: the game's own warnings bring
 -- the art along when they appear, and the length of a cooldown goes from the game straight into the strength of
@@ -15,13 +17,19 @@ local LAYOUT_KEY = "combat.layout"
 local Combat = {
 	id = "combat",
 	title = "Combat Signals",
-	defaults = { enabled = true, scale = 1, ready = true, seconds = 20, health = true, stun = true, motion = true },
+	defaults = { enabled = true, scale = 1, ready = true, seconds = 20, big = false, bigSeconds = 120, bigSize = 56,
+		health = true, stun = true, stunSize = 70, motion = true, movable = true },
 	options = {
 		{ key = "ready", label = "Flash when an ability is ready again", type = "toggle" },
 		{ key = "seconds", label = "Only for cooldowns of at least this many seconds", type = "slider", min = 5, max = 180, step = 5 },
+		{ key = "big", label = "Big icon when a long cooldown is over", type = "toggle",
+			tooltip = "The icon of the ability shows near the middle of the screen for about a second. Only abilities on your visible action bars." },
+		{ key = "bigSeconds", label = "Big icon for cooldowns of at least this many seconds", type = "slider", min = 30, max = 600, step = 30 },
+		{ key = "bigSize", label = "Size of the big icon", type = "slider", min = 32, max = 96, step = 4 },
 		{ key = "health", label = "Smoke around the screen at low health", type = "toggle",
 			tooltip = "Comes and goes with the game's own red warning. If you have turned that off in the game, there is no smoke either." },
-		{ key = "stun", label = "Art around the stun alert", type = "toggle" },
+		{ key = "stun", label = "Art around the stun alert", type = "toggle", tooltip = "For stuns, fears, silences and everything else that takes the control from you." },
+		{ key = "stunSize", label = "Size of the stun alert in percent", type = "slider", min = 40, max = 120, step = 5 },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
 	},
 }
@@ -37,19 +45,23 @@ local artScale = 1
 local LOOK = 0.1                  -- seconds. The game tells about cooldowns several times for one key
 local RISE, FALL, BRIGHT = 0.12, 0.65, 0.85
 local flashes = {}                -- button -> its flash
-local curve, curveSeconds
+local curves = {}                 -- "seconds", "bigSeconds" -> { curve, seconds }
 local planned, broken = false, false
 local AT_ONCE = 12                -- buttons for each picture: all bars together would cost a noticeable moment
 local again = false               -- the game has told something new while a look was on its way
 local order, sizes, count, nextOne = {}, {}, 0, 1
 
-local function Curve()
-	if curve and curveSeconds == db.seconds then return curve end
+local function Wanted() return enabled and (db.ready or db.big) end
+
+local function Curve(key)
+	local old = curves[key]
+	if old and old.seconds == db[key] then return old.curve end
 	if not (C_CurveUtil and C_CurveUtil.CreateCurve and Enum and Enum.LuaCurveType) then return end
-	curve, curveSeconds = C_CurveUtil.CreateCurve(), db.seconds
+	local curve = C_CurveUtil.CreateCurve()
+	curves[key] = { curve = curve, seconds = db[key] }
 	curve:SetType(Enum.LuaCurveType.Step)
 	curve:AddPoint(0, 0)
-	curve:AddPoint(db.seconds - 0.5, 1) -- talents and lag make some a little shorter
+	curve:AddPoint(db[key] - 0.5, 1) -- talents and lag make some a little shorter
 	return curve
 end
 
@@ -97,7 +109,9 @@ local function CreateFlash(button, size)
 	clock:SetHideCountdownNumbers(true)
 	clock.noCooldownCount = true -- addons that write numbers on cooldowns leave it alone
 	clock:SetScript("OnCooldownDone", function()
-		if not (enabled and db.ready) or flash.strength == nil then return end
+		if not Wanted() or flash.strength == nil then return end
+		if db.big then ns.BigSignal:Show(flash.picture, flash.big) end
+		if not db.ready then return end
 		holder:SetAlpha(flash.strength)
 		flash.group:Stop()
 		flash.group:Play()
@@ -123,7 +137,10 @@ local function LookAtButton(button, size)
 	end
 	local duration = C_ActionBar.GetActionCooldownDuration(action, true)
 	local over = duration:IsZero()
-	if Skin.IsSecret(over) or not over then flash.strength = duration:EvaluateTotalDuration(Curve()) end
+	if Skin.IsSecret(over) or not over then
+		flash.strength, flash.big = duration:EvaluateTotalDuration(Curve("seconds")), duration:EvaluateTotalDuration(Curve("bigSeconds"))
+		flash.picture = GetActionTexture and GetActionTexture(action) -- now: another form has other abilities here
+	end
 	flash.clock:SetCooldownFromDurationObject(duration, true)
 end
 
@@ -145,7 +162,7 @@ local function LookAtSome()
 end
 
 local function GoOn()
-	if broken or not (enabled and db.ready) then planned, again = false, false return end
+	if broken or not Wanted() then planned, again = false, false return end
 	local ok, message = pcall(LookAtSome)
 	if not ok then
 		broken, planned = true, false -- told once, not with every key
@@ -160,7 +177,7 @@ end
 
 local function LookAtButtons()
 	count, nextOne, again = 0, 1, false
-	if broken or not (enabled and db.ready) or not Curve()
+	if broken or not Wanted() or not Curve("seconds")
 		or not (C_ActionBar and C_ActionBar.GetActionCooldownDuration and HasAction) then
 		planned = false
 		return
@@ -171,7 +188,7 @@ end
 
 function PlanLook()
 	if planned then again = true return end
-	if broken or not (enabled and db.ready) then return end
+	if broken or not Wanted() then return end
 	planned = true
 	C_Timer.After(LOOK, LookAtButtons)
 end
@@ -278,21 +295,65 @@ end
 -- Stun alert
 ---------------------------------------------------------------------------
 
-local BORDER, SMOKE, SIDE = 0.42, 0.5, 38
+local BORDER, SMOKE, SIDE = 0.34, 0.34, 26
+local ICON_ROOM, USUAL = 54, 110    -- icon and gap; the width of the words when the game keeps it secret
+local BESIDE, HIGH = 12, 60         -- free space at the sides, height of the panel
+local LEAST, MOST = 130, 340
+local ownScale                      -- of the game, from the Edit Mode
 local ICON = 48 * 128 / 104
 local stun
 local ledger = Skin.NewLedger()
 
+-- The game keeps the place in units of the current scale and works it out again itself after a change of its own.
+local function SizeStun(host)
+	local size = ownScale * (enabled and Skin.Clamp(db.stunSize, 40, 120, 70) / 100 or 1)
+	local before = host:GetScale()
+	if math.abs(before - size) < 0.001 then return end
+	-- The plain functions: the others tell the Edit Mode about a change of its own layout.
+	local scale, set = host.SetScaleBase or host.SetScale, host.SetPointBase or host.SetPoint
+	scale(host, size)
+	for i = 1, host:GetNumPoints() do
+		local point, other, side, x, y = host:GetPoint(i)
+		if point then set(host, point, other, side, (x or 0) * before / size, (y or 0) * before / size) end
+	end
+end
+
+-- Only as wide as icon and words, which the game puts around the middle
+local function FitStun()
+	local host = LossOfControlFrame
+	if not stun then return end
+	local time, wide = host.TimeLeft or {}, USUAL
+	local name, number, seconds = host.AbilityName and host.AbilityName:GetWidth(), time.numberWidth, time.secondsWidth
+	if not (Skin.IsSecret(name) or Skin.IsSecret(number) or Skin.IsSecret(seconds)) and name then
+		wide = math.max(name, (number or 0) + (seconds or 0))
+	end
+	stun.aura.frame:SetSize(Skin.Clamp(wide + ICON_ROOM + 2 * BESIDE, LEAST, MOST, LEAST), HIGH)
+end
+
+local function WatchStun(host)
+	ownScale = host:GetScale()
+	if host.UpdateSystemSettingSize then
+		hooksecurefunc(host, "UpdateSystemSettingSize", function()
+			ownScale = host:GetScale()
+			ns:Try("combat", SizeStun, host)
+		end)
+	end
+	if host.SetUpDisplay then hooksecurefunc(host, "SetUpDisplay", function() ns:Try("combat", FitStun) end) end
+end
+
 local function LayoutStun()
 	local host = LossOfControlFrame
+	if host and (enabled or ownScale) then
+		if not ownScale then WatchStun(host) end
+		SizeStun(host)
+	end
 	local on = enabled and db.stun and Skin.Texture(theme, "frameBorder") ~= nil
 	if not host or not on and not stun then return end
 	if not stun then
 		-- Here the art stays in fights between players: this is where the alert matters.
 		local aura = Aura.New(host, { smoke = SMOKE, border = BORDER, flanks = SIDE, keep = true })
 		aura.frame:SetFrameLevel(math.max(0, host:GetFrameLevel() - 1))
-		aura.frame:SetPoint("TOPLEFT", host, "TOPLEFT", -14, 6)
-		aura.frame:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", 14, -6)
+		aura.frame:SetPoint("CENTER", host, "CENTER", 0, 0)
 		local ground = aura.frame:CreateTexture(nil, "BACKGROUND", nil, 2)
 		ground:SetAllPoints(aura.frame)
 		ground:SetTexCoord(0.25, 0.75, 0.35, 0.65) -- the calm middle of windowPanel
@@ -318,6 +379,7 @@ local function LayoutStun()
 	if not on then return end
 	stun.aura:SetScale(artScale)
 	stun.aura:Paint(theme, { motion = db.motion, flanks = true })
+	FitStun()
 	stun.ground:SetTexture(Skin.Texture(theme, "windowPanel"))
 	stun.icon:SetTexture(Skin.Texture(theme, "buttonBorder"))
 end
@@ -342,6 +404,7 @@ local function Layout()
 		PaintFlash(flash)
 		if not (enabled and db.ready) then flash.group:Stop() end
 	end
+	ns.BigSignal:Layout(db, enabled and db.big, theme)
 	LayoutScreen()
 	LayoutStun()
 	PlanLook()
@@ -365,5 +428,12 @@ function Combat:ApplyTheme(newTheme)
 	theme = newTheme
 	Request()
 end
+
+function Combat:Example()
+	if not (enabled and db.big) then return ns:Report(ns.L.bigOff) end
+	ns.BigSignal:Show("Interface\\Icons\\Spell_Nature_WispSplode", 1)
+end
+Combat.actions = { { title = "Big icon for long cooldowns", label = ns.L.battlePreview, run = function() Combat:Example() end } }
+ns.BigSignal.mover:Actions(Combat.actions)
 
 ns.Components:Register(Combat)

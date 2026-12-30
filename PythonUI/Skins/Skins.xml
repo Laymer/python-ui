@@ -39,5 +39,6 @@
 	<Script file="Notice.lua"/>
 	<Script file="Raid.lua"/>
 	<Script file="ReadyCheck.lua"/>
-	<Script file="Combat.lua"/>
+	<Script file="BigSignal.lua"/>
+<Script file="Combat.lua"/>
 </Ui>

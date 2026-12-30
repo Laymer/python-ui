@@ -16,7 +16,7 @@ The addon wraps the main action bar, and every bar stacked on it, in themed art 
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.9.1 release notes](docs/release/1.9.1.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.9.2 release notes](docs/release/1.9.2.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
@@ -50,7 +50,7 @@ For manual installation, close WoW and copy the **PythonUI** directory into `_fo
 - The Quests page shows the stop of a leveling route for your race and level, the next one, other zones and dungeons that fit. See [the new pages and the art on the screen](tools/art/preview/T_gold_quests_hud.jpg).
 - The bar for mana, rage or energy carries a pattern of your specialization and keeps its color. Combo points of rogues and druids, active totems of shamans and the soul shards of warlocks have art of their own. The page **Class Resources** has a switch for each.
 - **Town and Leveling** has the message about new spells at the trainer, selling gray items and repairing at vendors (both off at first), and a list of old spell ranks on your bars that you can update (`/pythonui ranks`).
-- **Raid Frames**, **Ready Check** and **Combat Signals** switch the art on raid frames, the list of who is not ready, the flash of a finished cooldown and its shortest cooldown, the smoke at low health and the art of the stun alert.
+- **Raid Frames**, **Ready Check** and **Combat Signals** switch the art on raid frames, the list of who is not ready, the flash of a finished cooldown and its shortest cooldown, a big icon for long cooldowns, the smoke at low health, and the art and size of the stun alert.
 - **Quest Tracker, Buffs and Alerts** has a switch for the titles of the quest tracker, the frames around buffs and debuffs, the bars for breath and fatigue, and the messages for loot, achievements and a new level.
 - Unlock the Spec Window to drag its header outside combat. Reset position restores automatic placement. Component preferences and positions follow the character.
 - Choose a variant when prompted. Scroll with the mouse wheel for the full list. Select **Show source** for the date, game version and guide. The level-60 preview is optional when no leveling list applies.

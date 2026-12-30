@@ -91,6 +91,7 @@ ns.L = {
     goldCraftNone = "Nothing you can make brings a profit right now.", goldCraftOpen = "Open each profession once, so that your recipes are known.",
     goldCraftNote = "For one craft, after the auction fee. Prices from Auctionator. Check the auction house before you craft many.",
     goldCraftScan = "For real profits, scan the auction house with Auctionator.", goldCraftAddon = "With the addon Auctionator you see real profits here.",
+    bigOff = "Switch on the big icon for long cooldowns first.",
     summaryOff = "The Match Summary is switched off in the settings.",
     recordOn = "Recording battlegrounds. Play one match on each map, then type /pythonui record again.",
     recordOff = "Recording stopped. It is saved when you log out or reload.",

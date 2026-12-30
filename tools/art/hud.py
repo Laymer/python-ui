@@ -30,7 +30,7 @@ from themes import load
 Z = 1080 / 768            # pixels per unit at 1080p
 W, H = 1920, 1080
 WINDOW, RIM = 250, 20     # PythonUI/Modules/SpecWindow.lua
-FONTS = {'GameFontHighlight': 12, 'GameFontNormal': 12, 'GameFontNormalLarge': 16, 'GameFontHighlightSmall': 10}
+FONTS = {'GameFontHighlight': 12, 'GameFontNormal': 12, 'GameFontNormalLarge': 16, 'GameFontHighlightSmall': 10, 'GameFontNormalSmall': 10, 'GameFontHighlightLarge': 16}
 font = lambda name, z=1: ImageFont.load_default(FONTS[name] * z)
 
 
@@ -644,6 +644,36 @@ def scores(out):
     image(im).save(out / 'scores.png')
 
 
+def summary(out):
+    """MatchSummary.lua in four looks, with the numbers of its example."""
+    code = (ROOT / 'Modules/MatchSummary.lua').read_text('utf-8')
+    column, side = map(int, re.search(r'COLUMN, SIDE = (\d+), (\d+)', code).groups())
+    Z, w, h = 2, 5 * column + 2 * side, int(re.search(r'\+ 2 \* SIDE, (\d+)', code)[1])
+    im = ground(2 * 1280, 2 * 330)
+    looks = ('ROGUE_SUBTLETY', 'PRIEST_HOLY', 'DRUID_BALANCE', 'WARLOCK_DESTRUCTION')
+    for n, tid in enumerate(looks):
+        A, ox, oy = art(next(i for i, t in enumerate(load()) if t.id == tid)), n % 2 * 1280 + 640 - w, n // 2 * 330 + 165 - h
+        c, W, H = A['light'], w * Z, h * Z
+        aura(im, A, c, ox, oy, W, H, .36, Z=Z)
+        paint(im, A['windowPanel'], ox, oy, W, H, (.25, .25, .25, .75, .75, .25, .75, .75), alpha=.86)
+        ornaments(im, A['windowWrap'], ox, oy, W, H, .2 * Z, 80, 0)
+        for s in range(2):
+            paint(im, A['minimapFlanks'][:, s * 256:(s + 1) * 256], (ox + W if s else ox) - 23 * Z, oy + H / 2 - 23 * Z, 46 * Z, 46 * Z)
+        p = image(im)
+        d = ImageDraw.Draw(p)
+        gold = tuple(int(255 * v) for v in c)
+        say = lambda x, y, s, f, col: d.text((ox + x * Z, oy + y * Z), s, fill=col, font=font(f, Z), anchor='mt')
+        say(w / 2, 11, 'Victory  \u00b7  Arathi Basin  \u00b7  18:24', 'GameFontNormal', (115, 255, 115))
+        for i, (name, value, place) in enumerate((('Honor', '486', ''), ('Kills', '31', '#3 of 15'), ('Deaths', '4', ''), ('Damage', '48.3k', '#2 of 15'), ('Healing', '6,120', '#6 of 15'))):
+            x = side + (i + .5) * column
+            say(x, 32, value, 'GameFontHighlightLarge', 'white')
+            say(x, 52, name, 'GameFontNormalSmall', gold)
+            say(x, 66, place, 'GameFontHighlightSmall', (191, 191, 191))
+        d.text((ox + W - 15 * Z, oy + 15 * Z), 'x', fill=(255, 209, 0), font=font('GameFontNormalLarge', Z), anchor='mm')
+        im = np.asarray(p, np.float32)[..., :3].copy() / 255
+    image(im).save(out / 'summary.png')
+
+
 WHEEL = {k: float(eval(v)) for k, v in re.findall(r'^local (OPENING|CROWN) = ([\d.]+)', (ROOT / 'Skins/Wheel.lua').read_text('utf-8'), re.M)}
 EMBLEM, EMBLEM_X = map(float, re.search(r'EMBLEM, EMBLEM_X = ([\d.]+), ([\d.]+)', (ROOT / 'Skins/Wheel.lua').read_text('utf-8')).groups())
 
@@ -818,6 +848,8 @@ def job(a):
         return enemies(a[0])
     if a[1:] == ('scores',):
         return scores(a[0])
+    if a[1:] == ('summary',):
+        return summary(a[0])
     if len(a) == 1:
         return zoo(*a)
     if len(a) == 4:
@@ -839,4 +871,4 @@ if __name__ == '__main__':
     out.mkdir(parents=True, exist_ok=True)
     ids = args[1:] or [t.id for t in load() if t.key != 'DEFAULT']
     with ProcessPoolExecutor(min(WORKERS, 8)) as p:
-        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out, 'enemies')] if '--enemies' in sys.argv else [(out, 'scores')] if '--scores' in sys.argv else [(out,)] if '--monsters' in sys.argv else [((i, out), 'cast') for i in ids] if '--cast' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))
+        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out, 'enemies')] if '--enemies' in sys.argv else [(out, 'scores')] if '--scores' in sys.argv else [(out, 'summary')] if '--summary' in sys.argv else [(out,)] if '--monsters' in sys.argv else [((i, out), 'cast') for i in ids] if '--cast' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))

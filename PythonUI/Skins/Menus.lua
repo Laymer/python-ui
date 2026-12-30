@@ -86,7 +86,7 @@ local Menus = {
 }
 
 local owner = { on = false, scale = 1 }
-Art.menus = owner
+table.insert(Art.owners, owner)
 for _, item in ipairs(LIST) do
 	item.owner = owner
 	table.insert(Art.windows, item)

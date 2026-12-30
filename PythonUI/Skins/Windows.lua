@@ -11,7 +11,7 @@
 -- Menus.lua is a component of its own with more windows: they are in the same list, with its switches as owner.
 local _, ns = ...
 local Skin, Aura = ns.Skin, ns.Aura
-local Art = { parts = {}, extra = {}, late = {} }
+local Art = { parts = {}, extra = {}, late = {}, owners = {} } -- owners: of the windows of other components
 ns.WindowArt = Art
 
 local LAYOUT_KEY = "windows.layout"
@@ -858,12 +858,17 @@ local function InstallHooks()
 	end)
 end
 
+local function OthersOn()
+	for _, owner in ipairs(Art.owners) do if owner.on then return true end end
+	return false
+end
+
 local function Layout()
 	-- Without the hollow frame this is no theme of ours.
 	themed = Skin.Texture(theme, "frameBorder") ~= nil
 	active = enabled and themed
 	Art.active, Art.theme, Art.db = active, theme, db
-	if active or themed and Art.menus and Art.menus.on then
+	if active or themed and OthersOn() then
 		InstallHooks()
 		if Art.FindBags then Art.FindBags() end
 		Attach()

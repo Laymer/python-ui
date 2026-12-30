@@ -6,6 +6,7 @@ hud.py OUTDIR [--open] [THEME_ID ...]    --open: without the background behind t
 hud.py OUTDIR --pages THEME_ID[@LEVEL] ...       only the stat window, all of its pages
 hud.py OUTDIR --loot THEME_ID ...        all five windows for loot and rolls
 hud.py OUTDIR --enemies                  target frames with their cast bars
+hud.py OUTDIR --scores                   scoreboards of battlegrounds and the score at the top
 hud.py OUTDIR --cast THEME_ID ...        cast bar, mouseover, button text and the controller main menu
 """
 import os
@@ -574,6 +575,75 @@ def enemies(out):
     image(im).save(out / 'enemies.png')
 
 
+def ornaments(im, a, x, y, w, h, k, out, low):
+    """FitWrap in Windows.lua. low: first texture pixel that is drawn, out: units outside of the window."""
+    c, d, first, last = 48 * k, (out + 48) * k, 128 / 512, 384 / 512
+    lo, hi = low / 512, 1 - low / 512
+    def put(px, py, pw, ph, l, r, t, b): paint(im, a, x + px, y + py, pw, ph, (l, t, l, b, r, t, r, b))
+    for px, l, r in ((-out * k, lo, first), (w - c, last, hi)):
+        put(px, -out * k, d, d, l, r, lo, first)
+        put(px, h - c, d, d, l, r, last, hi)
+        n = max(1, round((h - 2 * c) / (256 * k)))
+        for i in range(n):
+            put(px, c + i * (h - 2 * c) / n, d, (h - 2 * c) / n, l, r, first, last)
+    n = max(1, round((w - 2 * c) / (256 * k)))
+    for i in range(n):
+        put(c + i * (w - 2 * c) / n, -out * k, (w - 2 * c) / n, d, first, last, lo, first)
+        put(c + i * (w - 2 * c) / n, h - c, (w - 2 * c) / n, d, first, last, last, hi)
+
+
+def scores(out):
+    """The scoreboard of a battleground with the score at the top of the screen. All names are made up."""
+    z, looks = 1.0, ('ROGUE_SUBTLETY', 'PALADIN_HOLY', 'DRUID_BALANCE', 'WARLOCK_DESTRUCTION')
+    im = ground(2 * 1160, 2 * 640)
+    rows = [('Moonpetal', 0), ('Grimtusk', 1), ('Aldermere', 0), ('Zul\'kari', 1), ('Brightanvil', 0), ('Thornhoof', 1), ('Silverquill', 0), ('Duskmaw', 1), ('Oakenheart', 0), ('Rotgut', 1), ('Stormlatch', 0), ('Embertotem', 1)]
+    for n, tid in enumerate(looks):
+        i = next(i for i, t in enumerate(load()) if t.id == tid)
+        A, ox, oy = art(i), n % 2 * 1160 + 68, n // 2 * 640 + 165
+        c, w, h = A['light'], 1019, 420
+        x = ox + 5
+        ornaments(im, A['windowWrap'], x, oy, w, h, .5, 80, 0)
+        for side in range(2):
+            paint(im, A['minimapFlanks'][:, side * 256:(side + 1) * 256], (x + w + 10 if side else x - 10) - 30, oy + h + 5 - 30, 60, 60)
+        im[oy:oy + h, x:x + w] = .03
+        calm = (.25, .25, .25, .75, .75, .25, .75, .75)
+        paint(im, A['windowPanel'], x, oy, w, 21, (.25, .4, .25, .5, .75, .4, .75, .5))
+        paint(im, A['windowPanel'], ox + 8, oy + 23, 1016, 392, calm)
+        paint(im, A['windowCrest'], ox + 516 - 93, oy + 219 - 93, 186, 186, alpha=.22)
+        paint(im, np.array([[[*c, 0.]]], np.float32), ox + 8, oy + 23, 1016, 392, fade=('VERTICAL', 0, .07), add=True)
+        im[oy + 26:oy + 76, ox + 11:ox + 1020] = np.array(c) * .16
+        for k, (_, team) in enumerate(rows):
+            im[oy + 78 + k * 16:oy + 93 + k * 16, ox + 12:ox + 990] = im[oy + 78 + k * 16:oy + 93 + k * 16, ox + 12:ox + 990] * .55 + np.array(((.05, .12, .3), (.3, .05, .04))[team]) * .45
+        ornaments(im, A['windowWrap'], x, oy, w, h, .5, 6, 74)
+        paint(im, A['windowCrest'], x + w / 2 - 36, oy - 24 - 36, 72, 72)
+        # The score: 232 x 55 units and a row of flags below
+        sx, sy, sw, sh = ox + 512 - 134, oy - 150, 268, 74
+        aura(im, A, c, sx, sy, sw, sh, .36, Z=1)
+        paint(im, A['windowPanel'], sx, sy, sw, sh, calm, alpha=.72)
+        aura(im, dict(A, barSmoke=np.zeros_like(A['barSmoke'])), c, sx, sy, sw, sh, .36, border=.36, Z=1, flanks=38)
+        for side, (col, part) in enumerate((((.1, .3, .8), .62), ((.75, .1, .08), .48))):
+            bx = sx + 134 + (7 if side else -99)
+            im[sy + 13:sy + 35, bx:bx + 92] = .05
+            f = int(92 * part)
+            im[sy + 13:sy + 35, bx + (92 - f if side else 0):bx + (92 if side else f)] = col
+        p = image(im)
+        d = ImageDraw.Draw(p)
+        say = lambda tx, ty, s, col='white', a='mm', f=12: d.text((tx, ty), s, fill=col, font=ImageFont.load_default(f), anchor=a, stroke_width=1, stroke_fill=(0, 0, 0))
+        say(ox + 512, oy + 11, 'Arathi Basin', (255, 209, 0))
+        say(sx + 134 - 53, sy + 24, '1240 / 2000', f=11)
+        say(sx + 134 + 53, sy + 24, '960 / 2000', f=11)
+        say(sx + 134, sy + 52, 'Bases 3 : 2', f=11)
+        for k, s in enumerate(('Name', 'Killing Blows', 'Honorable Kills', 'Deaths', 'Bases Assaulted', 'Honor')):
+            say(ox + (60 if not k else 200 + k * 130), oy + 51, s, (255, 209, 0))
+        for k, (name, team) in enumerate(rows):
+            say(ox + 40, oy + 86 + k * 16, name, ((130, 190, 255), (255, 120, 100))[team], 'lm')
+            for q in range(1, 6):
+                say(ox + 200 + q * 130, oy + 86 + k * 16, str((k * 7 + q * 5) % (9 * q + 2) + (90 if q == 5 else 0)))
+        im = np.asarray(p, np.float32).copy() / 255
+        im = im[..., :3]
+    image(im).save(out / 'scores.png')
+
+
 WHEEL = {k: float(eval(v)) for k, v in re.findall(r'^local (OPENING|CROWN) = ([\d.]+)', (ROOT / 'Skins/Wheel.lua').read_text('utf-8'), re.M)}
 EMBLEM, EMBLEM_X = map(float, re.search(r'EMBLEM, EMBLEM_X = ([\d.]+), ([\d.]+)', (ROOT / 'Skins/Wheel.lua').read_text('utf-8')).groups())
 
@@ -746,6 +816,8 @@ def pages(out, ids):
 def job(a):
     if a[1:] == ('enemies',):
         return enemies(a[0])
+    if a[1:] == ('scores',):
+        return scores(a[0])
     if len(a) == 1:
         return zoo(*a)
     if len(a) == 4:
@@ -767,4 +839,4 @@ if __name__ == '__main__':
     out.mkdir(parents=True, exist_ok=True)
     ids = args[1:] or [t.id for t in load() if t.key != 'DEFAULT']
     with ProcessPoolExecutor(min(WORKERS, 8)) as p:
-        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out, 'enemies')] if '--enemies' in sys.argv else [(out,)] if '--monsters' in sys.argv else [((i, out), 'cast') for i in ids] if '--cast' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))
+        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out, 'enemies')] if '--enemies' in sys.argv else [(out, 'scores')] if '--scores' in sys.argv else [(out,)] if '--monsters' in sys.argv else [((i, out), 'cast') for i in ids] if '--cast' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))

@@ -472,6 +472,79 @@ menus:SetEnabled(false)
 blizzards()
 assert(metal(CharacterFrame) == 0)
 windows:SetEnabled(false)
+
+-- The scoreboard and the end screen, and the panel behind the score: they work while the windows are off.
+local function board(name, content, strip)
+    local w = template(named(name, {width=1024, height=420}))
+    w[content] = new("Frame", w)
+    w[content][strip] = new("Frame", w[content])
+    w.stone = new("Texture", w[content][strip])
+    return w
+end
+local live, final = board("PVPMatchScoreboard", "Content", "ScrollCategories"), board("PVPMatchResults", "content", "scrollCategories")
+local score = named("UIWidgetTopCenterContainerFrame", {width=10, height=10})
+function score:IsVisible() return self.shown end
+local place, watched, plate, painted = "none", {}, nil, nil
+kept.IsInInstance, kept.GetInstanceInfo = IsInInstance, GetInstanceInfo
+local map = 529
+GetInstanceInfo = function() return "", place, 0, "", 0, 0, false, map end
+IsInInstance = function() return place ~= "none", place end
+world.Borders = {Watch=function(_, owner) watched[#watched + 1] = owner end}
+world.Plaque = {New=function(parent, style)
+    assert(parent == UIParent and style.keep, "the game must not find our panel in its container")
+    plate = {frame=new("Frame", parent), shown=false}
+    function plate:Paint(_, options, scale) painted = options; self.scale = scale end
+    function plate:SetShown(v) assert(type(v) == "boolean"); self.shown = v end
+    return plate
+end}
+local children = #score.children
+assert(loadfile("PythonUI/Skins/Scoreboard.lua"))("PythonUI", world)
+local pvp = part
+assert(pvp.id == "scoreboard" and #pvp.options <= 12)
+local own = {}
+for k, v in pairs(pvp.defaults) do own[k] = v end
+for _, option in ipairs(pvp.options) do assert(own[option.key] == true) end
+pvp:OnInitialize(own)
+pvp:SetScale(1)
+pvp:SetEnabled(true)
+pvp:ApplyTheme(theme)
+local function board_on(w) return metal(w) == 0 and find(w, "w") > 0 and find(w, "r") == 0 end
+assert(board_on(live) and board_on(final) and live.stone.gray and find(live.Content, "p") == 1 and find(final.content, "p") == 1)
+assert(metal(CharacterFrame) == 8 and plate and not plate.shown)
+-- The score: only in a battleground and only while there is something in it
+local events
+for _, f in ipairs(all) do if f.events.ZONE_CHANGED_NEW_AREA then events = f end end
+place = "party" events.scripts.OnEvent() assert(not events.scripts.OnUpdate and not plate.shown)
+place = "pvp" events.scripts.OnEvent() assert(events.scripts.OnUpdate and not plate.shown, "an empty container")
+score.width, score.height = 232, 90
+events.scripts.OnUpdate(events, 0.2) assert(not plate.shown)
+events.scripts.OnUpdate(events, 0.4) assert(plate.shown and painted.emblem and painted.smoke)
+score.shown = false events.scripts.OnUpdate(events, 1) assert(not plate.shown)
+score.shown, score.width = true, c.secret events.scripts.OnUpdate(events, 1) assert(plate.shown, "a secret size")
+assert(#score.children == children and next(score.hooks) == nil and next(score.scripts) == nil)
+watched[1]:SetBorderAlpha(0) assert(plate.frame.alpha == 0) watched[1]:SetBorderAlpha(1)
+place = "none" events.scripts.OnEvent() assert(not plate.shown and not events.scripts.OnUpdate)
+place = "pvp" events.scripts.OnEvent()
+local usual = plate.frame.point[4]
+map = 489 events.scripts.OnEvent() assert(plate.frame.point[4] > usual + 14, "room for the flag")
+map = c.secret events.scripts.OnEvent() assert(plate.frame.point[4] == usual)
+-- Switches
+own.panel, own.score = false, false
+pvp:SetEnabled(true)
+assert(board_on(live) and not live.stone.gray and find(live.Content, "p") == 0 and not plate.shown and not events.scripts.OnUpdate)
+own.panel, own.score, own.boards = true, true, false
+pvp:SetEnabled(true)
+assert(metal(live) == 8 and metal(final) == 8 and find(live.Content, "p") == 0 and plate.shown)
+own.boards = true
+pvp:SetScale(1.25)
+assert(board_on(live) and plate.scale == 1.25)
+pvp:SetEnabled(false)
+assert(metal(live) == 8 and metal(final) == 8 and find(live, "p") == 0 and not live.stone.gray and not plate.shown)
+pvp:SetEnabled(true)
+windows:ApplyTheme({textures={}}) pvp:ApplyTheme({textures={}})
+assert(metal(live) == 8 and not live.stone.gray and not plate.shown)
+IsInInstance, GetInstanceInfo = kept.IsInInstance, kept.GetInstanceInfo
+kept.IsInInstance, kept.GetInstanceInfo = nil, nil
 for _, name in ipairs(made) do _G[name] = nil end
 CreateColor, ScrollUtil = kept.CreateColor, kept.ScrollUtil
 for k, v in pairs(kept) do _G[k] = v end

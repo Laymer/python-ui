@@ -76,38 +76,39 @@ for _id, _much in SOFTER.items():
     STYLES[_id]['smoke'] = round(STYLES[_id]['smoke'] * (1 - _much * (1 if STYLES[_id]['add'] else .5)), 2)
 
 
-# 2.0: the currents around the bars (sources/2.0/flow/flow.py): strength, speed, sway.
+# 2.0: the designs around the bars (sources/2.0/flow/flow.py): strength, speed of the smoke at the portrait, sway,
+# how the light behind the bars comes and goes (Smoke.lua), and the seconds from one beat to the next.
 FLOW = dict(
-    MAGE_ARCANE=(0.92, 0.72, .5),
-    MAGE_FIRE=(0.88, 0.63, .9),
-    MAGE_FROST=(1.01, 0.5, .5),
-    ROGUE_ASSASSINATION=(1.01, 0.36, .5),
-    ROGUE_COMBAT=(1.01, 1.17, .3),
-    ROGUE_SUBTLETY=(0.84, 0.54, 1.3),
-    DRUID_BALANCE=(1.01, 0.32, .4),
-    DRUID_FERAL=(1.01, 0.81, .7),
-    DRUID_RESTORATION=(1.01, 0.36, .7),
-    HUNTER_BEASTMASTERY=(1.01, 0.41, .2),
-    HUNTER_MARKSMANSHIP=(1.01, 1.17, .2),
-    HUNTER_SURVIVAL=(1.01, 0.45, .9),
-    PALADIN_HOLY=(1.01, 0.27, .4),
-    PALADIN_PROTECTION=(1.01, 0.23, .1),
-    PALADIN_RETRIBUTION=(1.01, 0.72, .7),
-    PRIEST_DISCIPLINE=(1.01, 0.27, .2),
-    PRIEST_HOLY=(1.01, 0.32, .8),
-    PRIEST_SHADOW=(0.84, 0.63, 1.8),
-    SHAMAN_ELEMENTAL=(1.01, 0.99, .3),
-    SHAMAN_ENHANCEMENT=(1.01, 1.08, .7),
-    SHAMAN_RESTORATION=(1.01, 0.5, .4),
-    WARLOCK_AFFLICTION=(0.88, 0.45, 1.3),
-    WARLOCK_DEMONOLOGY=(0.84, 0.68, 1),
-    WARLOCK_DESTRUCTION=(0.88, 0.54, 1.2),
-    WARRIOR_ARMS=(1.01, 0.41, .5),
-    WARRIOR_FURY=(1.01, 0.72, .9),
-    WARRIOR_PROTECTION=(1.01, 0.27, .3),
+    MAGE_ARCANE=(1.15, 0.72, 0.5, 'breath', 3.2),
+    MAGE_FIRE=(1.1, 0.63, 1.2, 'flicker', 2.6),
+    MAGE_FROST=(1.26, 0.5, 0.5, 'breath', 6),
+    ROGUE_ASSASSINATION=(1.26, 0.36, 0.9, 'breath', 3.8),
+    ROGUE_COMBAT=(1.26, 1.17, 0.3, 'breath', 3.2),
+    ROGUE_SUBTLETY=(1.05, 0.54, 1.3, 'heart', 2.4),
+    DRUID_BALANCE=(1.26, 0.32, 0.5, 'breath', 5.4),
+    DRUID_FERAL=(1.26, 0.81, 0.7, 'heart', 2.6),
+    DRUID_RESTORATION=(1.26, 0.36, 1.1, 'breath', 5.6),
+    HUNTER_BEASTMASTERY=(1.26, 0.41, 0.3, 'heart', 2.8),
+    HUNTER_MARKSMANSHIP=(1.26, 1.17, 0.2, 'breath', 4),
+    HUNTER_SURVIVAL=(1.26, 0.45, 0.9, 'breath', 5.5),
+    PALADIN_HOLY=(1.26, 0.27, 0.4, 'breath', 5),
+    PALADIN_PROTECTION=(1.26, 0.23, 0.3, 'breath', 6),
+    PALADIN_RETRIBUTION=(1.26, 0.72, 0.7, 'flicker', 3.4),
+    PRIEST_DISCIPLINE=(1.26, 0.27, 0.4, 'breath', 5.8),
+    PRIEST_HOLY=(1.26, 0.32, 0.8, 'breath', 5.2),
+    PRIEST_SHADOW=(1.05, 0.63, 1.8, 'breath', 3.4),
+    SHAMAN_ELEMENTAL=(1.26, 0.99, 0.3, 'storm', 2.7),
+    SHAMAN_ENHANCEMENT=(1.26, 1.08, 0.7, 'flicker', 4),
+    SHAMAN_RESTORATION=(1.26, 0.5, 0.4, 'breath', 4.6),
+    WARLOCK_AFFLICTION=(1.1, 0.45, 1.3, 'breath', 4.4),
+    WARLOCK_DEMONOLOGY=(1.05, 0.68, 1.3, 'flicker', 3),
+    WARLOCK_DESTRUCTION=(1.1, 0.54, 1.2, 'flicker', 3.6),
+    WARRIOR_ARMS=(1.26, 0.41, 0.5, 'breath', 5),
+    WARRIOR_FURY=(1.26, 0.72, 0.9, 'heart', 1.8),
+    WARRIOR_PROTECTION=(1.26, 0.27, 0.4, 'breath', 6.5),
 )
 for _id, _flow in FLOW.items():
-    STYLES[_id].update(zip(('smoke', 'speed', 'sway'), _flow))
+    STYLES[_id].update(zip(('smoke', 'speed', 'sway', 'pulse', 'beat'), _flow))
 
 
 def calm_pulse(style, bright):

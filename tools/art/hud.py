@@ -182,22 +182,25 @@ def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z, rage=False):
     # Blizzard's own frame behind the name and the bars.
     im[int(y + 24.5 * Z):int(y + 74.5 * Z), int(x + 70 * Z):int(x + 214.5 * Z)] = (.55, .47, .33)
     im[int(y + 27 * Z):int(y + 72 * Z), int(x + 70 * Z):int(x + 212 * Z)] = (.10, .09, .08)
-    fit = 1.06 if with_dragon else 1  # DRESSED_FIT in Portrait.lua
-    q = A['style']
+    fit = 1.17 if with_dragon else 1  # MELD_FIT in Portrait.lua
+    q = dict(A['style'], ring=A['style'].get('ring', 1) * fit, reach=A['style'].get('reach', 38) * fit)
     k = .62 * q['smoke']
     keep = np.s_[int(y + 24.5 * Z):int(y + 74.5 * Z), int(x + 68 * Z):int(x + 214.5 * Z)]  # BarsGap.tga in UnitArt.lua
     free = im[keep].copy()
     put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 46), 98 * fit, q['add'], k)
-    if not with_dragon:  # its decorations take the place of the ring
-        side = np.s_[max(int(cy - 67 * Z), 0):int(cy + 67 * Z), int(cx + q.get('reach', 38) * Z):int(cx + 200 * Z)]  # REACH in UnitArt.lua
+    if 'portraitRing' in A:
+        side = np.s_[max(int(cy - 80 * Z), 0):int(cy + 80 * Z), int(cx + q['reach'] * Z):int(cx + 200 * Z)]  # REACH in UnitArt.lua
         beyond = im[side].copy()
         if 'portraitSway' in A:  # the part that swings, behind the picture: LivingPortraits.lua
             a, w = A['portraitSway']
-            full = 136 * A['style'].get('ring', 1)
+            full = 136 * q['ring']
             put_ = [cx + (w['x'] - .5) * full * Z, cy + (w['y'] - .5) * full * Z, w['w'] * full * Z, w['h'] * full * Z]
             paint(im, a[:128], *put_)
-        put(A['portraitRing'], 136 * A['style'].get('ring', 1))
+        put(A['portraitRing'], 136 * q['ring'])
         beside(im, beyond, side)
+        if with_dragon:  # its shadow: UnitArt:Shade
+            shade = shared('DragonGlow')[..., 3:]
+            paint(im, np.concatenate([shade * 0] * 3 + [shade], -1), cx - 95 * Z, cy - 71.5 * Z, 184 * Z, 184 * Z, alpha=.6)
     put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 29, True), 110 * fit, q['add'], .6 * k)
     im[keep] = free
     g = np.mgrid[-1:1:160j, -1:1:160j]
@@ -250,7 +253,7 @@ def combo(im, tid, x, y, full=3, most=5, Z=Z):
     a = resource(f'Point_{tid}')
     for i in range(most):
         half = a[:, :128] if i < full else a[:, 128:]
-        paint(im, half, x + (38 + i * dict(ROGUE_COMBAT=21, DRUID_BALANCE=22, ROGUE_ASSASSINATION=19.5, ROGUE_DEFAULT=19.5).get(tid, 18) - 13) * Z, y + (11.2 - 13) * Z, 26 * Z, 26 * Z)
+        paint(im, half, x + (38 + i * dict(ROGUE_COMBAT=21, DRUID_BALANCE=22, ROGUE_ASSASSINATION=19.5, ROGUE_DEFAULT=19.5).get(tid, 18) - 13) * Z, y + (9.7 - 13) * Z, 26 * Z, 26 * Z)
 
 
 def target(im, tid, x, y, time=9, Z=Z, calm=False, rank=None):
@@ -266,12 +269,12 @@ def target(im, tid, x, y, time=9, Z=Z, calm=False, rank=None):
     k = 58 / 60
     cx, cy = x + 181.25 * Z, y + 50 * Z
     put = lambda a, size, add=False, alpha=1: paint(im, a, cx - size * k * Z / 2, cy - size * k * Z / 2, size * k * Z, size * k * Z, add=add, alpha=alpha)
-    aura(im, A, c, x + 16.8 * Z, y + 22.6 * Z, 153.2 * Z, 52.7 * Z, .4, border=.36, Z=Z, flanks=40, right=False)
-    im[int(y + 24.8 * Z):int(y + 73.7 * Z), int(x + 19 * Z):int(x + 162 * Z)] = (.55, .47, .33)
-    im[int(y + 27 * Z):int(y + 71.5 * Z), int(x + 21 * Z):int(x + 162 * Z)] = (.10, .09, .08)
+    aura(im, A, c, x + 18.6 * Z, y + 21.1 * Z, 151.4 * Z, 52.9 * Z, .4, border=.36, Z=Z, flanks=40, right=False)
+    im[int(y + 23.5 * Z):int(y + 71.6 * Z), int(x + 21 * Z):int(x + 162 * Z)] = (.55, .47, .33)
+    im[int(y + 25.5 * Z):int(y + 69.6 * Z), int(x + 23 * Z):int(x + 162 * Z)] = (.10, .09, .08)
     q = A['style']
     s = .78 * q['smoke']
-    keep = np.s_[int(y + 24.5 * Z):int(y + 73.5 * Z), int(x + 19 * Z):int(x + 168 * Z)]
+    keep = np.s_[int(y + 23.5 * Z):int(y + 71.6 * Z), int(x + 21 * Z):int(x + 168 * Z)]
     free = im[keep].copy()
     put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 46), 98 * fit, q['add'], s)
     side = np.s_[max(int(cy - 67 * Z), 0):int(cy + 67 * Z), max(int(cx - 200 * Z), 0):int(cx - q.get('reach', 38) * k * fit * Z)]
@@ -289,8 +292,8 @@ def target(im, tid, x, y, time=9, Z=Z, calm=False, rank=None):
     r = np.hypot(*np.mgrid[-1:1:160j, -1:1:160j])
     put(np.dstack([.16 * (r < .98), .18 * (r < .98), .24 * (r < .98), r < .98]).astype(np.float32), 60)
     put((np.dstack([np.full_like(r, .62), np.full_like(r, .5), np.full_like(r, .28), np.ones_like(r)]) * ((r > .84) & (r < .98))[..., None]).astype(np.float32), 70)
-    for dy, h, col in ((44, 15, (.1, .55, .12)), (59, 10, (.1, .25, .7))):
-        im[int(y + dy * Z):int(y + (dy + h) * Z), int(x + 22 * Z):int(x + 145 * Z)] = col
+    for dy, h, col in ((42, 15, (.1, .55, .12)), (57.5, 10, (.1, .25, .7))):
+        im[int(y + dy * Z):int(y + (dy + h) * Z), int(x + 24 * Z):int(x + 145 * Z)] = col
     if rank:
         paint(im, d if rank != 'rare' else np.dstack([lum.repeat(3, 2), d[..., 3:]]), cx - 64 * Z, cy - 64 * Z, 128 * Z, 128 * Z)
 
@@ -532,7 +535,7 @@ def hud(tid, opened=False, size=(W, H), ui_scale=1, with_dragon=True, other='DRU
         if key == 'barCaps' and A['figure'] < 1:  # smaller at the same place: the end of the bar and the middle of its height
             s, end = A['figure'], x + w * (236 / 256 if x < 0 else 20 / 256)
             x, y, w, h = end - (end - x) * s, y - h * (1 - s) / 2, w * s, h * s
-        paint(im, A[key], ox + x * Z, oy - y * Z, w * Z, h * Z, coords, fade, key == 'barSmoke', add)
+        paint(im, A[key], ox + x * Z, oy - y * Z, w * Z, h * Z, coords, fade, key in ('barSmoke', 'barGlow'), add)
     if opened:
         A = dict(A, buttonBackdrop=np.zeros((2, 2, 4), np.float32))
     for r in range(3):

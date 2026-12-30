@@ -227,11 +227,15 @@ local function look()
     end
     local ring
     for _, t in ipairs(own.textures) do if t.path == "portraitRing" then ring = t end end
-    assert(ring.shown == not dress and near(ring.w, 136 * (outline > 0 and 1.27 or dress and 1.06 or ring.w / 136)))
+    assert(ring.shown == db.ornament and near(ring.w, 136 * (outline > 0 and 1.27 or dress and (db.ornament and 1.17 or 1.06) or ring.w / 136)))
     -- The light: round and behind the ring, or in the shape of a decorated dragon.
     local light
-    for _, t in ipairs(own.textures) do if t.path and (t.path:find("Halo") or t.path:find("DragonGlow")) then assert(not light) light = t end end
-    if dress then
+    for _, t in ipairs(own.textures) do if t.path and t.groups and #t.groups > 0 and (t.path:find("Halo") or t.path:find("DragonGlow")) then assert(not light) light = t end end
+    local shade
+    for _, t in ipairs(own.textures) do if t ~= light and t.shown and t.path and t.path:find("DragonGlow") then assert(not shade) shade = t end end
+    assert((shade ~= nil) == (dress ~= nil and db.ornament), "a shadow on the ornaments only")
+    if shade then assert(near(shade.w, 184) and near(shade.points.TOPLEFT[1], -28) and near(shade.points.TOPLEFT[2], 26.5)) end
+    if dress and not db.ornament then
         local at = light.points.TOPLEFT
         assert(light.path:find("DragonGlow") and near(light.w, 184) and near(light.h, 184) and not light.points.CENTER)
         assert(near(at[1], -28) and near(at[2], 28) and at[3] == dress.points.TOPLEFT[3])
@@ -247,7 +251,7 @@ UnitThreatSituation = function(unit) assert(unit == "player"); return status end
 local function flashing()
     local on
     for _, t in ipairs(own.textures) do
-        if t.path and (t.path:find("Halo") or t.path:find("DragonGlow")) then on = t.groups[1].playing or false end
+        if t.path and t.groups and #t.groups > 0 and (t.path:find("Halo") or t.path:find("DragonGlow")) then on = t.groups[1].playing or false end
     end
     return on
 end
@@ -289,6 +293,12 @@ gold.shown = false -- another rank
 local red = dragon("Interface/AddOns/Mytikas/Media/rank-dragon-red.tga", 128, 128)
 dress = look()
 assert(dress and dress.points.TOPLEFT[3] == red)
+db.ornament = false
+parts.portrait:ApplyTheme(theme)
+assert(look()) -- the light has the shape of the dragon
+db.ornament = true
+parts.portrait:ApplyTheme(theme)
+assert(look())
 db.dress = false
 parts.portrait:ApplyTheme(theme)
 dress, emblem = look()

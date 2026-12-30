@@ -44,12 +44,12 @@ function region:SetPoint(p, _, _, x, y) self.points[p] = {x, y} end
 function region:SetSize(w, h) self.w, self.h = w, h end
 function region:SetTexture(path) self.path = path end
 function region:SetTexCoord(...) self.coords = {...} end
-function region:SetGradient(way, a, b) self.fade = {way, a[4], b[4]} end
+function region:SetGradient(way, a, b) self.fade = {way, a.a, b.a} end
 function region:SetScript(name, fn) self.scripts[name] = fn end
 function region:GetFrameLevel() return 1 end
 function region:GetEffectiveScale() return 1 end
 function region:GetRect() return unpack(self.rect) end
-function CreateColor(...) return {...} end
+function CreateColor(r, g, b, a) return {r=r, g=g, b=b, a=a} end
 local frame
 function CreateFrame() frame = new("frame"); return frame end
 return function(source, name, ns) assert(loadstring(source, name))("PythonUI", ns) end,
@@ -79,13 +79,13 @@ def layout(bars, times, scale=1, options=None, style=None):
         now = t
         draw = []
         for q in items.values():
-            if q.shown and q.path:
+            if q.shown and q.path and q.coords:
                 c = list(q.coords.values())
                 if len(c) == 4:
                     c = [c[0], c[2], c[0], c[3], c[1], c[2], c[1], c[3]]
                 x, y = q.points.TOPLEFT.values()
                 fade = tuple(q.fade.values()) if q.fade else None
-                draw.append(((LAYERS[q.layer], q.sub, q.n), q.path, ox + x, oy + y, q.w, q.h, c, fade, q.add is True))
+                draw.append(((LAYERS[q.layer], q.sub, q.n), 'barGlow' if 'BarGlow' in q.path else q.path, ox + x, oy + y, q.w, q.h, c, fade, q.add is True))
         out.append(sorted(draw))
     return joined, out
 
@@ -107,6 +107,8 @@ def art(i):
     color = lambda k: [float(v) for v in re.search(rf'\b{k} = {{ ([^}}]*)', lua)[1].split(',')[:3]]
     A['style'] = STYLES[t.id] | {k: v == 'true' if v in ('true', 'false') else float(v) for k, v in re.findall(r'(\w+) = ([\w.]+)', re.search(r'style = {([^}]*)', lua)[1])}
     A['accent'], A['light'] = color('accent'), color('glow')
+    a = np.asarray(Image.open(ROOT / 'Media/Shared/BarGlow.tga').convert('RGBA'), np.float32)[..., 3:] / 255
+    A['barGlow'] = np.concatenate([a * np.array(A['light'], np.float32), a], -1)  # colored by Smoke.lua
     return A
 
 

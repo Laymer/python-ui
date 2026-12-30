@@ -128,7 +128,7 @@ def lua(themes):
         L.append('        glow = { ' + ', '.join(f'{v:.3f}' for v in light(t)) + ', 1 },')
         L.append('    },')
         s = calm_pulse(STYLES[t.id], np.dot(light(t), (.2126, .7152, .0722)))
-        L.append('    style = { ' + ', '.join(f'{k} = {str(v).lower() if isinstance(v, bool) else v}' for k, v in s.items() if k != 'kind') + ' },')
+        L.append('    style = { ' + ', '.join(f'{k} = {str(v).lower() if isinstance(v, bool) else f'"{v}"' if isinstance(v, str) else v}' for k, v in s.items() if k != 'kind') + ' },')
         L.append('    textures = {')
         for k in KEYS:
             p = 'Interface/AddOns/PythonUI/' + (folder(t) / f'{cap(k)}.tga').as_posix()

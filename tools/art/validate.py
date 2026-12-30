@@ -22,7 +22,7 @@ SPECS = dict(WARRIOR='ARMS FURY PROTECTION', PALADIN='HOLY PROTECTION RETRIBUTIO
              ROGUE='ASSASSINATION COMBAT SUBTLETY', PRIEST='DISCIPLINE HOLY SHADOW', SHAMAN='ELEMENTAL ENHANCEMENT RESTORATION',
              MAGE='ARCANE FIRE FROST', WARLOCK='AFFLICTION DEMONOLOGY DESTRUCTION', DRUID='BALANCE FERAL RESTORATION')
 COLOR = .06
-SHARED = ('Halo', 'DragonGlow', 'BarsGap', 'BarsFade', 'PadGround', 'ButtonDepth', 'SmokeFill')
+SHARED = ('Halo', 'DragonGlow', 'BarsGap', 'BarsFade', 'PadGround', 'ButtonDepth', 'SmokeFill', 'BarGlow')
 STYLE = {'smoke', 'speed', 'sway', 'low', 'high', 'seconds', 'sigils', 'motes', 'add'}
 PREFIX = 'Interface\\AddOns\\PythonUI\\'
 
@@ -340,7 +340,7 @@ def main():
         bad.append(f'wrong theme set: {set(reg) ^ want}')
     used = set()
     for (c, s), t in reg.items():
-        if set(t) != {'name', 'colors', 'textures', 'style'} or set(t['style']) - {'rim', 'ring', 'reach'} != STYLE or set(t['textures']) != set(KEYS) | ({'minimapCrest', 'portraitSmall'} if s != 'DEFAULT' else set()) or set(t['colors']) != {'primary', 'secondary', 'accent', 'text', 'glow'}:
+        if set(t) != {'name', 'colors', 'textures', 'style'} or set(t['style']) - {'rim', 'ring', 'reach'} != (STYLE if s == 'DEFAULT' else STYLE | {'pulse', 'beat'}) or set(t['textures']) != set(KEYS) | ({'minimapCrest', 'portraitSmall'} if s != 'DEFAULT' else set()) or set(t['colors']) != {'primary', 'secondary', 'accent', 'text', 'glow'}:
             bad.append(f'{c}/{s}: wrong fields')
         if any(v is None or not 0 <= v <= 1 for q in t['colors'].values() for v in q):
             bad.append(f'{c}/{s}: bad color')
@@ -358,7 +358,7 @@ def main():
     for file in common:
         smoke = file.endswith('/SmokeFill.tga')
         gap = file.endswith(('/BarsGap.tga', '/BarsFade.tga'))  # solid at its edge, which goes on outside, and clear inside
-        expected = (64, 128, 4) if gap else (128 if smoke else 256, 512 if smoke or file.endswith(('/PadGround.tga', '/ButtonDepth.tga')) else 256, 4)
+        expected = (64, 512, 4) if file.endswith('/BarGlow.tga') else (64, 128, 4) if gap else (128 if smoke else 256, 512 if smoke or file.endswith(('/PadGround.tga', '/ButtonDepth.tga')) else 256, 4)
         if decode(ROOT / file).shape != expected:
             bad.append(f'{file}: wrong size')
         elif gap:

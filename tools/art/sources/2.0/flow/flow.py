@@ -1,7 +1,7 @@
-"""What flows around the action bars: every spec has a current of its own, and only a few have smoke. Run in the repository.
+"""What surrounds the action bars: every spec has a design of its own, and only a few have smoke. Run in the repository.
 
 BarSmoke.tga has two rows of 512 x 128 pixels, outside up, seamless sideways: behind the edging (slow) and over it (fast).
-Smoke.lua moves both clockwise, to the right in the picture. Colors stay deep and nothing has a halo: no glow."""
+Smoke.lua keeps both in place and lets them come and go with the light behind the bars, BarGlow.tga. The designs have no halo of their own."""
 import math, re, subprocess, sys, zlib
 from io import BytesIO
 from pathlib import Path
@@ -16,6 +16,7 @@ from pyart.wrap import smoothstep, smoke
 S, W, H = 3, 512, 128
 BASE = 'ae6cac3'  # MinimapSmoke is taken from there: its strength on the screen stays about as it was
 TAU = 2 * math.pi
+LIGHT = 1.4  # of the colors on the screen, without any halo
 YY, XX = (np.mgrid[:H * S, :W * S] + .5) / S
 N = 110 - (YY - 6) * 1.1  # distance from the bar
 X = XX[0]
@@ -67,7 +68,7 @@ class Row:
         o = np.stack([np.asarray(Image.fromarray(o[..., i].astype(np.float32)).resize((W * S, H * S), Image.BILINEAR)) for i in range(4)], -1)
         self.ink(o[..., 3], o[..., :3])
 
-    def marks(self, places, draw, c, a=1, soft=0, grow=1.25):
+    def marks(self, places, draw, c, a=1, soft=0, grow=1.5):
         """draw(pen, i) for every (s, n, turn, size, strength); the pen takes points around the origin, y points out."""
         im = Image.new('L', (W * S, H * S))
         for i, (s, n, rot, size, k) in enumerate(places):
@@ -89,6 +90,7 @@ class Row:
         a = self.a.reshape(H, S, W, S, 4).mean((1, 3))
         a *= (smoothstep(-8 * 2.2, 11, N[S // 2::S, S // 2::S]) * smoothstep(6, 22, YY[S // 2::S, S // 2::S]) * smoothstep(122, 118, YY[S // 2::S, S // 2::S]))[..., None]
         a[..., :3] /= np.maximum(a[..., 3:], 1e-4)
+        a[..., :3] *= LIGHT
         return a.clip(0, 1)
 
 
@@ -242,7 +244,7 @@ def flow(key, strength, speed, sway):
     return d
 
 
-@flow('Mage/Arcane', 0.92, 0.72, .5)
+@flow('Mage/Arcane', 1.15, 0.72, 0.5)
 def _(b, f):  # a stream of arcane energy: woven strands that swell and thin, with a few letters
     b.line(wave(44, (15, 3, 0), (5, 5, 1)), wave(9, (5, 4, 1)), '#3c2078', .6)
     b.line(wave(44, (-15, 3, 0), (5, 4, 2)), wave(8, (5, 5, 0)), '#2c2c84', .6)
@@ -252,7 +254,7 @@ def _(b, f):  # a stream of arcane energy: woven strands that swell and thin, wi
     f.marks(f.spread(18, 26, 84, (.7, 1.3)), dot, '#c0a4f4', .8)
 
 
-@flow('Mage/Fire', 0.88, 0.63, .9)
+@flow('Mage/Fire', 1.1, 0.63, 1.2)
 def _(b, f):  # flames that lick along the bar, and rising sparks
     b.mist('#1c0602 #6c1c04 #b04408', .85, 48, 32, seed=141)
     b.licks(24, 34, 1.15, '#a83c08', .75, 3)
@@ -261,7 +263,7 @@ def _(b, f):  # flames that lick along the bar, and rising sparks
     f.marks(f.spread(16, 38, 92, (.6, 1.1)), dot, '#f0a840', .85)
 
 
-@flow('Mage/Frost', 1.01, 0.5, .5)
+@flow('Mage/Frost', 1.26, 0.5, 0.5)
 def _(b, f):  # snow on an icy wind
     for i in range(5):
         b.line(wave(26 + i * 13, (6, 2 + i % 3, i), (2, 5, i * 2)), 1.8, '#4c80a8', .55, gate(2 + i % 2, i * 1.7, .1, .9))
@@ -270,7 +272,7 @@ def _(b, f):  # snow on an icy wind
     f.marks(f.spread(18, 28, 94, (.6, 1.2)), dot, '#c0dcec', .75)
 
 
-@flow('Rogue/Assassination', 1.01, 0.36, .5)
+@flow('Rogue/Assassination', 1.26, 0.36, 0.9)
 def _(b, f):  # poison that simmers: green vapor and bubbles
     b.mist('#040c04 #10280c #245018', .65, 60, 28, seed=5)
     f.line(wave(26, (5, 4, 0), (3, 7, 1)), wave(5, (2.4, 6, 0)), '#3c7818', .7)
@@ -278,7 +280,7 @@ def _(b, f):  # poison that simmers: green vapor and bubbles
     f.marks(f.spread(17, 36, 90, (.5, 1.2)), bubble, '#80b838', .85)
 
 
-@flow('Rogue/Combat', 1.01, 1.17, .3)
+@flow('Rogue/Combat', 1.26, 1.17, 0.3)
 def _(b, f):  # quick cuts through sea wind
     for i in range(5):
         b.line(wave(26 + i * 12, (5, 2 + i % 2, i * 2)), 2, '#486474', .7, gate(3, i * 2.1, .1, .8))
@@ -286,7 +288,7 @@ def _(b, f):  # quick cuts through sea wind
     f.marks(f.spread(16, 30, 84, (.4, .75), (-25, 25)), spark, '#d0a040', .9)
 
 
-@flow('Rogue/Subtlety', 0.84, 0.54, 1.3)
+@flow('Rogue/Subtlety', 1.05, 0.54, 1.3)
 def _(b, f):  # black smoke with threads of blood
     b.mist('#000000 #060305 #140a10', .95, 78, 46, seed=11)
     f.mist('#020102 #0c0508 #24101a', .85, 62, 40, True, seed=12)
@@ -294,7 +296,7 @@ def _(b, f):  # black smoke with threads of blood
     f.line(wave(56, (10, 2, 1), (6, 5, 0)), wave(1.5, (1, 5, 1)), '#6c0814', .65, gate(2, 2))
 
 
-@flow('Druid/Balance', 1.01, 0.32, .4)
+@flow('Druid/Balance', 1.26, 0.32, 0.5)
 def _(b, f):  # stars that wander, joined to constellations
     b.mist('#040414 #10103c #20246c', .4, 80, 30, seed=21)
     q = f.spread(12, 30, 86, (.6, 1.15), (0, 0), (.7, 1))
@@ -308,7 +310,7 @@ def _(b, f):  # stars that wander, joined to constellations
     f.marks(f.spread(3, 58, 74, (1.1, 1.3), (-30, 10)), lambda p, i: p.poly(*[(math.cos(t) * 5, math.sin(t) * 5) for t in np.linspace(.9, 5.4, 14)], *[(1.6 + math.cos(t) * 4, math.sin(t) * 4) for t in np.linspace(5.2, 1.1, 14)]), '#d8d0a0', .85)
 
 
-@flow('Druid/Feral', 1.01, 0.81, .7)
+@flow('Druid/Feral', 1.26, 0.81, 0.7)
 def _(b, f):  # the shadow of a prowling cat, and strands of its fur in the wind
     b.mist('#040302 #140c06 #2c1a0c', .9, 72, 38, seed=31)
     f.mist('#080502 #1c1008 #3c220e', .5, 56, 30, True, seed=32)
@@ -316,7 +318,7 @@ def _(b, f):  # the shadow of a prowling cat, and strands of its fur in the wind
         f.marks(f.spread(n, lo, hi, (.85, 1.3), (-7, 9), (.7, 1)), strands, c, a)
 
 
-@flow('Druid/Restoration', 1.01, 0.36, .7)
+@flow('Druid/Restoration', 1.26, 0.36, 1.1)
 def _(b, f):  # the Emerald Dream: green mist and leaves
     b.mist('#02140c #083820 #187048', .6, 76, 34, seed=41)
     f.line(wave(40, (13, 2, 0), (5, 5, 1)), wave(2, (1, 3, 0)), '#289068', .55, gate(2, 1))
@@ -324,13 +326,13 @@ def _(b, f):  # the Emerald Dream: green mist and leaves
     f.marks(f.spread(16, 26, 90, (.6, 1.2)), dot, '#90dca8', .65)
 
 
-@flow('Hunter/Beastmastery', 1.01, 0.41, .2)
+@flow('Hunter/Beastmastery', 1.26, 0.41, 0.3)
 def _(b, f):  # a trail of paws around the bar
     b.mist('#0a0602 #281a0c #4c3418', .5, 70, 24, seed=51)
     f.marks([(i * W / 12, 42 + (9 if i % 2 else -9), -78, 1.15 + .1 * (i % 3), .95) for i in range(12)], paw, '#a87840', .9)
 
 
-@flow('Hunter/Marksmanship', 1.01, 1.17, .2)
+@flow('Hunter/Marksmanship', 1.26, 1.17, 0.2)
 def _(b, f):  # arrows on a straight wind
     for i in range(7):
         b.line(wave(24 + i * 10, (1.8, 1 + i % 2, i)), 2, '#5c7064', .7, gate(2 + i % 3, i * 1.3, .1, .8))
@@ -338,7 +340,7 @@ def _(b, f):  # arrows on a straight wind
     f.marks(f.spread(11, 30, 90, (.7, 1.2), (-3, 3)), lambda p, i: p.taper(1.8, (-20, 0), (0, 0), (20, 0)), '#809488', .75)
 
 
-@flow('Hunter/Survival', 1.01, 0.45, .9)
+@flow('Hunter/Survival', 1.26, 0.45, 0.9)
 def _(b, f):  # autumn leaves over the forest floor
     b.mist('#060804 #1a2010 #343c1c', .5, 74, 24, seed=61)
     q = f.spread(14, 28, 88, (.75, 1.2), (0, 360), (.75, 1))
@@ -346,7 +348,7 @@ def _(b, f):  # autumn leaves over the forest floor
         f.marks(q[j::3], oak, c, .9)
 
 
-@flow('Paladin/Holy', 1.01, 0.27, .4)
+@flow('Paladin/Holy', 1.26, 0.27, 0.4)
 def _(b, f):  # a slow river of light
     b.line(wave(38, (9, 2, 0), (4, 3, 1)), wave(20, (7, 3, 0)), '#7c5818', .55)
     f.line(wave(40, (10, 2, 0), (3, 5, 1)), wave(4.4, (2.4, 3, 1)), '#c89838', .7)
@@ -355,7 +357,7 @@ def _(b, f):  # a slow river of light
     f.marks(f.spread(12, 30, 86, (.45, .95), (0, 0)), star, '#f0dca0', .85)
 
 
-@flow('Paladin/Protection', 1.01, 0.23, .1)
+@flow('Paladin/Protection', 1.26, 0.23, 0.3)
 def _(b, f):  # a wall of golden shields
     h = 9 * math.sqrt(3)
     n = 38
@@ -363,14 +365,14 @@ def _(b, f):  # a wall of golden shields
     f.marks([(i * W / n, 34 + (h / 2 if i % 2 else 0) + h * j, 0, .97, a) for j in (0, 1) for i in range(n) for a in [max(0, .5 + .6 * math.sin(i * TAU * 3 / n + j * 1.5))] if a > .15], hexa, '#c8a048', .85, grow=1)
 
 
-@flow('Paladin/Retribution', 1.01, 0.72, .7)
+@flow('Paladin/Retribution', 1.26, 0.72, 0.7)
 def _(b, f):  # golden sparks struck by the hammer, over a low red haze
     b.mist('#140302 #481008 #842810', .8, 60, 28, seed=151)
     f.marks([(s, n, r, k, v) for s, n, r, k, v in f.spread(22, 28, 94, (.7, 1.6), (16, 44))], spark, '#dca840', .95)
     f.marks(f.spread(18, 26, 86, (.6, 1.2)), dot, '#e8c470', .8)
 
 
-@flow('Priest/Discipline', 1.01, 0.27, .2)
+@flow('Priest/Discipline', 1.26, 0.27, 0.4)
 def _(b, f):  # a string of prayer beads in silver, with an amethyst now and then
     b.line(wave(44, (6, 2, 0)), 28, '#2c2450', .5)
     y = wave(46, (8, 2, 0), (3, 5, 1))
@@ -383,7 +385,7 @@ def _(b, f):  # a string of prayer beads in silver, with an amethyst now and the
         f.marks([(s - k * .3, n + k * .3, 0, k * .36, v) for s, n, _, k, v in z], dot, d, .9, grow=1)
 
 
-@flow('Priest/Holy', 1.01, 0.32, .8)
+@flow('Priest/Holy', 1.26, 0.32, 0.8)
 def _(b, f):  # white feathers on warm light
     b.line(wave(40, (11, 2, 0), (4, 3, 2)), wave(18, (6, 3, 0)), '#7c6028', .5)
     f.line(wave(38, (12, 2, 0), (4, 4, 2)), wave(2.6, (1.4, 3, 0)), '#d0ac60', .65, gate(2, 0, -.7, .4))
@@ -391,14 +393,14 @@ def _(b, f):  # white feathers on warm light
     f.marks(f.spread(12, 28, 88, (.6, 1.1)), dot, '#e0c890', .75)
 
 
-@flow('Priest/Shadow', 0.84, 0.63, 1.8)
+@flow('Priest/Shadow', 1.05, 0.63, 1.8)
 def _(b, f):  # arms of the void
     b.mist('#040108 #10061c #281040', .85, 74, 40, seed=71)
     b.marks([(i * W / 8 + 20, 38 + 5 * (i % 2), 6 * (i % 3), 1.35, 1) for i in range(8)], coil, '#1c0c30', .9)
     f.marks([(i * W / 9, 36 + 9 * (i % 3), -8 + 9 * (i % 3), .95 + .12 * (i % 2), .9) for i in range(9)], coil, '#582c8c', .85)
 
 
-@flow('Shaman/Elemental', 1.01, 0.99, .3)
+@flow('Shaman/Elemental', 1.26, 0.99, 0.3)
 def _(b, f):  # chain lightning
     b.mist('#04060e #101a34 #20345c', .5, 72, 26, seed=81)
     bolt(b, '#2c4c98', .7, 2.6, 3, 40)
@@ -407,7 +409,7 @@ def _(b, f):  # chain lightning
     f.marks(f.spread(12, 30, 86, (.4, .75), (0, 360)), spark, '#88b8f0', .8)
 
 
-@flow('Shaman/Enhancement', 1.01, 1.08, .7)
+@flow('Shaman/Enhancement', 1.26, 1.08, 0.7)
 def _(b, f):  # curls of the wind
     for i in range(4):
         b.line(wave(28 + i * 14, (6, 2 + i % 2, i * 1.6), (2, 4, i)), 1.8, '#38606c', .6, gate(2, i * 1.9, 0, .8))
@@ -415,7 +417,7 @@ def _(b, f):  # curls of the wind
     f.marks(f.spread(8, 30, 84, (.8, 1.2), (-6, 6)), lambda p, i: p.taper(1.6, (-15, -2), (0, 2), (15, -1)), '#a89468', .75)
 
 
-@flow('Shaman/Restoration', 1.01, 0.5, .4)
+@flow('Shaman/Restoration', 1.26, 0.5, 0.4)
 def _(b, f):  # tides with drops above them
     n = N
     for r, c0, h, k, p, a in ((b, '#0c3c50', 38, 5, 0, .75), (b, '#10586c', 28, 5, 2, .75)):
@@ -426,7 +428,7 @@ def _(b, f):  # tides with drops above them
     f.marks(f.spread(11, 60, 90, (.55, 1), (-12, 12)), drop, '#80c8d4', .85)
 
 
-@flow('Warlock/Affliction', 0.88, 0.45, 1.3)
+@flow('Warlock/Affliction', 1.1, 0.45, 1.3)
 def _(b, f):  # dark purple smoke, and the threads of drained souls that wind through it
     b.mist('#030105 #100618 #28103c', .9, 76, 42, seed=91)
     f.mist('#06020a #180a24 #381854', .6, 60, 38, True, seed=92)
@@ -435,7 +437,7 @@ def _(b, f):  # dark purple smoke, and the threads of drained souls that wind th
     f.marks(f.spread(9, 34, 82, (1.2, 2)), dot, '#a47cd0', .7, soft=.5)
 
 
-@flow('Warlock/Demonology', 0.84, 0.68, 1)
+@flow('Warlock/Demonology', 1.05, 0.68, 1.3)
 def _(b, f):  # fel fire
     b.mist('#061402 #184408 #347810', .85, 52, 36, seed=161)
     b.licks(18, 38, 1.4, '#347810', .75, 13, lean=13)
@@ -443,7 +445,7 @@ def _(b, f):  # fel fire
     f.marks(f.spread(18, 34, 96, (.6, 1.2)), dot, '#a0d838', .8)
 
 
-@flow('Warlock/Destruction', 0.88, 0.54, 1.2)
+@flow('Warlock/Destruction', 1.1, 0.54, 1.2)
 def _(b, f):  # black smoke of a burning world, with cinders and ash
     b.mist('#050202 #180806 #40140a', .9, 74, 44, seed=101)
     f.mist('#1c0402 #6c1406 #a8300a', .4, 44, 22, True, seed=102)
@@ -452,21 +454,21 @@ def _(b, f):  # black smoke of a burning world, with cinders and ash
     f.marks(f.spread(14, 26, 90, (.6, 1)), dot, '#f08c30', .85)
 
 
-@flow('Warrior/Arms', 1.01, 0.41, .5)
+@flow('Warrior/Arms', 1.26, 0.41, 0.5)
 def _(b, f):  # dust of the battlefield, sparks from steel
     b.mist('#080604 #241c12 #483a26', .6, 72, 28, seed=111)
     f.marks([(s, n, r, k, v) for s, n, r, k, v in f.spread(12, 30, 84, (.7, 1.5), (-30, 30))], spark, '#b4b0a4', .9)
     f.marks(f.spread(16, 24, 80, (.6, 1.2)), dot, '#8c7450', .7)
 
 
-@flow('Warrior/Fury', 1.01, 0.72, .9)
+@flow('Warrior/Fury', 1.26, 0.72, 0.9)
 def _(b, f):  # red haze of rage
     b.mist('#080101 #2c0606 #5c100c', .7, 66, 32, seed=121)
     f.marks(f.spread(8, 34, 80, (.9, 1.5), (-14, 26), (.7, 1)), lambda p, i: (p.taper(3, (-20, -5), (0, 3), (20, 0)), p.taper(1.6, (-12, -9), (2, -3), (16, -5))), '#a01c14', .85)
     f.marks(f.spread(14, 28, 84, (.7, 1.3)), dot, '#c83c20', .7)
 
 
-@flow('Warrior/Protection', 1.01, 0.27, .3)
+@flow('Warrior/Protection', 1.26, 0.27, 0.4)
 def _(b, f):  # stones that circle like a shield of earth
     b.mist('#060504 #241c14 #4c3c28', .6, 76, 28, seed=131)
     q = f.spread(22, 26, 80, (1, 2.2), (0, 360), (.8, 1))
@@ -477,7 +479,9 @@ def _(b, f):  # stones that circle like a shield of earth
 def picture(key):
     b, f = Row(key + 'b'), Row(key + 'f')
     F[key][0](b, f)
-    return np.concatenate([b.done(), f.done()])
+    b, f = b.done(), f.done()
+    f[..., 3] = 1 - (1 - f[..., 3]) ** 1.6  # the designs stand out from the light
+    return np.concatenate([b, f])
 
 
 def save(path, a):
@@ -485,6 +489,16 @@ def save(path, a):
     b = BytesIO()
     Image.fromarray(a).save(b, 'TGA', compression='tga_rle', orientation=-1)
     build.write(Path(path), b.getvalue())
+
+
+def glow():
+    """BarGlow.tga: the white light behind the edges of the action bars, colored by Smoke.lua. Seamless sideways, its reach comes and goes."""
+    w, h = 512, 64
+    y, x = np.mgrid[:h, :w] + .5
+    d = (1 - 8 / 44) - y / h  # from the edge of the bar outward, .82 at the end
+    reach = .47 + .06 * np.sin(TAU * 3 * x / w) + .035 * np.sin(TAU * 7 * x / w + 1) + .02 * np.sin(TAU * 13 * x / w + 2)
+    a = np.exp(-(np.maximum(d, 0) / reach) ** 1.7) * smoothstep(.82, .5, d) * smoothstep(-8 / 44, -.06, d)
+    save('PythonUI/Media/Shared/BarGlow.tga', np.dstack([np.ones((h, w, 3)), a]))
 
 
 def one(key):
@@ -500,4 +514,5 @@ def one(key):
 if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor(6) as p:
-        print(len(list(p.map(one, sys.argv[1:] or list(F)))), 'currents')
+        a = sys.argv[1:] or glow()
+        print(len(list(p.map(one, a or list(F)))), 'currents')

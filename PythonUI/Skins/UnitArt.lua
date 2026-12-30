@@ -16,6 +16,7 @@
 --   art:Resize(scale)      without the frame around the bars, which always fits
 --   art:Glow(file, dragon, pad)    the flash in the shape of a dragon: a picture that is larger than the
 --                          dragon's by pad of its size on every side. nil: round
+--   art:Shade(file, dragon, pad)   a soft shadow of the dragon on the art behind it, nil: none
 --   art:Outline(dragon, r, g, b, always)   an outline around a picture of the frame, nil: none. It shows with
 --                          the flash only, or always
 --   art:SetAlarm(on)       a light behind the portrait flashes. At all other times there is no light
@@ -41,6 +42,7 @@ local DRAGON_LIGHT = 0.5   -- eight copies add up, more would turn every color w
 local ALARM_LOW, ALARM_SECONDS = 0.15, 0.45 -- the flash goes from this part of the full light up to it and back
 local REACH, BEYOND = 38, 60  -- from here on ornaments above and below the bars fade out (BarsFade.tga): they would float there. style.reach: art with a wide figure
 local WIDE_HALO = 1.36     -- the flash is larger behind a wide figure, so that its light shows all around it
+local SHADE = 0.6          -- of the shadow under a dragon
 local GRAY = 0.7           -- strength of the art around somebody who is dead or offline
 UnitArt.DRAGON_FIT = 1.27  -- the art grows by this much, so that it frames the dragon
 
@@ -72,6 +74,12 @@ function UnitArt.New(host, place)
 	if place.mirrored then self.ring:SetTexCoord(1, 0, 0, 1) end
 	if ns.Living and not place.small then ns.Living.Attach(self.ring, "BACKGROUND", -6) end
 
+	if not place.small then -- what a dragon throws on the art behind it
+		self.shade = frame:CreateTexture(nil, "BACKGROUND", nil, -4)
+		self.shade:SetVertexColor(0, 0, 0)
+		self.shade:Hide()
+	end
+
 	-- One strata lower: never in front of the portrait's own art or anything of the game.
 	local bars, box = Aura.New(frame, {
 		smoke = BAR_SMOKE, border = place.small and 0.32 or 0.36, flanks = place.small and 26 or 40, noLeft = not place.mirrored, noRight = place.mirrored,
@@ -87,6 +95,7 @@ function UnitArt.New(host, place)
 	gap:SetAllPoints(bars.frame)
 	self.ring:AddMaskTexture(gap)
 	for _, texture in ipairs(self.smoke) do texture:AddMaskTexture(gap) end
+	if self.shade then self.shade:AddMaskTexture(gap) end
 	self.reach = frame:CreateMaskTexture()
 	self.reach:SetTexture(Aura.MEDIA .. "BarsFade.tga", "CLAMP", "CLAMP")
 	self.ring:AddMaskTexture(self.reach)
@@ -141,6 +150,18 @@ function UnitArt:Glow(file, dragon, pad)
 	halo:SetSize(width * (1 + 2 * pad), height * (1 + 2 * pad))
 	halo:ClearAllPoints()
 	halo:SetPoint("TOPLEFT", dragon, "TOPLEFT", -pad * width, pad * height)
+end
+
+-- file, pad: as for Glow. nil: no shadow
+function UnitArt:Shade(file, dragon, pad)
+	self.shade:SetShown(file ~= nil)
+	if not file then return end
+	local width, height = dragon:GetWidth(), dragon:GetHeight()
+	self.shade:SetTexture(file)
+	self.shade:SetAlpha(SHADE)
+	self.shade:SetSize(width * (1 + 2 * pad), height * (1 + 2 * pad))
+	self.shade:ClearAllPoints()
+	self.shade:SetPoint("TOPLEFT", dragon, "TOPLEFT", -pad * width, pad * height - 1.5)
 end
 
 -- 2 and 3: a creature is attacking the unit. The game may keep it secret; then nothing flashes.

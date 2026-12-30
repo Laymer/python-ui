@@ -10,7 +10,7 @@ ns.Themes:Register("WARRIOR", "ARMS", {
         text = { 0.965, 0.957, 0.980, 1 },
         glow = { 0.847, 0.769, 0.549, 1 },
     },
-    style = { smoke = 1.01, speed = 0.41, sway = .5, low = 0.3, high = 0.55, seconds = 5, sigils = false, motes = false, add = false, rim = 0, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 0.41, sway = 0.5, pulse = "breath", beat = 5, low = 0.3, high = 0.55, seconds = 5, sigils = false, motes = false, add = false, rim = 0, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\ButtonBackdrop.tga",
@@ -52,7 +52,7 @@ ns.Themes:Register("WARRIOR", "FURY", {
         text = { 0.980, 0.925, 0.910, 1 },
         glow = { 0.941, 0.502, 0.416, 1 },
     },
-    style = { smoke = 1.01, speed = 0.72, sway = .9, low = 0.3, high = 0.6, seconds = 3, sigils = false, motes = false, add = false, rim = 0, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 0.72, sway = 0.9, pulse = "heart", beat = 1.8, low = 0.3, high = 0.6, seconds = 3, sigils = false, motes = false, add = false, rim = 0, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\ButtonBackdrop.tga",
@@ -94,7 +94,7 @@ ns.Themes:Register("WARRIOR", "PROTECTION", {
         text = { 0.973, 0.941, 0.918, 1 },
         glow = { 0.941, 0.627, 0.376, 1 },
     },
-    style = { smoke = 1.01, speed = 0.27, sway = .3, low = 0.28, high = 0.5, seconds = 6, sigils = false, motes = false, add = false, rim = 0, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 0.27, sway = 0.4, pulse = "breath", beat = 6.5, low = 0.28, high = 0.5, seconds = 6, sigils = false, motes = false, add = false, rim = 0, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\ButtonBackdrop.tga",

@@ -10,7 +10,7 @@ ns.Themes:Register("ROGUE", "ASSASSINATION", {
         text = { 0.933, 0.984, 0.886, 1 },
         glow = { 0.533, 0.878, 0.125, 1 },
     },
-    style = { smoke = 1.01, speed = 0.36, sway = .5, low = 0.3, high = 0.65, seconds = 1.8, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 0.36, sway = 0.9, pulse = "breath", beat = 3.8, low = 0.3, high = 0.65, seconds = 1.8, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\ButtonBackdrop.tga",
@@ -52,7 +52,7 @@ ns.Themes:Register("ROGUE", "COMBAT", {
         text = { 0.984, 0.949, 0.863, 1 },
         glow = { 1.000, 0.690, 0.251, 1 },
     },
-    style = { smoke = 1.01, speed = 1.17, sway = .3, low = 0.2, high = 0.35, seconds = 2, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 1.17, sway = 0.3, pulse = "breath", beat = 3.2, low = 0.2, high = 0.35, seconds = 2, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\ButtonBackdrop.tga",
@@ -94,7 +94,7 @@ ns.Themes:Register("ROGUE", "SUBTLETY", {
         text = { 0.984, 0.925, 0.918, 1 },
         glow = { 1.000, 0.371, 0.345, 1 },
     },
-    style = { smoke = 0.84, speed = 0.54, sway = 1.3, low = 0.2, high = 0.65, seconds = 0.85, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.05, speed = 0.54, sway = 1.3, pulse = "heart", beat = 2.4, low = 0.2, high = 0.65, seconds = 0.85, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\ButtonBackdrop.tga",

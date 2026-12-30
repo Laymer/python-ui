@@ -199,7 +199,7 @@ function Aura.New(parent, style)
 	local base = { smoke = style.smoke, border = style.border, edge = style.edge, flanks = style.flanks }
 	local self = setmetatable({ frame = frame, style = style, base = base, scale = 1, time = math.random() * 60, wait = math.random() * STEP }, Aura)
 
-	self.smoke = ns.Smoke.New(frame)
+	self.smoke = ns.Smoke.New(frame, style.edge ~= nil)
 	if style.clear then
 		self.smoke.outside = true
 		self.smoke:SetCalm(style.clear)
@@ -264,6 +264,8 @@ function Aura:Paint(theme, options)
 	if self.smokePath then
 		self.smoke:SetTexture(self.smokePath)
 		self.smoke:SetStyle(Skin.Style(theme))
+		self.smoke:SetGlow(Skin.Color(theme, "glow"))
+		self.smoke.still = not options.motion
 	end
 	if self.edge then
 		self.ground = options.ground

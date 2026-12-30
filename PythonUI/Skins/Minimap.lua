@@ -280,6 +280,7 @@ local function Paint()
 	local smokePath = db.smoke and Skin.Texture(theme, "barSmoke") or nil
 	art.smoke:SetTexture(smokePath)
 	art.smoke:SetStyle(style)
+	art.smoke.still = not db.motion
 	art.smoke:Draw(art.time)
 	art.frame:SetScript("OnUpdate", smokePath and db.motion and Flow or nil)
 

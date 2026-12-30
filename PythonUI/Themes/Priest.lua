@@ -10,7 +10,7 @@ ns.Themes:Register("PRIEST", "DISCIPLINE", {
         text = { 0.992, 0.988, 1.000, 1 },
         glow = { 0.847, 0.769, 0.988, 1 },
     },
-    style = { smoke = 1.01, speed = 0.27, sway = .2, low = 0.36, high = 0.59, seconds = 5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 0.27, sway = 0.4, pulse = "breath", beat = 5.8, low = 0.36, high = 0.59, seconds = 5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\ButtonBackdrop.tga",
@@ -52,7 +52,7 @@ ns.Themes:Register("PRIEST", "HOLY", {
         text = { 1.000, 0.992, 0.949, 1 },
         glow = { 0.910, 0.690, 0.251, 1 },
     },
-    style = { smoke = 1.01, speed = 0.32, sway = .8, low = 0.38, high = 0.71, seconds = 4.5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 0.32, sway = 0.8, pulse = "breath", beat = 5.2, low = 0.38, high = 0.71, seconds = 4.5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\ButtonBackdrop.tga",
@@ -94,7 +94,7 @@ ns.Themes:Register("PRIEST", "SHADOW", {
         text = { 0.988, 0.933, 1.000, 1 },
         glow = { 0.910, 0.518, 0.941, 1 },
     },
-    style = { smoke = 0.84, speed = 0.63, sway = 1.8, low = 0.2, high = 0.7, seconds = 2.4, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.05, speed = 0.63, sway = 1.8, pulse = "breath", beat = 3.4, low = 0.2, high = 0.7, seconds = 2.4, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\ButtonBackdrop.tga",

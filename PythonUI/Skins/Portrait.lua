@@ -21,6 +21,7 @@ local EMBLEM = { size = 58, x = -3, y = -46 }
 local DRESS_SHIFT = 28 / 256
 local GLOW, GLOW_PAD = "DragonGlow.tga", 56 / 256 -- light in the shape of that dragon, see dragon_glow() there
 local DRESSED_FIT = 1.06 -- smoke ends just outside of a decorated dragon
+local MELD_FIT = 1.17    -- the ornaments rise behind the dragon: larger, so that its back hides none of their figures
 
 local Portrait = {
 	id = "portrait",
@@ -112,7 +113,7 @@ end
 
 -- Everything sits around the middle of the portrait, wider around a dragon.
 local function Size()
-	art:Resize(artScale * (dressed and DRESSED_FIT or dragon and UnitArt.DRAGON_FIT or 1))
+	art:Resize(artScale * (dressed and (db.ornament and MELD_FIT or DRESSED_FIT) or dragon and UnitArt.DRAGON_FIT or 1))
 end
 
 local function UpdateDragon(force)
@@ -120,11 +121,12 @@ local function UpdateDragon(force)
 	if found == dragon and not force then return end
 	dragon = found
 	dressed = Dress(found)
-	art.ring:SetShown(db.ornament and not dressed) -- behind the decorations it only made a tangle
 	local emblem = found ~= nil and db.dragon and db.ornament and not dressed -- the decorations have their own
 	art.emblem:SetShown(emblem)
 	art.front:SetShown(emblem or dressed)
-	art:Glow(dressed and ns.Aura.MEDIA .. GLOW or nil, found, GLOW_PAD)
+	local file = dressed and ns.Aura.MEDIA .. GLOW or nil
+	art:Glow(not db.ornament and file or nil, found, GLOW_PAD) -- the ornaments need the round light
+	art:Shade(db.ornament and file or nil, found, GLOW_PAD)
 	Size()
 	art:Outline(db.dragon and found or nil, Skin.Color(theme, "glow"))
 end

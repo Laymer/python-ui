@@ -10,7 +10,7 @@ ns.Themes:Register("DRUID", "BALANCE", {
         text = { 0.933, 0.953, 1.000, 1 },
         glow = { 0.525, 0.643, 0.941, 1 },
     },
-    style = { smoke = 1.01, speed = 0.32, sway = .4, low = 0.37, high = 0.74, seconds = 3, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 0.32, sway = 0.5, pulse = "breath", beat = 5.4, low = 0.37, high = 0.74, seconds = 3, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\ButtonBackdrop.tga",
@@ -52,7 +52,7 @@ ns.Themes:Register("DRUID", "FERAL", {
         text = { 0.992, 0.941, 0.871, 1 },
         glow = { 1.000, 0.478, 0.110, 1 },
     },
-    style = { smoke = 1.01, speed = 0.81, sway = .7, low = 0.25, high = 0.6, seconds = 0.7, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 0.81, sway = 0.7, pulse = "heart", beat = 2.6, low = 0.25, high = 0.6, seconds = 0.7, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\ButtonBackdrop.tga",
@@ -94,7 +94,7 @@ ns.Themes:Register("DRUID", "RESTORATION", {
         text = { 0.937, 1.000, 0.957, 1 },
         glow = { 0.251, 0.816, 0.518, 1 },
     },
-    style = { smoke = 1.01, speed = 0.36, sway = .7, low = 0.37, high = 0.7, seconds = 3.6, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 0.36, sway = 1.1, pulse = "breath", beat = 5.6, low = 0.37, high = 0.7, seconds = 3.6, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\ButtonBackdrop.tga",

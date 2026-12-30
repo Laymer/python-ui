@@ -5,6 +5,7 @@ addon's own Lua files; the rest is placed with the same numbers as in PythonUI/S
 hud.py OUTDIR [--open] [THEME_ID ...]    --open: without the background behind the buttons
 hud.py OUTDIR --pages THEME_ID[@LEVEL] ...       only the stat window, all of its pages
 hud.py OUTDIR --loot THEME_ID ...        all five windows for loot and rolls
+hud.py OUTDIR --enemies                  target frames with their cast bars
 hud.py OUTDIR --cast THEME_ID ...        cast bar, mouseover, button text and the controller main menu
 """
 import os
@@ -533,6 +534,46 @@ def castbar(im, A, t, x, y, part=.62, Z=Z, name='Shadowstrike'):
     im[:] = np.asarray(p, np.float32) / 255
 
 
+def targetcast(im, tid, x, y, part=.6, Z=Z, name='Shadow Bolt', shield=False):
+    """TargetCast.lua around the bar of 150 x 10 units below a target frame. x, y: top left of the bar."""
+    if tid.startswith('MONSTER_'):
+        t = monsters.LOOKS[tid[8:]]
+        A = monster(tid[8:])
+    else:
+        i = next(i for i, t in enumerate(load()) if t.id == tid)
+        t, A = load()[i], art(i)
+    c = [float(v) for v in light(t)]
+    X, Y, w, h = x - 3 * Z, y - 3 * Z, 156 * Z, 28 * Z
+    aura(im, A, c, X, Y, w, h, .36, Z=Z)
+    q = slice(int(Y + Z), int(Y + h - Z)), slice(int(X + Z), int(X + w - Z))
+    im[q] = im[q] * .12 + (.03 + .05 * np.array(rgb(t.colors['primary']))) * .88
+    o = (30 - A['style'].get('rim', 0)) * .32 * Z
+    nine(im, A['frameBorder'], 48, X - o, Y - o, w + 2 * o, h + 2 * o, .32 * Z)
+    paint(im, A['minimapFlanks'][:, 256:], X + (156 + 12 - 16) * Z, Y + h / 2 - 16 * Z, 32 * Z, 32 * Z)
+    im[int(y):int(y + 10 * Z), int(x):int(x + 150 * Z)] = .06
+    n = int(10 * Z)
+    shade = (.62 + .38 * np.sin(np.linspace(.25, 2.6, n)))[:, None, None]
+    im[int(y):int(y) + n, int(x):int(x + 150 * part * Z)] = shade * np.array((.6, .6, .6) if shield else (1, .72, .1))
+    im[int(y - 2 * Z):int(y + 12 * Z), int(x + (150 * part - 1) * Z):int(x + (150 * part + 1) * Z)] = 1
+    paint(im, ability(5), x - 22 * Z, y + 0 * Z, 20 * Z, 20 * Z)
+    p = image(im)
+    ImageDraw.Draw(p).text((x + 75 * Z, y + 16 * Z), name, fill='white', font=font('GameFontHighlightSmall', Z), anchor='mm')
+    im[:] = np.asarray(p, np.float32) / 255
+
+
+def enemies(out):
+    """Target frames with their cast bars."""
+    z = 2.6
+    looks = (('WARLOCK_DESTRUCTION', 'Chaos Bolt'), ('MAGE_FROST', 'Frostbolt'), ('PRIEST_HOLY', 'Greater Heal'), ('DRUID_BALANCE', 'Starfire'), ('SHAMAN_ELEMENTAL', 'Lightning Bolt'),
+             ('ROGUE_SUBTLETY', 'Bandage'), ('WARRIOR_FURY', 'Slam'), ('MONSTER_DEMON', 'Shadow Bolt'), ('MONSTER_UNDEAD', 'Frost Nova'))
+    im = ground(int(3 * 262 * z), int(3 * 142 * z))
+    for n, (tid, name) in enumerate(looks):
+        x, y = (18 + n % 3 * 262) * z, (12 + n // 3 * 142) * z
+        target(im, tid, x, y, Z=z)
+        targetcast(im, tid, x + 43 * z, y + 95 * z, .35 + .07 * n, Z=z, name=name)
+    image(im).save(out / 'enemies.png')
+
+
 WHEEL = {k: float(eval(v)) for k, v in re.findall(r'^local (OPENING|CROWN) = ([\d.]+)', (ROOT / 'Skins/Wheel.lua').read_text('utf-8'), re.M)}
 EMBLEM, EMBLEM_X = map(float, re.search(r'EMBLEM, EMBLEM_X = ([\d.]+), ([\d.]+)', (ROOT / 'Skins/Wheel.lua').read_text('utf-8')).groups())
 
@@ -703,6 +744,8 @@ def pages(out, ids):
 
 
 def job(a):
+    if a[1:] == ('enemies',):
+        return enemies(a[0])
     if len(a) == 1:
         return zoo(*a)
     if len(a) == 4:
@@ -724,4 +767,4 @@ if __name__ == '__main__':
     out.mkdir(parents=True, exist_ok=True)
     ids = args[1:] or [t.id for t in load() if t.key != 'DEFAULT']
     with ProcessPoolExecutor(min(WORKERS, 8)) as p:
-        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out,)] if '--monsters' in sys.argv else [((i, out), 'cast') for i in ids] if '--cast' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))
+        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out, 'enemies')] if '--enemies' in sys.argv else [(out,)] if '--monsters' in sys.argv else [((i, out), 'cast') for i in ids] if '--cast' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))

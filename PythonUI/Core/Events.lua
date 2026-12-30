@@ -30,6 +30,7 @@ local function resolve(attempt, ticket, initial)
         ns:Try("Settings", ns.SetupSettings, ns)
         ns:Try("Setup", ns.Setup.Start, ns.Setup)
         ns:Try("Profiles", ns.Profiles.Start, ns.Profiles)
+        ns:Try("Welcome", ns.Welcome.Start, ns.Welcome)
     else
         ns:QueueRefresh()
     end

@@ -4,6 +4,7 @@ monsters.py [--out DIR] [KEY ...]    DIR defaults to the repository's PythonUI f
 
 Writes Media/Monsters/<Key>/ and Skins/MonsterThemes.lua. A look has only the textures that a unit frame
 needs. Three have smoke of their own, the others share the smoke of a class theme to keep the addon small.
+The ring around the portrait and the side piece are drawn in enemies.py.
 """
 import argparse
 import math
@@ -11,12 +12,14 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
+from PIL import Image
+import enemies
 from build import ROOT, WORKERS, cap, light, tga, write
 from pyart.growth import *
 from pyart.kit import bleed, plate, render_group
-from pyart.render import rgb
+from pyart.render import rgb, to_image
 from pyart.theme import Theme
-from pyart.wrap import flanks, portrait
+from soften import even
 from themes import druid, hunter
 from themes.styles import style
 from themes.wraps import DARKBONE, Wrap, crossed, longsword
@@ -340,9 +343,13 @@ def plain(s):
 
 
 # --- output -----------------------------------------------------------------------
-OWN = ('portraitRing', 'frameBorder', 'minimapFlanks')
+OWN = ('portraitRing', 'portraitSmall', 'frameBorder', 'minimapFlanks')
 SMOKE = ('barSmoke', 'minimapSmoke')
-SIZES = dict(portraitRing=(256, 256), frameBorder=(256, 256), minimapFlanks=(512, 256), barSmoke=(512, 256), minimapSmoke=(256, 256))
+SIZES = dict(portraitRing=(512, 512), portraitSmall=(256, 256), frameBorder=(256, 256), minimapFlanks=(512, 256), barSmoke=(512, 256), minimapSmoke=(256, 256))
+for _key, _style in STYLES.items():
+    _style['ring'] = enemies.RING
+    _style['add'] = False  # nothing is made of light
+    LOOKS[_key].corner = enemies.CORNERS.get(_key, LOOKS[_key].corner)
 folder = lambda key: Path('Media/Monsters') / key.title()
 
 
@@ -358,13 +365,16 @@ def files(key):
 
 def render(key, part):
     th, w = LOOKS[key], WRAPS[key]
-    if part == 'portraitRing':
-        return {part: bleed(portrait(th, w, th.extra['band']))}
     if part == 'frameBorder':
-        return {part: bleed(plate(th, 256, 256, 48, 27, 1.25, 8, w.rail, True))}
-    if part == 'minimapFlanks':
-        return {part: bleed(flanks(w.cap, th.id))}
-    return render_group(th, w, 'smoke', kind_of(key))
+        from bold import finish
+        a = finish(to_image(bleed(plate(th, 256, 256, 48, 27, 1.25, 8, w.rail, True))), 'FrameBorder', key)
+        return {part: np.asarray(even(Image.fromarray(a), 48), np.float32) / 255}
+    if part != 'smoke':
+        return {part: bleed(enemies.picture(key, part))}
+    group = render_group(th, w, 'smoke', kind_of(key))
+    for a in group.values():  # calm, deep colors: bright smoke reads as a glow
+        a[..., :3] *= .6 / (.35 + a[..., :3].max(-1, keepdims=True))
+    return group
 
 
 kind_of = lambda key: STYLES[key]['kind']

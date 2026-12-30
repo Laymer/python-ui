@@ -168,8 +168,15 @@ function ns:SetupSettings()
     control(category, "PythonUI_bordersOff", borders, function() return self:BordersOff() end,
         function(v) self:SetBordersOff(v) end)
 
+    local growing = self.GROWING
+    growing.label, growing.tooltip = L.growing, L.growingNote
+    control(category, "PythonUI_growing", growing, function() return self:Growing() end,
+        function(v) self:SetGrowing(v) end)
+
     layout:AddInitializer(opener(L.profiles, function() self.ProfileWindow:Open() end, L.profilesNote))
+    layout:AddInitializer(opener(L.gallery, function() self.Gallery:Open() end, L.galleryTip))
     layout:AddInitializer(opener(L.setupWindow, function() self.Setup:Open() end))
+    layout:AddInitializer(opener(L.welcomeWindow, function() self.Welcome:Open() end))
 
     layout:AddInitializer(heading(L.menuAll))
     local placed = {}

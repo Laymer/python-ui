@@ -7,7 +7,7 @@ local LAYOUT_KEY = "actionBars.layout"
 local PLATE_MARGIN = 8
 local PLATE_SCALE = 0.5
 local PLATE_SLICE = 32
-local END_CAP_SIZE = 154
+local END_CAP_SIZE = 139
 
 local BARS = {
 	"MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarLeft", "MultiBarRight",
@@ -350,7 +350,6 @@ local function LayoutCap(cap)
 	local texture = caps[cap]
 	texture:ClearAllPoints()
 	texture:SetPoint("BOTTOM", cap, "BOTTOM", 0, 0)
-	texture:SetSize(END_CAP_SIZE * artScale, END_CAP_SIZE * artScale)
 end
 
 -- With the wraparound art, its end pieces stand in for Blizzard's gryphons. Without it, the same
@@ -373,6 +372,8 @@ local function PaintCap(cap, mirrored)
 		own:SetTexture(path)
 		own:SetTexCoord(left, right, 0, 1)
 	end
+	local size = END_CAP_SIZE * artScale * Skin.Grown(theme, "figure")
+	own:SetSize(size, size)
 	own:SetShown(path and true or false)
 end
 

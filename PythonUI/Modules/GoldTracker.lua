@@ -181,6 +181,7 @@ local function pattern(text)
     text = text:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
     return "^" .. text:gsub("\1", "(.+)"):gsub("\2", "(%%d+)") .. "$"
 end
+ns.LootPattern = pattern
 
 local function priceOf(link)
     if not (C_Item and C_Item.GetItemInfo) then return end

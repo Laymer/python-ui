@@ -22,6 +22,8 @@ local function new(parent)
 end
 function object:CreateTexture() local t = new(self); self.textures[#self.textures + 1] = t; return t end
 function object:CreateAnimationGroup() return new(self) end
+function object:CreateMaskTexture() self.masks = (self.masks or 0) + 1 return new() end
+function object:AddMaskTexture() self.masked = (self.masked or 0) + 1 end
 function object:CreateAnimation() return new(self) end
 function object:Play() self.playing = true end
 function object:Stop() self.playing = false end
@@ -130,9 +132,9 @@ function ns:QueueRefresh() queued = queued + 1 end
 local db = saved.party
 assert(db.style == "medium" and db.ring and db.emblem and not db.smoke and saved.pet.style == "slim" and not saved.pet.ring)
 ns.Components:Set("party", "style", "full")
-assert(db.style == "full" and db.ring and db.emblem and db.smoke and db.glow and db.motion and ns.Components.byID.party.dirty.theme)
+assert(db.style == "full" and db.ring and db.emblem and db.smoke and db.glow == nil and db.motion and ns.Components.byID.party.dirty.theme)
 ns.Components:Set("party", "style", "slim")
-assert(not db.ring and not db.emblem and not db.smoke and db.glow)
+assert(not db.ring and not db.emblem and not db.smoke)
 ns.Components:Set("party", "emblem", true)
 assert(db.style == "slim" and db.emblem and not db.ring and queued == 3)
 assert(not ns.Components:Set("party", "style", "huge") and not saved.pet.emblem)
@@ -149,7 +151,7 @@ end
 -- The art on a frame: its frame, ring, light, smoke and the box around the bars
 local function on(frame)
     for _, f in ipairs(made) do
-        if f.parent == frame and #f.textures >= 5 then
+        if f.parent == frame and #f.textures >= 4 then
             local look = {frame=f}
             for _, t in ipairs(f.textures) do
                 if t.path and themes[t.path] then look.ring = t elseif t.path and t.path:find("Halo") then look.halo = t
@@ -179,9 +181,9 @@ for i = 1, 2 do members[i]:Show() end
 local first, second = on(members[1]), on(members[2])
 assert(first.frame.shown and first.ring.path == "PRIEST/DEFAULT" and second.ring.path == "ROGUE/DEFAULT")
 assert(not on(members[3]).frame.shown)
--- Behind Blizzard's own art, around name and bars, slim: a light only
+-- Behind Blizzard's own art, around name and bars, slim: no light, it only flashes
 assert(first.frame.level == 4 and first.bars.points.TOPLEFT[1] == 28 and first.bars.points.BOTTOMRIGHT[2] == -42.3)
-assert(not first.ring.shown and first.halo.shown and not first.smoke and math.abs(first.halo.w - 81.9) < .5)
+assert(not first.ring.shown and not first.halo.shown and not first.smoke and math.abs(first.halo.w - 81.9) < .5)
 -- Asked one after the other, only those nearby, and not again once known
 rounds(4)
 assert(asked[1] == "party1")
@@ -196,14 +198,14 @@ units.party2.near = true
 rounds(20)
 assert(#asked == count + 5 and asked[#asked] == "party2") -- no answer: it gives up
 c.timers = {}
--- Dead, a ghost or offline: gray without glow. Back again: as before.
+-- Dead, a ghost or offline: gray. Back again: as before.
 for _, field in ipairs({"dead", "online"}) do
     units.party1[field] = field == "dead"
     fire(field == "dead" and "UNIT_HEALTH" or "UNIT_CONNECTION", "party1")
-    assert(first.ring.gray and not first.halo.shown and first.frame.alpha == .7 and not second.ring.gray and second.halo.shown)
+    assert(first.ring.gray and not first.halo.shown and first.frame.alpha == .7 and not second.ring.gray)
     units.party1[field] = nil
     fire("UNIT_HEALTH", "party1")
-    assert(not first.ring.gray and first.halo.shown and first.frame.alpha == 1)
+    assert(not first.ring.gray and first.frame.alpha == 1)
 end
 -- While raid frames take their place, health costs nothing; back on the screen, the frame knows.
 PartyFrame.shown = false
@@ -218,7 +220,7 @@ units.party1.online, units.party1.dead = c.secret, c.secret
 fire("UNIT_HEALTH", "party1")
 assert(first.frame.shown and not first.ring.gray)
 units.party1.online, units.party1.dead = nil, nil
--- Whoever is attacked flashes, in combat too, and nobody else. Slim or without a glow: also then.
+-- Whoever is attacked flashes, in combat too, and nobody else. Slim: also then. At all other times there is no light.
 UnitThreatSituation = get("threat")
 local function flashing(look) return look.halo.shown and look.halo.alarm() end
 for _, look in ipairs({first, second}) do
@@ -234,14 +236,13 @@ threat("party2", 2) threat("party1", 0) assert(not flashing(first) and flashing(
 threat("party2", c.secret) assert(not flashing(second))
 threat("party1", 3)
 c.combat = false
-db.glow = false party:ApplyTheme()
+party:ApplyTheme()
 assert(flashing(first) and not second.halo.shown)
 threat("party1", nil) assert(not first.halo.shown and not flashing(first))
-db.glow = true party:ApplyTheme()
 threat("party1", 3) assert(flashing(first))
 units.party1.dead = true fire("UNIT_HEALTH", "party1") assert(not flashing(first) and not first.halo.shown)
 units.party1.dead = nil fire("UNIT_HEALTH", "party1") assert(flashing(first))
-db.aggro = false party:ApplyTheme() assert(not flashing(first) and first.halo.shown)
+db.aggro = false party:ApplyTheme() assert(not flashing(first) and not first.halo.shown)
 db.aggro = true party:ApplyTheme() assert(flashing(first))
 units.party1.threat = nil fire("PLAYER_REGEN_ENABLED") assert(not flashing(first))
 -- In combat too: only our own pictures change.
@@ -265,7 +266,7 @@ assert(first.ring.path == "WARRIOR/ARMS")
 -- Full: ring and smoke, smaller next to pets
 ns.Components:Set("party", "style", "full") party:ApplyTheme()
 local look = on(members[1])
-assert(look.ring.shown and look.smoke.shown and math.abs(look.ring.w - 85.7) < .5 and math.abs(look.halo.w - 81.9) < .5)
+assert(look.ring.shown and look.smoke.shown and math.abs(look.ring.w - 85.7) < .5 and math.abs(look.halo.w - 81.9) < .5 and look.ring.masked == 2 and look.smoke.masked == 1)
 pets = true fire("CVAR_UPDATE", "showPartyPets")
 assert(math.abs(look.ring.w - 85.7 * .88) < .5)
 ns.Components:Set("party", "style", "medium") party:ApplyTheme()
@@ -273,6 +274,16 @@ look = on(members[1])
 assert(math.abs(look.ring.w - 85.7 * .88) < .5 and look.ring.shown and not look.smoke)
 pets = false fire("CVAR_UPDATE", "showPartyPets")
 assert(math.abs(look.ring.w - 85.7) < .5)
+-- Large art of a specialization: small frames show the compact ring, which ends before the next frame begins.
+local arms = theme("WARRIOR/ARMS")
+themes.compact = arms -- so that on() finds the ring
+arms.textures.portraitSmall, arms.style.ring = "compact", 1.324
+party:ApplyTheme()
+look = on(members[1])
+assert(look.ring.path == "compact" and math.abs(look.ring.w - 85.7 * 1.324 * 288 / 512) < .5)
+arms.textures.portraitSmall, arms.style.ring, themes.compact = nil, nil, nil
+party:ApplyTheme()
+assert(on(members[1]).ring.path == "WARRIOR/ARMS")
 -- Alone in the Edit Mode: four examples. Afterwards nothing is left of them.
 units.party1, units.party2 = nil, nil
 party:ApplyTheme()
@@ -330,7 +341,7 @@ units.targettarget = {guid="wolf", kind=1, reaction=2}
 tick.scripts.OnUpdate(tick, .1)
 assert(on(tot).ring.path == "own")
 tick.scripts.OnUpdate(tick, .15)
-local function picture() for _, t in ipairs(on(tot).frame.textures) do if t.path and t.path:find("PortraitRing") then return t.path end end end
+local function picture() for _, t in ipairs(on(tot).frame.textures) do if t.path and t.path:find("Portrait%a+%.tga") then return t.path end end end
 assert(picture():find("Beast"))
 units.targettarget = {guid="cat", kind=1, pet=true} -- pets keep Blizzard's look
 tick.scripts.OnUpdate(tick, .25)

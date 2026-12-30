@@ -4,13 +4,13 @@ local _, ns = ...
 ns.Themes:Register("SHAMAN", "ELEMENTAL", {
     name = "Elemental",
     colors = {
-        primary = { 0.322, 0.353, 0.400, 1 },
-        secondary = { 0.812, 0.455, 0.251, 1 },
-        accent = { 0.604, 0.847, 1.000, 1 },
-        text = { 0.918, 0.961, 0.992, 1 },
-        glow = { 0.561, 0.831, 1.000, 1 },
+        primary = { 0.235, 0.424, 0.690, 1 },
+        secondary = { 0.549, 0.455, 0.282, 1 },
+        accent = { 0.549, 0.816, 1.000, 1 },
+        text = { 0.941, 0.973, 1.000, 1 },
+        glow = { 0.314, 0.627, 1.000, 1 },
     },
-    style = { smoke = 0.75, speed = 3.0, sway = 0.4, low = 0.19, high = 0.69, seconds = 0.2, sigils = false, motes = false, add = true },
+    style = { smoke = 1.01, speed = 0.99, sway = .3, low = 0.23, high = 0.81, seconds = 0.2, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\ButtonBackdrop.tga",
@@ -38,19 +38,21 @@ ns.Themes:Register("SHAMAN", "ELEMENTAL", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\PortraitSmall.tga",
     },
 })
 
 ns.Themes:Register("SHAMAN", "ENHANCEMENT", {
     name = "Enhancement",
     colors = {
-        primary = { 0.694, 0.510, 0.216, 1 },
-        secondary = { 0.522, 0.314, 0.102, 1 },
-        accent = { 0.361, 0.941, 0.863, 1 },
-        text = { 0.984, 0.945, 0.863, 1 },
-        glow = { 0.247, 0.902, 0.816, 1 },
+        primary = { 0.690, 0.455, 0.204, 1 },
+        secondary = { 0.235, 0.549, 0.580, 1 },
+        accent = { 0.361, 0.941, 0.894, 1 },
+        text = { 0.984, 0.957, 0.910, 1 },
+        glow = { 0.220, 0.863, 0.878, 1 },
     },
-    style = { smoke = 0.73, speed = 3.2, sway = 1.2, low = 0.27, high = 0.63, seconds = 0.9, sigils = true, motes = false, add = false },
+    style = { smoke = 1.01, speed = 1.08, sway = .7, low = 0.28, high = 0.65, seconds = 0.9, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\ButtonBackdrop.tga",
@@ -78,19 +80,21 @@ ns.Themes:Register("SHAMAN", "ENHANCEMENT", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\PortraitSmall.tga",
     },
 })
 
 ns.Themes:Register("SHAMAN", "RESTORATION", {
     name = "Restoration",
     colors = {
-        primary = { 0.208, 0.722, 0.729, 1 },
-        secondary = { 0.541, 0.502, 0.447, 1 },
-        accent = { 0.816, 1.000, 0.965, 1 },
-        text = { 0.933, 0.984, 0.980, 1 },
-        glow = { 0.498, 0.941, 0.894, 1 },
+        primary = { 0.110, 0.596, 0.643, 1 },
+        secondary = { 0.659, 0.518, 0.220, 1 },
+        accent = { 0.627, 1.000, 0.941, 1 },
+        text = { 0.941, 0.988, 0.988, 1 },
+        glow = { 0.220, 0.863, 0.847, 1 },
     },
-    style = { smoke = 0.77, speed = 0.9, sway = 0.8, low = 0.31, high = 0.57, seconds = 3.2, sigils = false, motes = false, add = false },
+    style = { smoke = 1.01, speed = 0.5, sway = .4, low = 0.34, high = 0.63, seconds = 3.2, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\ButtonBackdrop.tga",
@@ -118,6 +122,8 @@ ns.Themes:Register("SHAMAN", "RESTORATION", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\PortraitSmall.tga",
     },
 })
 

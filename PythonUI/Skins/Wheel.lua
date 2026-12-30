@@ -9,7 +9,6 @@ local LAYOUT_KEY = "wheel.layout"
 local OPENING = 462                 -- the ring starts just below the edge of the slices
 local RING = OPENING * 512 / 368    -- the picture of the ring (tools/art/pyart/wrap.py)
 local CROWN = 1.122                 -- outer art compared with the ring, as on the minimap
-local HALO = CROWN * 1.1
 -- The wheel stands right of the middle of the screen: the emblems stay close, or they would leave it.
 local EMBLEM, EMBLEM_X = 150, 0.445
 local SMOKE, SMOKE_BACK = 0.62, 0.55
@@ -60,10 +59,6 @@ local function Create(wheel)
 		texture:SetPoint("CENTER", frame, "CENTER", 0, 0)
 		return texture
 	end
-	art.halo = Add("BACKGROUND", -8)
-	art.halo:SetTexture(Aura.MEDIA .. "Halo.tga")
-	art.halo:SetBlendMode("ADD")
-	art.pulse = Aura.Pulse(art.halo)
 	art.crown = Add("BACKGROUND", 1)
 	art.smoke = Add("BORDER", 1)
 	art.ring = Add("ARTWORK", 1)
@@ -91,7 +86,6 @@ local function Resize()
 	art.frame:SetSize(size, size)
 	for _, key in ipairs({ "smoke", "ring", "back", "ornament" }) do art[key]:SetSize(size, size) end
 	art.crown:SetSize(size * CROWN, size * CROWN)
-	art.halo:SetSize(size * HALO, size * HALO)
 	for side, texture in ipairs(art.emblems) do
 		texture:SetSize(EMBLEM * artScale, EMBLEM * artScale)
 		texture:ClearAllPoints()
@@ -121,11 +115,6 @@ local function Paint()
 		Aura.SetTurn(turn, seconds / style.speed)
 		Aura.Play(turn, shown and db.motion and true or false)
 	end
-	local r, g, b = Skin.Color(theme, "glow")
-	art.halo:SetVertexColor(r, g, b)
-	art.halo:SetAlpha(style.low)
-	Aura.SetPulse(art.pulse, style.low, style.high, style.seconds)
-	Aura.Play(art.pulse, db.motion and true or false)
 	if art.title then
 		art.title:Paint(theme, { motion = db.motion and db.smoke, plate = true })
 		art.title:SetShown(true)

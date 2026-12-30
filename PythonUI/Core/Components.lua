@@ -122,6 +122,19 @@ function ns:SetBordersOff(value)
     if self.Borders then self.Borders:SetWanted(value) end
 end
 
+-- More art with every step of levels instead of all at once (Themes.lua)
+ns.GROWING = { key = "growing", type = "toggle", default = false }
+
+function ns:Growing()
+    return self.character ~= nil and self.character.growing == true
+end
+
+function ns:SetGrowing(value)
+    if not self:Valid(self.GROWING, value) then return end
+    self.character.growing = value
+    self:QueueRefresh()
+end
+
 function ns:ApplyChanges(initial)
     local changed = self.Themes:Resolve()
     local refreshWindow = self.refreshWindow

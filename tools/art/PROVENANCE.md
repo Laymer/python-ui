@@ -1,5 +1,11 @@
 # Art provenance
 
+## The art of 2.0
+
+All pictures of the 27 specializations are drawn by code, from the recipes in [sources/2.0](sources/2.0/README.md) with the shapes and materials of `pyart`. Weapons, animals, buildings and signs follow the lore of Warcraft and are drawn from scratch. No picture of the game, of another addon or of the supplied Crownforged collections is read, and nothing was made with an image generator. The eyelids and moving parts (`EyeLids.tga`, `Living.tga`), the class resources and the fills of the cast bar (`Cast_*.tga`) are drawn the same way.
+
+The sections below describe the art up to 1.9. Of it, the addon still contains the class defaults, the enemies and the shared pictures. The Crownforged art of the three Warriors stays here as a source and is no longer part of the addon.
+
 ## Crownforged II (1.6.0)
 
 The [supplied artwork](https://github.com/Laymer/python-ui/tree/8868e208bb20a8202415d20285613beff3a7bb4b) comes from `art/crownforged-ii`. The SHA-256 of `Crownforged-II.zip` is `5a40265633712001f8c02834edcde3b99638f882cb82cea4dbac1ae20fc034e6`. The [manifest](sources/crownforged-ii/manifest.json) retains the revision, reference commit, original paths, sizes, runtime keys and SHA-256 hashes for all 45 unmodified PNG layers. The masters and presentation materials stay on the artwork branch.
@@ -24,7 +30,7 @@ The reference board and complete frames guided the visual review. The collection
 
 Outside the three Warrior specializations, the frames around the windows (`WindowWrap.tga`) and the medallions on top of them (`WindowCrest.tga`) are drawn by the same procedural recipes as the art around the action bars.
 
-The decorations for the portrait dragon (`PortraitDress.tga`) are procedural for all 36 themes, also for the Crownforged Warriors. They are drawn to fit the outline of the dragon in the separate Mytikas addon. That picture is neither part of this repository nor of the addon; previews show a simple stand-in.
+The decorations for the portrait dragon (`PortraitDress.tga`) are procedural for all 36 themes. They are drawn to fit the outline of the dragon in the separate Mytikas addon. That picture is neither part of this repository nor of the addon; previews show a simple stand-in.
 
 The patterns on the power bar, the combo points, soul shards and totem rings and the light around the need and greed buttons (`Media/Resources`, drawn by `resources.py`) are procedural for all 36 themes. The two lights follow the outline of the buttons of the game; no picture of the game is part of them.
 

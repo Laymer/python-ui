@@ -5,7 +5,7 @@ local _, ns = ...
 local Skin = ns.Skin
 
 local FIRST, EACH = 2, 0.1      -- seconds: after the loading screen, between two pictures
-local KEYS = { "portraitRing", "frameBorder", "minimapFlanks", "barSmoke", "minimapSmoke" }
+local KEYS = { "portraitRing", "portraitSmall", "frameBorder", "minimapFlanks", "barSmoke", "minimapSmoke" }
 local PLACES = { pvp = true, arena = true }
 local USERS = { "targetFrame", "focusFrame", "targetOfTarget", "targetCast" }
 

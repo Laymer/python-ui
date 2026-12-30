@@ -1,6 +1,6 @@
 -- Component "portrait": the whole player frame. Light, smoke and ornaments around the portrait, a
 -- themed frame that joins it around the name, health and mana. A dragon that another addon (Olympus, Mytikas
--- and others) puts on it gets a glowing outline, and the one of Mytikas wears decorations of the spec.
+-- and others) puts on it gets an emblem, and the one of Mytikas wears decorations of the spec.
 local _, ns = ...
 local Skin, UnitArt = ns.Skin, ns.UnitArt
 
@@ -31,8 +31,8 @@ local Portrait = {
 		{ key = "ornament", label = "Ornaments around the portrait", type = "toggle" },
 		{ key = "smoke", label = "Smoke", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
-		{ key = "aggro", label = "Flash when you have aggro", type = "toggle", tooltip = "While a creature is attacking you. At all other times the light around the portrait is steady." },
-		{ key = "dragon", label = "Outline and emblem for a portrait dragon", type = "toggle" },
+		{ key = "aggro", label = "Flash when you have aggro", type = "toggle", tooltip = "While a creature is attacking you. At all other times there is no light." },
+		{ key = "dragon", label = "Emblem for a portrait dragon", type = "toggle" },
 		{ key = "dress", label = "Class and spec decorations on a Mytikas dragon", type = "toggle" },
 	},
 }
@@ -41,7 +41,7 @@ local db, theme
 local enabled, active = false, false
 local artScale = 1
 local art
-local dragon -- the texture that is being outlined
+local dragon -- the picture that was found
 local dressed = false -- it wears our decorations
 
 local function CreateArt()
@@ -153,7 +153,7 @@ local function Paint()
 end
 
 local function Layout()
-	active = enabled and Skin.Texture(theme, "portraitRing") ~= nil
+	active = enabled and Skin.Has(theme, "portraitRing") ~= nil
 		and PlayerFrame ~= nil and PlayerFrame.PlayerFrameContainer ~= nil
 	if active and not art then
 		art = CreateArt()

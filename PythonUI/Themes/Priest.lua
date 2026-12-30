@@ -4,13 +4,13 @@ local _, ns = ...
 ns.Themes:Register("PRIEST", "DISCIPLINE", {
     name = "Discipline",
     colors = {
-        primary = { 0.576, 0.804, 0.933, 1 },
-        secondary = { 0.722, 0.604, 0.361, 1 },
-        accent = { 0.831, 0.949, 1.000, 1 },
-        text = { 0.941, 0.973, 0.988, 1 },
-        glow = { 0.659, 0.878, 1.000, 1 },
+        primary = { 0.455, 0.345, 0.706, 1 },
+        secondary = { 0.612, 0.620, 0.722, 1 },
+        accent = { 0.847, 0.769, 0.988, 1 },
+        text = { 0.992, 0.988, 1.000, 1 },
+        glow = { 0.847, 0.769, 0.988, 1 },
     },
-    style = { smoke = 0.42, speed = 0.15, sway = 0.4, low = 0.35, high = 0.58, seconds = 5, sigils = true, motes = false, add = true },
+    style = { smoke = 1.01, speed = 0.27, sway = .2, low = 0.36, high = 0.59, seconds = 5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\ButtonBackdrop.tga",
@@ -38,19 +38,21 @@ ns.Themes:Register("PRIEST", "DISCIPLINE", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Discipline\\PortraitSmall.tga",
     },
 })
 
 ns.Themes:Register("PRIEST", "HOLY", {
     name = "Holy",
     colors = {
-        primary = { 1.000, 0.957, 0.863, 1 },
-        secondary = { 0.937, 0.753, 0.353, 1 },
-        accent = { 1.000, 0.906, 0.627, 1 },
-        text = { 1.000, 0.980, 0.941, 1 },
-        glow = { 1.000, 0.843, 0.431, 1 },
+        primary = { 0.753, 0.549, 0.173, 1 },
+        secondary = { 0.706, 0.643, 0.486, 1 },
+        accent = { 1.000, 0.878, 0.549, 1 },
+        text = { 1.000, 0.992, 0.949, 1 },
+        glow = { 0.910, 0.690, 0.251, 1 },
     },
-    style = { smoke = 0.66, speed = 0.35, sway = 1.2, low = 0.34, high = 0.64, seconds = 4.5, sigils = false, motes = true, add = true },
+    style = { smoke = 1.01, speed = 0.32, sway = .8, low = 0.38, high = 0.71, seconds = 4.5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\ButtonBackdrop.tga",
@@ -78,19 +80,21 @@ ns.Themes:Register("PRIEST", "HOLY", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Holy\\PortraitSmall.tga",
     },
 })
 
 ns.Themes:Register("PRIEST", "SHADOW", {
     name = "Shadow",
     colors = {
-        primary = { 0.337, 0.165, 0.502, 1 },
-        secondary = { 0.416, 0.392, 0.455, 1 },
-        accent = { 1.000, 0.310, 0.847, 1 },
-        text = { 0.961, 0.910, 0.984, 1 },
-        glow = { 1.000, 0.310, 0.847, 1 },
+        primary = { 0.353, 0.165, 0.486, 1 },
+        secondary = { 0.267, 0.204, 0.376, 1 },
+        accent = { 0.910, 0.518, 0.941, 1 },
+        text = { 0.988, 0.933, 1.000, 1 },
+        glow = { 0.910, 0.518, 0.941, 1 },
     },
-    style = { smoke = 0.95, speed = 1.0, sway = 2.2, low = 0.2, high = 0.7, seconds = 2.4, sigils = false, motes = false, add = false },
+    style = { smoke = 0.84, speed = 0.63, sway = 1.8, low = 0.2, high = 0.7, seconds = 2.4, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\ButtonBackdrop.tga",
@@ -118,6 +122,8 @@ ns.Themes:Register("PRIEST", "SHADOW", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Shadow\\PortraitSmall.tga",
     },
 })
 
@@ -130,7 +136,7 @@ ns.Themes:Register("PRIEST", "DEFAULT", {
         text = { 0.984, 0.980, 0.980, 1 },
         glow = { 1.000, 1.000, 1.000, 1 },
     },
-    style = { smoke = 0.35, speed = 0.2, sway = 0.5, low = 0.33, high = 0.47, seconds = 4, sigils = false, motes = false, add = true },
+    style = { smoke = 0.35, speed = 0.2, sway = 0.5, low = 0.33, high = 0.47, seconds = 4, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Priest\\Default\\ButtonBackdrop.tga",

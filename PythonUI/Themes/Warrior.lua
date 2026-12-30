@@ -4,13 +4,13 @@ local _, ns = ...
 ns.Themes:Register("WARRIOR", "ARMS", {
     name = "Arms",
     colors = {
-        primary = { 0.580, 0.125, 0.075, 1 },
-        secondary = { 0.216, 0.196, 0.267, 1 },
-        accent = { 1.000, 0.596, 0.235, 1 },
-        text = { 1.000, 0.945, 0.859, 1 },
-        glow = { 1.000, 0.718, 0.333, 1 },
+        primary = { 0.361, 0.361, 0.549, 1 },
+        secondary = { 0.235, 0.251, 0.282, 1 },
+        accent = { 0.847, 0.769, 0.549, 1 },
+        text = { 0.965, 0.957, 0.980, 1 },
+        glow = { 0.847, 0.769, 0.549, 1 },
     },
-    style = { smoke = 0.38, speed = 0.42, sway = 0.5, low = 0.24, high = 0.48, seconds = 5, sigils = false, motes = true, add = false, rim = 15 },
+    style = { smoke = 1.01, speed = 0.41, sway = .5, low = 0.3, high = 0.55, seconds = 5, sigils = false, motes = false, add = false, rim = 0, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\ButtonBackdrop.tga",
@@ -38,19 +38,21 @@ ns.Themes:Register("WARRIOR", "ARMS", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Arms\\PortraitSmall.tga",
     },
 })
 
 ns.Themes:Register("WARRIOR", "FURY", {
     name = "Fury",
     colors = {
-        primary = { 0.624, 0.055, 0.118, 1 },
-        secondary = { 0.149, 0.078, 0.114, 1 },
-        accent = { 1.000, 0.220, 0.267, 1 },
-        text = { 1.000, 0.922, 0.902, 1 },
-        glow = { 1.000, 0.498, 0.212, 1 },
+        primary = { 0.549, 0.110, 0.078, 1 },
+        secondary = { 0.165, 0.141, 0.149, 1 },
+        accent = { 0.941, 0.502, 0.416, 1 },
+        text = { 0.980, 0.925, 0.910, 1 },
+        glow = { 0.941, 0.502, 0.416, 1 },
     },
-    style = { smoke = 0.78, speed = 0.95, sway = 1.45, low = 0.32, high = 0.76, seconds = 2.4, sigils = false, motes = true, add = false, rim = 15 },
+    style = { smoke = 1.01, speed = 0.72, sway = .9, low = 0.3, high = 0.6, seconds = 3, sigils = false, motes = false, add = false, rim = 0, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\ButtonBackdrop.tga",
@@ -78,19 +80,21 @@ ns.Themes:Register("WARRIOR", "FURY", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Fury\\PortraitSmall.tga",
     },
 })
 
 ns.Themes:Register("WARRIOR", "PROTECTION", {
     name = "Protection",
     colors = {
-        primary = { 0.071, 0.243, 0.522, 1 },
-        secondary = { 0.086, 0.157, 0.251, 1 },
-        accent = { 1.000, 0.745, 0.278, 1 },
-        text = { 0.957, 0.969, 1.000, 1 },
-        glow = { 0.325, 0.682, 1.000, 1 },
+        primary = { 0.549, 0.235, 0.094, 1 },
+        secondary = { 0.173, 0.165, 0.173, 1 },
+        accent = { 0.941, 0.627, 0.376, 1 },
+        text = { 0.973, 0.941, 0.918, 1 },
+        glow = { 0.941, 0.627, 0.376, 1 },
     },
-    style = { smoke = 0.32, speed = 0.25, sway = 0.2, low = 0.34, high = 0.44, seconds = 6, sigils = true, motes = true, add = true, rim = 15 },
+    style = { smoke = 1.01, speed = 0.27, sway = .3, low = 0.28, high = 0.5, seconds = 6, sigils = false, motes = false, add = false, rim = 0, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\ButtonBackdrop.tga",
@@ -118,6 +122,8 @@ ns.Themes:Register("WARRIOR", "PROTECTION", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Warrior\\Protection\\PortraitSmall.tga",
     },
 })
 

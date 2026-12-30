@@ -9,15 +9,16 @@ ns.Setup = Setup
 local STILL, OFF = { motion = false }, { enabled = false }
 local CHANGES = {
     calm = {
-        actionBars = STILL, minimap = { motion = false, crown = false, sparks = false },
+        actionBars = STILL, living = STILL, minimap = { motion = false, crown = false },
         portrait = STILL, targetFrame = STILL, focusFrame = STILL, frames = STILL, meters = STILL, loot = STILL,
         castBar = STILL, targetCast = STILL, scoreboard = STILL, matchSummary = STILL, runSummary = STILL, hud = STILL, wheel = { motion = false, crown = false }, buffReminder = STILL,
         party = STILL, pet = STILL, targetOfTarget = STILL, windows = { wrap = false, crest = false },
-        chatBar = STILL, tooltip = STILL, combat = STILL,
+        chatBar = STILL, tooltip = STILL, combat = STILL, moments = STILL,
     },
     minimal = {
+        living = { blink = false, sleep = false, motion = false },
         actionBars = { motion = false, wrap = false, sideArt = false, hideGround = true, endCaps = false },
-        minimap = { motion = false, crown = false, sparks = false, ornament = false, smoke = false },
+        minimap = { motion = false, crown = false, ornament = false, smoke = false },
         portrait = { motion = false, smoke = false, ornament = false, dragon = false, dress = false },
         targetFrame = { motion = false, smoke = false, ornament = false },
         focusFrame = { motion = false, smoke = false, ornament = false },
@@ -32,6 +33,7 @@ local CHANGES = {
         wheel = { motion = false, smoke = false, crown = false, emblems = false }, buffReminder = STILL,
         windows = { wrap = false, ring = false, crest = false },
         chatBar = { design = "slim", ornaments = false, emblem = false, smoke = false, haze = false, motion = false },
+        moments = { motion = false, smoke = false, emblem = false },
         resources = { power = false }, raid = { emblem = false }, combat = { motion = false, health = false },
         tooltip = { design = "slim", ornaments = false, sigil = false, crest = false, smoke = false, motion = false },
     },
@@ -102,7 +104,10 @@ function Setup:Start()
         if next(new) then ns.Components:SetAll(new) end
         return
     end
-    if type(saved) ~= "table" then return self:Open() end
+    if type(saved) ~= "table" then
+        self.first = true -- what is new comes after it (Welcome.lua)
+        return self:Open()
+    end
     if CHANGES[saved.style] then ns.Components:SetAll(values(saved.style)) end
     if saved.stats == false then ns.Components:Set("specWindow", "enabled", false) end
 end
@@ -132,6 +137,8 @@ local function button(parent, width, height)
     return b
 end
 
+Setup.Text, Setup.Button = text, button
+
 function Setup:Create()
     local root = CreateFrame("Frame", NAME, UIParent)
     self.root = root
@@ -142,6 +149,11 @@ function Setup:Create()
     root:EnableMouse(true)
     root:SetClampedToScreen(true)
     if UISpecialFrames then table.insert(UISpecialFrames, NAME) end
+    root:SetScript("OnHide", function()
+        if not self.first then return end
+        self.first = nil
+        ns:Try("Welcome", ns.Welcome.Start, ns.Welcome)
+    end)
     local panel = CreateFrame("Frame", nil, root)
     panel:SetScale(PANEL_SCALE)
     panel:SetAllPoints()

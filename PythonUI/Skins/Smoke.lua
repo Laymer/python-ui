@@ -8,6 +8,10 @@
 --   smoke:SetCalm(part)                   1: full strength, less: fainter, as in a fight
 --   smoke:SetVeil(alpha)                  0: gone, for as long as the borders are hidden
 --   smoke:Draw(time)                      seconds
+--
+--   local ring = ns.Smoke.NewRing(frame, behind, over)   the same around a circle in the middle of the frame, with
+--                                         the sublevels of its two rows in ARTWORK. ring:Place(inner, outer): radius;
+--                                         ring:SetTexture(path), ring:SetStyle(style), ring:Draw(time) as above
 local _, ns = ...
 
 local Smoke = {}
@@ -20,8 +24,8 @@ Smoke.opacity, Smoke.speed, Smoke.sway = Smoke.OPACITY, 1, 1 -- of one piece of 
 local PX = 2.2            -- texture pixels per unit (tools/art/pyart/wrap.py)
 -- Smoke: two rows in one texture, seamless along the bar. Units, seconds.
 local SMOKE_PERIOD = 5 * 47
-local SMOKE_OUT, SMOKE_IN = 50, 8
-local SMOKE_ENDS = 34     -- how far a strip reaches around the corner while it fades out
+local SMOKE_OUT, SMOKE_IN = 36, 8 -- how far it reaches away from the bar, and behind it
+local SMOKE_ENDS = 26     -- how far a strip reaches around the corner while it fades out
 local SMOKE = {
 	-- body behind the art
 	{ row = 0, layer = "BACKGROUND", speed = 11, sway = 7, swayTime = 7.3, billow = 1.6, billowTime = 5.1 },
@@ -150,5 +154,74 @@ function Smoke:Draw(time)
 			local a, b, c, d = order[1], order[2], order[3], order[4]
 			piece.texture:SetTexCoord(us[a], vs[a], us[b], vs[b], us[c], vs[c], us[d], vs[d])
 		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Around a circle: the strips are bent, piece by piece
+---------------------------------------------------------------------------
+
+local Ring = {}
+Ring.__index = Ring
+
+local PARTS = 36     -- pieces of one row
+local TURNS = 4      -- so often the picture lies around the circle, a whole number: no seam
+local BOLD = 1.45    -- around so small a circle it has to be stronger to be seen
+
+function Smoke.NewRing(frame, behind, over)
+	local pieces = {}
+	for i, style in ipairs(SMOKE) do
+		for part = 1, PARTS do
+			local texture = frame:CreateTexture(nil, "ARTWORK", nil, i == 1 and behind or over)
+			texture:SetSize(2, 2)
+			texture:SetPoint("CENTER")
+			pieces[#pieces + 1] = {
+				texture = texture, style = style,
+				from = (part - 1) / PARTS * TURNS, to = part / PARTS * TURNS,
+			}
+		end
+	end
+	return setmetatable({ pieces = pieces }, Ring)
+end
+
+-- Clockwise from the top. The corners of a small square are moved to where the piece has its own.
+function Ring:Place(inner, outer)
+	for _, piece in ipairs(self.pieces) do
+		local a, b = TAU * piece.from / TURNS, TAU * piece.to / TURNS
+		local texture = piece.texture
+		texture:SetVertexOffset(1, sin(a) * outer + 1, math.cos(a) * outer - 1)
+		texture:SetVertexOffset(2, sin(a) * inner + 1, math.cos(a) * inner + 1)
+		texture:SetVertexOffset(3, sin(b) * outer - 1, math.cos(b) * outer - 1)
+		texture:SetVertexOffset(4, sin(b) * inner - 1, math.cos(b) * inner + 1)
+	end
+end
+
+function Ring:SetTexture(path)
+	self.shown = path ~= nil
+	for _, piece in ipairs(self.pieces) do
+		if path then piece.texture:SetTexture(path, "REPEAT", "CLAMP") end
+		piece.texture:SetShown(self.shown)
+	end
+end
+
+function Ring:SetStyle(style)
+	self.speed, self.sway = style.speed, style.sway
+	for _, piece in ipairs(self.pieces) do
+		piece.texture:SetBlendMode(style.add and "ADD" or "BLEND")
+		piece.texture:SetAlpha(math.min(1, Smoke.OPACITY * style.smoke * BOLD))
+	end
+end
+
+function Ring:Draw(time)
+	if not self.shown then return end
+	local pieces, speed, sway = self.pieces, self.speed, self.sway
+	for i = 1, #pieces do
+		local piece = pieces[i]
+		local style = piece.style
+		local shift = (time * style.speed * speed / SMOKE_PERIOD) % 1
+		local lean = style.sway * sway / SMOKE_PERIOD * sin(TAU * time / style.swayTime)
+		local from, to = piece.from - shift, piece.to - shift
+		local top, bottom = style.row / 2 + GUARD, (style.row + 1) / 2 - GUARD
+		piece.texture:SetTexCoord(from - lean, top, from, bottom, to - lean, top, to, bottom)
 	end
 end

@@ -6,6 +6,9 @@
 	<Script file="Outline.lua"/>
 	<Script file="Aura.lua"/>
 	<Script file="Depth.lua"/>
+	<Script file="LivingData.lua"/>
+	<Script file="LivingPortraits.lua"/>
+	<Script file="Living.lua"/>
 	<Script file="Buttons.lua"/>
 	<Script file="BarWrap.lua"/>
 	<Script file="Gamepad.lua"/>
@@ -38,6 +41,7 @@
 	<Script file="ChatBar.lua"/>
 	<Script file="Tooltip.lua"/>
 	<Script file="Notice.lua"/>
+	<Script file="Moments.lua"/>
 	<Script file="Raid.lua"/>
 	<Script file="ReadyCheck.lua"/>
 	<Script file="BigSignal.lua"/>

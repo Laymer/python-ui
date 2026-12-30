@@ -48,10 +48,12 @@ local WRAP, WRAP_OUT, WRAP_IN, WRAP_TILE, WRAP_BAND = 512, 80, 48, 256, 6
 local FIGURE, FIGURE_X, FIGURE_Y = 60, 10, -5 -- minimapFlanks behind the lower corners
 
 -- slotFrame: 256 pixels around an opening of 148 (class Slot in tools/art/pyart/wrap.py). Its ornaments are flat
--- above and below, because gear slots are only 6 units apart, and large to both sides.
+-- above and below, because spells and tabs stand close together, and large to both sides.
 local FRAME = 256 / 148
 local RIM = 128 / 104      -- buttonHover, the line of light on its inner edge
-local SLOT_LIGHT = 1.4
+-- Gear slots are 37 units large and 6 units apart. They carry buttonBorder, the slim frame of the action buttons,
+-- small enough that two neighbours never touch. The quality is one thin line inside the frame.
+local GEAR, GEAR_LINE = 1.14, 1.06
 -- A side tab (common-sidetab-c60) is 55 units large. What can be seen of its icon is 44 units, a little left of the
 -- middle. The frame begins at the window's edge.
 local TAB, TAB_X, TAB_CUT, TAB_SHADE = 45, -3.25, 13, 0.72
@@ -119,7 +121,7 @@ local Windows = {
 		{ key = "ring", label = "Ornaments around the round picture", type = "toggle" },
 		{ key = "crest", label = "Crest on top of the windows", type = "toggle" },
 		{ key = "slots", label = "Frames on gear slots and profession spells", type = "toggle",
-			tooltip = "Gear slots also shine in the color of the item's quality." },
+			tooltip = "Gear slots also show the color of the item's quality." },
 		{ key = "tabs", label = "Frames on the side tabs", type = "toggle" },
 		{ key = "stats", label = "Class look for the character stats", type = "toggle" },
 		{ key = "pages", label = "Class look for the other character pages", type = "toggle",
@@ -445,6 +447,7 @@ local function Create(window, host, item)
 	CreateWrap(entry)
 	CreateRing(entry)
 	entry.crest = entry.front:CreateTexture(nil, "OVERLAY")
+	if ns.Living then ns.Living.Attach(entry.crest, "OVERLAY", 0) end
 	entry.crest:SetSize(CREST, CREST)
 	entry.crest:SetPoint("CENTER", entry.front, "TOP", 0, CREST_Y)
 	entry.divider, entry.ownDivider = FindDivider(window)
@@ -497,8 +500,10 @@ local function Paint(entry)
 	entry.line:SetTexCoord(CUT, 1 - CUT, band[1] / 256, band[2] / 256)
 	entry.line:SetHeight((band[2] - band[1]) * LINE)
 	local ring = db.ring and Skin.Texture(theme, "portraitRing")
+	local size = RING / 2 * entry.k * (Skin.Style(theme).ring or 1)
 	for _, texture in ipairs(entry.quarters) do
 		if ring then texture:SetTexture(ring) end
+		texture:SetSize(size, size)
 		texture:SetShown(ring and true or false)
 	end
 	if entry.round then
@@ -596,21 +601,19 @@ end
 local function PaintSlot(button)
 	local own = slots[button]
 	if not own then return end
-	local path = active and db.character and db.slots and Skin.Texture(theme, "slotFrame")
+	local path = active and db.character and db.slots and Skin.Texture(theme, "buttonBorder")
 	local on = path and true or false
 	own.border:SetShown(on)
 	for _, region in ipairs(own.hidden) do Hide(region, on) end
 	local quality = on and GetInventoryItemQuality("player", button:GetID())
 	local color = quality and ns:Readable(quality) and quality > 1 and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
-	own.light:SetShown(color and true or false)
 	own.rim:SetShown(color and true or false)
 	if on then
 		own.border:SetTexture(path)
 		own.rim:SetTexture(Skin.Texture(theme, "buttonHover"))
 	end
 	if color then
-		own.light:SetVertexColor(color.r, color.g, color.b, 0.45)
-		own.rim:SetVertexColor(color.r, color.g, color.b, 0.6)
+		own.rim:SetVertexColor(color.r, color.g, color.b, 1)
 	end
 end
 
@@ -623,14 +626,17 @@ local function CreateSlots()
 			for _, region in ipairs(button.BorderFrame and { button.BorderFrame:GetRegions() } or {}) do
 				own.hidden[#own.hidden + 1] = region
 			end
+			if not button.BorderFrame then -- the ammunition has its socket on the button itself
+				for _, region in ipairs({ button:GetRegions() }) do
+					if region:GetObjectType() == "Texture" and region:GetDrawLayer() == "BACKGROUND" then own.hidden[#own.hidden + 1] = region end
+				end
+			end
 			own.hidden[#own.hidden + 1] = button.IconBorder
 			own.hidden[#own.hidden + 1] = button:GetNormalTexture()
-			own.light = Region(button, "BACKGROUND", 2, size * SLOT_LIGHT)
-			own.light:SetTexture(Aura.MEDIA .. "ButtonDepth.tga")
-			own.light:SetTexCoord(0, 0.5, 0, 1)
-			own.light:SetBlendMode("ADD")
-			own.border, own.rim = CreateFrameArt(button, "ARTWORK", 0, size) -- above the icon, below its numbers
-			own.rim:SetDesaturated(true) -- the light has the color of the quality
+			-- Above the icon, below its numbers. The frame covers the outer half of the line.
+			own.rim = Region(button, "ARTWORK", 0, size * GEAR_LINE)
+			own.border = Region(button, "ARTWORK", 1, size * GEAR)
+			own.rim:SetDesaturated(true) -- the line has the color of the quality
 			slots[button] = own
 		end
 	end

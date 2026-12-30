@@ -5,12 +5,12 @@ ns.Themes:Register("DRUID", "BALANCE", {
     name = "Balance",
     colors = {
         primary = { 0.180, 0.267, 0.518, 1 },
-        secondary = { 0.941, 0.722, 0.220, 1 },
-        accent = { 0.863, 0.910, 1.000, 1 },
+        secondary = { 0.529, 0.580, 0.722, 1 },
+        accent = { 0.706, 0.784, 1.000, 1 },
         text = { 0.933, 0.953, 1.000, 1 },
-        glow = { 0.812, 0.878, 1.000, 1 },
+        glow = { 0.525, 0.643, 0.941, 1 },
     },
-    style = { smoke = 0.56, speed = 0.5, sway = 1.0, low = 0.31, high = 0.62, seconds = 3, sigils = true, motes = true, add = true },
+    style = { smoke = 1.01, speed = 0.32, sway = .4, low = 0.37, high = 0.74, seconds = 3, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\ButtonBackdrop.tga",
@@ -38,19 +38,21 @@ ns.Themes:Register("DRUID", "BALANCE", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Balance\\PortraitSmall.tga",
     },
 })
 
 ns.Themes:Register("DRUID", "FERAL", {
     name = "Feral",
     colors = {
-        primary = { 0.431, 0.318, 0.220, 1 },
-        secondary = { 0.816, 0.541, 0.204, 1 },
+        primary = { 0.298, 0.251, 0.220, 1 },
+        secondary = { 0.690, 0.478, 0.188, 1 },
         accent = { 1.000, 0.478, 0.110, 1 },
         text = { 0.992, 0.941, 0.871, 1 },
-        glow = { 1.000, 0.416, 0.078, 1 },
+        glow = { 1.000, 0.478, 0.110, 1 },
     },
-    style = { smoke = 0.5, speed = 1.1, sway = 1.3, low = 0.25, high = 0.6, seconds = 0.7, sigils = false, motes = false, add = false },
+    style = { smoke = 1.01, speed = 0.81, sway = .7, low = 0.25, high = 0.6, seconds = 0.7, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\ButtonBackdrop.tga",
@@ -78,19 +80,21 @@ ns.Themes:Register("DRUID", "FERAL", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Feral\\PortraitSmall.tga",
     },
 })
 
 ns.Themes:Register("DRUID", "RESTORATION", {
     name = "Restoration",
     colors = {
-        primary = { 0.424, 0.722, 0.235, 1 },
-        secondary = { 0.400, 0.502, 0.243, 1 },
-        accent = { 1.000, 0.753, 0.839, 1 },
-        text = { 0.949, 0.984, 0.910, 1 },
-        glow = { 0.651, 0.941, 0.376, 1 },
+        primary = { 0.149, 0.651, 0.361, 1 },
+        secondary = { 0.165, 0.298, 0.235, 1 },
+        accent = { 0.486, 0.957, 0.675, 1 },
+        text = { 0.937, 1.000, 0.957, 1 },
+        glow = { 0.251, 0.816, 0.518, 1 },
     },
-    style = { smoke = 0.75, speed = 0.4, sway = 0.9, low = 0.33, high = 0.61, seconds = 3.6, sigils = false, motes = true, add = false },
+    style = { smoke = 1.01, speed = 0.36, sway = .7, low = 0.37, high = 0.7, seconds = 3.6, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\ButtonBackdrop.tga",
@@ -118,6 +122,8 @@ ns.Themes:Register("DRUID", "RESTORATION", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Druid\\Restoration\\PortraitSmall.tga",
     },
 })
 

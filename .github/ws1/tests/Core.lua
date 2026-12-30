@@ -50,7 +50,7 @@ assert(component.defaults.nested.flag)
 local controls = c.controls
 -- Settings: groups with a page for each component, short enough for a controller, and only stock rows.
 local pages, main = c.pages, c.pages[1]
-assert(main.controls == 4) -- specialization, art style, brightness and borders
+assert(main.controls == 5) -- specialization, art style, brightness, borders and growing art
 local function named(name, parent)
     for id, page in ipairs(pages) do
         if page.name == name and page.parent == parent and not page.category.redirectCategory then return page, id end

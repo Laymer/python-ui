@@ -32,7 +32,7 @@ function object:SetAlpha(v) self.alpha = v end
 function object:GetAlpha() return self.alpha end
 function object:SetTexture(v) self.path = v end
 function object:GetTexture() return self.path end
-function object:GetAtlas() end
+function object:GetAtlas() return self.atlas end
 function object:SetColorTexture(...) self.color = {...} end
 function object:SetTexCoord(...) self.coords = {...} end
 function object:GetTexCoord() return unpack(self.coords) end
@@ -56,6 +56,7 @@ function object:SetPoint(...) self.points[#self.points+1] = {...} end
 function object:GetNumPoints() return #self.points end
 function object:GetPoint(i) return unpack(self.points[i], 1, 5) end
 function object:GetStatusBarTexture() return self.fill end
+function object:SetStatusBarTexture(v) local file = v:find("\\", 1, true); self.fill.path, self.fill.atlas = file and v or nil, not file and v or nil end
 function object:SetStatusBarColor(...) self.fill.color = {...} end
 function object:GetNormalTexture() return self.normal end
 object.GetHighlightTexture, object.GetPushedTexture = object.GetNormalTexture, object.GetNormalTexture
@@ -108,7 +109,7 @@ local function castbar()
     for _, key in ipairs({"Border", "TextBorder", "Flash", "CastTimeText"}) do bar[key] = new(bar) end
     bar.CastTimeText.points = {{"LEFT", bar, "RIGHT", 10, 0}}
     function bar:SetLook(look) self.look = look end
-    function bar:UpdateBarFillTexture() self.fill.color = {1, 1, 1} end
+    function bar:UpdateBarFillTexture() self:SetStatusBarTexture("game") self.fill.color = {1, 1, 1} end
     return bar
 end
 local bar, over = castbar(), castbar()
@@ -142,6 +143,22 @@ bar:UpdateBarFillTexture()
 assert(not bar.fill.grey and bar.fill.color[2] == 1)
 bar.barType = "standard"
 bar:UpdateBarFillTexture()
+
+-- The material of the specialization, and the picture of the game again without it
+parts.castBar:ApplyTheme(theme, "MAGE", "FIRE")
+local path = "Interface\\AddOns\\PythonUI\\Media\\Resources\\Cast_MAGE_FIRE.tga"
+assert(bar.fill.path == path and not bar.fill.grey and bar.fill.color[2] == 1)
+bar:UpdateBarFillTexture() assert(bar.fill.path == path)
+bar.barType = "interrupted"
+bar:UpdateBarFillTexture() assert(bar.fill.atlas == "game" and not bar.fill.path)
+bar.barType = "standard"
+bar:UpdateBarFillTexture() assert(bar.fill.path == path)
+db.fill = false parts.castBar:ApplyTheme(theme, "MAGE", "FIRE") assert(bar.fill.atlas == "game" and not bar.fill.path)
+db.fill = true parts.castBar:ApplyTheme(theme, "MAGE", "FIRE") assert(bar.fill.path == path)
+parts.castBar:SetEnabled(false) assert(bar.fill.atlas == "game" and bar.fill.color[1] == 1)
+parts.castBar:SetEnabled(true)
+parts.castBar:ApplyTheme(theme, "MAGE", "DEFAULT")
+bar:UpdateBarFillTexture() assert(bar.fill.atlas == "game" and bar.fill.grey and bar.fill.color[2] == .1)
 
 local count = #frames
 db.emblems, db.smoke, db.fill = false, false, false

@@ -31,7 +31,11 @@ function object:Hide() self.shown = false end
 function object:IsShown() return self.shown end
 function object:SetAlpha(v) self.alpha = v end
 function object:GetAlpha() return self.alpha end
-function object:SetTexture(v) assert(v); self.path = v end
+function object:SetTexture(v) assert(v); self.path, self.atlas = v, nil end
+function object:GetTexture() return self.path end
+function object:SetAtlas(v) assert(v); self.path, self.atlas = nil, v end
+function object:SetTexCoord(...) self.coords = {...} end
+function object:GetTexCoord() return unpack(self.coords or {0, 0, 0, 1, 1, 0, 1, 1}) end
 function object:SetVertexColor(...) self.color = {...} end
 function object:GetVertexColor() return unpack(self.color or {1, 1, 1, 1}) end
 function object:SetDesaturated(v) self.gray = v end
@@ -100,6 +104,8 @@ end
 local function bar(parent)
     local b = new("Frame", parent)
     b.trough, b.Fill = picture(b), new("Texture", b, {layer="BORDER"})
+    b.Fill:SetTexture("game's blue")
+    function b:UpdateBarColor(r, g, bl) self.Fill:SetVertexColor(r, g, bl) end
     return b
 end
 local function title(box)
@@ -227,6 +233,9 @@ local function listed(page, key, on)
     assert(on and ours(head.Name, .35) or same(head.Name, GOLD))
     assert((head.Name.point[2] > 10) == on)
     assert(find(b, "l") == (on and 9 or 0) and b.trough.alpha == (on and 0 or 1) and b.Fill.alpha == 1)
+    if key == "SkillsBar" then -- the dark picture of the game comes back with the page
+        assert((b.Fill.path == "game's blue") == not on and (b.Fill.color[1] == 1) == not on)
+    end
     assert(same(line.Content.Name, WHITE) and page.line.alpha == (on and 0 or 1))
     assert(find(line, "Interface\\Buttons\\WHITE8X8") == (on and 1 or 0))
 end
@@ -236,7 +245,7 @@ assert(SkillsFrame.ScrollBox.lines[2].Content.SkillsBar.Fill.color[2] == .5 and 
 -- A line is used again: the game sets its colors first.
 local again = entry(SkillsFrame.ScrollBox, "SkillsBar")
 fill[SkillsFrame.ScrollBox]({}, again, {})
-again.Content.SkillsBar.Fill:SetVertexColor(1, 1, 1)
+again.Content.SkillsBar:UpdateBarColor(1, 1, 1)
 fill[SkillsFrame.ScrollBox]({}, again, {})
 assert(again.Content.SkillsBar.Fill.color[1] == 0 and find(again.Content.SkillsBar, "l") == 9)
 fill[SkillsFrame.ScrollBox]({}, new("Frame", UIParent), {}) -- a line without parts

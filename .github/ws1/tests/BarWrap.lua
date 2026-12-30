@@ -103,6 +103,7 @@ end
 assert(#shown("b") == 16 and #shown("f") == 16 and #shown("c") == 2)
 local caps = shown("c")
 local tall = caps[1].h
+assert(near(tall / caps[1].w, 1) and near(caps[1].points.TOPLEFT[1], -tall * 236 / 256)) -- however large, attached to the bar
 assert(near(caps[1].points.TOPLEFT[1] + caps[2].points.TOPLEFT[1] + caps[1].w, 562)) -- mirrored
 
 -- Smoke moves, stays inside its row of the texture and fades out at the ends of each strip.

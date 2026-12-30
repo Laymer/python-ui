@@ -25,7 +25,7 @@ local function Create(Target, hostName, unit)
 	Target.defaults = { enabled = true, scale = 1, monsters = true, dragon = true, ornament = true, bars = true, smoke = true, motion = true, aggro = true }
 	Target.options = {
 		{ key = "monsters", label = "Art for creatures and NPCs, friendly ones too", type = "toggle" },
-		{ key = "dragon", label = "Glowing dragon: silver rare, gold elite, red boss", type = "toggle" },
+		{ key = "dragon", label = "Dragon outline: silver rare, gold elite, red boss", type = "toggle" },
 		{ key = "bars", label = "Art around name, health and mana", type = "toggle" },
 		{ key = "ornament", label = "Ornaments around the portrait", type = "toggle" },
 		{ key = "smoke", label = "Smoke", type = "toggle" },
@@ -54,7 +54,7 @@ local function Create(Target, hostName, unit)
 		local dragon = host.TargetFrameContainer.BossPortraitFrameTexture
 		local shown = dragon and Yes(dragon:IsShown())
 		local color = shown and db.dragon and RANKS[Rank() or ""]
-		if color then art:Outline(dragon, unpack(color)) else art:Outline(nil) end
+		if color then art:Outline(dragon, color[1], color[2], color[3], true) else art:Outline(nil) end
 		local size = shown and UnitArt.DRAGON_FIT or 1
 		if size ~= fit then
 			fit = size

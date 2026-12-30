@@ -76,6 +76,40 @@ for _id, _much in SOFTER.items():
     STYLES[_id]['smoke'] = round(STYLES[_id]['smoke'] * (1 - _much * (1 if STYLES[_id]['add'] else .5)), 2)
 
 
+# 2.0: the currents around the bars (sources/2.0/flow/flow.py): strength, speed, sway.
+FLOW = dict(
+    MAGE_ARCANE=(0.92, 0.72, .5),
+    MAGE_FIRE=(0.88, 0.63, .9),
+    MAGE_FROST=(1.01, 0.5, .5),
+    ROGUE_ASSASSINATION=(1.01, 0.36, .5),
+    ROGUE_COMBAT=(1.01, 1.17, .3),
+    ROGUE_SUBTLETY=(0.84, 0.54, 1.3),
+    DRUID_BALANCE=(1.01, 0.32, .4),
+    DRUID_FERAL=(1.01, 0.81, .7),
+    DRUID_RESTORATION=(1.01, 0.36, .7),
+    HUNTER_BEASTMASTERY=(1.01, 0.41, .2),
+    HUNTER_MARKSMANSHIP=(1.01, 1.17, .2),
+    HUNTER_SURVIVAL=(1.01, 0.45, .9),
+    PALADIN_HOLY=(1.01, 0.27, .4),
+    PALADIN_PROTECTION=(1.01, 0.23, .1),
+    PALADIN_RETRIBUTION=(1.01, 0.72, .7),
+    PRIEST_DISCIPLINE=(1.01, 0.27, .2),
+    PRIEST_HOLY=(1.01, 0.32, .8),
+    PRIEST_SHADOW=(0.84, 0.63, 1.8),
+    SHAMAN_ELEMENTAL=(1.01, 0.99, .3),
+    SHAMAN_ENHANCEMENT=(1.01, 1.08, .7),
+    SHAMAN_RESTORATION=(1.01, 0.5, .4),
+    WARLOCK_AFFLICTION=(0.88, 0.45, 1.3),
+    WARLOCK_DEMONOLOGY=(0.84, 0.68, 1),
+    WARLOCK_DESTRUCTION=(0.88, 0.54, 1.2),
+    WARRIOR_ARMS=(1.01, 0.41, .5),
+    WARRIOR_FURY=(1.01, 0.72, .9),
+    WARRIOR_PROTECTION=(1.01, 0.27, .3),
+)
+for _id, _flow in FLOW.items():
+    STYLES[_id].update(zip(('smoke', 'speed', 'sway'), _flow))
+
+
 def calm_pulse(style, bright):
     """The light behind portrait and minimap, for a glow of this luminance: what shines more than .45 is softened."""
     top = style['high'] * bright

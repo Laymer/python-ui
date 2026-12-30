@@ -14,6 +14,8 @@ local PLATE_OUT = 1
 local ICON, ICON_CUT = 34, 9 -- an equipment set: its frame ends at the edge of the list
 local GEAR_ICON = 32
 local TAB = 34             -- the four round-cornered buttons above the stats
+local FILL = "Interface\\TargetingFrame\\UI-StatusBar" -- light and without a color of its own
+local DIM, GLARE = 0.4, 0.6 -- brightness of such a bar: its white numbers stay readable
 local LISTS = { "ReputationFrame", "TokenFrame", "SkillsFrame", "StatisticsFrame" }
 
 local on, craft = false, false -- the two switches
@@ -45,6 +47,34 @@ end
 -- Pieces of a page
 ---------------------------------------------------------------------------
 
+-- The game's picture of a skill is a dark blue that no color can brighten. Ours is light, in the color of the theme.
+-- The game puts its own back whenever it fills in a line.
+local function PaintFill(bar)
+	local fill, own = bar.Fill, plates[bar]
+	if own.busy then return end
+	own.busy = true
+	if on then
+		local r, g, b = Skin.Color(Art.theme, "glow")
+		local light = 0.3 * r + 0.59 * g + 0.11 * b
+		if light < DIM then
+			local white = (DIM - light) / (1 - light)
+			r, g, b = r + (1 - r) * white, g + (1 - g) * white, b + (1 - b) * white
+		elseif light > GLARE then
+			r, g, b = r * GLARE / light, g * GLARE / light, b * GLARE / light
+		end
+		Art.ledger:Save(fill, "art", "texcoord")
+		fill:SetTexture(FILL)
+		fill:SetTexCoord(0, 1, 0, 1)
+		fill:SetVertexColor(r, g, b)
+		own.tinted = true
+	elseif own.tinted then
+		Art.ledger:Restore(fill)
+		fill:SetVertexColor(1, 1, 1)
+		own.tinted = nil
+	end
+	own.busy = nil
+end
+
 -- A bar of the character pages: only its trough changes. tint: the bar has no color of its own
 local function PaintBar(bar, shown, tint)
 	if not bar then return end
@@ -58,14 +88,10 @@ local function PaintBar(bar, shown, tint)
 	HideAll(own.hidden, shown)
 	Art.PaintNine(own.plate, shown and Skin.Texture(Art.theme, "barPlate"))
 	if tint and bar.Fill then
-		if shown then
-			local r, g, b = Skin.Color(Art.theme, "glow")
-			bar.Fill:SetVertexColor(r, g, b)
-			own.tinted = true
-		elseif own.tinted then
-			bar.Fill:SetVertexColor(1, 1, 1)
-			own.tinted = nil
-		end
+		local function again() PaintFill(bar) end
+		Watch(bar, "UpdateBarColor", again)
+		Watch(bar.Fill, "SetAtlas", again)
+		PaintFill(bar)
 	end
 end
 

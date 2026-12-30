@@ -10,7 +10,8 @@ local LAYOUT_KEY = "minimap.layout"
 local ART_RATIO = 512 / 368
 local CROWN_RATIO = 1.122  -- outer art compared with the ring
 local CROWN_REACH = 1.088  -- without its empty border: what has to stay on the screen
-local FLANK_SIZE, FLANK_X = 0.306, 0.475 -- side pieces, parts of the ring's size
+local FLANK_SIZE, FLANK_X = 0.306, 0.458 -- side pieces, parts of the ring's size
+local CREST_Y = 183 / 512  -- the emblem stands this far above the middle of its picture
 local BAND_MIDDLE_RATIO = (1 + ART_RATIO) / 2
 
 -- Blizzard's offsets from the map centre (Diel.lua, Minimap.xml).
@@ -41,7 +42,6 @@ local component = {
 		scale = 1,
 		ornament = true,
 		crown = true,
-		sparks = true,
 		smoke = true,
 		motion = true,
 		fadeAddonButtons = true,
@@ -50,7 +50,6 @@ local component = {
 	options = {
 		{ key = "ornament", label = "Ornament around the minimap", type = "toggle" },
 		{ key = "crown", label = "Large outer designs", type = "toggle" },
-		{ key = "sparks", label = "Light, and turning signs for some specs", type = "toggle" },
 		{ key = "smoke", label = "Smoke", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
 		{ key = "fadeAddonButtons", label = "Fade addon buttons", type = "toggle" },
@@ -68,11 +67,10 @@ local conflict -- nil: not checked yet, false: none
 local conflictReported = false
 local hooksInstalled = false
 
--- Two copies of the smoke turn at different speeds: one behind the ring, a thinner one over it.
-local SMOKE = {
-	{ layer = 0, alpha = 1, seconds = 80 },
-	{ layer = 2, alpha = 0.55, seconds = 47, mirrored = true },
-}
+-- What flows around the action bar flows around the map as well: one row behind the ring, one over it (Smoke.lua).
+-- Radius compared with the art: from the edge of the map to a little beyond the ring.
+local FLOW_IN, FLOW_OUT = 0.385, 0.56
+local FLOW_STEP = 1 / 30 -- pictures per second, however fast the game runs
 
 local art -- { frame, ring, ornament, smoke }
 local plaques = setmetatable({}, { __mode = "k" }) -- parent frame -> plaque
@@ -248,26 +246,42 @@ local function PaintZoomTexture(texture, brightness)
 	texture:SetVertexColor(r * brightness, g * brightness, b * brightness, 1)
 end
 
+-- The emblem at the top and the pieces at both sides, smaller while the player grows. They stay on the ring.
+local function PlaceOuter()
+	local size = art.size
+	if not size then return end
+	local crest, side = Skin.Grown(theme, "crest"), Skin.Grown(theme, "side")
+	local whole = size * CROWN_RATIO
+	art.crest:SetSize(whole * crest, whole * crest)
+	art.crest:ClearAllPoints()
+	art.crest:SetPoint("CENTER", art.frame, "CENTER", 0, whole * CREST_Y * (1 - crest))
+	for i, texture in ipairs(art.flanks) do
+		texture:SetSize(size * FLANK_SIZE * side, size * FLANK_SIZE * side)
+		texture:ClearAllPoints()
+		texture:SetPoint("CENTER", art.frame, "CENTER", (i == 1 and -1 or 1) * size * (FLANK_X - FLANK_SIZE * 0.3 * (1 - side)), 0)
+	end
+end
+
+local function Flow(_, elapsed)
+	art.time, art.wait = art.time + elapsed, art.wait + elapsed
+	if art.wait < FLOW_STEP then return end
+	art.wait = art.wait % FLOW_STEP
+	art.smoke:Draw(art.time)
+end
+
 -- Textures and colours only: safe in combat.
 local function Paint()
+	PlaceOuter()
 	art.ring:SetTexture(Skin.Texture(theme, "minimapRing"))
 	local ornament = db.ornament and Skin.Texture(theme, "minimapOrnament") or nil
 	art.ornament:SetTexture(ornament)
 	art.ornament:SetShown(ornament ~= nil)
-	local smokePath = db.smoke and Skin.Texture(theme, "minimapSmoke") or nil
 	local style = Skin.Style(theme)
-	for i, smoke in ipairs(art.smoke) do
-		smoke.texture:SetTexture(smokePath)
-		smoke.texture:SetAlpha(SMOKE[i].alpha * ns.Smoke.OPACITY * style.smoke)
-		smoke.texture:SetBlendMode(style.add and "ADD" or "BLEND")
-		Aura.SetTurn(smoke.turn, SMOKE[i].seconds / style.speed)
-		smoke.texture:SetShown(smokePath ~= nil)
-		if smokePath and db.motion then
-			if not smoke.turn:IsPlaying() then smoke.turn:Play() end
-		else
-			smoke.turn:Stop()
-		end
-	end
+	local smokePath = db.smoke and Skin.Texture(theme, "barSmoke") or nil
+	art.smoke:SetTexture(smokePath)
+	art.smoke:SetStyle(style)
+	art.smoke:Draw(art.time)
+	art.frame:SetScript("OnUpdate", smokePath and db.motion and Flow or nil)
 
 	local crown = db.crown and Skin.Texture(theme, "minimapCrown") or nil
 	art.crown:SetTexture(crown)
@@ -277,13 +291,10 @@ local function Paint()
 		texture:SetTexture(flanks)
 		texture:SetShown(flanks ~= nil)
 	end
-	local lit = db.sparks and Skin.Texture(theme, "minimapSigils") ~= nil
-	local signs = lit and style.sigils and true or false
-	art.halo:SetShown(lit)
-	art.halo:SetVertexColor(Skin.Color(theme, "glow"))
-	art.halo:SetAlpha((style.low + style.high) / 2)
-	Aura.SetPulse(art.pulse, style.low, style.high, style.seconds)
-	Aura.Play(art.pulse, lit and db.motion)
+	local crest = db.crown and Skin.Texture(theme, "minimapCrest") or nil
+	art.crest:SetTexture(crest)
+	art.crest:SetShown(crest ~= nil)
+	local signs = style.sigils and Skin.Texture(theme, "minimapSigils") ~= nil
 	art.sigils:SetTexture(signs and Skin.Texture(theme, "minimapSigils") or nil)
 	art.sigils:SetShown(signs)
 	Aura.Play(art.turn, signs and db.motion)
@@ -297,14 +308,6 @@ end
 
 -- Geometry. Everything below runs out of combat only.
 
-local function CreateSmoke(frame, style)
-	local texture = frame:CreateTexture(nil, "ARTWORK", nil, style.layer)
-	texture:SetAllPoints()
-	if style.mirrored then texture:SetTexCoord(1, 0, 0, 1) end
-	-- Clockwise, like the smoke on the action bar.
-	return { texture = texture, turn = Aura.Turn(texture, style.seconds) }
-end
-
 local function CreateArt()
 	local frame = CreateFrame("Frame", nil, Minimap)
 	frame:EnableMouse(false)
@@ -313,20 +316,15 @@ local function CreateArt()
 	ring:SetAllPoints()
 	local ornament = frame:CreateTexture(nil, "ARTWORK", nil, 3)
 	ornament:SetAllPoints()
-	local smoke = {}
-	for i, style in ipairs(SMOKE) do smoke[i] = CreateSmoke(frame, style) end
+	local smoke = ns.Smoke.NewRing(frame, 0, 2)
 
 	-- Outer art, below the ring.
-	local function Outer(layer, level, file)
+	local function Outer(layer, level)
 		local texture = frame:CreateTexture(nil, layer, nil, level)
 		texture:SetPoint("CENTER")
-		if file then
-			texture:SetTexture(Aura.MEDIA .. file)
-			texture:SetBlendMode("ADD")
-		end
 		return texture
 	end
-	local halo, crown = Outer("BACKGROUND", -8, "Halo.tga"), Outer("BACKGROUND", -6)
+	local crown = Outer("BACKGROUND", -6)
 	local sigils = Outer("BACKGROUND", -7)
 	sigils:SetAlpha(0.6)
 	sigils:SetBlendMode("ADD")
@@ -335,11 +333,15 @@ local function CreateArt()
 	for side = 1, 2 do
 		flanks[side] = frame:CreateTexture(nil, "ARTWORK", nil, 5)
 		flanks[side]:SetTexCoord((side - 1) / 2, side / 2, 0, 1)
+		if ns.Living then ns.Living.Attach(flanks[side], "ARTWORK", 5, side == 2) end
 	end
+	local crest = frame:CreateTexture(nil, "ARTWORK", nil, 6) -- the emblem at the top, in front of all
+	crest:SetPoint("CENTER")
+	if ns.Living then ns.Living.Attach(crest, "ARTWORK", 6) end
 	return {
-		frame = frame, ring = ring, ornament = ornament, smoke = smoke,
-		halo = halo, crown = crown, flanks = flanks, sigils = sigils,
-		pulse = Aura.Pulse(halo), turn = Aura.Turn(sigils, -140),
+		crest = crest, frame = frame, ring = ring, ornament = ornament, smoke = smoke, time = 0, wait = 0,
+		crown = crown, flanks = flanks, sigils = sigils,
+		turn = Aura.Turn(sigils, -140),
 	}
 end
 
@@ -348,15 +350,12 @@ end
 local function LayoutArt()
 	local size = Minimap:GetWidth() * ART_RATIO
 	art.frame:SetSize(size, size)
+	art.smoke:Place(size * FLOW_IN, size * FLOW_OUT)
 	for _, texture in ipairs({ art.crown, art.sigils }) do
 		texture:SetSize(size * CROWN_RATIO, size * CROWN_RATIO)
 	end
-	for side, texture in ipairs(art.flanks) do
-		texture:SetSize(size * FLANK_SIZE, size * FLANK_SIZE)
-		texture:ClearAllPoints()
-		texture:SetPoint("CENTER", art.frame, "CENTER", (side == 1 and -1 or 1) * size * FLANK_X, 0)
-	end
-	art.halo:SetSize(size * CROWN_RATIO * 1.1, size * CROWN_RATIO * 1.1)
+	art.size = size
+	PlaceOuter()
 	local level = MinimapBackdrop and MinimapBackdrop:GetFrameLevel() or Minimap:GetFrameLevel() + 1
 	art.frame:SetFrameLevel(level)
 end
@@ -432,7 +431,8 @@ local function Fit()
 	if screenScale <= 0 or containerScale <= 0 or mapEffective <= 0 then return false end
 	local toScreen = containerScale / screenScale
 	local minimapScale = mapEffective / screenScale
-	local half = Minimap:GetWidth() / 2 * ART_RATIO * minimapScale * (db.crown and CROWN_REACH or 1)
+	local half = Minimap:GetWidth() / 2 * ART_RATIO * minimapScale
+		* (db.crown and (Skin.Texture(theme, "minimapCrest") and CROWN_RATIO or CROWN_REACH) or 1) -- the emblem fills its picture
 	local dx = Overflow(x * toScreen, half, left, left + width)
 	local dy = Overflow(y * toScreen, half, bottom, bottom + height)
 

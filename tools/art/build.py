@@ -149,6 +149,8 @@ if __name__ == '__main__':
     t0, todo = time.time(), load(o.classes or CLASSES)
     if o.theme:
         todo = [t for t in todo if t.id in o.theme]
+    if o.out.resolve() == ROOT and any(not t.id.endswith('_DEFAULT') for t in todo):
+        ap.error('this would put the art of 1.x over the 2.0 art of the specializations: use --out, or see sources/2.0/README.md')
     with ProcessPoolExecutor(WORKERS) as p:
         list(p.map(job, [(t.id, g, o.out) for g in ([o.group] if o.group else GROUPS) for t in todo]))
     if o.theme:

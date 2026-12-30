@@ -18,6 +18,7 @@ jobs:
           python-version: "3.13"
       - run: pip install -r tools/art/requirements.txt
       - run: python tools/art/validate.py
+      - run: python tools/art/test_art.py
       - run: python tools/art/test_crownforged.py
       - run: python tools/art/test_crownforged_ii.py
   version:

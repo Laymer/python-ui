@@ -4,13 +4,13 @@ local _, ns = ...
 ns.Themes:Register("HUNTER", "BEASTMASTERY", {
     name = "Beast Mastery",
     colors = {
-        primary = { 0.710, 0.475, 0.227, 1 },
-        secondary = { 0.890, 0.827, 0.659, 1 },
-        accent = { 1.000, 0.710, 0.180, 1 },
-        text = { 1.000, 0.953, 0.863, 1 },
-        glow = { 1.000, 0.659, 0.149, 1 },
+        primary = { 0.659, 0.408, 0.173, 1 },
+        secondary = { 0.486, 0.361, 0.235, 1 },
+        accent = { 1.000, 0.706, 0.251, 1 },
+        text = { 1.000, 0.957, 0.878, 1 },
+        glow = { 1.000, 0.627, 0.125, 1 },
     },
-    style = { smoke = 0.6, speed = 0.7, sway = 1.0, low = 0.3, high = 0.6, seconds = 1.6, sigils = false, motes = false, add = false },
+    style = { smoke = 1.01, speed = 0.41, sway = .2, low = 0.3, high = 0.6, seconds = 1.6, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\ButtonBackdrop.tga",
@@ -38,19 +38,21 @@ ns.Themes:Register("HUNTER", "BEASTMASTERY", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\PortraitSmall.tga",
     },
 })
 
 ns.Themes:Register("HUNTER", "MARKSMANSHIP", {
     name = "Marksmanship",
     colors = {
-        primary = { 0.812, 0.859, 0.894, 1 },
-        secondary = { 0.663, 0.408, 0.184, 1 },
-        accent = { 0.561, 0.796, 0.933, 1 },
-        text = { 0.949, 0.973, 0.988, 1 },
-        glow = { 0.875, 0.949, 1.000, 1 },
+        primary = { 0.298, 0.549, 0.298, 1 },
+        secondary = { 0.549, 0.612, 0.659, 1 },
+        accent = { 0.627, 0.925, 1.000, 1 },
+        text = { 0.957, 0.988, 0.957, 1 },
+        glow = { 0.376, 0.800, 0.941, 1 },
     },
-    style = { smoke = 0.6, speed = 2.2, sway = 0.5, low = 0.25, high = 0.4, seconds = 3, sigils = false, motes = false, add = false },
+    style = { smoke = 1.01, speed = 1.17, sway = .2, low = 0.25, high = 0.4, seconds = 3, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\ButtonBackdrop.tga",
@@ -78,19 +80,21 @@ ns.Themes:Register("HUNTER", "MARKSMANSHIP", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\PortraitSmall.tga",
     },
 })
 
 ns.Themes:Register("HUNTER", "SURVIVAL", {
     name = "Survival",
     colors = {
-        primary = { 0.392, 0.522, 0.227, 1 },
-        secondary = { 0.541, 0.455, 0.290, 1 },
-        accent = { 1.000, 0.541, 0.141, 1 },
-        text = { 0.953, 0.945, 0.867, 1 },
-        glow = { 1.000, 0.518, 0.125, 1 },
+        primary = { 0.361, 0.424, 0.188, 1 },
+        secondary = { 0.424, 0.447, 0.471, 1 },
+        accent = { 0.753, 0.941, 0.251, 1 },
+        text = { 0.984, 0.965, 0.894, 1 },
+        glow = { 0.659, 0.910, 0.157, 1 },
     },
-    style = { smoke = 0.7, speed = 0.35, sway = 0.6, low = 0.35, high = 0.5, seconds = 4, sigils = false, motes = false, add = false },
+    style = { smoke = 1.01, speed = 0.45, sway = .9, low = 0.35, high = 0.5, seconds = 4, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\ButtonBackdrop.tga",
@@ -118,6 +122,8 @@ ns.Themes:Register("HUNTER", "SURVIVAL", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\PortraitSmall.tga",
     },
 })
 

@@ -1,4 +1,4 @@
--- Art around one of Blizzard's unit frames: light, smoke and ornaments around the portrait, and a themed
+-- Art around one of Blizzard's unit frames: smoke and ornaments around the portrait, and a themed
 -- frame that joins it around name, health and mana. Only textures of our own, fine in combat.
 --
 --   local art = ns.UnitArt.New(PlayerFrame, place)   out of combat only
@@ -9,15 +9,16 @@
 --       place.small        for a small frame: thinner border, no dragon, no motes. Its portrait lies in the
 --                          unit frame itself, so the art is one level lower
 --   art:Paint(theme, { bars =, ornament =, smoke =, motion = }, scale)
---       small frames also: emblem (as ornament, for the end of the bars), glow = false, light and halo
---       (strength and size of the glow, 1), border (thickness, 1), gray (dead or offline)
+--       small frames also: emblem (as ornament, for the end of the bars), halo (size of the flash, 1),
+--       border (thickness, 1), gray (dead or offline)
 --   art:Dress(class)       after Paint: the art of a class that the game keeps secret
 --   art:SetBottom(y)       another lower end of the frame around the bars, nil: as in place.bars
 --   art:Resize(scale)      without the frame around the bars, which always fits
---   art:Glow(file, dragon, pad)    the light in the shape of a dragon: a picture that is larger than the
+--   art:Glow(file, dragon, pad)    the flash in the shape of a dragon: a picture that is larger than the
 --                          dragon's by pad of its size on every side. nil: round
---   art:Outline(dragon, r, g, b)   a glowing outline around a picture of the frame, nil: none
---   art:SetAlarm(on)       the light flashes at full strength, also where glow = false. Otherwise it is steady
+--   art:Outline(dragon, r, g, b, always)   an outline around a picture of the frame, nil: none. It shows with
+--                          the flash only, or always
+--   art:SetAlarm(on)       a light behind the portrait flashes. At all other times there is no light
 --   UnitArt.HasAggro(unit) whether a creature is attacking this unit
 --   art.frame              all of it
 local _, ns = ...
@@ -27,9 +28,9 @@ local UnitArt = {}
 UnitArt.__index = UnitArt
 ns.UnitArt = UnitArt
 
-local ART_SIZE = 136       -- portraitRing: opening for the round frame in the middle
+local ART_SIZE = 136       -- portraitRing: opening for the round frame in the middle. style.ring: larger art, same opening
+local SMALL_RING = 1.324 * 288 / 512 -- portraitSmall: only the middle of the larger art
 local HALO_SIZE = 130      -- the light begins behind the ring, at a quarter of this, and ends where its thorns do
-local SPARK_SIZE = 150
 local SMOKE = { -- it begins at 0.36 of the size: behind the ring, too
 	{ size = 98, seconds = 46, alpha = 1 },
 	{ size = 110, seconds = 29, alpha = 0.6, mirrored = true },
@@ -38,6 +39,8 @@ local BAR_SMOKE = 0.4
 local DRAGON_RIM = 2       -- width of the glowing outline
 local DRAGON_LIGHT = 0.5   -- eight copies add up, more would turn every color white
 local ALARM_LOW, ALARM_SECONDS = 0.15, 0.45 -- the flash goes from this part of the full light up to it and back
+local REACH, BEYOND = 38, 60  -- from here on ornaments above and below the bars fade out (BarsFade.tga): they would float there. style.reach: art with a wide figure
+local WIDE_HALO = 1.36     -- the flash is larger behind a wide figure, so that its light shows all around it
 local GRAY = 0.7           -- strength of the art around somebody who is dead or offline
 UnitArt.DRAGON_FIT = 1.27  -- the art grows by this much, so that it frames the dragon
 
@@ -67,9 +70,7 @@ function UnitArt.New(host, place)
 	end
 	self.ring = Centered(-6, ART_SIZE)
 	if place.mirrored then self.ring:SetTexCoord(1, 0, 0, 1) end
-	self.sparks = Centered(-4, SPARK_SIZE, "Motes.tga")
-	self.sparks:SetBlendMode("ADD")
-	self.sparkTurn = Aura.Turn(self.sparks, -38)
+	if ns.Living and not place.small then ns.Living.Attach(self.ring, "BACKGROUND", -6) end
 
 	-- One strata lower: never in front of the portrait's own art or anything of the game.
 	local bars, box = Aura.New(frame, {
@@ -79,6 +80,16 @@ function UnitArt.New(host, place)
 	bars.frame:SetPoint("TOPLEFT", host, "TOPLEFT", box.left, box.top)
 	bars.frame:SetPoint("BOTTOMRIGHT", host, "TOPLEFT", box.right, box.bottom)
 	self.bars = bars
+	-- Nothing of the ring or the smoke runs over name, health and mana. The picture is clear inside and solid
+	-- at its edge, and that edge goes on outside of it.
+	local gap = frame:CreateMaskTexture()
+	gap:SetTexture(Aura.MEDIA .. "BarsGap.tga", "CLAMP", "CLAMP")
+	gap:SetAllPoints(bars.frame)
+	self.ring:AddMaskTexture(gap)
+	for _, texture in ipairs(self.smoke) do texture:AddMaskTexture(gap) end
+	self.reach = frame:CreateMaskTexture()
+	self.reach:SetTexture(Aura.MEDIA .. "BarsFade.tga", "CLAMP", "CLAMP")
+	self.ring:AddMaskTexture(self.reach)
 	if ns.Borders then ns.Borders:Watch(self) end
 	if place.small then return self end
 
@@ -99,8 +110,9 @@ function UnitArt.New(host, place)
 	return self
 end
 
-function UnitArt:Outline(dragon, r, g, b)
-	self.rim:SetShown(dragon ~= nil)
+function UnitArt:Outline(dragon, r, g, b, always)
+	self.outlined, self.always = dragon ~= nil, always and true or false
+	self.rim:SetShown(self.outlined and (self.always or self.alarm) or false)
 	if not dragon then return end
 	local atlas = dragon:GetAtlas()
 	for i, texture in ipairs(self.outline) do
@@ -139,9 +151,12 @@ end
 
 function UnitArt:SetAlarm(on)
 	self.alarm = on and true or false
-	self.halo:SetShown(self.glowing or self.alarm)
+	self.halo:SetShown(self.alarm)
 	Aura.Play(self.pulse, self.alarm)
-	if self.rimPulse then Aura.Play(self.rimPulse, self.alarm) end
+	if self.rim then
+		self.rim:SetShown(self.outlined and (self.always or self.alarm) or false)
+		Aura.Play(self.rimPulse, self.alarm)
+	end
 end
 
 function UnitArt:SetBorderAlpha(alpha)
@@ -155,9 +170,16 @@ function UnitArt:SetBottom(y)
 end
 
 function UnitArt:Resize(scale)
+	self.lastScale = scale
+	local place, box = self.place, self.place.bars
+	local near = place.x + (place.mirrored and -1 or 1) * (self.reachFrom or REACH) * (place.size or 1) * scale
+	local far = place.mirrored and box.left - BEYOND or box.right + BEYOND
+	self.reach:ClearAllPoints()
+	self.reach:SetPoint("TOPLEFT", self.host, "TOPLEFT", math.min(near, far), box.top + BEYOND)
+	self.reach:SetPoint("BOTTOMRIGHT", self.host, "TOPLEFT", math.max(near, far), box.bottom - BEYOND)
 	for _, texture in ipairs(self.sized) do
 		if texture ~= self.halo or not self.shaped then
-			local size = texture.baseSize * scale * (texture == self.halo and self.haloFit or 1)
+			local size = texture.baseSize * scale * (texture == self.halo and self.haloFit or texture == self.ring and self.ringFit or 1)
 			texture:SetSize(size, size)
 		end
 	end
@@ -165,10 +187,11 @@ end
 
 -- After Paint: the pictures and the color of a class that the game hides, see UnitThemes.lua
 function UnitArt:Dress(class)
+	self.ringFit = 1 -- that ring is drawn for the size of 1
+	self:Resize(self.lastScale or 1)
 	ns.HiddenArt(self.ring, class, "PortraitRing")
 	for _, texture in ipairs(self.smoke) do ns.HiddenArt(texture, class, "MinimapSmoke") end
 	ns.HiddenColor(self.halo, class)
-	ns.HiddenColor(self.sparks, class)
 	self.bars:Dress(class)
 end
 
@@ -176,19 +199,17 @@ function UnitArt:Paint(theme, options, scale)
 	local style = Skin.Style(theme)
 	local r, g, b = Skin.Color(theme, "glow")
 	self.halo:SetVertexColor(r, g, b)
-	local light, gray = options.light or 1, options.gray and true or false
-	self.haloFit = options.halo
-	self.glowing = options.glow ~= false -- SetAlarm shows it
-	self.halo:SetAlpha(light * (style.low + style.high) / 2)
+	local gray = options.gray and true or false
+	-- Small frames stand close together: a ring without a figure, which ends before the next frame begins.
+	local compact = self.place.small and Skin.Texture(theme, "portraitSmall") or nil
+	self.haloFit, self.ringFit = options.halo or style.reach and not compact and WIDE_HALO or 1, compact and SMALL_RING or style.ring
+	self.reachFrom = style.reach
 	Aura.SetPulse(self.pulse, Skin.Light(ALARM_LOW), Skin.Light(1), ALARM_SECONDS)
 	if self.rim then
 		self.rim:SetAlpha(Skin.Light(1))
 		Aura.SetPulse(self.rimPulse, Skin.Light(ALARM_LOW), Skin.Light(1), ALARM_SECONDS)
 	end
 	self:SetAlarm(self.alarm)
-	self.sparks:SetVertexColor(r, g, b)
-	self.sparks:SetShown(options.motion and style.motes and self.rim and true or false)
-	Aura.Play(self.sparkTurn, options.motion)
 	local smoke = options.smoke ~= false and Skin.Texture(theme, "minimapSmoke") or nil
 	for i, texture in ipairs(self.smoke) do
 		texture:SetTexture(smoke)
@@ -204,7 +225,7 @@ function UnitArt:Paint(theme, options, scale)
 	self.bars:Paint(theme, { motion = options.motion, smoke = options.smoke, flanks = options.emblem == nil and options.ornament or options.emblem })
 	self.bars:SetGray(gray)
 	self.bars:SetShown(options.bars and Skin.Texture(theme, "frameBorder") ~= nil)
-	self.ring:SetTexture(Skin.Texture(theme, "portraitRing"))
+	self.ring:SetTexture(compact or Skin.Texture(theme, "portraitRing"))
 	self.ring:SetShown(options.ornament)
 	self.ring:SetDesaturated(gray)
 	self.strength = gray and GRAY or 1

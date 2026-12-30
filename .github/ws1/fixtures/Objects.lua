@@ -5,7 +5,7 @@ local function new(parent, kind)
     return setmetatable({parent=parent, kind=kind, shown=true, level=parent and parent.level + 1 or 3, w=0, h=0, alpha=1, color={1, 1, 1, 1},
         points={}, scripts={}, events={}, textures={}, coords={0, 1, 0, 1}}, object)
 end
-for name in ([[EnableMouse SetLooping SetSmoothing SetFromAlpha SetToAlpha SetDuration SetOrigin SetDegrees SetTextureSliceMargins SetScale
+for name in ([[EnableMouse SetLooping SetSmoothing SetFromAlpha SetToAlpha SetDuration SetOrigin SetDegrees SetOrder SetTextureSliceMargins SetScale
     SetTextureSliceMode SetBlendMode SetDesaturated SetFrameStrata SetFixedFrameStrata]]):gmatch("%S+") do object[name] = function() end end
 function object:CreateTexture(_, layer, _, sub) local t = new(self, "texture"); t.layer, t.sub = layer, sub; self.textures[#self.textures+1] = t; return t end
 -- The game paints a gradient white once its own texture is animated or faded.
@@ -15,6 +15,8 @@ function object:CreateAnimationGroup()
     self.animated = true
     return new(self)
 end
+function object:CreateMaskTexture() self.masks = (self.masks or 0) + 1 return new() end
+function object:AddMaskTexture() self.masked = (self.masked or 0) + 1 end
 function object:CreateAnimation() return new(self) end
 function object:Play() self.playing = true end
 function object:Stop() self.playing = false end

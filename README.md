@@ -6,17 +6,15 @@ Python UI for WoW Forever 1.60.1 selects a theme and stat priorities from the ch
 
 The addon wraps the main action bar, and every bar stacked on it, in themed art with moving smoke, from black smoke and blood to vines or ice. Side bars, bags, micro menu, chat windows and the line you type in, tooltips, experience bars, damage meters (the one of the game and Details!), the whole player frame, the target and focus frames of other players, NPCs and enemies, party frames, your pet, the target of your target, your cast bar and those of your target and focus, the titles of the quest tracker, buffs and debuffs, breath bars, loot and achievement messages and the minimap match it, and so do the controller bars and the controller main menu of the game. A movable window lists the stats your specialization wants, why each one matters and which ones to skip, for PvE and PvP, a third page measures your gold per hour and shows where your class farms gold, a fourth your experience per hour and the time to your next level, a fifth recommends an item for every slot, while leveling for your exact level, a sixth the best enchants, and a seventh where to quest at your level. When a buff of your specialization is missing, a reminder fades in at the top of the screen. Priests, mages, druids and paladins also see which members of their party or raid need their buffs. When you learn a new rank of a spell, it takes the place of the old one on your action bars, and a message tells you when a new level unlocks spells at your trainer. Raid frames wear a slim frame of each member's class, a ready check lists who is not ready, abilities flash when a long cooldown is over, smoke rises around the screen at low health, and the stun alert has art of its own. If you want, the addon also sells gray items and repairs your gear at vendors. The loot window and the need and greed windows wear the same art, flash when an item is an upgrade for you, and show the vendor price when it is not. A dragon that the Mytikas addon puts around your portrait wears [decorations of your specialization](tools/art/preview/J_dragon_decorations.jpg). It ships with 27 specialization themes and nine class defaults. See [player frames and damage meters](tools/art/preview/H_frames.jpg), [the whole interface](tools/art/preview/F_interface_subtlety.jpg), [preview the 0.5.0 themes](tools/art/preview/D_stacked.png) or see [the smoke move](tools/art/preview/E_motion_subtlety.gif).
 
-## Crownforged II
+## The art of 2.0
 
-**Arms — Dawnbreaker** carries the winged greatsword and sunstone. **Fury — The Ravager** pairs molten axes with wolves and broken chains. **Protection — The Last Bastion** sets a crowned lion above sapphire battlements. In Automatic mode, a tie or an empty build keeps the original Warrior default.
+Every specialization has art of its own, drawn after its place in the lore of Warcraft. The large figures at both ends of the action bar belong to it alone, and portrait, minimap, windows and small frames show other designs of the same specialization. Eyes blink, cloth and flames move calmly, and everything holds still in combat. `/pythonui gallery` shows all 27 looks in the game.
 
-![Crownforged II window frames with enlarged crest details for Arms, Fury and Protection](tools/art/preview/crownforged-ii/crests.png)
-
-[Compare with 1.5.0](tools/art/preview/crownforged-ii/comparison.png) · [HUDs and controller](tools/art/preview/crownforged-ii/details.jpg) · [Targets and party frames](tools/art/preview/crownforged-ii/units.png) · [Slots and button states](tools/art/preview/crownforged-ii/slots.png) · [All offline previews](tools/art/preview/crownforged-ii/)
+![Player frame, minimap and action bars of all 27 specializations](tools/art/preview/ZF_specs_2.0.jpg)
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.9.5 release notes](docs/release/1.9.5.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 2.0.0 release notes](docs/release/2.0.0.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
@@ -28,6 +26,9 @@ For manual installation, close WoW and copy the **PythonUI** directory into `_fo
 - The light around your portrait is steady and flashes only while a creature is attacking you. **Flash when you have aggro** on the **Player Frame** page switches the flash off. Party members and the players in your target and focus frames flash in the color of their own specialization while they have aggro, each with a switch on the page of the frame.
 - Drag the need, greed and pass windows by a free spot, the loot window by its title, and the messages about won items and achievements anywhere to move them. The page **Loot and Rolls** shows an example of each to drag, and puts them back.
 - Key names on the ability buttons are short: C1 for c-1, M4 for Mouse Button 4. The page **Action Bars** switches that off, hides the key names, or gives them the color of your specialization.
+- `/pythonui welcome` opens the window that shows what is new and offers its choices again.
+- **Big Moments** shows a banner for a new level, an epic or better item, a dungeon or raid boss, a won battleground and a new rank. Never in combat and without sound. Each kind has a switch, and the banner can be moved.
+- **Art that grows with you** on the main settings page (off at first) starts with a portrait frame, small figures and an emblem, and all of it gets larger and richer at level 20, 40 and 60.
 - **Profiles** on the same page (or `/pythonui profiles`) saves your setup under a name for all your characters, copies the setup of another character, switches by itself between open world, dungeons and battlegrounds, and turns a setup into one line of text for others. See [the window](tools/art/preview/X_profiles.jpg).
 - **Disable borders during PvP** on the same page (off at first) fades out the art around bars, unit frames, chat, cast bar and meters in battlegrounds and arenas, and while you fight another player anywhere else. Button frames, the minimap ring, windows and tooltips stay.
 - **Chat Text Bar** and **Tooltips** each have a page with four designs (**Slim**, **Classic**, **Ornate**, **Royal**), a switch for each part of them, and the strength of the background. Smoke of your specialization drifts through the chat text bar (off: one plain color), and it also has the size and color of your text. See [examples](tools/art/preview/R_text_bar_and_tooltips.jpg).
@@ -39,6 +40,7 @@ For manual installation, close WoW and copy the **PythonUI** directory into `_fo
 - The tabs **PvE**, **PvP**, **Gold**, **XP**, **Gear**, **Enchants** and **Quests** switch its pages. The window remembers the last one.
 - **Start** on the Gold page begins to count your gold per hour: looted and quest gold and the vendor price of your loot. Reset keeps a session of five minutes or more for the list of your best places. While the window is minimized, one line shows the session.
 - The XP page counts by itself from the first experience you gain: experience per hour, time to the next level, about how many more kills that takes, and rested experience. It waits after a login and after 15 minutes without experience. **Experience per hour** on the page of the window adds a line for it.
+- The fill of your cast bar is the material of your specialization, such as ice, fel fire or holy light. **Bar in your spec's style** on its page switches it off.
 - The cast bars of your target and focus wear the art of whoever is casting. **Target Cast Bars** in the settings has a switch for each. See [examples](tools/art/preview/V_enemy_cast_bars.jpg).
 - The scoreboard of battlegrounds, the end screen and the score at the top of the screen wear the art of your specialization. **PvP Scoreboard** in the settings has a switch for each. See [examples](tools/art/preview/W_scoreboard.jpg).
 - When a battleground ends, the **Match Summary** shows your honor, kills, deaths, damage and healing, and your place in the team. It can be moved. See [examples](tools/art/preview/W_summary.jpg).
@@ -49,7 +51,7 @@ For manual installation, close WoW and copy the **PythonUI** directory into `_fo
 - The PvP page counts honor per hour, kills and the way to your next PvP rank, and lists your last ten battlegrounds.
 - The **Battleground Window** opens in Warsong Gulch, Arathi Basin, Alterac Valley and the Darkspear Islands with the owners of all bases, flags, timers and who wins when. Drag it by its title. `/pythonui battle` shows [an example](tools/art/preview/U_battlegrounds.jpg), and its settings page has a switch for each battleground and each kind of timer. `/pythonui record` writes down one match for each map to check the timers, without names of players or chat.
 - The Quests page shows the stop of a leveling route for your race and level, the next one, other zones and dungeons that fit. See [the new pages and the art on the screen](tools/art/preview/T_gold_quests_hud.jpg).
-- The bar for mana, rage or energy carries a pattern of your specialization and keeps its color. Combo points of rogues and druids, active totems of shamans and the soul shards of warlocks have art of their own. The page **Class Resources** has a switch for each.
+- The bar for mana, rage or energy carries a pattern of your specialization and keeps its color. Combo points of rogues and druids stand in a row above the name of the target. They, active totems of shamans and the soul shards of warlocks have art of their own. The page **Class Resources** has a switch for each.
 - **Town and Leveling** has the message about new spells at the trainer, selling gray items and repairing at vendors (both off at first), and a list of old spell ranks on your bars that you can update (`/pythonui ranks`).
 - **Raid Frames**, **Ready Check** and **Combat Signals** switch the art on raid frames, the list of who is not ready, the flash of a finished cooldown and its shortest cooldown, a big icon for long cooldowns, the smoke at low health, and the art and size of the stun alert.
 - **Quests and Buffs** has a switch for the titles of the quest tracker, the frames around buffs and debuffs, the bars for breath and fatigue, and the messages for loot, achievements and a new level.
@@ -65,7 +67,7 @@ From the repository root with Python 3.10+ and Lua 5.1 on PATH, run the core and
 ```sh
 python3 .github/ws1/validate.py
 tools/art/.venv/bin/python tools/art/validate.py
-tools/art/.venv/bin/python tools/art/test_crownforged.py
+tools/art/.venv/bin/python tools/art/test_art.py
 ```
 
 The optional `--stage /tmp/python-ui-ws1` argument to the core test script creates two isolated **core-only** test copies. Neither includes the production skins or artwork. The QA copy includes temporary manifests and a simulated identity selector. Use `/pythonuiqa all` for the matrix and `/pythonuiqa stop` to return to live detection.

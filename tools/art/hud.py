@@ -674,8 +674,8 @@ def summary(out):
     image(im).save(out / 'summary.png')
 
 
-PROFILES = """
-local locale, code = ...
+FRAMES = """
+local locale, code, setup, open = ...
 local ns, made = { Neutral = {} }, {}
 assert(loadstring(locale))("PythonUI", ns)
 local object = {}
@@ -683,6 +683,7 @@ object.__index = function(_, k) return object[k] or function() end end
 local function make(kind, parent, font)
     local o = setmetatable({ kind = kind, parent = parent, font = font, x = 0, y = 0, shown = true, color = {} }, object)
     made[#made + 1] = o
+    o.id = #made -- the same frame is another object in Python each time
     return o
 end
 function CreateFrame(kind, _, parent, template) return make(template and kind or "Frame", parent) end
@@ -690,9 +691,18 @@ function object:CreateTexture(_, layer) return make(layer == "HIGHLIGHT" and "Ho
 function object:SetColorTexture(...) self.fill = { ... } end
 function object:SetTexture(path) self.path = path end
 function object:CreateFontString(_, _, font) return make("Text", self, font) end
-function object:SetPoint(_, x, y) if type(x) == "number" then self.x, self.y = x, -y end end
+function object:SetPoint(point, x, y, ...)
+    if type(x) == "table" then x, y = ... end -- a frame and its point come first
+    self.point, self.x, self.y = point, x or 0, -(y or 0)
+end
 function object:SetSize(w, h) self.w, self.h = w, h end
 function object:SetWidth(w) self.w = w end
+function object:SetHeight(h) self.h = h end
+function object:GetHeight() return self.h end
+function object:Hide() self.shown = false end
+function object:Show() self.shown = true end
+function object:SetFontObject(font) self.font = font end
+function object:SetVertexColor(r) self.dim = r end
 function object:SetText(t) self.text = t end
 function object:SetJustifyH(a) self.align = a end
 function object:SetTextColor(...) self.color = { ... } end
@@ -701,76 +711,150 @@ function object:SetEnabled(v) self.off = not v end
 object.SetFrameLevel, object.GetFrameLevel = function() end, function() return 1 end
 object.GetFontString = false
 UIParent = make("Frame")
-RAID_CLASS_COLORS = { MAGE = { r = .25, g = .78, b = .92 }, DRUID = { r = 1, g = .49, b = .04 } }
-unpack = unpack
-local sets = { ["Battlegrounds"] = {}, ["Calm raid"] = {}, ["Questing"] = {} }
-ns.Profiles = { KINDS = { "world", "dungeon", "battle" }, Names = function() return { "Battlegrounds", "Calm raid", "Questing" } end,
-    Characters = function() return { { name = "Aelin", class = "MAGE", character = {} }, { name = "Thornhoof", class = "DRUID", character = {} } } end,
-    Own = function() return { auto = true, dungeon = "Calm raid", battle = "Battlegrounds", undo = {} } end,
-    Has = function(_, n) return sets[n] ~= nil end, List = function() return sets end, Clean = function() end, Capture = function() end, Same = function() return true end }
 ns.Themes = { GetActive = function() return { colors = { accent = COLOR }, textures = {} } end }
+assert(loadstring(setup))(ns)
 assert(loadstring(code))("PythonUI", ns)
-ns.ProfileWindow.pick = { name = "Calm raid" }
-ns.ProfileWindow:Open()
-ns.ProfileWindow.name.text, ns.ProfileWindow.code.text = "Calm raid", "PUI1:3f09a1c7:q1YqSy0qzszPU7KqVkrOz0vLTFeyMtBRSs7PS8tMV7Iy1FFKSixJVLIy0lFKzkjMy0vN"
-ns.ProfileWindow.message.text = "Loaded: Calm raid"
+assert(loadstring(open))(ns)
 for _, o in ipairs(made) do setmetatable(o, nil) end
 return made
 """
 
 
-def profiles(out):
-    """ProfileWindow.lua itself, run with stand-ins for the frames of the game."""
-    Z, tid = 2, 'MAGE_FROST'
-    A = art(next(i for i, t in enumerate(load()) if t.id == tid))
-    c = A['light']
+PROFILES = """
+local ns = ...
+RAID_CLASS_COLORS = { MAGE = { r = .25, g = .78, b = .92 }, DRUID = { r = 1, g = .49, b = .04 } }
+local sets = { ["Battlegrounds"] = {}, ["Calm raid"] = {}, ["Questing"] = {} }
+ns.Profiles = { KINDS = { "world", "dungeon", "battle" }, Names = function() return { "Battlegrounds", "Calm raid", "Questing" } end,
+    Characters = function() return { { name = "Aelin", class = "MAGE", character = {} }, { name = "Thornhoof", class = "DRUID", character = {} } } end,
+    Own = function() return { auto = true, dungeon = "Calm raid", battle = "Battlegrounds", undo = {} } end,
+    Has = function(_, n) return sets[n] ~= nil end, List = function() return sets end, Clean = function() end, Capture = function() end, Same = function() return true end }
+""", """
+local ns = ...
+ns.ProfileWindow.pick = { name = "Calm raid" }
+ns.ProfileWindow:Open()
+ns.ProfileWindow.name.text, ns.ProfileWindow.code.text = "Calm raid", "PUI1:3f09a1c7:q1YqSy0qzszPU7KqVkrOz0vLTFeyMtBRSs7PS8tMV7Iy1FFKSixJVLIy0lFKzkjMy0vN"
+ns.ProfileWindow.message.text = "Loaded: Calm raid"
+"""
+
+DUNGEON = """
+local ns = ...
+ITEM_QUALITY_COLORS = { [3] = { r = 0, g = .44, b = .87 } }
+C_Item = { GetItemIconByID = function(item) return "Ability" .. item end }
+InCombatLockdown = function() end
+UIParent.GetSize = function() return 1920, 1080 end
+function ns:Readable() return true end
+ns.Battle = { Read = function(fn, ...) return fn and fn(...) end }
+ns.TrackerParts = { clock = function(s) return ("%d:%02d"):format(math.floor(s / 60), s % 60) end }
+ns.Components = { Register = function() end }
+ns.Dungeon = { Count = function(self)
+    local killed = 0
+    for _, boss in ipairs(self.run.bosses) do if boss.killed then killed = killed + 1 end end
+    return killed, #self.run.bosses
+end }
+""", """
+local ns = ...
+local w = ns.DungeonWindow
+local db = {}
+for key, value in pairs(w.defaults) do db[key] = value end
+w:OnInitialize(db)
+w:ApplyTheme({ colors = { accent = COLOR, text = { TEXT[1], TEXT[2], TEXT[3] } }, textures = {} }, "ROGUE", "SUBTLETY")
+w:SetEnabled(true)
+w:Example(true)
+"""
+
+
+def frames(tid, code, setup, opened):
+    """Runs the code of a window with stand-ins for the frames of the game. Returns the window and all of them."""
+    i, t = next((i, t) for i, t in enumerate(load()) if t.id == tid)
     rt = lua51.LuaRuntime()
-    rt.execute('COLOR = {%s}' % ', '.join(str(float(v)) for v in c))
+    rt.execute('COLOR, TEXT = {%s}, {%s}' % tuple(', '.join(str(float(v)) for v in c) for c in (light(t), rgb(t.colors['text']))))
     read = lambda f: (ROOT / f).read_text('utf-8')
-    items = list(rt.execute(PROFILES, read('Core/Locale.lua'), read('Modules/ProfileWindow.lua')).values())
-    root = items[1]
-    items.sort(key=lambda o: str(o.path).endswith('Check'))
-    W, H, ox, oy = root.w * Z, root.h * Z, 100, 80
-    im = ground(int(W) + 200, int(H) + 160)
-    aura(im, A, c, ox, oy, W, H, .36, Z=Z)
-    paint(im, A['windowPanel'], ox, oy, W, H, (.25, .25, .25, .75, .75, .25, .75, .75), alpha=.97)
-    ornaments(im, A['windowWrap'], ox, oy, W, H, .2 * Z, 90, 0)
-    p = image(im)
+    items = list(rt.execute(FRAMES, read('Core/Locale.lua'), read('Modules/' + code), setup, opened).values())
+    return art(i), t, next(o for o in items if o.parent and o.parent.id == 1 and o.w), items
+
+
+def written(p, items, root, ox, oy, Z):
+    """Draws texts, buttons and plain surfaces of these frames. ox, oy: the window in pixels."""
     d = ImageDraw.Draw(p, 'RGBA')
-    for o in items:
-        x, y, shown, up = ox, oy, o.shown, o
-        while up is not None:
-            x, y, shown, up = x + up.x * Z, y + up.y * Z, shown and up.shown is not False, up.parent
-        if not shown or o == root:
+
+    def place(o):
+        if o.id == root.id:
+            return ox, oy, root.w * Z, root.h * Z, True
+        x, y, pw, ph, shown = place(o.parent)
+        w, h, at = (o.w or pw / Z) * Z, (o.h or ph / Z) * Z, o.point or 'TOPLEFT'
+        if o.kind == 'Text' and not o.w:
+            w = d.textlength(o.text or '', font(o.font.replace('Disable', 'Highlight'), Z))
+        x += o.x * Z + (0 if 'LEFT' in at else pw - w if 'RIGHT' in at else (pw - w) / 2)
+        y += o.y * Z + (0 if 'TOP' in at else ph - h if 'BOTTOM' in at else (ph - h) / 2)
+        return x, y, w, h, shown and o.shown is not False
+    for o in sorted(items, key=lambda o: str(o.path).endswith('Check')):
+        up = o
+        while up is not None and up.id != root.id:
+            up = up.parent
+        if up is None or o.id == root.id:
             continue
-        if o.kind == 'Texture' and o.fill and o.parent != root:
-            fill = [int(255 * v) for v in o.fill.values()]
-            d.rectangle((x, y, x + o.parent.w * Z, y + o.parent.h * Z), fill=tuple(fill))
+        x, y, w, h, shown = place(o)
+        if not shown:
+            continue
+        if o.kind == 'Texture' and o.fill and o.parent.id != root.id:
+            d.rectangle((x, y, x + w - 1, y + h - 1), fill=tuple(int(255 * v) for v in o.fill.values()))
+        elif o.kind == 'Texture' and str(o.path).startswith('Ability'):
+            icon = image(ability(int(o.path[7:]) % 24) * (1, 1, 1, 1)).convert('RGB').resize((int(w), int(h)))
+            p.paste(icon.point(lambda v: int(v * (o.dim or 1))), (int(x), int(y)))
         elif o.kind == 'Texture' and 'CheckBox' in str(o.path):
             if 'Up' in o.path:
                 d.rounded_rectangle((x + 8, y + 8, x + 36, y + 36), 5, fill=(20, 20, 22), outline=(150, 135, 105), width=3)
             else:
                 d.line((x + 13, y + 20, x + 20, y + 29, x + 35, y + 6), fill=(255, 209, 0), width=6)
         elif o.kind in ('Button', 'EditBox'):
-            box = (x, y, x + o.w * Z, y + o.h * Z)
-            d.rounded_rectangle(box, 6, fill=(8, 8, 10, 230) if o.kind == 'EditBox' else (58, 52, 50, 255) if o.off else (128, 22, 14, 255), outline=(130, 115, 90, 255), width=2)
+            d.rounded_rectangle((x, y, x + w, y + h), 6, fill=(8, 8, 10, 230) if o.kind == 'EditBox' else (58, 52, 50, 255) if o.off else (128, 22, 14, 255), outline=(130, 115, 90, 255), width=2)
             f, name = font('GameFontNormal', Z), o.text or ''
-            while d.textlength(name, f) > o.w * Z - 12:
+            while d.textlength(name, f) > w - 12:
                 name = name[:-1]
             left = o.kind == 'EditBox'
-            d.text((x + 10 if left else x + o.w * Z / 2, y + o.h * Z / 2), name, fill='white' if left else (130, 130, 130) if o.off else (255, 209, 0), font=f, anchor='lm' if left else 'mm')
+            d.text((x + 10 if left else x + w / 2, y + h / 2), name, fill='white' if left else (130, 130, 130) if o.off else (255, 209, 0), font=f, anchor='lm' if left else 'mm')
         elif o.kind == 'Text' and o.text:
             col = [int(255 * v) for v in o.color.values()][:3] or ([255, 209, 0] if 'Normal' in o.font else [130, 130, 130] if 'Disable' in o.font else [255] * 3)
-            name = o.font.replace('Disable', 'Highlight')
-            f, lines = font(name, Z), ['']
+            f, lines = font(o.font.replace('Disable', 'Highlight'), Z), ['']
             for word in o.text.split():
-                if d.textlength(lines[-1] + word, f) > o.w * Z:
+                if d.textlength(lines[-1] + word, f) > w:
                     lines.append('')
                 lines[-1] += word + ' '
+            top = 'TOP' in (o.point or 'TOPLEFT')
+            side = {'CENTER': 'm', 'RIGHT': 'r'}.get(o.align, 'l')
             for n, line in enumerate(lines):
-                mid = o.align == 'CENTER'
-                d.text((x + o.w * Z / 2 if mid else x, y + n * 13 * Z), line.strip(), fill=tuple(col), font=f, anchor='mt' if mid else 'lt')
-    p.convert('RGB').save(out / 'profiles.png')
+                d.text((x + {'m': w / 2, 'r': w, 'l': 0}[side], y + n * 13 * Z if top else y + h / 2), line.strip(), fill=tuple(col), font=f, anchor=side + ('t' if top else 'm'))
+
+
+def profiles(out):
+    """ProfileWindow.lua itself."""
+    Z = 2
+    A, t, root, items = frames('MAGE_FROST', 'ProfileWindow.lua', *PROFILES)
+    W, H, ox, oy = root.w * Z, root.h * Z, 100, 80
+    im = ground(int(W) + 200, int(H) + 160)
+    aura(im, A, A['light'], ox, oy, W, H, .36, Z=Z)
+    paint(im, A['windowPanel'], ox, oy, W, H, (.25, .25, .25, .75, .75, .25, .75, .75), alpha=.97)
+    ornaments(im, A['windowWrap'], ox, oy, W, H, .2 * Z, 90, 0)
+    p = image(im).convert('RGB')
+    written(p, items, root, ox, oy, Z)
+    p.save(out / 'profiles.png')
+
+
+def dungeon(out):
+    """DungeonWindow.lua itself, with its example in four looks."""
+    Z, looks = 2, ('ROGUE_SUBTLETY', 'PRIEST_HOLY', 'DRUID_BALANCE', 'WARLOCK_DESTRUCTION')
+    all = [frames(tid, 'DungeonWindow.lua', *DUNGEON) for tid in looks]
+    w, h = all[0][2].w, all[0][2].h
+    im = ground(4 * (w + 40) * Z + 40 * Z, int((h + 80) * Z))
+    for n, (A, t, root, items) in enumerate(all):
+        x, y = (40 + n * (w + 40)) * Z, 40 * Z
+        aura(im, A, A['light'], x + 14 * Z, y + 14 * Z, (w - 28) * Z, (h - 28) * Z, .35, Z=Z)
+        nine(im, A['windowPanel'], 48, x, y, w * Z, h * Z, .5 * Z)
+        paint(im, A['windowHeader'], x, y + 2 * Z, w * Z, 31 * Z)
+    p = image(im).convert('RGB')
+    for n, (A, t, root, items) in enumerate(all):
+        written(p, items, root, (40 + n * (w + 40)) * Z, 40 * Z, Z)
+    p.save(out / 'dungeon.png')
 
 
 WHEEL = {k: float(eval(v)) for k, v in re.findall(r'^local (OPENING|CROWN) = ([\d.]+)', (ROOT / 'Skins/Wheel.lua').read_text('utf-8'), re.M)}
@@ -951,6 +1035,8 @@ def job(a):
         return summary(a[0])
     if a[1:] == ('profiles',):
         return profiles(a[0])
+    if a[1:] == ('dungeon',):
+        return dungeon(a[0])
     if len(a) == 1:
         return zoo(*a)
     if len(a) == 4:
@@ -972,4 +1058,4 @@ if __name__ == '__main__':
     out.mkdir(parents=True, exist_ok=True)
     ids = args[1:] or [t.id for t in load() if t.key != 'DEFAULT']
     with ProcessPoolExecutor(min(WORKERS, 8)) as p:
-        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out, 'enemies')] if '--enemies' in sys.argv else [(out, 'scores')] if '--scores' in sys.argv else [(out, 'summary')] if '--summary' in sys.argv else [(out, 'profiles')] if '--profiles' in sys.argv else [(out,)] if '--monsters' in sys.argv else [((i, out), 'cast') for i in ids] if '--cast' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))
+        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out, 'enemies')] if '--enemies' in sys.argv else [(out, 'scores')] if '--scores' in sys.argv else [(out, 'summary')] if '--summary' in sys.argv else [(out, 'profiles')] if '--profiles' in sys.argv else [(out, 'dungeon')] if '--dungeon' in sys.argv else [(out,)] if '--monsters' in sys.argv else [((i, out), 'cast') for i in ids] if '--cast' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))

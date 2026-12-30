@@ -9,7 +9,7 @@ local _, ns = ...
 local L, Data = ns.L, ns.SupplyData
 
 local Supplies = {
-    id = "supplies", title = "Supplies and Crafting",
+    id = "supplies", title = "Supplies and Crafts",
     defaults = { enabled = true, scale = 1, food = true, foodLow = 5, water = true, waterLow = 10, ammo = true, arrows = 200,
         reagents = true, reagentLow = 5, bags = true, slots = 3, crafts = true },
     options = {

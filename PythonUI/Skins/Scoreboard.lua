@@ -23,7 +23,7 @@ local CHECK = 0.5 -- seconds
 
 local Scoreboard = {
 	id = "scoreboard",
-	title = "PvP Scoreboard and Score",
+	title = "PvP Scoreboard",
 	defaults = { enabled = true, scale = 1, boards = true, panel = true, score = true, emblem = true, smoke = true, motion = true },
 	options = {
 		{ key = "boards", label = "Art on the scoreboard and the end screen", type = "toggle",

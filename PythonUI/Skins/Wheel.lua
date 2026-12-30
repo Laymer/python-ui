@@ -18,7 +18,7 @@ local TITLE_X, TITLE_Y = 26, 9 -- the plate around the title
 
 local Wheel = {
 	id = "wheel",
-	title = "Controller Main Menu",
+	title = "Controller Menu",
 	defaults = { enabled = true, scale = 1, crown = true, emblems = true, smoke = true, motion = true, highlight = true },
 	options = {
 		{ key = "crown", label = "Large ornaments around the wheel", type = "toggle" },

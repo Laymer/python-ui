@@ -48,7 +48,7 @@ local component = {
 		force = false,
 	},
 	options = {
-		{ key = "ornament", label = "Show ornament", type = "toggle" },
+		{ key = "ornament", label = "Ornament around the minimap", type = "toggle" },
 		{ key = "crown", label = "Large outer designs", type = "toggle" },
 		{ key = "sparks", label = "Light, and turning signs for some specs", type = "toggle" },
 		{ key = "smoke", label = "Smoke", type = "toggle" },

@@ -59,11 +59,15 @@ c.combat = false
 ns:Drain()
 assert(setup.root.shown)
 
--- The settings offer the same three styles.
-local rows = c.pages[1].rows
-local used = 0
-for _, row in ipairs(rows) do if row.data.buttonText == ns.L.setupUse then used = used + 1 end end
-assert(used == 3)
+-- The settings offer the same three styles, and "own" for a mix.
+do
+    local style = c.controls.PythonUI_style
+    local before = style.get()
+    style.set("calm") assert(style.get() == "calm" and not ns.Components.byID.actionBars.db.motion)
+    style.set("own") assert(style.get() == "calm")
+    ns.Components:Set("actionBars", "motion", true) assert(style.get() == "own")
+    style.set(before) assert(style.get() == before)
+end
 
 -- Another character of the account gets the same answer and is not asked. A known one is left alone.
 local saved = PythonUIDB

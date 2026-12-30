@@ -21,7 +21,7 @@ local STATUS_BARS = { "MainStatusTrackingBarContainer", "SecondaryStatusTracking
 
 local Frames = {
 	id = "frames",
-	title = "Bags, Menu, Chat and Experience",
+	title = "Bags, Menu, Chat, XP",
 	defaults = { enabled = true, scale = 1, bags = true, micro = true, chat = true, experience = true, depth = true, smoke = true, motion = true },
 	options = {
 		{ key = "bags", label = "Art around the bags", type = "toggle" },

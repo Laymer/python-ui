@@ -103,7 +103,7 @@ function Profiles:Apply(data)
             if db[key] ~= value then
                 db[key] = value
                 dirty[key == "enabled" and "enabled" or key == "scale" and "scale" or "theme"] = true
-                if ns.category then pcall(Settings.NotifyUpdate, "PythonUI_" .. id .. "_" .. key) end
+                ns:NotifySetting(id, key)
             end
         end
         local moved = {}

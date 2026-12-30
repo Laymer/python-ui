@@ -72,7 +72,7 @@ client.pages = {}
 function client:page(name)
     local page = {name=name, rows={}, controls=0}
     local id = #self.pages + 1
-    page.category = {GetID=function() return id end}
+    page.category = {GetID=function() return id end, SetExpanded=function(_, open) page.open = open end}
     self.pages[id] = page
     return page.category, {AddInitializer=function(_, row) page.rows[#page.rows+1] = row end}
 end
@@ -80,22 +80,40 @@ MinimalSliderWithSteppersMixin = {Label={Right=1}}
 Settings = {
     RegisterVerticalLayoutCategory = function(name) return client:page(name) end,
     RegisterVerticalLayoutSubcategory = function(parent, name)
-        assert(parent == client.pages[1].category)
-        return client:page(name)
+        local above
+        for _, page in ipairs(client.pages) do if page.category == parent then above = page end end
+        assert(above)
+        local category, layout = client:page(name)
+        client.pages[#client.pages].parent = above
+        return category, layout
     end,
     OpenToCategory = function(id) client.opened = id end,
-    RegisterProxySetting = function(category,id,t,_,default,get,set)
+    RegisterProxySetting = function(category,id,t,name,default,get,set)
         client.pages[category:GetID()].controls = client.pages[category:GetID()].controls + 1
         assert(type(get()) == t and type(default) == t)
-        client.controls[id] = {get=get,set=set}
+        assert(not client.controls[id], "setting registered twice")
+        client.controls[id] = {get=get,set=set,id=id,name=name,page=client.pages[category:GetID()]}
+        return client.controls[id]
     end,
     CreateSliderOptions = function() return {SetLabelFormatter=noop} end,
-    CreateSlider=noop, CreateDropdown=noop, CreateCheckbox=noop,
+    CreateSlider=function(...) return client:control(...) end, CreateDropdown=function(...) return client:control(...) end,
+    CreateCheckbox=function(...) return client:control(...) end,
     NotifyUpdate=noop, RegisterAddOnCategory=noop,
 }
 -- Like Blizzard's: rows are shared by all pages, so nothing of ours may be on them.
 local stock = {InitFrame=noop, Resetter=noop}
 function client:row(data) return setmetatable({data=data}, {__index=stock}) end
+function stock:SetParentInitializer(row, check) assert(row and row ~= self) self.above, self.check = row, check end
+function stock:AddSearchTags(...) self.tags = {...} end
+function client:control(category, setting, options, tooltip)
+    if type(options) == "string" then tooltip = options end -- a checkbox has no options
+    local row, page = self:row({setting=setting, tooltip=tooltip}), self.pages[category:GetID()]
+    page.rows[#page.rows+1] = row
+    return row
+end
+function CreateSettingsCheckboxWithButtonInitializer(setting, text, click)
+    return client:row({setting=setting, buttonText=text, buttonClick=click})
+end
 function CreateSettingsListSectionHeaderInitializer(name) return client:row({name=name}) end
 function CreateSettingsButtonInitializer(name, text, click, tooltip, addSearchTags)
     assert(addSearchTags ~= nil)

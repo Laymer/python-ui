@@ -67,7 +67,7 @@ local LIST = {
 
 local Menus = {
 	id = "menus",
-	title = "Friends List and Other Menus",
+	title = "Friends and Menus",
 	defaults = { enabled = true, scale = 1, social = true, guild = true, group = true, mail = true, trade = true, service = true, inspect = true, system = true, popups = true },
 	options = {
 		{ key = "social", label = "Art on the friends list", type = "toggle",

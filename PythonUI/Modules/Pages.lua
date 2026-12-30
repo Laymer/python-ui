@@ -21,6 +21,7 @@ ns.PvpPage = pvp
 
 function pvp:Draw()
     local info = ns:PvpStats(self.class, self.key)
+    ns.HonorTracker:Draw(self)
     self:Line(L.pvp, style.heading)
     if not info then return self:Line(L.pickSpec, style.note) end
     self:Line(L.pvpNote, style.note)

@@ -781,7 +781,7 @@ def written(p, items, root, ox, oy, Z):
         if o.id == root.id:
             return ox, oy, root.w * Z, root.h * Z, True
         x, y, pw, ph, shown = place(o.parent)
-        w, h, at = (o.w or pw / Z) * Z, (o.h or ph / Z) * Z, o.point or 'TOPLEFT'
+        w, h, at = (o.w or pw / Z) * Z, (o.h or (13 if o.kind == 'Text' else ph / Z)) * Z, o.point or 'TOPLEFT'
         if o.kind == 'Text' and not o.w:
             w = d.textlength(o.text or '', font(o.font.replace('Disable', 'Highlight'), Z))
         x += o.x * Z + (0 if 'LEFT' in at else pw - w if 'RIGHT' in at else (pw - w) / 2)
@@ -855,6 +855,82 @@ def dungeon(out):
     for n, (A, t, root, items) in enumerate(all):
         written(p, items, root, (40 + n * (w + 40)) * Z, 40 * Z, Z)
     p.save(out / 'dungeon.png')
+
+
+RUN = """
+local ns = ...
+UIParent.GetSize = function() return 1920, 1080 end
+C_Timer = { After = function() end }
+function ns:Readable() return true end
+function ns:Money(v) return v >= 10000 and ("%dg %ds"):format(v / 10000, v / 100 % 100) or ("%ds"):format(v / 100) end
+ns.Battle = { Read = function() end }
+ns.TrackerParts = { clock = function(s) return ("%d:%02d"):format(math.floor(s / 60), s % 60) end }
+ns.Runs = { Short = function(_, v) v = math.floor(v + .5) return v >= 10000 and ("%.1fk"):format(v / 1000) or v >= 1000 and ("%d,%03d"):format(v / 1000, v % 1000) or tostring(v) end }
+ns.XpTracker = { Level = function() return {} end }
+ns.Components = { Register = function() end }
+""", """
+local ns = ...
+local s, db = ns.RunSummary, {}
+for key, value in pairs(s.defaults) do db[key] = value end
+s:OnInitialize(db)
+s:ApplyTheme({ colors = { accent = COLOR }, textures = {} })
+s:SetEnabled(true)
+s:Example()
+s.ground.shown = false
+"""
+
+READY = """
+local ns = ...
+C_Timer = { After = function() end }
+local make = CreateFrame
+function CreateFrame(...)
+    local f = make(...)
+    f.CreateAnimationGroup = function()
+        local g = setmetatable({}, { __index = function() return function() end end })
+        g.CreateAnimation = function() return setmetatable({}, { __index = function() return function() end end }) end
+        return g
+    end
+    return f
+end
+ns.Skin = { Color = function() return unpack(COLOR) end, Texture = function() end, Clamp = function(v) return v end }
+ns.Plaque = { New = function(parent) return { frame = make("Frame", parent), Paint = function() end, SetShown = function() end } end }
+""", """
+local ns = ...
+local L, n = ns.L, ns.Notice
+n:Create()
+n.text.GetStringHeight = function() return 3 * 13 end
+n:Show(L.readyTitle, "", { "Ability4", "Ability8", "Ability15" }, { top = 150, scale = 1 })
+n.text.shown = false
+"""
+
+
+def run(out):
+    """RunSummary.lua itself with its example in four looks, and Notice.lua with the lines of the ready list."""
+    Z, looks = 2, {'ROGUE_SUBTLETY': 'Instant Poison (off hand)', 'PRIEST_HOLY': 'Power Word: Fortitude', 'DRUID_BALANCE': 'Mark of the Wild', 'WARLOCK_DESTRUCTION': 'Demon Armor'}
+    im = ground(2 * 1280, 2 * 660)
+    spots = []
+    for n, tid in enumerate(looks):
+        for part, (code, setup, opened) in enumerate((('RunSummary.lua', *RUN), ('../Skins/Notice.lua', *READY))):
+            A, t, root, items = frames(tid, code, setup, opened)
+            W, H = root.w * Z, root.h * Z
+            ox, oy = n % 2 * 1280 + 640 - W / 2, n // 2 * 660 + (40 if part == 0 else 340)
+            aura(im, A, A['light'], ox, oy, W, H, .36, Z=Z)
+            paint(im, A['windowPanel'], ox, oy, W, H, (.25, .25, .25, .75, .75, .25, .75, .75), alpha=.94 if part else .86)
+            ornaments(im, A['windowWrap'], ox, oy, W, H, .2 * Z, 80, 0)
+            if not part:
+                for s in range(2):
+                    paint(im, A['minimapFlanks'][:, s * 256:(s + 1) * 256], (ox + W if s else ox) - 23 * Z, oy + H / 2 - 23 * Z, 46 * Z, 46 * Z)
+            spots.append((items, root, ox, oy, part, looks[tid]))
+    p = image(im).convert('RGB')
+    d = ImageDraw.Draw(p)
+    pieces, gear, buffs, bags = re.findall(r'ready(?:Gear|Pieces|Buffs|Bags) = "([^"]+)"', (ROOT / 'Core/Locale.lua').read_text('utf-8'))
+    for items, root, ox, oy, part, missing in spots:
+        written(p, items, root, ox, oy, Z)
+        if not part:
+            d.text((ox + (root.w - 15) * Z, oy + 15 * Z), 'x', fill=(255, 209, 0), font=font('GameFontNormalLarge', Z), anchor='mm')
+        for k, line in enumerate((gear % (pieces % 2, 12), buffs % missing, bags % 3) if part else ()):
+            d.text((ox + root.w * Z / 2, oy + (84 + 13 * k) * Z), line, fill='white', font=font('GameFontHighlight', Z), anchor='mt')
+    p.save(out / 'run.png')
 
 
 WHEEL = {k: float(eval(v)) for k, v in re.findall(r'^local (OPENING|CROWN) = ([\d.]+)', (ROOT / 'Skins/Wheel.lua').read_text('utf-8'), re.M)}
@@ -1037,6 +1113,8 @@ def job(a):
         return profiles(a[0])
     if a[1:] == ('dungeon',):
         return dungeon(a[0])
+    if a[1:] == ('run',):
+        return run(a[0])
     if len(a) == 1:
         return zoo(*a)
     if len(a) == 4:
@@ -1058,4 +1136,4 @@ if __name__ == '__main__':
     out.mkdir(parents=True, exist_ok=True)
     ids = args[1:] or [t.id for t in load() if t.key != 'DEFAULT']
     with ProcessPoolExecutor(min(WORKERS, 8)) as p:
-        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out, 'enemies')] if '--enemies' in sys.argv else [(out, 'scores')] if '--scores' in sys.argv else [(out, 'summary')] if '--summary' in sys.argv else [(out, 'profiles')] if '--profiles' in sys.argv else [(out, 'dungeon')] if '--dungeon' in sys.argv else [(out,)] if '--monsters' in sys.argv else [((i, out), 'cast') for i in ids] if '--cast' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))
+        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out, 'enemies')] if '--enemies' in sys.argv else [(out, 'scores')] if '--scores' in sys.argv else [(out, 'summary')] if '--summary' in sys.argv else [(out, 'profiles')] if '--profiles' in sys.argv else [(out, 'dungeon')] if '--dungeon' in sys.argv else [(out, 'run')] if '--run' in sys.argv else [(out,)] if '--monsters' in sys.argv else [((i, out), 'cast') for i in ids] if '--cast' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))

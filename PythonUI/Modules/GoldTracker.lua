@@ -168,9 +168,10 @@ end
 function Tracker:OnMoney()
     local money, before = moneyNow(), self.money
     self.money = money
+    if not (money and before) or money <= before or self:IsBusy() then return end
+    ns.Dungeon:Gain("coins", money - before)
     local session = self:Session()
-    if not (money and before and session.running) or money <= before or self:IsBusy() then return end
-    session.coins = session.coins + money - before
+    if session.running then session.coins = session.coins + money - before end
 end
 
 -- "You receive loot: %sx%d." as a pattern, in every language of the game

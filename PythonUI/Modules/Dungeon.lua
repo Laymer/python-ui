@@ -4,6 +4,7 @@
 --
 --   ns.Dungeon.run       nil: outside. Kept in the saved data, so it goes on after a reload or a way back as a ghost:
 --       { id, name, kind, began = server time, zone = this copy of the dungeon, own, group = deaths,
+--         xp, coins = what the player gained, done = all bosses died, told = bosses that a summary has told about,
 --         left = server time when the player went out, bosses = { { id, name, tries, killed = seconds or true } } }
 --   ns.Dungeon.listed    the game told which bosses there are. Without: only the ones that were fought are known
 local _, ns = ...
@@ -37,9 +38,14 @@ function Dungeon:Seconds()
 end
 
 function Dungeon:Start(id, name, kind, began)
-    self.run = { id = id, name = name, kind = kind, began = began, own = 0, group = 0, bosses = {} }
+    self.run = { id = id, name = name, kind = kind, began = began, own = 0, group = 0, xp = 0, coins = 0, bosses = {} }
     self.listed = false
     ns.character.dungeon = self.run
+end
+
+-- key: "xp" or "coins". Told by XpTracker.lua and GoldTracker.lua
+function Dungeon:Gain(key, amount)
+    if self.run then self.run[key] = (number(self.run[key]) or 0) + amount end
 end
 
 -- A saved run that goes on: the same dungeon, and not too long ago
@@ -105,7 +111,13 @@ function Dungeon:Bosses()
     for _, item in ipairs(told) do
         local boss = self:Boss(nil, item[1])
         if boss and not taken[boss] then
-            if item[2] then boss.killed = boss.killed or true end
+            if not item[2] then
+                boss.open = self.visit
+            elseif not boss.killed and boss.open == self.visit then -- the end of its fight was missed
+                boss.killed, boss.visit = self:Seconds(), self.visit
+            else
+                boss.killed = boss.killed or true
+            end
             list[#list + 1], taken[boss] = boss, true
         end
     end
@@ -135,6 +147,17 @@ function Dungeon:Fought(id, name, success)
     elseif not boss.killed then
         boss.tries = boss.tries + 1
     end
+end
+
+-- The last boss of a complete list is dead: the run is over.
+function Dungeon:Finish()
+    local run = self.run
+    if not run or not self.listed or run.done then return end
+    local killed, all = self:Count()
+    local entry = killed == all and ns.Runs:Note(run, true)
+    if not entry then return end
+    run.done = true
+    ns.RunSummary:Open(run, entry)
 end
 
 -- killed, all of them
@@ -184,6 +207,8 @@ function Dungeon:Poll()
     self:Group()
     self.looks = self.looks + 1
     if self.looks % LOOK == 0 then self:Bosses() end
+    ns.RunSummary:Update(self.run)
+    self:Finish()
     draw()
 end
 
@@ -191,6 +216,7 @@ inside:SetScript("OnEvent", function(_, event, id, name, _, _, success)
     ns:Try("dungeon", function()
         if event == "PLAYER_TARGET_CHANGED" then return Dungeon:Copy() end
         if event == "ENCOUNTER_START" then Dungeon:Pull(id, name) else Dungeon:Fought(id, name, success) end
+        Dungeon:Finish()
         draw()
     end)
 end)
@@ -209,6 +235,7 @@ end
 function Dungeon:Check(fresh)
     local id, name, kind = where()
     if (self.run and self.run.id) == id and not (fresh and id) then return end
+    local before, listed, new = self.run, self.listed, false
     self:Leave()
     if id then
         self.dead, self.looks, self.entered, self.visit = {}, 0, now(), now()
@@ -218,9 +245,13 @@ function Dungeon:Check(fresh)
             for _, boss in ipairs(saved.bosses) do boss.fight = nil end
         else
             self:Start(id, name, kind, self.entered)
+            new = true
         end
         self:Bosses()
+        ns.RunSummary:Enter(self.run)
     end
+    if before and before ~= self.run then ns.RunSummary:Left(before, ns.Runs:Note(before, listed), not id) end
+    if new then ns.ReadyList:Enter() elseif not id then ns.ReadyList:Leave() end
     for _, event in ipairs(NEWS) do
         if id then pcall(inside.RegisterEvent, inside, event) else pcall(inside.UnregisterEvent, inside, event) end
     end
@@ -239,7 +270,10 @@ local events = CreateFrame("Frame")
 events:SetScript("OnEvent", function(_, event)
     if not ns.character then return end
     if event == "PLAYER_LOGOUT" then
-        if Dungeon.run then Dungeon.run.left = now() end
+        if Dungeon.run then
+            Dungeon.run.left = now()
+            ns:Try("dungeon", ns.Runs.Note, ns.Runs, Dungeon.run, Dungeon.listed)
+        end
         return
     end
     C_Timer.After(0.5, function() ns:Try("dungeon", Dungeon.Check, Dungeon, event == "PLAYER_ENTERING_WORLD") end)

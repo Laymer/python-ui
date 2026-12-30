@@ -1,6 +1,9 @@
 -- A message in the art of the theme at the top of the screen. It fades in, stays a while, and goes away with a click.
 --
---   ns.Notice:Show(title, text, icons)   icons: up to six pictures, may be empty
+--   ns.Notice:Show(title, text, icons, more)   icons: up to six pictures, may be empty
+--       more, may be left out: { top = distance from the top of the screen, scale =, hold = seconds }
+--       returns a ticket
+--   ns.Notice:Hide(ticket)   without a ticket: whatever is there
 --   ns.Notice:SetScale(scale)
 local _, ns = ...
 local Skin = ns.Skin
@@ -27,7 +30,6 @@ function Notice:Create()
 	self.root = root
 	root:Hide()
 	root:SetFrameStrata("HIGH")
-	root:SetPoint("TOP", UIParent, "TOP", 0, -TOP)
 	root:SetScript("OnClick", function() self:Hide() end)
 	self.plaque = ns.Plaque.New(root, { border = 0.36, smoke = 0.25, wrap = 0.2, sigil = 70, crest = 50, keep = true })
 	self.plaque.frame:SetAllPoints(root)
@@ -58,7 +60,8 @@ function Notice:SetScale(scale)
 	if self.root then self.root:SetScale(self.scale) end
 end
 
-function Notice:Hide()
+function Notice:Hide(ticket)
+	if ticket and ticket ~= self.ticket then return end
 	self.ticket = nil
 	if not self.root then return end
 	self.come:Stop()
@@ -66,10 +69,13 @@ function Notice:Hide()
 	self.root:Hide()
 end
 
-function Notice:Show(title, text, icons)
+function Notice:Show(title, text, icons, more)
 	if not self.root then self:Create() end
 	local root, theme = self.root, ns.Themes:GetActive()
-	root:SetScale(self.scale)
+	local scale = more and more.scale or self.scale
+	root:SetScale(scale)
+	root:ClearAllPoints()
+	root:SetPoint("TOP", UIParent, "TOP", 0, -(more and more.top and more.top / scale or TOP))
 	self.title:SetText(title)
 	self.title:SetTextColor(Skin.Color(theme, "glow"))
 	self.text:SetText(text)
@@ -96,7 +102,8 @@ function Notice:Show(title, text, icons)
 	self.come:Play()
 	local mine = {}
 	self.ticket = mine
-	C_Timer.After(HOLD, function()
+	C_Timer.After(more and more.hold or HOLD, function()
 		if self.ticket == mine then self.go:Play() end
 	end)
+	return mine
 end

@@ -29,6 +29,9 @@
     <Script file="HonorTracker.lua"/>
     <Script file="MatchSummary.lua"/>
     <Script file="GearPage.lua"/>
+    <Script file="Runs.lua"/>
+    <Script file="RunSummary.lua"/>
+    <Script file="ReadyList.lua"/>
     <Script file="Dungeon.lua"/>
     <Script file="DungeonLoot.lua"/>
     <Script file="DungeonWindow.lua"/>

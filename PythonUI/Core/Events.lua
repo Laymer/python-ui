@@ -29,6 +29,7 @@ local function resolve(attempt, ticket, initial)
         ns:ApplyChanges(true)
         ns:Try("Settings", ns.SetupSettings, ns)
         ns:Try("Setup", ns.Setup.Start, ns.Setup)
+        ns:Try("Profiles", ns.Profiles.Start, ns.Profiles)
     else
         ns:QueueRefresh()
     end

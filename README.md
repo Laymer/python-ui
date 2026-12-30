@@ -16,7 +16,7 @@ The addon wraps the main action bar, and every bar stacked on it, in themed art 
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.7.3 release notes](docs/release/1.7.3.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.8.0 release notes](docs/release/1.8.0.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
@@ -27,6 +27,7 @@ For manual installation, close WoW and copy the **PythonUI** directory into `_fo
 - The light around your portrait is steady and flashes only while a creature is attacking you. **Flash when you have aggro** on the **Player Frame** page switches the flash off. Party members and the players in your target and focus frames flash in the color of their own specialization while they have aggro, each with a switch on the page of the frame.
 - Drag the need, greed and pass windows by a free spot, the loot window by its title, and the messages about won items and achievements anywhere to move them. The page **Loot and Rolls** shows an example of each to drag, and puts them back.
 - Key names on the ability buttons are short: C1 for c-1, M4 for Mouse Button 4. The page **Action Bars** switches that off, hides the key names, or gives them the color of your specialization.
+- **Profiles** on the same page (or `/pythonui profiles`) saves your setup under a name for all your characters, copies the setup of another character, switches by itself between open world, dungeons and battlegrounds, and turns a setup into one line of text for others. See [the window](tools/art/preview/X_profiles.jpg).
 - **Disable borders during PvP** on the same page (off at first) fades out the art around bars, unit frames, chat, cast bar and meters in battlegrounds and arenas, and while you fight another player anywhere else. Button frames, the minimap ring, windows and tooltips stay.
 - **Chat Text Bar** and **Tooltips** each have a page with four designs (**Slim**, **Classic**, **Ornate**, **Royal**), a switch for each part of them, and the strength of the background. Smoke of your specialization drifts through the chat text bar (off: one plain color), and it also has the size and color of your text. See [examples](tools/art/preview/R_text_bar_and_tooltips.jpg).
 - In combat the art around the action bars turns darker and its smoke fainter, so that the buttons stand out. **Calm the art around the bars in combat** in the action bar settings switches that off. See [a comparison](tools/art/preview/L_combat.jpg).

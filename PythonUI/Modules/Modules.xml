@@ -18,6 +18,7 @@
     <Script file="Data/Buffs.lua"/>
     <Script file="SpecWindow.lua"/>
     <Script file="Setup.lua"/>
+    <Script file="ProfileWindow.lua"/>
     <Script file="StatPriority.lua"/>
     <Script file="Pages.lua"/>
     <Script file="GoldTracker.lua"/>

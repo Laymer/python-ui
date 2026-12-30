@@ -18,9 +18,11 @@ local SETTLE = 0.5                                   -- the game tells about ski
 
 local Work = {
     id = "professions", title = "Professions",
-    defaults = { enabled = true, scale = 1, skills = true, gather = true, note = true },
+    defaults = { enabled = true, scale = 1, skills = true, gold = true, gather = true, note = true },
     options = {
         { type = "toggle", key = "skills", label = "Bars of my professions" },
+        { type = "toggle", key = "gold", label = "Crafts for gold",
+            tooltip = "What your professions can sell for a profit. The prices come from the addon Auctionator, if you have it." },
         { type = "toggle", key = "gather", label = "Count what I gather",
             tooltip = "Herbs, ore and stone, gems, leather, cloth and fish. It starts with the first one." },
         { type = "toggle", key = "note", label = "Tell me when a skill has reached its limit" },
@@ -90,6 +92,7 @@ function Work:Tell()
 end
 
 function Work:Look()
+    if ns.GoldCrafts:ReadRecipes() then shown = "" end
     local now = {}
     for _, skill in ipairs(self:Skills()) do
         local before = seen[skill.line]
@@ -119,7 +122,7 @@ events:SetScript("OnEvent", function(_, event)
         ns:Try("professions", Work.Look, Work)
     end)
 end)
-for _, event in ipairs({ "SKILL_LINES_CHANGED", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED" }) do pcall(events.RegisterEvent, events, event) end
+for _, event in ipairs({ "SKILL_LINES_CHANGED", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "TRADE_SKILL_LIST_UPDATE" }) do pcall(events.RegisterEvent, events, event) end
 
 ---------------------------------------------------------------------------
 -- The page
@@ -165,15 +168,17 @@ function page:Draw()
         ns.Gather:Draw(self) -- hides its panel
         return self:Line(L.skillsOff, self.styles.note)
     end
+    local skills, theme = Work:Skills(), ns.Themes:GetActive()
     if db.skills then
-        local skills, theme = Work:Skills(), ns.Themes:GetActive()
         self:Line(L.professions, self.styles.heading)
         for i, skill in ipairs(skills) do self:Bar(i, skill, theme) end
         self:Line(#skills > 0 and L.skillsNote or L.skillsNone, self.styles.note)
         self.y = self.y + 4
     end
+    ns.Supplies:Draw(self)
+    if db.gold then ns.GoldCrafts:Draw(self, skills) end
     ns.Gather:Draw(self)
-    if not (db.skills or db.gather) then self:Line(L.dungeonEmpty, self.styles.note) end
+    if not (db.skills or db.gather or db.gold) then self:Line(L.dungeonEmpty, self.styles.note) end
 end
 
 ---------------------------------------------------------------------------

@@ -32,12 +32,16 @@
     <Script file="Runs.lua"/>
     <Script file="RunSummary.lua"/>
     <Script file="ReadyList.lua"/>
+    <Script file="Data/Supplies.lua"/>
+    <Script file="Supplies.lua"/>
     <Script file="Dungeon.lua"/>
     <Script file="DungeonLoot.lua"/>
     <Script file="DungeonWindow.lua"/>
     <Script file="EnchantPage.lua"/>
     <Script file="QuestPage.lua"/>
     <Script file="Gather.lua"/>
+    <Script file="Data/Recipes.lua"/>
+    <Script file="GoldCrafts.lua"/>
     <Script file="Professions.lua"/>
     <Script file="Upgrade.lua"/>
     <Script file="SpellRanks.lua"/>

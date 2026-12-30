@@ -314,17 +314,26 @@ C_MajorFactions = {GetMajorFactionProgressionInfo=function() return {renownLevel
 UnitXP, UnitXPMax, GetXPExhaustion = function() return 21400 end, function() return 48600 end, function() return 9200 end
 GetProfessions = function() return 1, 2, 5, 4, 3 end
 GetProfessionInfo = function(i)
-    local s = ({{"Mining", 143, 150}, {"Blacksmithing", 118, 150}, {"Cooking", 75, 75}, {"Fishing", 212, 225}, {"First Aid", 88, 150}})[i]
-    return s[1], "icon", s[2], s[3], 1, 0, i
+    local s = ({{"Alchemy", 300, 300, 171}, {"Tailoring", 268, 300, 197}, {"Cooking", 75, 75}, {"Fishing", 212, 225}, {"First Aid", 88, 150}})[i]
+    return s[1], "icon", s[2], s[3], 1, 0, s[4] or i
 end
-local goods = {[2447]={9, "Peacebloom", 10}, [2450]={9, "Briarthorn", 25}, [2770]={7, "Copper Ore", 5}, [2771]={7, "Tin Ore", 25}, [2835]={7, "Rough Stone", 2}, [774]={11, "Malachite", 7}, [2592]={5, "Wool Cloth", 33}}
+local goods = {[2447]={9, "Peacebloom", 10}, [2450]={9, "Briarthorn", 25}, [2770]={7, "Copper Ore", 5}, [2771]={7, "Tin Ore", 25}, [2835]={7, "Rough Stone", 2}, [774]={11, "Malachite", 7}, [2592]={5, "Wool Cloth", 33},
+    [13444]={0, "Major Mana Potion", 0}, [13452]={0, "Elixir of the Mongoose", 0}, [14046]={0, "Runecloth Bag", 0}, [10050]={0, "Mageweave Bag", 0}}
+local prices = {[13444]=21500, [13463]=4200, [13467]=3500, [13452]=38000, [13465]=5200, [13466]=9800, [14046]=68000, [14048]=8000, [8170]=2400,
+    [10050]=22500, [4339]=3900}
 if ns.drawn == "ProfessionPage" then C_Item = {GetItemInfoInstant=function(id) return id, "", "", "", 1, 7, goods[id][1] end,
-    GetItemInfo=function(id) return goods[id][2], nil, nil, nil, nil, nil, nil, nil, nil, nil, goods[id][3] end} end
+    GetItemInfo=function(id) if not goods[id] then return end return goods[id][2], nil, nil, nil, nil, nil, nil, nil, nil, nil, goods[id][3] end} end
 if ns.Professions then
-    ns.Professions:OnInitialize({skills=true, gather=true, note=true})
+    GetServerTime = function() return 0 end
+    IsPlayerSpell = function(id) return id == 17580 or id == 12065 or id == 18405 end
+    Auctionator = {API={v1={GetAuctionPriceByItemID=function(_, id) return prices[id] end}}}
+    C_Spell = {GetSpellName=function(id) return id == 18560 and "Mooncloth" or "?" end}
+    ns.Supplies:OnInitialize({crafts=true})
+    ns.Supplies:SetEnabled(true)
+    ns.Professions:OnInitialize({skills=true, gold=true, gather=true, note=true})
     ns.Professions:SetEnabled(true)
 end
-ns.character = {gather={time=1730, gained=121, running=true, items={[2447]=14, [2450]=9, [2770]=38, [2771]=17, [2835]=22, [774]=4, [2592]=17}}, xp={time=2530, gained=18900, kills={310, 295, 330}, running=true}, honor={time=2530, gained=4180, kills=61, points=2300, running=true},
+ns.character = {crafts={transmute={ready=0, spell=17187, told=true}, [18560]={ready=223200, spell=18560}}, gather={time=1730, gained=121, running=true, items={[2447]=14, [2450]=9, [2770]=38, [2771]=17, [2835]=22, [774]=4, [2592]=17}}, xp={time=2530, gained=18900, kills={310, 295, 330}, running=true}, honor={time=2530, gained=4180, kills=61, points=2300, running=true},
     matches={{map="wsg", result="won", honor=812, kills=23, deaths=4, seconds=1150}, {map="av", result="lost", honor=640, kills=31, deaths=7, seconds=1630}, {map="ds", result="won", honor=905, kills=19, deaths=5, seconds=940}}, gold={session={time=2530, coins=214300, items=163200, zones={}, running=true}, history={
     {zone="Tanaris", time=3700, coins=300000, items=190000}, {zone="Un'Goro Crater", time=5400, coins=310000, items=260000}, {zone="Felwood", time=1900, coins=60000, items=90000}}}}
 '''
@@ -343,7 +352,7 @@ def stats(t, page=0, Z=Z, level=60):
     ns.SpecWindow = rt.table(CONTENT=WINDOW - 2 * RIM, db=rt.table(gearMode='pve', gearStage='first', gearGoal=False), RegisterModule=lambda *a: None)
     load_ = rt.eval('function(s, n, ns) assert(loadstring(s, n))("PythonUI", ns) end')
     load_((ROOT / 'Core/Locale.lua').read_text('utf-8'), 'Locale', ns)
-    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'Data/Pvp', 'Data/Gold', 'Data/Gear', 'Data/Leveling', 'Data/Enchants', 'Data/Quests', 'StatPriority', 'Pages', 'GoldTracker', 'XpTracker', 'Battle', 'HonorTracker', 'GearPage', 'EnchantPage', 'QuestPage', 'GoldGoal', 'Runs', 'Gather', 'Professions'):
+    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'Data/Pvp', 'Data/Gold', 'Data/Gear', 'Data/Leveling', 'Data/Enchants', 'Data/Quests', 'StatPriority', 'Pages', 'GoldTracker', 'XpTracker', 'Battle', 'HonorTracker', 'GearPage', 'EnchantPage', 'QuestPage', 'GoldGoal', 'Runs', 'Gather', 'Data/Recipes', 'GoldCrafts', 'Professions', 'Data/Supplies', 'ReadyList', 'Supplies'):
         load_((ROOT / f'Modules/{f}.lua').read_text('utf-8'), f, ns)
     s, ns.drawn = ns[PAGES[page]], PAGES[page]
     colors = rt.table(**{k: rt.table(*(float(v) for v in (light(t) if k == 'accent' else rgb(t.colors[k]))), 1.0) for k in ('accent', 'text')})

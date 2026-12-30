@@ -29,6 +29,7 @@
 	<Script file="Menus.lua"/>
 	<Script file="Meters.lua"/>
 	<Script file="CastBar.lua"/>
+	<Script file="TargetCast.lua"/>
 	<Script file="Hud.lua"/>
 	<Script file="Wheel.lua"/>
 	<Script file="Plaque.lua"/>

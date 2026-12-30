@@ -60,9 +60,10 @@ function object:SetStatusBarColor(...) self.fill.color = {...} end
 function object:GetNormalTexture() return self.normal end
 object.GetHighlightTexture, object.GetPushedTexture = object.GetNormalTexture, object.GetNormalTexture
 
-local names = {"CreateFrame", "hooksecurefunc", "Enum", "InCombatLockdown", "PlayerCastingBarFrame", "OverlayPlayerCastingBarFrame", "GamepadRadial"}
+local names = {"CreateFrame", "CreateColor", "hooksecurefunc", "Enum", "InCombatLockdown", "PlayerCastingBarFrame", "OverlayPlayerCastingBarFrame", "GamepadRadial", "TargetFrame", "FocusFrame"}
 local kept = {}
 for _, name in ipairs(names) do kept[name] = _G[name] end
+CreateColor = function(...) return {...} end
 CreateFrame = function(_, _, parent) local f = new(parent, "frame"); frames[#frames+1] = f; return f end
 hooksecurefunc = function(target, method, hook)
     local original = assert(target[method])
@@ -72,7 +73,7 @@ Enum, InCombatLockdown = {UITextureSliceMode={Stretched=0}}, function() return f
 local parts, ns = {}, {Components={}}
 function ns.Components:Register(part) parts[part.id] = part end
 function ns:RunOutOfCombat(_, fn) fn() end
-for _, file in ipairs({"Util", "Smoke", "Outline", "Aura", "Depth", "Buttons", "BarWrap", "CastBar", "Wheel"}) do
+for _, file in ipairs({"Util", "Smoke", "Outline", "Aura", "Depth", "Buttons", "BarWrap", "CastBar", "TargetCast", "Wheel"}) do
     assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", ns)
 end
 local theme = {colors={glow={.9, .1, .2, 1}, primary={.2, .2, .2, 1}, text={.8, .7, .6, 1}, accent={.5, .5, .1, 1}}, textures={}}
@@ -160,6 +161,62 @@ parts.castBar:SetEnabled(true)
 assert(visible(border))
 parts.castBar:ApplyTheme({colors={}, textures={}})
 assert(not visible(border) and bar.Border.alpha == 1)
+
+-- The cast bars of the target and the focus: the art of whoever is in the frame.
+local watching, seen, asked = {}, {}, nil
+ns.Inspect = {Watch=function(_, fn) watching[#watching+1] = fn end}
+function ns:Try(_, fn, ...) return fn(...) end
+ns.UnitTheme = function(unit, options) asked = options; return seen[unit] end
+TargetFrame, FocusFrame = nil, nil
+count = #frames
+db = start(parts.targetCast)
+assert(#frames == count, "nothing to dress")
+local function host()
+    local h = new()
+    h.spellbar = castbar()
+    h.spellbar.w, h.spellbar.h = c.secret, c.secret -- the game hides the size
+    function h:CheckClassification() end
+    function h:CheckFaction() end
+    return h
+end
+TargetFrame, FocusFrame = host(), host()
+parts.targetCast:ApplyTheme(theme)
+local cast, second = TargetFrame.spellbar, FocusFrame.spellbar
+border, holder = find(cast, "frameBorder")
+assert(not visible(border) and cast.Border.alpha == 1, "nobody is there")
+seen.target = theme
+TargetFrame:CheckClassification()
+border, holder = find(cast, "frameBorder")
+frame = holder.parent
+assert(visible(border) and frame.level < cast.level and cast.Border.alpha == 0 and cast.TextBorder.alpha == 0 and second.Border.alpha == 1)
+assert(frame.w == 156 and frame.h == 28 and #frame.points == 1 and visible((find(cast, "barSmoke"))))
+assert(asked.monsters and asked.wait and not cast.fill.grey, "the fill stays as the game draws it")
+emblem = find(cast, "minimapFlanks")
+assert(visible(emblem) and emblem.points[1][3] == "RIGHT")
+-- Another player: other pictures, no new frames. Nobody, or a specialization that is not known yet: the plain bar.
+count = #frames
+local dress = {colors=theme.colors, textures=setmetatable({frameBorder="other"}, {__index=theme.textures})}
+seen.target = dress
+TargetFrame:CheckFaction()
+assert(visible((find(cast, "other"))) and not find(cast, "frameBorder") and #frames == count and cast.Border.alpha == 0)
+seen.target = nil
+watching[1]()
+assert(not visible((find(cast, "other"))) and cast.Border.alpha == 1 and cast.TextBorder.alpha == 1)
+seen.target, seen.focus = theme, dress
+for _, fn in ipairs(watching) do fn() end
+assert(visible((find(cast, "frameBorder"))) and visible((find(second, "other"))))
+-- Settings
+db.focus, db.emblem, db.smoke, db.monsters = false, false, false, false
+parts.targetCast:ApplyTheme(theme)
+assert(not visible((find(second, "other"))) and second.Border.alpha == 1 and not visible(emblem) and not visible((find(cast, "barSmoke"))) and not asked.monsters)
+db.focus, db.emblem, db.smoke = true, true, true
+parts.targetCast:SetScale(1.5)
+assert(frame.w > 156 and emblem.w == 48 and visible((find(second, "other"))) and #frames == count)
+parts.targetCast:SetEnabled(false)
+TargetFrame:CheckClassification()
+assert(not visible((find(cast, "frameBorder"))) and cast.Border.alpha == 1 and second.Border.alpha == 1 and cast.level == TargetFrame.level - 1, "hooks rest while it is off")
+parts.targetCast:SetEnabled(true)
+assert(visible((find(cast, "frameBorder"))) and cast.Border.alpha == 0 and cast.level > TargetFrame.level)
 
 -- The wheel.
 db = start(parts.wheel)

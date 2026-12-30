@@ -111,6 +111,7 @@ function Tracker:OnXp()
     if not (xp and max and before and beforeMax) then return end
     local gained = (xp < before or max ~= beforeMax) and beforeMax - before + xp or xp - before
     if gained <= 0 then return end
+    ns.Dungeon:Gain("xp", gained)
     local session = self:Settle()
     if session.paused then return end
     if not session.running then self:Start() end
@@ -233,7 +234,8 @@ function page:Draw()
     end
     if not level then
         local own = number(UnitLevel)
-        return self:Line(own and own >= LAST and L.xpDone or L.xpUnknown, self.styles.note)
+        self:Line(own and own >= LAST and L.xpDone or L.xpUnknown, self.styles.note)
+        return ns.Runs:Draw(self)
     end
     local theme = ns.Themes:GetActive()
     if not Tracker.panel then Parts.Panel(Tracker, self.parent, { L.goldTime, L.xpGained, L.xpNext }) end
@@ -251,6 +253,7 @@ function page:Draw()
         self:Stat("+", L.xpRest:format(short(level.rest)), { { reason = L.xpRestNote } }, 0.45)
     end
     self:Line(L.xpNote, self.styles.note)
+    ns.Runs:Draw(self)
     self.y = self.y + 6
 end
 

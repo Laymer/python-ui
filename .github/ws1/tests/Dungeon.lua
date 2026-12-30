@@ -48,6 +48,7 @@ end
 CreateFrame = function(_, _, parent) return child(parent) end
 UIParent = child()
 UIParent.GetSize = function() return 1000, 800 end
+UIParent.GetHeight = function() return 800 end
 local D, W, Loot, L = ns.Dungeon, ns.DungeonWindow, ns.DungeonLoot, ns.L
 PythonUIDB = nil
 c:event("ADDON_LOADED", "PythonUI")

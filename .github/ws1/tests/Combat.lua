@@ -175,6 +175,11 @@ timers[1][2]() assert(not notice.go.playing) -- the end of the first one does no
 timers[2][2]() assert(notice.go.playing) notice.go.scripts.OnFinished() assert(not root.shown)
 notice:Show("A", "B") root.scripts.OnClick() assert(not root.shown)
 timers[3][2]() assert(not notice.go.playing)
+-- With its own place, size and time, and a ticket to take it away: only while it is this one
+local first = notice:Show("A", "B", {}, { top = 210, scale = 0.75, hold = 9 })
+assert(root.scale == 0.75 and timers[4][1] == 9)
+local second = notice:Show("C", "D") assert(root.scale == 1.2 and timers[5][1] ~= 9)
+notice:Hide(first) assert(root.shown) notice:Hide(second) assert(not root.shown)
 
 ---------------------------------------------------------------------------
 -- Old ranks

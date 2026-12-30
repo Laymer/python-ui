@@ -79,7 +79,7 @@ local Menus = {
 		{ key = "service", label = "Art on trainers, stables, flight maps and books", type = "toggle" },
 		{ key = "inspect", label = "Art on inspect and dressing room", type = "toggle" },
 		{ key = "system", label = "Art on the game menu and settings", type = "toggle",
-			tooltip = "Also addons, macros, chat settings, clock and help." },
+			tooltip = "All pages of the settings, also those of other addons. Also the addon list, macros, chat settings, clock and help." },
 		{ key = "popups", label = "Art on small pop-up windows", type = "toggle",
 			tooltip = "Questions of the game, ready checks and role checks." },
 	},
@@ -87,6 +87,7 @@ local Menus = {
 
 local owner = { on = false, scale = 1 }
 table.insert(Art.owners, owner)
+Art.menus = owner -- SettingsLook.lua
 for _, item in ipairs(LIST) do
 	item.owner = owner
 	table.insert(Art.windows, item)

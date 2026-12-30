@@ -16,12 +16,12 @@ The addon wraps the main action bar, and every bar stacked on it, in themed art 
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.9.3 release notes](docs/release/1.9.3.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.9.4 release notes](docs/release/1.9.4.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
 - Open **Settings → AddOns → Python UI** with `/pythonui`. Select Automatic, Class default or a specialization. The choice follows the current dual-spec slot. The action bars, minimap, player frame, damage meters, cast bar, controller main menu, window and the art around bags, menu, chat and experience bars each have their own page below it, where you adjust or disable them.
-- The settings have eight groups. The page of a group switches each part on or off and leads to its settings. Point at a short name to read the whole sentence, or type a word into the search field of the settings. See [the menu](tools/art/preview/ZD_settings.jpg).
+- The settings have eight groups. The page of a group switches each part on or off and leads to its settings. Point at a short name to read the whole sentence, or type a word into the search field of the settings. See [the menu](tools/art/preview/ZD_settings.jpg). The whole settings window wears the look of your specialization, also on the pages of the game and of other addons (**Game menu and settings** on the page **Friends and Menus**). See [four looks](tools/art/preview/ZE_settings_look.jpg).
 - On the first start a small window asks how much art you want: **Full**, **Calm** (nothing moves, no large ornaments) or **Minimal** (themed buttons and slim frames). New characters get the same choice. `/pythonui setup` opens it again, and **Art style** on the main settings page has the same three styles.
 - Party, pet and target of target frames come in three styles: **Slim**, **Medium** and **Full**. Party frames start as Medium, the others as Slim. A style sets the switches for ornaments, emblem, smoke, glow and movement, and you can change each of them afterwards. To see the party frames without a group, open the Edit Mode of the game and turn on its party frames. Raid frames and raid-style party frames keep the look of the game. See [all styles](tools/art/preview/K_small_frames.jpg).
 - **Glow and smoke brightness** on the main settings page dims or lifts both for the whole addon.

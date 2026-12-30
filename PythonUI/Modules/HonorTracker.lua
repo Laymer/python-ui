@@ -130,6 +130,7 @@ function Tracker:Note(try)
         deaths = field(info, "deaths"), seconds = count(seconds) and seconds or nil, at = read(GetServerTime) })
     while #matches > KEEP do table.remove(matches) end
     self.dirty = true
+    if kills and ns.MatchSummary then ns.MatchSummary:Open(matches[1], info, guid) end
 end
 
 local handlers = {
@@ -159,6 +160,7 @@ for event in pairs(handlers) do pcall(events.RegisterEvent, events, event) end
 -- Called by Battle.lua with every battleground, nil: the player has left it
 function Tracker:Enter(map)
     self.noted = map ~= nil and read(C_PvP and C_PvP.IsMatchComplete) == true -- a reload after the end: it is on the list
+    if ns.MatchSummary then ns.MatchSummary:Close() end
     if not map then return end
     local session = self:Settle()
     if not session.running and not session.paused then self:Start() end

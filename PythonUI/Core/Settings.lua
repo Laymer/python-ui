@@ -102,6 +102,8 @@ function ns:SetupSettings()
     control(category, "PythonUI_bordersOff", borders, function() return self:BordersOff() end,
         function(v) self:SetBordersOff(v) end)
 
+    layout:AddInitializer(CreateSettingsButtonInitializer(L.profiles, L.open, function() self.ProfileWindow:Open() end, L.profilesNote, false))
+
     statusHeader = CreateSettingsListSectionHeaderInitializer(status())
     layout:AddInitializer(statusHeader)
     for _, entry in ipairs(self.Components.ordered) do

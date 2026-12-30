@@ -674,6 +674,105 @@ def summary(out):
     image(im).save(out / 'summary.png')
 
 
+PROFILES = """
+local locale, code = ...
+local ns, made = { Neutral = {} }, {}
+assert(loadstring(locale))("PythonUI", ns)
+local object = {}
+object.__index = function(_, k) return object[k] or function() end end
+local function make(kind, parent, font)
+    local o = setmetatable({ kind = kind, parent = parent, font = font, x = 0, y = 0, shown = true, color = {} }, object)
+    made[#made + 1] = o
+    return o
+end
+function CreateFrame(kind, _, parent, template) return make(template and kind or "Frame", parent) end
+function object:CreateTexture(_, layer) return make(layer == "HIGHLIGHT" and "Hover" or "Texture", self) end
+function object:SetColorTexture(...) self.fill = { ... } end
+function object:SetTexture(path) self.path = path end
+function object:CreateFontString(_, _, font) return make("Text", self, font) end
+function object:SetPoint(_, x, y) if type(x) == "number" then self.x, self.y = x, -y end end
+function object:SetSize(w, h) self.w, self.h = w, h end
+function object:SetWidth(w) self.w = w end
+function object:SetText(t) self.text = t end
+function object:SetJustifyH(a) self.align = a end
+function object:SetTextColor(...) self.color = { ... } end
+function object:SetShown(v) self.shown = v and true or false end
+function object:SetEnabled(v) self.off = not v end
+object.SetFrameLevel, object.GetFrameLevel = function() end, function() return 1 end
+object.GetFontString = false
+UIParent = make("Frame")
+RAID_CLASS_COLORS = { MAGE = { r = .25, g = .78, b = .92 }, DRUID = { r = 1, g = .49, b = .04 } }
+unpack = unpack
+local sets = { ["Battlegrounds"] = {}, ["Calm raid"] = {}, ["Questing"] = {} }
+ns.Profiles = { KINDS = { "world", "dungeon", "battle" }, Names = function() return { "Battlegrounds", "Calm raid", "Questing" } end,
+    Characters = function() return { { name = "Aelin", class = "MAGE", character = {} }, { name = "Thornhoof", class = "DRUID", character = {} } } end,
+    Own = function() return { auto = true, dungeon = "Calm raid", battle = "Battlegrounds", undo = {} } end,
+    Has = function(_, n) return sets[n] ~= nil end, List = function() return sets end, Clean = function() end, Capture = function() end, Same = function() return true end }
+ns.Themes = { GetActive = function() return { colors = { accent = COLOR }, textures = {} } end }
+assert(loadstring(code))("PythonUI", ns)
+ns.ProfileWindow.pick = { name = "Calm raid" }
+ns.ProfileWindow:Open()
+ns.ProfileWindow.name.text, ns.ProfileWindow.code.text = "Calm raid", "PUI1:3f09a1c7:q1YqSy0qzszPU7KqVkrOz0vLTFeyMtBRSs7PS8tMV7Iy1FFKSixJVLIy0lFKzkjMy0vN"
+ns.ProfileWindow.message.text = "Loaded: Calm raid"
+for _, o in ipairs(made) do setmetatable(o, nil) end
+return made
+"""
+
+
+def profiles(out):
+    """ProfileWindow.lua itself, run with stand-ins for the frames of the game."""
+    Z, tid = 2, 'MAGE_FROST'
+    A = art(next(i for i, t in enumerate(load()) if t.id == tid))
+    c = A['light']
+    rt = lua51.LuaRuntime()
+    rt.execute('COLOR = {%s}' % ', '.join(str(float(v)) for v in c))
+    read = lambda f: (ROOT / f).read_text('utf-8')
+    items = list(rt.execute(PROFILES, read('Core/Locale.lua'), read('Modules/ProfileWindow.lua')).values())
+    root = items[1]
+    items.sort(key=lambda o: str(o.path).endswith('Check'))
+    W, H, ox, oy = root.w * Z, root.h * Z, 100, 80
+    im = ground(int(W) + 200, int(H) + 160)
+    aura(im, A, c, ox, oy, W, H, .36, Z=Z)
+    paint(im, A['windowPanel'], ox, oy, W, H, (.25, .25, .25, .75, .75, .25, .75, .75), alpha=.97)
+    ornaments(im, A['windowWrap'], ox, oy, W, H, .2 * Z, 90, 0)
+    p = image(im)
+    d = ImageDraw.Draw(p, 'RGBA')
+    for o in items:
+        x, y, shown, up = ox, oy, o.shown, o
+        while up is not None:
+            x, y, shown, up = x + up.x * Z, y + up.y * Z, shown and up.shown is not False, up.parent
+        if not shown or o == root:
+            continue
+        if o.kind == 'Texture' and o.fill and o.parent != root:
+            fill = [int(255 * v) for v in o.fill.values()]
+            d.rectangle((x, y, x + o.parent.w * Z, y + o.parent.h * Z), fill=tuple(fill))
+        elif o.kind == 'Texture' and 'CheckBox' in str(o.path):
+            if 'Up' in o.path:
+                d.rounded_rectangle((x + 8, y + 8, x + 36, y + 36), 5, fill=(20, 20, 22), outline=(150, 135, 105), width=3)
+            else:
+                d.line((x + 13, y + 20, x + 20, y + 29, x + 35, y + 6), fill=(255, 209, 0), width=6)
+        elif o.kind in ('Button', 'EditBox'):
+            box = (x, y, x + o.w * Z, y + o.h * Z)
+            d.rounded_rectangle(box, 6, fill=(8, 8, 10, 230) if o.kind == 'EditBox' else (58, 52, 50, 255) if o.off else (128, 22, 14, 255), outline=(130, 115, 90, 255), width=2)
+            f, name = font('GameFontNormal', Z), o.text or ''
+            while d.textlength(name, f) > o.w * Z - 12:
+                name = name[:-1]
+            left = o.kind == 'EditBox'
+            d.text((x + 10 if left else x + o.w * Z / 2, y + o.h * Z / 2), name, fill='white' if left else (130, 130, 130) if o.off else (255, 209, 0), font=f, anchor='lm' if left else 'mm')
+        elif o.kind == 'Text' and o.text:
+            col = [int(255 * v) for v in o.color.values()][:3] or ([255, 209, 0] if 'Normal' in o.font else [130, 130, 130] if 'Disable' in o.font else [255] * 3)
+            name = o.font.replace('Disable', 'Highlight')
+            f, lines = font(name, Z), ['']
+            for word in o.text.split():
+                if d.textlength(lines[-1] + word, f) > o.w * Z:
+                    lines.append('')
+                lines[-1] += word + ' '
+            for n, line in enumerate(lines):
+                mid = o.align == 'CENTER'
+                d.text((x + o.w * Z / 2 if mid else x, y + n * 13 * Z), line.strip(), fill=tuple(col), font=f, anchor='mt' if mid else 'lt')
+    p.convert('RGB').save(out / 'profiles.png')
+
+
 WHEEL = {k: float(eval(v)) for k, v in re.findall(r'^local (OPENING|CROWN) = ([\d.]+)', (ROOT / 'Skins/Wheel.lua').read_text('utf-8'), re.M)}
 EMBLEM, EMBLEM_X = map(float, re.search(r'EMBLEM, EMBLEM_X = ([\d.]+), ([\d.]+)', (ROOT / 'Skins/Wheel.lua').read_text('utf-8')).groups())
 
@@ -850,6 +949,8 @@ def job(a):
         return scores(a[0])
     if a[1:] == ('summary',):
         return summary(a[0])
+    if a[1:] == ('profiles',):
+        return profiles(a[0])
     if len(a) == 1:
         return zoo(*a)
     if len(a) == 4:
@@ -871,4 +972,4 @@ if __name__ == '__main__':
     out.mkdir(parents=True, exist_ok=True)
     ids = args[1:] or [t.id for t in load() if t.key != 'DEFAULT']
     with ProcessPoolExecutor(min(WORKERS, 8)) as p:
-        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out, 'enemies')] if '--enemies' in sys.argv else [(out, 'scores')] if '--scores' in sys.argv else [(out, 'summary')] if '--summary' in sys.argv else [(out,)] if '--monsters' in sys.argv else [((i, out), 'cast') for i in ids] if '--cast' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))
+        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out, 'enemies')] if '--enemies' in sys.argv else [(out, 'scores')] if '--scores' in sys.argv else [(out, 'summary')] if '--summary' in sys.argv else [(out, 'profiles')] if '--profiles' in sys.argv else [(out,)] if '--monsters' in sys.argv else [((i, out), 'cast') for i in ids] if '--cast' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))

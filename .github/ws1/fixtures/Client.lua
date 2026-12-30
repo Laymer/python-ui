@@ -26,7 +26,7 @@ for method in ([[
     EnableMouseWheel SetScrollChild SetTexture SetVertexColor SetTextColor SetFrameStrata SetFrameLevel
     SetJustifyH SetNonSpaceWrap ClearAllPoints ClearTextureSlice SetTextureSliceMargins StartMoving StopMovingOrSizing
     SetNormalTexture SetPushedTexture SetHighlightTexture SetFontObject SetColorTexture SetWordWrap SetTexCoord
-    SetAutoFocus SetNumeric SetMaxLetters
+    SetAutoFocus SetNumeric SetMaxLetters RegisterForClicks SetFocus HighlightText
 ]]):gmatch("%S+") do frame[method] = noop end
 function CreateFrame()
     local f = setmetatable({scripts={}, scale=1}, {__index=frame})
@@ -52,6 +52,7 @@ function frame:SetPoint(_,a,b,c,d) self.x,self.y=c or a,d or b end
 function frame:SetText(text) self.text=text end
 function frame:GetText() return self.text end
 function frame:ClearFocus() if self.scripts.OnEditFocusLost then self.scripts.OnEditFocusLost(self) end end
+function frame:SetEnabled(v) self.enabled=v end
 function frame:SetShown(v) self.shown=v end
 function frame:Hide() self.shown=false end
 function frame:Show() self.shown=true end

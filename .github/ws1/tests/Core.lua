@@ -53,7 +53,7 @@ local pages, main = c.pages, c.pages[1]
 assert(#pages == 1 + #ns.Components.ordered and main.controls == 3) -- specialization, brightness and borders
 for i = 2, #pages do
     assert(pages[i].name == ns.Components.ordered[i-1].component.title and pages[i].controls <= 14)
-    main.rows[i+1].data.buttonClick()
+    main.rows[i+2].data.buttonClick() -- after two headings and the profiles
     assert(not c.opened) -- not in combat
 end
 for _, page in ipairs(pages) do
@@ -81,8 +81,8 @@ ns:RunOutOfCombat("bad",error)
 c.combat=false
 c:event("PLAYER_REGEN_ENABLED")
 assert(c.opened == #pages) -- the last one that was asked for
-main.rows[3].data.buttonClick()
-assert(c.opened == 2 and main.rows[2].data.name:find("Protection", 1, true) == nil)
+main.rows[4].data.buttonClick()
+assert(c.opened == 2 and main.rows[3].data.name:find("Protection", 1, true) == nil)
 assert(ran==1 and component.enabled and component.scale==1.3 and component.key=="ARMS")
 assert(not ns:Pending())
 assert(c:flush()==5) -- One invalidated login timer plus the new bounded series.

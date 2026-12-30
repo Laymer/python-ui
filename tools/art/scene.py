@@ -9,6 +9,7 @@ from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 from pathlib import Path
 import numpy as np
+from scipy import ndimage
 from lupa import lua51
 from PIL import Image, ImageDraw, ImageFont
 from build import ROOT, WORKERS, cap, folder, light
@@ -93,11 +94,19 @@ def layout(bars, times, scale=1, options=None, style=None):
 def art(i):
     t = load()[i]
     A = {k: np.asarray(Image.open(ROOT / folder(t) / f'{cap(k)}.tga').convert('RGBA'), np.float32) / 255 for k in KEYS}
+    if (crest := ROOT / folder(t) / 'MinimapCrest.tga').exists():
+        A['minimapCrest'] = np.asarray(Image.open(crest).convert('RGBA'), np.float32) / 255
     for a in A.values():
         a[..., :3] *= a[..., 3:]
-    A['style'] = calm_pulse(STYLES[t.id], np.dot(light(t), (.2126, .7152, .0722)))
-    A['accent'] = rgb(t.colors['accent'])
-    A['light'] = [float(v) for v in light(t)]
+    if (sway := ROOT / folder(t) / 'PortraitSway.tga').exists():
+        a = np.asarray(Image.open(sway).convert('RGBA'), np.float32) / 255
+        row = re.search(rf'{folder(t).parent.name}/{folder(t).name}/PortraitRing\.tga"\] = \{{.*?sway = \{{(.*?)\}}', (ROOT / 'Skins/LivingPortraits.lua').read_text('utf-8'), re.S)[1]
+        A['portraitSway'] = np.dstack([a[..., :3] * a[..., 3:], a[..., 3:]]), {k: float(v) for k, v in re.findall(r'(\w+) = ([-\d.]+)', row)}
+    # Colors and movement as the addon has them.
+    lua = re.search(rf'Register\("{t.token}", "{t.key}".*?\n}}\)', (ROOT / f'Themes/{t.token.title()}.lua').read_text('utf-8'), re.S)[0]
+    color = lambda k: [float(v) for v in re.search(rf'\b{k} = {{ ([^}}]*)', lua)[1].split(',')[:3]]
+    A['style'] = STYLES[t.id] | {k: v == 'true' if v in ('true', 'false') else float(v) for k, v in re.findall(r'(\w+) = ([\w.]+)', re.search(r'style = {([^}]*)', lua)[1])}
+    A['accent'], A['light'] = color('accent'), color('glow')
     return A
 
 
@@ -263,26 +272,48 @@ CROWN = float(re.search(r'CROWN_RATIO = ([\d.]+)', _skin)[1])
 FLANK, FLANK_X = map(float, re.search(r'FLANK_X = ([\d.]+), ([\d.]+)', _skin).groups())
 
 
+def flow(im, A, x, y, size, time, row):
+    """The movement of the action bar around the map: NewRing in Smoke.lua, with the numbers of Minimap.lua."""
+    code, q = (ROOT / 'Skins/Smoke.lua').read_text('utf-8'), A['style']
+    near, far = map(float, re.search(r'FLOW_IN, FLOW_OUT = ([\d.]+), ([\d.]+)', (ROOT / 'Skins/Minimap.lua').read_text('utf-8')).groups())
+    turns, bold = (float(re.search(rf'local {n} = ([\d.]+)', code)[1]) for n in ('TURNS', 'BOLD'))
+    speed, sway, period = float(re.findall(r'speed = (\d+)', code)[row]), float(re.findall(r'sway = (\d+)', code)[row]), 235
+    m = far * size + 2
+    x0, y0, x1, y1 = (int(v) for v in (max(0, x + size / 2 - m), max(0, y + size / 2 - m), min(im.shape[1], x + size / 2 + m), min(im.shape[0], y + size / 2 + m)))
+    Y, X = np.mgrid[y0:y1, x0:x1] + .5
+    X, Y = X - x - size / 2, Y - y - size / 2
+    v = 1 - (np.hypot(X, Y) / size - near) / (far - near)  # 0 outside, 1 at the map
+    u = np.arctan2(X, -Y) / 2 / np.pi * turns - time * speed * q['speed'] / period - (1 - v) * sway * q['sway'] / period * np.sin(time)
+    a = np.concatenate([A['barSmoke'][row * 128:row * 128 + 128]] * 2, 1)
+    c = np.dstack([ndimage.map_coordinates(a[..., i], [6 + v * 116, (u % 1) * 512], order=1, mode='nearest') for i in range(4)]) * ((v > 0) & (v < 1))[..., None]
+    c *= min(1, .62 * q['smoke'] * bold)
+    im[y0:y1, x0:x1, :3] = c[..., :3] + im[y0:y1, x0:x1, :3] * (1 - c[..., 3:])
+
+
 def minimap(im, A, x, y, size, time=0, color=(1, .8, .4), crown=True):
     """x, y, size: the ring. The outer art is larger, as in PythonUI/Skins/Minimap.lua."""
-    def put(a, k, add=False, alpha=1, dx=0):
+    def put(a, k, add=False, alpha=1, dx=0, dy=0):
         s = size * k
-        paint(im, a, x + (size - s) / 2 + dx * size, y + (size - s) / 2, s, s, add=add, alpha=alpha)
+        paint(im, a, x + (size - s) / 2 + dx * size, y + (size - s) / 2 + dy * size, s, s, add=add, alpha=alpha)
     q = A['style']
     k = .62 * q['smoke']
     put(terrain(), 368 / 512)
-    put(shared('Halo', color), CROWN * 1.1, True, pulse(q, time))
     if q['sigils']:
         put(turn(A['minimapSigils'], -360 * time / 140), CROWN, True, .6)
     if crown:
         put(A['minimapCrown'], CROWN)
-    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 80), 1, q['add'], k)
+    flow(im, A, x, y, size, time, 0)
     put(A['minimapRing'], 1)
-    put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 47, True), 1, q['add'], .55 * k)
+    flow(im, A, x, y, size, time, 1)
     put(A['minimapOrnament'], 1)
     if crown:
+        s = A.get('minimapFlanksSize', 1)  # smaller while the player grows, as in Minimap.lua
         for side in (0, 1):
-            put(A['minimapFlanks'][:, side * 256:(side + 1) * 256], FLANK, dx=FLANK_X if side else -FLANK_X)
+            dx = FLANK_X - FLANK * .3 * (1 - s)
+            put(A['minimapFlanks'][:, side * 256:(side + 1) * 256], FLANK * s, dx=dx if side else -dx)
+        if 'minimapCrest' in A:
+            s = A.get('minimapCrestSize', 1)
+            put(A['minimapCrest'], CROWN * s, dy=-CROWN * 183 / 512 * (1 - s))
 
 
 def image(im):

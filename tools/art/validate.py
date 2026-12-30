@@ -1,5 +1,6 @@
 """Check theme registration, files, formats, geometry, contrast and distinctness. Exit code 1 on failure."""
 import itertools
+import re
 import struct
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -21,7 +22,7 @@ SPECS = dict(WARRIOR='ARMS FURY PROTECTION', PALADIN='HOLY PROTECTION RETRIBUTIO
              ROGUE='ASSASSINATION COMBAT SUBTLETY', PRIEST='DISCIPLINE HOLY SHADOW', SHAMAN='ELEMENTAL ENHANCEMENT RESTORATION',
              MAGE='ARCANE FIRE FROST', WARLOCK='AFFLICTION DEMONOLOGY DESTRUCTION', DRUID='BALANCE FERAL RESTORATION')
 COLOR = .06
-SHARED = ('Halo', 'DragonGlow', 'Motes', 'PadGround', 'ButtonDepth', 'SmokeFill')
+SHARED = ('Halo', 'DragonGlow', 'BarsGap', 'BarsFade', 'PadGround', 'ButtonDepth', 'SmokeFill')
 STYLE = {'smoke', 'speed', 'sway', 'low', 'high', 'seconds', 'sigils', 'motes', 'add'}
 PREFIX = 'Interface\\AddOns\\PythonUI\\'
 
@@ -60,10 +61,16 @@ def seam(a, period):
     return np.abs(sample(near + period) - sample(near)).mean()
 
 
+def reach(a, ring):
+    """The area of the art around the portrait, in square units of the screen."""
+    return (a[..., 3] > .4).sum() * (136 * ring / len(a)) ** 2
+
+
 def check(item):
     (tok, key), theme = item
     err, A = [], {}
-    for k in KEYS:
+    new, ring = key != 'DEFAULT', theme['style'].get('ring', 1)  # the 2.0 art of the specializations
+    for k in KEYS + (('minimapCrest', 'portraitSmall') if new else ()):
         rel = theme['textures'][k]
         p = ROOT / rel[len(PREFIX):].replace('\\', '/')
         try:
@@ -71,9 +78,9 @@ def check(item):
         except Exception as e:
             err.append(f'{k}: {e}')
             continue
-        if A[k].shape[:2] != SIZES[k][::-1]:
+        if A[k].shape[:2] != ((512, 512) if new and k in ('portraitRing', 'minimapCrest') else (256, 256) if k == 'portraitSmall' else SIZES[k][::-1]):
             err.append(f'{k}: size {A[k].shape}')
-        if A[k][..., 3].max() < .3:
+        if A[k][..., 3].max() < .3 and not (new and k == 'minimapCrown'):  # one ring and the crest, no second ring behind it
             err.append(f'{k}: almost empty')
     if err:
         return tok, key, err, None
@@ -99,6 +106,11 @@ def check(item):
         d = max(np.ptp(a[:g, g:w - g], 1).max(), np.ptp(a[h - g:, g:w - g], 1).max(), np.ptp(a[g:h - g, :g], 0).max(), np.ptp(a[g:h - g, w - g:], 0).max())
         if d > .02:
             err.append(f'{k}: edge changes along its stretch direction ({d:.2f})')
+    if new:  # the ring of small unit frames ends before the next frame of the group begins
+        y, x = np.mgrid[:256, :256] - 127.5
+        e, d = A['portraitSmall'][..., 3], np.hypot(x, y) * 288 / 256
+        if e[d > 136].max() > .05 or e[d < 86].any() or (e[(d > 91) & (d < 98)] < .5).any():
+            err.append('portraitSmall does not fit between its neighbors')
     # Wraparound bar: icons stay clear, nothing is cut off, the repeating middle has no seam.
     y, x = np.mgrid[0:512, 0:1024] + .5
     inside = np.maximum(abs(x - 512) - HW, abs(y - 256) - HH) < -ICON - 1
@@ -121,7 +133,8 @@ def check(item):
         err.append('barSmoke: visible seam between repeats')
     for row in (0, 128):
         s = A['barSmoke'][row + 30:row + 110, :, 3]
-        if s.mean() < .02 or s.max() < .3:
+        # Smoke by how thick it is; snow, arrows and lightning are thin, but clear.
+        if s.max() < .3 or s.mean() < .02 and (s > .3).mean() < .004:
             err.append(f'barSmoke row {row // 128} is too faint ({s.mean():.2f}, {s.std():.2f})')
     y, x = np.mgrid[0:256, 0:256] - 127.5
     q = np.hypot(x, y) * 2
@@ -129,13 +142,27 @@ def check(item):
     if s[q < 182].any() or s[q > 253].any():
         err.append('minimapSmoke covers the map or is cut off')
     # Outer minimap art and portrait ring: the middle stays clear, nothing is cut off.
-    for k, clear in (('minimapCrown', 174), ('minimapSigils', 88), ('portraitRing', 58)):
+    for k, clear in (('minimapCrown', 174), ('minimapSigils', 88), ('portraitRing', 58 * A['portraitRing'].shape[0] / 256 / ring)):
         e = A[k][..., 3]
         y, x = np.mgrid[0:e.shape[0], 0:e.shape[1]] - (e.shape[0] - 1) / 2
         if (e[np.hypot(x, y) < clear] > .05).any():
             err.append(k + ' covers the middle')
         if max(v.max() for v in (e[0], e[-1], e[:, 0], e[:, -1])) > .2:
             err.append(k + ' is cut off at the edge')
+    if new:  # the same at level 1, 20 and 40: smaller, but never bare (sources/2.0/grow)
+        steps = [reach(A['portraitRing'], ring)]
+        for level, n, fit in ((40, None, 1.324), (20, 256, 1.324 * 448 / 512), (1, 256, 1.324 * 448 / 512)):
+            a = decode(ROOT / theme['textures']['portraitRing'][len(PREFIX):].replace('\\', '/').replace('.tga', f'{level}.tga'))
+            n = n or a.shape[0]
+            d = np.hypot(*(np.mgrid[:n, :n] - (n - 1) / 2)) * 136 * fit / n  # in units
+            e = a[..., 3]
+            if a.shape[:2] != (n, n) or n not in (256, 512) or (e[d < 29.8] > .05).any() or (e[(d > 32.2) & (d < 35)] < .5).any() or max(e[0].max(), e[-1].max(), e[:, 0].max(), e[:, -1].max()) > .2:
+                err.append(f'portraitRing{level}: wrong size, not closed or over the portrait')
+            steps.append(reach(a, fit))
+            if decode(ROOT / theme['textures']['portraitDress'][len(PREFIX):].replace('\\', '/').replace('.tga', f'{level}.tga')).shape[:2] != (256, 256):
+                err.append(f'portraitDress{level}: wrong size')
+        if not all(a > b for a, b in zip(steps, steps[1:])):
+            err.append('the ring around the portrait does not grow: ' + ', '.join(f'{v:.0f}' for v in steps))
     # Decorations of the player's dragon: the face, the name and the bars stay clear.
     e = A['portraitDress'][..., 3]
     y, x = np.mgrid[0:256, 0:256] + .5 - dress.OFFSET
@@ -208,7 +235,7 @@ def check(item):
             if cell[..., 3][d < 184].any():
                 err.append('minimapFlanks covers the map')
         for k, distance, opening in (
-            ('portraitRing', np.hypot(x, y), 58), ('minimapRing', r, 184),
+            ('minimapRing', r, 184),
             ('minimapCrown', r * scene.CROWN, 184), ('minimapSigils', q * scene.CROWN, 184),
             ('minimapSmoke', q, 184),
         ):
@@ -254,7 +281,7 @@ def check_monsters(rt, bad):
     if set(themes) != set(monsters.LOOKS):
         bad.append(f'wrong monster looks: {sorted(set(themes) ^ set(monsters.LOOKS))}')
     for key, theme in themes.items():
-        if set(theme['style']) - {'rim'} != STYLE or not {'portraitRing', 'frameBorder', 'minimapFlanks'} <= set(theme['textures']):
+        if set(theme['style']) - {'rim', 'ring'} != STYLE or not {'portraitRing', 'portraitSmall', 'frameBorder', 'minimapFlanks'} <= set(theme['textures']):
             bad.append(f'{key}: wrong fields')
             continue
         A = {}
@@ -267,7 +294,7 @@ def check_monsters(rt, bad):
             except Exception as e:
                 bad.append(f'{key}/{k}: {e}')
                 continue
-            if A[k].shape[:2] != SIZES[k][::-1]:
+            if A[k].shape[:2] != monsters.SIZES[k][::-1]:
                 bad.append(f'{key}/{k}: size {A[k].shape}')
             e = A[k][..., 3]
             if e.max() < .3:
@@ -278,7 +305,7 @@ def check_monsters(rt, bad):
             continue
         e = A['portraitRing'][..., 3]
         y, x = np.mgrid[0:e.shape[0], 0:e.shape[1]] - (e.shape[0] - 1) / 2
-        if (e[np.hypot(x, y) < 58] > .05).any():
+        if (e[np.hypot(x, y) < 87] > .05).any() or theme['style'].get('ring') != 1.324:
             bad.append(f'{key}: portraitRing covers the portrait')
         e = A['frameBorder'][..., 3]
         if e[64:192, 64:192].max() > .05:
@@ -313,7 +340,7 @@ def main():
         bad.append(f'wrong theme set: {set(reg) ^ want}')
     used = set()
     for (c, s), t in reg.items():
-        if set(t) != {'name', 'colors', 'textures', 'style'} or set(t['style']) - {'rim'} != STYLE or set(t['textures']) != set(KEYS) or set(t['colors']) != {'primary', 'secondary', 'accent', 'text', 'glow'}:
+        if set(t) != {'name', 'colors', 'textures', 'style'} or set(t['style']) - {'rim', 'ring', 'reach'} != STYLE or set(t['textures']) != set(KEYS) | ({'minimapCrest', 'portraitSmall'} if s != 'DEFAULT' else set()) or set(t['colors']) != {'primary', 'secondary', 'accent', 'text', 'glow'}:
             bad.append(f'{c}/{s}: wrong fields')
         if any(v is None or not 0 <= v <= 1 for q in t['colors'].values() for v in q):
             bad.append(f'{c}/{s}: bad color')
@@ -330,9 +357,14 @@ def main():
         bad.append(f'wrong shared files: {sorted(common)}')
     for file in common:
         smoke = file.endswith('/SmokeFill.tga')
-        expected = (128 if smoke else 256, 512 if smoke or file.endswith(('/PadGround.tga', '/ButtonDepth.tga')) else 256, 4)
+        gap = file.endswith(('/BarsGap.tga', '/BarsFade.tga'))  # solid at its edge, which goes on outside, and clear inside
+        expected = (64, 128, 4) if gap else (128 if smoke else 256, 512 if smoke or file.endswith(('/PadGround.tga', '/ButtonDepth.tga')) else 256, 4)
         if decode(ROOT / file).shape != expected:
             bad.append(f'{file}: wrong size')
+        elif gap:
+            e = decode(ROOT / file)[..., 3]
+            if min(e[0].min(), e[-1].min(), e[:, 0].min(), e[:, -1].min()) < 1 or e[(q := 4 if 'Gap' in file else 12):-q, q:-q].any():
+                bad.append(f'{file}: not clear inside or open at its edge')
     haze = decode(ROOT / 'Media/Shared/SmokeFill.tga')[..., 3].astype(float)
     for axis in (0, 1):  # it repeats in the text bar: no larger step across the seam than anywhere inside
         steps = np.abs(np.roll(haze, -1, axis) - haze).max(1 - axis)
@@ -347,6 +379,9 @@ def main():
         e = a[..., 3]
         if a.shape[:2] != resources.size_of(name)[::-1] or e.max() < .3 or name.startswith('Power') and (e.max() > .6 or (e > .1).mean() < .1):
             bad.append(f'{name}: wrong size or strength')
+        elif name.startswith('Cast_'):  # fills the whole bar
+            if e.min() < .9:
+                bad.append(f'{name} has holes')
         elif not name.startswith('Power'):
             cells = np.split(e, dict(Point=2, Totem=4).get(name[:5], 1), 1)
             if any(max(v.max() for v in (c[0], c[-1], c[:, 0], c[:, -1])) > .2 for c in cells):
@@ -358,6 +393,30 @@ def main():
     have -= enemies
     if (looks := check_monsters(rt, bad)) != enemies:
         bad.append(f'monster file mismatch: {sorted(looks ^ enemies)[:6]}')
+    code = (ROOT / 'Skins/LivingData.lua').read_text('utf-8')  # eyelids and slow movements, only for specializations
+    alive = {p for p in have if p.endswith(('/EyeLids.tga', '/Living.tga'))}
+    have -= alive
+    code_ = (ROOT / 'Skins/LivingPortraits.lua').read_text('utf-8')  # the same for the frames around the portrait
+    figures = {p for p in have if p.endswith(('/PortraitLids.tga', '/PortraitLiving.tga', '/PortraitSway.tga'))}
+    have -= figures
+    if figures != set(re.findall(r'(?:lids|picture) = "Interface/AddOns/PythonUI/([^"]+)"', code_)):
+        bad.append('wrong files for the frames around the portrait')
+    young = {p for p in have if re.search(r'/Portrait(Ring|Dress)(1|20|40)\.tga$', p)}  # Themes.lua makes their names
+    have -= young
+    if len(young) != 27 * 6:
+        bad.append(f'{len(young)} pictures for growing art')
+    if alive != set(re.findall(r'(?:lids|picture) = "Interface/AddOns/PythonUI/([^"]+)"', code)) or len(alive) != 26:
+        bad.append('wrong files for eyes and movement')
+    for name in alive:
+        a = decode(ROOT / name)
+        e = a[..., 3]
+        if a.shape[1] != 256 or a.shape[0] not in ((128, 256) if name.endswith('EyeLids.tga') else (128,)):
+            bad.append(f'{name}: wrong size')
+        for y in range(0, e.shape[0], 128):  # nothing of a neighbor shows at the edge of a part
+            for x in (0, 128):
+                c = e[y:y + 128, x:x + 128]
+                if name.endswith('EyeLids.tga') and (max(c[0].max(), c[-1].max(), c[:, 0].max(), c[:, -1].max()) > 0 or c.max() < .9):
+                    bad.append(f'{name}: a lid is cut off or missing')
     if used != have:
         bad.append(f'file mismatch: {sorted(used ^ have)[:6]}')
     with ProcessPoolExecutor(WORKERS) as p:
@@ -383,9 +442,9 @@ def main():
     code = (ROOT / 'Skins/Gamepad.lua').read_text('utf-8')
     if f'COVER_X, COVER_Y = {pad.COVER[0]} / {pad.BAR[0]}, {pad.COVER[1]} / {pad.BAR[1]}\n' not in code:
         bad.append('Gamepad.lua and pyart/pad.py disagree on the size of the art')
-    size = sum((ROOT / f).stat().st_size for f in have | common | enemies | own) / 1e6
-    if size > 80:
-        bad.append(f'{size:.1f} MB is over 80 MB')
+    size = sum((ROOT / f).stat().st_size for f in have | common | enemies | own | alive | young | figures) / 1e6
+    if size > 95:
+        bad.append(f'{size:.1f} MB is over 95 MB')
     print(f'{len(reg)} themes, {len(have)} theme + {len(common)} shared + {len(enemies)} monster + {len(own)} resource textures, {size:.1f} MB, lowest text contrast {min(d[1] for *_, d in res if d):.1f}:1')
     print('\n'.join('FAIL ' + b for b in bad) or 'All checks passed.')
     return bool(bad)

@@ -310,10 +310,6 @@ local function create()
             part[#part + 1] = texture
             return texture
         end
-        part.halo = picture("BACKGROUND", 0, ICON * 2.5)
-        part.halo:SetTexture(Aura.MEDIA .. "Halo.tga")
-        part.halo:SetBlendMode("ADD")
-        part.pulse = Aura.Pulse(part.halo)
         part.smoke = picture("BACKGROUND", 1, ICON * 2)
         part.turn = Aura.Turn(part.smoke, 40)
         part.icon = picture("ARTWORK", 0, ICON)
@@ -338,9 +334,6 @@ local function paint()
     local style = Skin.Style(theme)
     root.text:SetTextColor(r, g, b)
     for _, part in ipairs(root.icons) do
-        part.halo:SetVertexColor(r, g, b)
-        Aura.SetPulse(part.pulse, Skin.Light(0.25), Skin.Light(0.6), math.max(1.6, style.seconds))
-        Aura.Play(part.pulse, db.motion)
         local smoke = Skin.Texture(theme, "minimapSmoke")
         part.smoke:SetTexture(smoke)
         part.smoke:SetAlpha(smoke and 0.55 * style.smoke or 0)

@@ -1,9 +1,11 @@
--- Component "castBar": art around the player's own cast bar and a fill in the color of the theme.
+-- Component "castBar": art around the player's own cast bar and a fill in the material of the specialization:
+-- fire, ice, venom, steel (tools/art/resources.py). Without one it is the bar of the game in the color of the theme.
 -- The art is a child of Blizzard's bar: it shows, fades and moves with it, and costs nothing between casts.
 local _, ns = ...
 local Skin, Aura = ns.Skin, ns.Aura
 
 local LAYOUT_KEY = "castBar.layout"
+local FILL = "Interface\\AddOns\\PythonUI\\Media\\Resources\\Cast_%s_%s.tga" -- none for a character without a specialization
 local BARS = { "PlayerCastingBarFrame", "OverlayPlayerCastingBarFrame" }
 local OUTSET = 3           -- the rim of the hollow frame then touches the bar
 local TEXT_HEIGHT = 12     -- Blizzard's box for the name of the spell, below the bar
@@ -16,14 +18,14 @@ local CastBar = {
 	title = "Cast Bar",
 	defaults = { enabled = true, scale = 1, fill = true, emblems = true, smoke = true, motion = true },
 	options = {
-		{ key = "fill", label = "Bar in the color of your specialization", type = "toggle" },
+		{ key = "fill", label = "Bar in the material of your specialization", type = "toggle" },
 		{ key = "emblems", label = "Emblems at the sides", type = "toggle" },
 		{ key = "smoke", label = "Smoke around the bar", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
 	},
 }
 
-local db, theme
+local db, theme, fill
 local enabled, active = false, false
 local artScale = 1
 local arts = {} -- Blizzard's bar -> { aura, ground, ledger, filled }
@@ -41,12 +43,24 @@ local function PaintFill(bar)
 	-- An interrupted cast stays red, a kind that may not be read keeps Blizzard's color.
 	local ours = active and db.fill and not Skin.IsSecret(kind) and kind ~= "interrupted" and kind ~= "empowered"
 	if ours then
-		texture:SetDesaturated(true)
-		bar:SetStatusBarColor(Skin.Color(theme, "glow"))
+		if fill then
+			local atlas = texture:GetAtlas()
+			if atlas and not Skin.IsSecret(atlas) then art.atlas = atlas end
+			bar:SetStatusBarTexture(fill)
+			texture:SetDesaturated(false)
+			bar:SetStatusBarColor(1, 1, 1)
+		else
+			texture:SetDesaturated(true)
+			bar:SetStatusBarColor(Skin.Color(theme, "glow"))
+		end
 		art.filled = true
 	elseif art.filled then
-		-- The hook runs right after Blizzard chose its own color, so only the gray has to go.
+		-- After a new choice of Blizzard only the gray has to go. Otherwise our picture is still there.
 		texture:SetDesaturated(false)
+		if art.atlas and not texture:GetAtlas() then
+			bar:SetStatusBarTexture(art.atlas)
+			bar:SetStatusBarColor(1, 1, 1)
+		end
 		art.filled = nil
 	end
 end
@@ -177,8 +191,9 @@ function CastBar:SetEnabled(isEnabled)
 	Request()
 end
 
-function CastBar:ApplyTheme(newTheme)
+function CastBar:ApplyTheme(newTheme, class, key)
 	theme = newTheme
+	fill = class and key and key ~= "DEFAULT" and theme ~= ns.Neutral and FILL:format(class, key) or nil
 	Request()
 end
 

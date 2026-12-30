@@ -86,6 +86,7 @@ function Tracker:OnRank()
     if not now then return end
     self.rank = now
     if not before then return end
+    if now.rank == before.rank + 1 and ns.Moments then ns.Moments:Add("battle", L.momentRank:format(now.rank), L.momentRankText) end
     local gained = now.points - before.points
     if now.rank == before.rank + 1 then gained = gained + before.need elseif now.rank ~= before.rank then return end
     if gained > 0 then self:Gain("points", gained) end
@@ -130,6 +131,7 @@ function Tracker:Note(try)
         deaths = field(info, "deaths"), seconds = count(seconds) and seconds or nil, at = read(GetServerTime) })
     while #matches > KEEP do table.remove(matches) end
     self.dirty = true
+    if matches[1].result == "won" and ns.Moments then ns.Moments:Add("battle", L.momentWon, map.title) end
     if kills and ns.MatchSummary then ns.MatchSummary:Open(matches[1], info, guid) end
 end
 

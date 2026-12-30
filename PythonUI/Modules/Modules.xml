@@ -18,6 +18,7 @@
     <Script file="Data/Buffs.lua"/>
     <Script file="SpecWindow.lua"/>
     <Script file="Setup.lua"/>
+    <Script file="Welcome.lua"/>
     <Script file="ProfileWindow.lua"/>
     <Script file="StatPriority.lua"/>
     <Script file="Pages.lua"/>
@@ -46,6 +47,7 @@
     <Script file="Upgrade.lua"/>
     <Script file="SpellRanks.lua"/>
     <Script file="OldRanks.lua"/>
+    <Script file="Gallery.lua"/>
     <Script file="GoldGoal.lua"/>
     <Script file="Town.lua"/>
 </Ui>

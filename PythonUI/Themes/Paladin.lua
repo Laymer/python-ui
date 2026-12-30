@@ -4,13 +4,13 @@ local _, ns = ...
 ns.Themes:Register("PALADIN", "HOLY", {
     name = "Holy",
     colors = {
-        primary = { 0.941, 0.875, 0.714, 1 },
-        secondary = { 0.784, 0.573, 0.227, 1 },
-        accent = { 1.000, 0.851, 0.690, 1 },
-        text = { 1.000, 0.965, 0.894, 1 },
-        glow = { 1.000, 0.812, 0.604, 1 },
+        primary = { 0.722, 0.345, 0.424, 1 },
+        secondary = { 0.690, 0.549, 0.267, 1 },
+        accent = { 1.000, 0.847, 0.753, 1 },
+        text = { 1.000, 0.980, 0.965, 1 },
+        glow = { 0.957, 0.737, 0.533, 1 },
     },
-    style = { smoke = 0.59, speed = 0.25, sway = 0.8, low = 0.34, high = 0.65, seconds = 4.5, sigils = true, motes = false, add = true },
+    style = { smoke = 1.01, speed = 0.27, sway = .4, low = 0.36, high = 0.68, seconds = 4.5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\ButtonBackdrop.tga",
@@ -38,19 +38,21 @@ ns.Themes:Register("PALADIN", "HOLY", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\PortraitSmall.tga",
     },
 })
 
 ns.Themes:Register("PALADIN", "PROTECTION", {
     name = "Protection",
     colors = {
-        primary = { 0.176, 0.365, 0.741, 1 },
-        secondary = { 0.867, 0.663, 0.247, 1 },
-        accent = { 0.847, 0.925, 1.000, 1 },
-        text = { 0.933, 0.961, 1.000, 1 },
-        glow = { 0.749, 0.878, 1.000, 1 },
+        primary = { 0.173, 0.361, 0.706, 1 },
+        secondary = { 0.690, 0.549, 0.235, 1 },
+        accent = { 0.706, 0.863, 1.000, 1 },
+        text = { 0.965, 0.980, 1.000, 1 },
+        glow = { 0.361, 0.612, 0.910, 1 },
     },
-    style = { smoke = 0.45, speed = 0.1, sway = 0.3, low = 0.44, high = 0.53, seconds = 5, sigils = false, motes = false, add = true },
+    style = { smoke = 1.01, speed = 0.23, sway = .1, low = 0.45, high = 0.55, seconds = 5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\ButtonBackdrop.tga",
@@ -78,19 +80,21 @@ ns.Themes:Register("PALADIN", "PROTECTION", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\PortraitSmall.tga",
     },
 })
 
 ns.Themes:Register("PALADIN", "RETRIBUTION", {
     name = "Retribution",
     colors = {
-        primary = { 0.741, 0.122, 0.176, 1 },
-        secondary = { 0.714, 0.478, 0.133, 1 },
-        accent = { 1.000, 0.890, 0.604, 1 },
-        text = { 1.000, 0.941, 0.855, 1 },
-        glow = { 1.000, 0.827, 0.416, 1 },
+        primary = { 0.643, 0.141, 0.188, 1 },
+        secondary = { 0.690, 0.502, 0.188, 1 },
+        accent = { 1.000, 0.831, 0.471, 1 },
+        text = { 1.000, 0.973, 0.925, 1 },
+        glow = { 0.941, 0.549, 0.188, 1 },
     },
-    style = { smoke = 0.49, speed = 0.5, sway = 1.1, low = 0.32, high = 0.63, seconds = 1.2, sigils = false, motes = false, add = true },
+    style = { smoke = 1.01, speed = 0.72, sway = .7, low = 0.38, high = 0.76, seconds = 1.2, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\ButtonBackdrop.tga",
@@ -118,6 +122,8 @@ ns.Themes:Register("PALADIN", "RETRIBUTION", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\PortraitSmall.tga",
     },
 })
 
@@ -130,7 +136,7 @@ ns.Themes:Register("PALADIN", "DEFAULT", {
         text = { 1.000, 0.953, 0.969, 1 },
         glow = { 0.957, 0.549, 0.729, 1 },
     },
-    style = { smoke = 0.45, speed = 0.2, sway = 0.6, low = 0.4, high = 0.75, seconds = 4.5, sigils = false, motes = false, add = true },
+    style = { smoke = 0.45, speed = 0.2, sway = 0.6, low = 0.4, high = 0.75, seconds = 4.5, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Default\\ButtonBackdrop.tga",

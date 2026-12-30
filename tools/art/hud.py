@@ -7,6 +7,7 @@ hud.py OUTDIR --pages THEME_ID[@LEVEL] ...       only the stat window, all of it
 hud.py OUTDIR --loot THEME_ID ...        all five windows for loot and rolls
 hud.py OUTDIR --enemies                  target frames with their cast bars
 hud.py OUTDIR --scores                   scoreboards of battlegrounds and the score at the top
+hud.py OUTDIR --news                     the window of 2.0 and the banner for big moments
 hud.py OUTDIR --cast THEME_ID ...        cast bar, mouseover, button text and the controller main menu
 """
 import os
@@ -19,13 +20,24 @@ import numpy as np
 from lupa import lua51
 from PIL import Image, ImageDraw, ImageFont
 import monsters
-from build import ROOT, WORKERS, light
+from build import ROOT, WORKERS, cap, folder, light
 from pyart import dress
 from pyart.motifs import Mat, T, blob, circle, poly, taper, wing
 from pyart.render import Canvas, rgb
 from pyart.theme import Pen
 from scene import ability, CROWN, PITCH, STACK, STUB, art, button, ground, image, layout, minimap, paint, pulse, turn
-from themes import load
+from themes import load as recipes
+
+
+@lru_cache(None)
+def load():
+    """The themes with the colors of the addon: those of the specializations are newer than the recipes in themes/."""
+    out = recipes()
+    for t in out:
+        code = re.search(rf'Register\("{t.token}", "{t.key}".*?\n}}\)', (ROOT / f'Themes/{t.token.title()}.lua').read_text('utf-8'), re.S)[0]
+        own = {k: '#' + ''.join(f'{round(float(v) * 255):02x}' for v in c.split(',')[:3]) for k, c in re.findall(r'(\w+) = \{ ([\d., ]+) \}', code)}
+        t.colors, t.glow = {k: own[k] for k in t.colors}, own['glow']
+    return out
 
 Z = 1080 / 768            # pixels per unit at 1080p
 W, H = 1920, 1080
@@ -70,7 +82,7 @@ def smoke(im, a, x, y, w, h, scale, style, time=7, Z=Z):
     s.Draw(s, time)
     out = []
     for q in items.values():
-        if q.shown:
+        if q.shown and q.coords:  # none where the style has no smoke
             px, py = q.points.TOPLEFT.values()
             out.append((q.layer == 'ARTWORK', (a, x + px * Z, y - py * Z, q.w * Z, q.h * Z, list(q.coords.values()), tuple(q.fade.values()), True, q.add is True)))
     return out
@@ -113,6 +125,34 @@ def aura(im, A, c, x, y, w, h, scale, plate=False, border=None, Z=Z, flanks=None
 
 
 @lru_cache
+def grown(i, level):
+    """The art of a theme at this level, as in PythonUI/Core/Themes.lua. A['figure']: size of the figures at the bar."""
+    A, t = dict(art(i)), load()[i]
+    rt = lua51.LuaRuntime(unpack_returned_tuples=True)
+    code = re.search(r'^ns\.Themes\.STEPS = (\{.*?^\})', (ROOT / 'Core/Themes.lua').read_text('utf-8'), re.M | re.S).group(1)
+    step = rt.execute('return ' + code)[max(k for k in (1, 20, 40, 60) if k <= level)]
+    A['figure'] = step.figure
+    for k in step.bare:
+        A[k] = np.zeros_like(A[k])
+    for k, s in (('minimapCrest', step.crest), ('minimapFlanks', step.side)):
+        if k in A:
+            A[k + 'Size'] = s
+    if level < 60 and 'minimapCrest' in A:
+        for k in ('portraitRing', 'portraitDress'):
+            a = np.asarray(Image.open(ROOT / folder(t) / f'{cap(k)}{max(n for n in (1, 20, 40) if n <= level)}.tga').convert('RGBA'), np.float32) / 255
+            A[k] = a * np.dstack([a[..., 3:]] * 3 + [np.ones_like(a[..., 3:])])
+        A['style'] = dict(A['style'], ring=step.ring)
+    return A
+
+
+def beside(im, beyond, side, left=False):
+    """BarsFade.tga: ornaments above and below the bars fade out."""
+    n = beyond.shape[1]
+    f = np.clip(np.arange(n) / (14 * n / 162), 0, 1)
+    f = (f * f * (3 - 2 * f))[None, ::-1 if left else 1, None]
+    im[side] = im[side] * (1 - f) + beyond * f
+
+
 def dragon():
     """A plain stand-in with the shape and place of the dragon from the Mytikas addon, whose art is not ours.
     PYTHONUI_DRAGON names a picture to use instead, for a look at the real one."""
@@ -145,24 +185,21 @@ def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z, rage=False):
     fit = 1.06 if with_dragon else 1  # DRESSED_FIT in Portrait.lua
     q = A['style']
     k = .62 * q['smoke']
-    if with_dragon:  # GLOW_PAD in Portrait.lua
-        paint(im, tint(shared('DragonGlow'), c, pulse(q, time)), cx - 95 * Z, cy - 73 * Z, 184 * Z, 184 * Z, add=True)
-    else:
-        put(tint(shared('Halo'), c, pulse(q, time)), 130, True)
+    keep = np.s_[int(y + 24.5 * Z):int(y + 74.5 * Z), int(x + 68 * Z):int(x + 214.5 * Z)]  # BarsGap.tga in UnitArt.lua
+    free = im[keep].copy()
     put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 46), 98 * fit, q['add'], k)
     if not with_dragon:  # its decorations take the place of the ring
-        put(A['portraitRing'], 136)
+        side = np.s_[max(int(cy - 67 * Z), 0):int(cy + 67 * Z), int(cx + q.get('reach', 38) * Z):int(cx + 200 * Z)]  # REACH in UnitArt.lua
+        beyond = im[side].copy()
+        if 'portraitSway' in A:  # the part that swings, behind the picture: LivingPortraits.lua
+            a, w = A['portraitSway']
+            full = 136 * A['style'].get('ring', 1)
+            put_ = [cx + (w['x'] - .5) * full * Z, cy + (w['y'] - .5) * full * Z, w['w'] * full * Z, w['h'] * full * Z]
+            paint(im, a[:128], *put_)
+        put(A['portraitRing'], 136 * A['style'].get('ring', 1))
+        beside(im, beyond, side)
     put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 29, True), 110 * fit, q['add'], .6 * k)
-    if q['motes']:
-        put(turn(tint(shared('Motes'), c), -360 * time / 38), 150 * fit, True)
-    if with_dragon:
-        d = dragon()
-        lum = d[..., :3].mean(2, keepdims=True)
-        light = np.dstack([lum * np.array(c, np.float32), d[..., 3:]])
-        alpha = .5 * pulse(dict(q, low=.4 + q['low'] / 2, high=1), time)
-        for angle in np.arange(8) * (np.pi / 4):
-            paint(im, light, cx + (2 * np.cos(angle) - 67) * Z, cy + (2 * np.sin(angle) - 45) * Z,
-                  128 * Z, 128 * Z, add=True, alpha=alpha)
+    im[keep] = free
     g = np.mgrid[-1:1:160j, -1:1:160j]
     r = np.hypot(*g)
     # A helmet and shoulders stand in for the live player model.
@@ -186,7 +223,7 @@ def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z, rage=False):
     ImageDraw.Draw(name).text((62 * Z, 8 * Z), 'Mira', fill=(255, 210, 60), font=font('GameFontNormal', Z), anchor='mm')
     area[:] = np.asarray(name, np.float32) / 255
     if with_dragon:
-        paint(im, d, cx - 67 * Z, cy - 45 * Z, 128 * Z, 128 * Z)
+        paint(im, dragon(), cx - 67 * Z, cy - 45 * Z, 128 * Z, 128 * Z)
         paint(im, A['portraitDress'], cx - 81 * Z, cy - 59 * Z, 128 * Z, 128 * Z)  # DRESS_SHIFT in Portrait.lua
     put(np.dstack([.16 * (r < 1), .13 * (r < 1), .1 * (r < 1), r < 1]).astype(np.float32), 32, dx=-23, dy=29)  # level
 
@@ -200,6 +237,20 @@ def monster(key):
     for a in A.values():
         a[..., :3] *= a[..., 3:]
     return dict(dict.fromkeys(monsters.SMOKE, np.zeros((256, 512, 4), np.float32)), **A, style=monsters.STYLES[key])
+
+
+@lru_cache(None)
+def resource(name):
+    path = ROOT / f'Media/Resources/{name}.tga'
+    return np.asarray(Image.open(path).convert('RGBA'), np.float32) / 255 if path.exists() else None
+
+
+def combo(im, tid, x, y, full=3, most=5, Z=Z):
+    """The row of combo points of Resources.lua. x, y: top left of TargetFrame."""
+    a = resource(f'Point_{tid}')
+    for i in range(most):
+        half = a[:, :64] if i < full else a[:, 64:]
+        paint(im, half, x + (70 + (i - (most - 1) / 2) * 24 - 14.5) * Z, y - 7.5 * Z, 29 * Z, 29 * Z)
 
 
 def target(im, tid, x, y, time=9, Z=Z, calm=False, rank=None):
@@ -220,12 +271,15 @@ def target(im, tid, x, y, time=9, Z=Z, calm=False, rank=None):
     im[int(y + 27 * Z):int(y + 71.5 * Z), int(x + 21 * Z):int(x + 162 * Z)] = (.10, .09, .08)
     q = A['style']
     s = .78 * q['smoke']
-    put(tint(shared('Halo'), c, pulse(q, time)), 130 * fit, True)
+    keep = np.s_[int(y + 24.5 * Z):int(y + 73.5 * Z), int(x + 19 * Z):int(x + 168 * Z)]
+    free = im[keep].copy()
     put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 46), 98 * fit, q['add'], s)
-    put(A['portraitRing'][:, ::-1], 136 * fit)
+    side = np.s_[max(int(cy - 67 * Z), 0):int(cy + 67 * Z), max(int(cx - 200 * Z), 0):int(cx - q.get('reach', 38) * k * fit * Z)]
+    beyond = im[side].copy()
+    put(A['portraitRing'][:, ::-1], 136 * A['style'].get('ring', 1) * fit)
+    beside(im, beyond, side, True)
     put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 29, True), 110 * fit, q['add'], .6 * s)
-    if q['motes']:
-        put(turn(tint(shared('Motes'), c), -360 * time / 38), 150 * fit, True)
+    im[keep] = free
     if rank:
         d = dragon()[:, ::-1]
         lum = d[..., :3].mean(2, keepdims=True)
@@ -456,20 +510,28 @@ def window(im, A, t, x, y, limit=230, page=0, Z=Z, minimized=False, level=60):
     return h
 
 
-def hud(tid, opened=False, size=(W, H), ui_scale=1, with_dragon=True, other='DRUID_RESTORATION'):
+def hud(tid, opened=False, size=(W, H), ui_scale=1, with_dragon=True, other='DRUID_RESTORATION', level=60):
     W, H = size
     Z = H / 768 * ui_scale
     i = next(i for i, t in enumerate(load()) if t.id == tid)
-    t, A = load()[i], art(i)
+    t, A = load()[i], grown(i, level)
     c = [float(v) for v in light(t)]
     im = ground(W, H)
     portrait(im, A, c, 43 * Z, 43 * Z, with_dragon=with_dragon, Z=Z, rage=t.token == 'WARRIOR')
     target(im, other, 290 * Z, 45 * Z, Z=Z)
+    if t.token in ('ROGUE', 'DRUID'):
+        combo(im, tid, 290 * Z, 45 * Z, Z=Z)
+    if t.token == 'WARLOCK':
+        a = resource(f'Point_{tid}')[:, :64]
+        paint(im, a, (43 + 208) * Z, (43 + 64) * Z, 40 * Z, 40 * Z)
     window(im, A, t, 4 * Z, 164 * Z, Z=Z)
     # main bars
     ox, oy = W / 2 - 281 * Z, H - 43 * Z
     _, (draw,) = layout([(x, y, (n * PITCH - 2) * k, (r * PITCH - 2) * k) for x, y, n, r, k in STACK], [2.0], 1, dict(hideGround=opened), A['style'])
     for _, key, x, y, w, h, coords, fade, add in draw:
+        if key == 'barCaps' and A['figure'] < 1:  # smaller at the same place: the end of the bar and the middle of its height
+            s, end = A['figure'], x + w * (236 / 256 if x < 0 else 20 / 256)
+            x, y, w, h = end - (end - x) * s, y - h * (1 - s) / 2, w * s, h * s
         paint(im, A[key], ox + x * Z, oy - y * Z, w * Z, h * Z, coords, fade, key == 'barSmoke', add)
     if opened:
         A = dict(A, buttonBackdrop=np.zeros((2, 2, 4), np.float32))
@@ -547,8 +609,8 @@ def castbar(im, A, t, x, y, part=.62, Z=Z, name='Shadowstrike'):
         paint(im, A['minimapFlanks'][:, side * 256:(side + 1) * 256], cx - 20 * Z, Y + h / 2 - 20 * Z, 40 * Z, 40 * Z)
     im[int(y):int(y + 11 * Z), int(x):int(x + 208 * Z)] = .06
     n = int(11 * Z)
-    shade = (.62 + .38 * np.sin(np.linspace(.25, 2.6, n)))[:, None, None]
-    im[int(y):int(y) + n, int(x):int(x + 208 * part * Z)] = shade * np.array(c)
+    fill = np.asarray(Image.fromarray(np.uint8(resource(f'Cast_{t.id}') * 255)).resize((int(208 * Z), n), Image.LANCZOS), np.float32) / 255
+    im[int(y):int(y) + n, int(x):int(x) + int(208 * part * Z)] = fill[:, :int(208 * part * Z), :3]
     im[int(y - Z):int(y + 12 * Z), int(x + (208 * part - 1) * Z):int(x + (208 * part + 1) * Z)] = 1
     p = image(im)
     d = ImageDraw.Draw(p)
@@ -791,7 +853,7 @@ def frames(tid, code, setup, opened):
     rt = lua51.LuaRuntime()
     rt.execute('COLOR, TEXT = {%s}, {%s}' % tuple(', '.join(str(float(v)) for v in c) for c in (light(t), rgb(t.colors['text']))))
     read = lambda f: (ROOT / f).read_text('utf-8')
-    items = list(rt.execute(FRAMES, read('Core/Locale.lua'), read('Modules/' + code), setup, opened).values())
+    items = list(rt.execute(FRAMES, read('Core/Locale.lua'), ' '.join(f'do {read("Modules/" + f)}\nend' for f in code.split('+')), setup, opened).values())
     return art(i), t, next(o for o in items if o.parent and o.parent.id == 1 and o.w), items
 
 
@@ -955,6 +1017,66 @@ def run(out):
     p.save(out / 'run.png')
 
 
+NEWS = """
+local ns = ...
+local make = CreateFrame
+function CreateFrame(...)
+    local f = make(...)
+    f.CreateAnimationGroup = function()
+        local g = setmetatable({}, { __index = function() return function() end end })
+        g.CreateAnimation = function() return setmetatable({}, { __index = function() return function() end end }) end
+        return g
+    end
+    f.SetAlpha, f.SetScale = function() end, function() end
+    return f
+end
+UIParent.GetHeight = function() return 768 end
+C_Timer, C_Item = { After = function() end }, {}
+InCombatLockdown, UnitAffectingCombat, GetTime = function() end, function() end, function() return 0 end
+function ns:Readable() return true end
+function ns:Growing() return false end
+function ns:RunOutOfCombat(_, fn) fn() end
+ns.database = {}
+ns.Themes.GetActive = function() return { colors = { glow = COLOR, accent = COLOR, text = TEXT }, textures = {} } end
+local on = { enabled = true, blink = true, motion = true }
+ns.Components = { Register = function() end, byID = { living = { db = on }, moments = { db = on } } }
+ns.Skin = { Color = function() return unpack(COLOR) end, Texture = function() end, Clamp = function(v) return v end,
+    NewMover = function(m) m.Update, m.Arrange, m.Placed, m.Actions = function() end, function() end, function() return true end, function() end return m end }
+ns.Plaque = { New = function(parent) return { frame = make("Frame", parent), Paint = function() end, SetShown = function() end } end }
+"""
+
+
+def news(out):
+    """Welcome.lua and Skins/Moments.lua themselves, in different looks."""
+    Z, im, spots = 2, ground(2 * 1180, 2 * 480), []
+    shows = [('PRIEST_DISCIPLINE', 'Setup.lua+Welcome.lua', '(...).Welcome:Open()', 70, 90)]
+    for n, tid in enumerate(('ROGUE_SUBTLETY', 'MAGE_FIRE', 'WARLOCK_AFFLICTION', 'PALADIN_HOLY')):
+        play = f'local m, db = (...).Moments, {{}} for k, v in pairs(m.defaults) do db[k] = v end m:OnInitialize(db) m:ApplyTheme({{ textures = {{}} }}) m:SetEnabled(true) m.example = {n} m:Example()'
+        shows.append((tid, '../Skins/Moments.lua', play, 700, 50 + n * 108))
+    for tid, code, opened, x, y in shows:
+        A, t, root, items = frames(tid, code, NEWS, opened)
+        ox, oy, W, H = x * Z, y * Z, root.w * Z, root.h * Z
+        big = 'Welcome' in code
+        k, crest = (.26, 74) if big else (.2, 54)
+        aura(im, A, A['light'], ox, oy, W, H, .3 if big else .4, Z=Z)
+        paint(im, A['windowPanel'], ox, oy, W, H, (.25, .25, .25, .75, .75, .25, .75, .75), alpha=.96)
+        if not big:
+            s = root.h * .8 * Z
+            paint(im, A['windowCrest'], ox + W - s - 6, oy + H - s - 6, s, s, alpha=.2)
+        ornaments(im, A['windowWrap'], ox, oy, W, H, k * Z, 80, 0)
+        paint(im, A['windowCrest'], ox + W / 2 - crest * Z / 2, oy - .38 * crest * Z - crest * Z / 2, crest * Z, crest * Z)
+        for s in range(0 if big else 2):
+            paint(im, A['minimapFlanks'][:, s * 256:(s + 1) * 256], (ox + W + 12 * Z if s else ox - 12 * Z) - 23 * Z, oy + H / 2 - 23 * Z, 46 * Z, 46 * Z)
+        if 'example = 1 ' in opened:
+            paint(im, ability(4), ox + 18 * Z, oy + H / 2 - 17 * Z, 38 * Z, 38 * Z)
+            paint(im, A['buttonBorder'], ox + 13.6 * Z, oy + H / 2 - 21.4 * Z, 46.8 * Z, 46.8 * Z)
+        spots.append((items, root, ox, oy))
+    p = image(im).convert('RGB')
+    for items, root, ox, oy in spots:
+        written(p, items, root, ox, oy, Z)
+    p.save(out / 'news.png')
+
+
 def stun(im, A, t, cx, cy, size, wide, high, border, smoke_, side, Z, words=('Stunned', '4.2 seconds')):
     """Combat.lua around the stun alert of the game, whose texts have 22 and 20 units. wide: None fits to the words."""
     k = size * Z
@@ -1013,7 +1135,6 @@ def wheel(im, A, t, cx, cy, Z=Z, time=9):
         s = size * k * Z
         paint(im, a, cx - s / 2 + dx * size * Z, cy - s / 2, s, s, add=add, alpha=alpha)
     k = .62 * q['smoke']
-    put(tint(shared('Halo'), c), WHEEL['CROWN'] * 1.1, True, pulse(q, time))
     put(A['minimapCrown'], WHEEL['CROWN'])
     put(turn(A['minimapSmoke'], 360 * time * q['speed'] / 80), 1, q['add'], k)
     put(A['minimapRing'], 1)
@@ -1183,6 +1304,8 @@ def job(a):
         return dungeon(a[0])
     if a[1:] == ('run',):
         return run(a[0])
+    if a[1:] == ('news',):
+        return news(a[0])
     if a[1:] == ('signals',):
         return signals(a[0])
     if len(a) == 1:
@@ -1206,4 +1329,4 @@ if __name__ == '__main__':
     out.mkdir(parents=True, exist_ok=True)
     ids = args[1:] or [t.id for t in load() if t.key != 'DEFAULT']
     with ProcessPoolExecutor(min(WORKERS, 8)) as p:
-        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out, 'enemies')] if '--enemies' in sys.argv else [(out, 'scores')] if '--scores' in sys.argv else [(out, 'summary')] if '--summary' in sys.argv else [(out, 'profiles')] if '--profiles' in sys.argv else [(out, 'dungeon')] if '--dungeon' in sys.argv else [(out, 'run')] if '--run' in sys.argv else [(out, 'signals')] if '--signals' in sys.argv else [(out,)] if '--monsters' in sys.argv else [((i, out), 'cast') for i in ids] if '--cast' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))
+        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out, 'enemies')] if '--enemies' in sys.argv else [(out, 'scores')] if '--scores' in sys.argv else [(out, 'summary')] if '--summary' in sys.argv else [(out, 'profiles')] if '--profiles' in sys.argv else [(out, 'dungeon')] if '--dungeon' in sys.argv else [(out, 'run')] if '--run' in sys.argv else [(out, 'signals')] if '--signals' in sys.argv else [(out, 'news')] if '--news' in sys.argv else [(out,)] if '--monsters' in sys.argv else [((i, out), 'cast') for i in ids] if '--cast' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))

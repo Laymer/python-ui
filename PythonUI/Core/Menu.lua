@@ -7,12 +7,12 @@ local Menu = {}
 ns.Menu = Menu
 
 Menu.GROUPS = {
-    { key = "bars", "actionBars", "castBar", "resources", "wheel" },
+    { key = "bars", "actionBars", "castBar", "resources", "wheel", "living" },
     { key = "units", "portrait", "pet", "targetFrame", "targetOfTarget", "focusFrame", "targetCast", "party", "raid", "readyCheck" },
     { key = "screen", "minimap", "frames", "chatBar", "tooltip", "hud", "meters" },
     { key = "windows", "windows", "menus", "loot" },
     { key = "stats", "specWindow", "professions" },
-    { key = "alerts", "combat", "buffReminder", "supplies", "town" },
+    { key = "alerts", "combat", "buffReminder", "supplies", "town", "moments" },
     { key = "pvp", "battle", "scoreboard", "matchSummary" },
     { key = "dungeons", "dungeon", "readyList", "runSummary" },
 }
@@ -48,7 +48,7 @@ local PAGES = {
         { "anytime", "bags", "slots", "crafts" },
     },
     minimap = {
-        { "art", "ornament", "crown", "sparks", "smoke", "motion" },
+        { "art", "ornament", "crown", "smoke", "motion" },
         { "addons", "fadeAddonButtons", "force" },
     },
     specWindow = { { "small", "miniGold", "miniXp", "miniHonor" } },
@@ -72,7 +72,7 @@ local NEEDS = {
 Menu.NEEDS = NEEDS
 
 -- The game cuts a label off after about 29 letters. The whole sentence is in the tooltip then, and in the search.
-local dragonArt, creatures, whole = "Glowing dragon", "Art for creatures and NPCs", "Name, health and mana"
+local dragonArt, creatures, whole = "Dragon outline by rank", "Art for creatures and NPCs", "Name, health and mana"
 Menu.SHORT = {
     actionBars = {
         depth = "Shadow and rim", glow = "Proc glow", rangeTint = "Red when out of range", platesMainOnly = "Background: main bar only",
@@ -81,18 +81,18 @@ Menu.SHORT = {
         keyColor = "Color of key names", hideKeys = "Hide key names", macroNames = "Macro names", newRanks = "Update spell ranks",
         force = "Use with other bar addons",
     },
-    castBar = { fill = "Bar in your spec's color" },
+    castBar = { fill = "Bar in your spec's style" },
     resources = { power = "Mana, rage or energy bar", points = "Combo points", totems = "Totem rings", shards = "Soul shard counter" },
     wheel = { crown = "Large ornaments", highlight = "Selection in spec color", smoke = "Smoke" },
     portrait = { bars = whole, ornament = "Portrait ornaments", dragon = "Dragon outline and emblem", dress = "Mytikas dragon decorations" },
-    pet = { ring = "Portrait ornaments", emblem = "Emblem beside the bars", glow = "Portrait glow" },
-    targetOfTarget = { ring = "Portrait ornaments", emblem = "Emblem beside the bars", glow = "Portrait glow" },
-    party = { ring = "Portrait ornaments", emblem = "Emblem beside the bars", glow = "Portrait glow", aggro = "Flash on aggro" },
+    pet = { ring = "Portrait ornaments", emblem = "Emblem beside the bars" },
+    targetOfTarget = { ring = "Portrait ornaments", emblem = "Emblem beside the bars" },
+    party = { ring = "Portrait ornaments", emblem = "Emblem beside the bars", aggro = "Flash on aggro" },
     targetFrame = { monsters = creatures, dragon = dragonArt, bars = whole, ornament = "Portrait ornaments", aggro = "Flash on aggro" },
     focusFrame = { monsters = creatures, dragon = dragonArt, bars = whole, ornament = "Portrait ornaments", aggro = "Flash on aggro" },
     targetCast = { target = "Target", focus = "Focus", monsters = creatures },
     raid = { emblem = "Faint class emblem" },
-    minimap = { sparks = "Light and turning signs", force = "Use with minimap addons" },
+    minimap = { force = "Use with minimap addons" },
     frames = { bags = "Bags", micro = "Micro menu", chat = "Chat windows", experience = "Experience and reputation", depth = "Shadow under bag buttons" },
     chatBar = { ornaments = "Large ornaments" },
     tooltip = { ornaments = "Large ornaments", sigil = "Faint emblem inside", smoke = "Smoke" },
@@ -128,6 +128,7 @@ Menu.SHORT = {
     matchSummary = { smoke = "Smoke", emblem = "Emblems" },
     runSummary = { hourly = "Experience and gold", smoke = "Smoke", emblem = "Emblems" },
     dungeon = { deaths = "Deaths" },
+    moments = { smoke = "Smoke", emblem = "Emblems" },
     readyList = { wear = "Below, in percent", buffs = "Buffs, poisons, blessings", arrows = "Less than", slots = "Free slots, less than" },
 }
 

@@ -2,10 +2,14 @@
 
     python3 -m venv --without-pip .venv
     pip --python .venv/bin/python install -r requirements.txt
-    .venv/bin/python build.py            # writes PythonUI/Media and PythonUI/Themes
+    .venv/bin/python build.py --theme ROGUE_DEFAULT   # writes one class default into PythonUI/Media
+    .venv/bin/python build.py --out out/1.x           # the art of 1.x, elsewhere
     .venv/bin/python validate.py         # exit code 1 if anything is wrong
     .venv/bin/python sheet.py out/b      # preview sheets, including 1080p sizes and color blindness
 
+**The 27 specializations wear the art of 2.0.** Its recipes and the order of the steps are in [sources/2.0](sources/2.0/README.md); `build.py` refuses to write over it. `test_art.py` compares every picture and theme file in the addon with the approved ones. The class defaults, the enemies and the shared pictures still come from the files below, and the recipes of 2.0 use the same `pyart`.
+
+- `resources.py [NAME ...]` draws the class resources, the pattern on the power bar and the fill of the cast bar, `soften.py` the softness that all pictures share.
 - `themes/wraps.py` holds the art around the action bar and the minimap, one recipe per theme. The same recipe draws both, and `pyart/wrap.py` reuses its parts for the outer minimap art and the portrait ring. `pyart/wrap.py` describes how the bar texture is cut and repeated.
 - `themes/<class>.py` holds colors, button frames and emblems. The Lua files in `PythonUI/Themes/` are generated.
 - `themes/styles.py` says what the effects of each theme look like and how they move.
@@ -33,6 +37,6 @@ Run these commands from `tools/art` with the pinned environment above.
 
 Repeat `--theme` for exact IDs. It writes only the selected textures and works with `--group`. The class command also writes registrations, shared assets and XML. To check a candidate outside the tree, copy the complete addon to a scratch directory, overlay the selected textures and generated Warrior.lua, then pass the scratch addon directory to `validate.py`.
 
-[Source details](PROVENANCE.md) describe both generations of Warrior art. The original tests retain the historical source and isolation checks and compare two independent builds of the 78 Warrior specialization textures against the installation. The Crownforged II tests check the supplied layers, malformed inputs, derived textures and minimap bounds. They freeze 972 texture files and all theme registrations against 1.5.0, including the two Fury smoke textures used by Dragonkin.
+[Source details](PROVENANCE.md) describe the generations of Warrior art. The Warriors of the addon wear the 2.0 art, so both tests now check the supplied sources, malformed inputs, derived textures, minimap bounds and repeatable builds in a folder of their own.
 
 `review.py` draws the three Warriors by default. It runs the Lua layout code and renders synthetic gameplay at 1920 × 1080, 2560 × 1440 and 3840 × 2160 at 0.64, 0.8 and 1.0 UI scale. Each theme also gets focused component views, an optional dragon example and a motion GIF. These simulations cannot check client texture loading, taint or compatibility with other addons.

@@ -8,11 +8,14 @@ local Skin = ns.Skin
 
 local LAYOUT_KEY = "resources.layout"
 local MEDIA = "Interface\\AddOns\\PythonUI\\Media\\Resources\\"
-local POINT = 32                 -- one half of a Point picture, in units of the game's combo point
+-- The game puts the points on a tight arc over the portrait of the target, where they cover each other and lie on
+-- the art of the ring. Ours stand in a row above the name, larger. Units of the target frame, before the scale.
+local POINT, POINT_STEP = 29, 24 -- one half of a Point picture, and from one to the next
+local ROW = { x = 70, y = -7, below = -88 } -- middle of the row, which ends before the art of the portrait. below: when the buffs of the target are above it
 local TOTEM = 44                 -- one quarter of Totems.tga around an icon of 22 units
 local CELL = { 0, 1, 2, 3 }      -- slots of the game: fire, earth, water, air
 local SHARD = 6265               -- the item
-local SHARD_PLACE = { x = 228, y = -84, size = 34 } -- at the lower right corner of the player frame, beside the pet
+local SHARD_PLACE = { x = 228, y = -84, size = 40 } -- at the lower right corner of the player frame, beside the pet
 local SHARD_LEVEL = 3            -- above the frame and its corner
 
 local Resources = {
@@ -29,6 +32,7 @@ local Resources = {
 
 local db, theme, class, key
 local enabled = false
+local rowed, rowHooked = false, false
 local artScale = 1
 local pointLedger, totemLedger = Skin.NewLedger(), Skin.NewLedger()
 local power, shard
@@ -54,8 +58,25 @@ local function Repaint(point, names, path, left, blend)
 			pointLedger:Save(texture, "art", "texcoord", "size", "blend")
 			texture:SetTexture(path)
 			texture:SetTexCoord(left, left + 0.5, 0, 1)
-			texture:SetSize(POINT * artScale, POINT * artScale)
+			local size = POINT * artScale / point:GetScale() -- the game shrinks its points
+			texture:SetSize(size, size)
 			if blend then texture:SetBlendMode(blend) end
+		end
+	end
+end
+
+-- The game fills them from the last one: in our row that one stands on the left.
+local function PlacePoints()
+	if not rowed then return end
+	local frame = ComboFrame
+	local most = frame.maxComboPoints or #frame.ComboPoints
+	local y = TargetFrame.buffsOnTop and ROW.below or ROW.y
+	for i, point in ipairs(frame.ComboPoints) do
+		if i <= most then
+			local scale = point:GetScale()
+			local x = ROW.x + (most - i - (most - 1) / 2) * POINT_STEP * artScale
+			point:ClearAllPoints()
+			point:SetPoint("CENTER", TargetFrame, "TOPLEFT", x / scale, y / scale)
 		end
 	end
 end
@@ -64,6 +85,14 @@ local function LayoutPoints()
 	local points = ComboFrame and ComboFrame.ComboPoints
 	if not points then return end
 	local path = enabled and db.points and (class == "ROGUE" or class == "DRUID") and Path("Point") or nil
+	local movable = TargetFrame ~= nil and type(ComboFrame.LayoutPointsCircle) == "function"
+	if movable and path and not rowHooked then
+		rowHooked = true
+		hooksecurefunc(ComboFrame, "LayoutPointsCircle", PlacePoints)
+	end
+	local before = rowed
+	rowed = movable and path ~= nil or false
+	if rowed then PlacePoints() elseif before then ComboFrame:LayoutPointsCircle() end
 	if not path then return pointLedger:RestoreAll() end
 	local r, g, b = Skin.Color(theme, "glow")
 	for _, point in ipairs(points) do

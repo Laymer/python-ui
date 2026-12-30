@@ -4,13 +4,13 @@ local _, ns = ...
 ns.Themes:Register("WARLOCK", "AFFLICTION", {
     name = "Affliction",
     colors = {
-        primary = { 0.435, 0.447, 0.337, 1 },
-        secondary = { 0.369, 0.239, 0.471, 1 },
-        accent = { 0.812, 0.525, 1.000, 1 },
-        text = { 0.953, 0.933, 0.965, 1 },
-        glow = { 0.812, 0.525, 1.000, 1 },
+        primary = { 0.282, 0.125, 0.541, 1 },
+        secondary = { 0.361, 0.298, 0.471, 1 },
+        accent = { 0.659, 0.408, 0.941, 1 },
+        text = { 0.937, 0.894, 0.988, 1 },
+        glow = { 0.707, 0.492, 0.950, 1 },
     },
-    style = { smoke = 0.75, speed = 0.3, sway = 2.0, low = 0.25, high = 0.55, seconds = 3.5, sigils = true, motes = false, add = false },
+    style = { smoke = 0.88, speed = 0.45, sway = 1.3, low = 0.25, high = 0.55, seconds = 3.5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\ButtonBackdrop.tga",
@@ -38,19 +38,21 @@ ns.Themes:Register("WARLOCK", "AFFLICTION", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\PortraitSmall.tga",
     },
 })
 
 ns.Themes:Register("WARLOCK", "DEMONOLOGY", {
     name = "Demonology",
     colors = {
-        primary = { 0.678, 0.604, 0.471, 1 },
-        secondary = { 0.165, 0.149, 0.188, 1 },
-        accent = { 0.486, 1.000, 0.180, 1 },
-        text = { 0.945, 0.973, 0.902, 1 },
-        glow = { 0.400, 0.941, 0.125, 1 },
+        primary = { 0.235, 0.549, 0.141, 1 },
+        secondary = { 0.580, 0.439, 0.173, 1 },
+        accent = { 0.612, 1.000, 0.361, 1 },
+        text = { 0.957, 0.988, 0.925, 1 },
+        glow = { 0.376, 0.878, 0.125, 1 },
     },
-    style = { smoke = 0.77, speed = 0.45, sway = 1.2, low = 0.3, high = 0.64, seconds = 1.1, sigils = true, motes = false, add = false },
+    style = { smoke = 0.84, speed = 0.68, sway = 1, low = 0.31, high = 0.67, seconds = 1.1, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\ButtonBackdrop.tga",
@@ -78,19 +80,21 @@ ns.Themes:Register("WARLOCK", "DEMONOLOGY", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\PortraitSmall.tga",
     },
 })
 
 ns.Themes:Register("WARLOCK", "DESTRUCTION", {
     name = "Destruction",
     colors = {
-        primary = { 0.290, 0.165, 0.141, 1 },
-        secondary = { 0.753, 0.439, 0.118, 1 },
-        accent = { 1.000, 0.416, 0.110, 1 },
-        text = { 1.000, 0.918, 0.867, 1 },
-        glow = { 1.000, 0.416, 0.110, 1 },
+        primary = { 0.690, 0.235, 0.078, 1 },
+        secondary = { 0.486, 0.298, 0.204, 1 },
+        accent = { 1.000, 0.580, 0.282, 1 },
+        text = { 1.000, 0.949, 0.910, 1 },
+        glow = { 1.000, 0.392, 0.094, 1 },
     },
-    style = { smoke = 0.95, speed = 1.1, sway = 1.5, low = 0.39, high = 0.88, seconds = 0.6, sigils = false, motes = false, add = false },
+    style = { smoke = 0.88, speed = 0.54, sway = 1.2, low = 0.4, high = 0.9, seconds = 0.6, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\ButtonBackdrop.tga",
@@ -118,6 +122,8 @@ ns.Themes:Register("WARLOCK", "DESTRUCTION", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\PortraitSmall.tga",
     },
 })
 

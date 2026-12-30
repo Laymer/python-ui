@@ -1,19 +1,15 @@
-"""Release regression checks. Run with the pinned artwork environment after validate.py."""
+"""Checks of the original Crownforged art and of the build with a filter. The Warriors wear newer art since 2.0
+(sources/2.0); test_art.py checks the files in the addon. Run with the pinned artwork environment."""
 from hashlib import sha256
 import json
 from pathlib import Path
-import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-import numpy as np
-from scipy import ndimage as ndi
-
 import build
-from pyart import crownforged, dress
-from validate import decode
+from pyart import crownforged
 
 # Original aperture and accents from The-Armory/Art/Layout.json.
 SOURCE = {
@@ -51,47 +47,6 @@ class Crownforged(unittest.TestCase):
             self.assertEqual(src.controls.size, (416, 368))
             self.assertIsNotNone(src.sigil.getbbox())
 
-    def test_isolation(self):
-        # Freeze the 0.5.0 inputs outside this release's allowlist, including all defaults.
-        # 1.0.0 packed every file with build.pack, which moves no color by more than 3 of 255 steps.
-        # 1.0.1 softened the bright themes: SOFTER and calm_pulse in themes/styles.py.
-        media = {p.relative_to(ROOT) for p in (ROOT / 'Media').rglob('*.tga')}
-        media = {p for p in media if p.parts[1] not in ('Monsters', 'Resources')}  # new in 0.9.0 and 1.4.0
-        media = {p for p in media if p.name not in ('PortraitDress.tga', 'WindowCrest.tga', 'WindowWrap.tga', 'SlotFrame.tga')}  # newer than the source
-        self.assertEqual(len(media), 798)
-        media.remove(Path('Media/Shared/SmokeFill.tga'))  # new in 1.2.9
-        media.remove(Path('Media/Shared/DragonGlow.tga'))  # new in 1.2.6
-        media.remove(Path('Media/Shared/ButtonDepth.tga'))  # new in 0.8.0
-        media = {p for p in media if p.name != 'ButtonHover.tga'}  # a ring since 0.9.5
-        self.assertEqual(len(media - TARGETS), 696)
-        untouched = {'PythonUI/' + p.as_posix(): (ROOT / p).read_bytes() for p in media - TARGETS}
-        self.assertEqual(digest(untouched), '37d7c765ae48e7dcc0b2cff1f4b36758cb848e9e19f0b5bd36073f9a14cf5307')
-        regs = {}
-        for file in (ROOT / 'Themes').glob('*.lua'):
-            for block in re.findall(rb'ns.Themes:Register\(.*?\n}\)', file.read_bytes(), re.S):
-                key = '_'.join(re.findall(r'"(\w+)"', block.decode().splitlines()[0]))
-                self.assertNotIn(key, regs)
-                regs[key] = re.sub(rb' +(portraitDress|windowCrest|windowWrap|slotFrame) = .*\n', b'', block)  # newer than the source
-        self.assertEqual(len(regs), 36)
-        for key in IDS:
-            del regs[key]
-        self.assertEqual(digest(regs), '0f1ea92049e59a7addd3e2de1014d2282585c9dc8330f17b8ffc3ad4c75c2c62')
-        self.assertEqual((ROOT / 'Themes/Warrior.lua').read_bytes(), build.lua(build.load(['warrior'])).encode())
-
-    def test_edges(self):
-        for path in sorted(TARGETS):
-            with self.subTest(path=path):
-                file = ROOT / path
-                self.assertEqual(file.read_bytes()[2], 10)  # RLE true color
-                a = decode(file)
-                alpha = a[..., 3]
-                self.assertFalse(((alpha > 0) & (alpha < 8/255)).any())
-                # Low alpha must be removed before filling the transparent margin.
-                dist, (y, x) = ndi.distance_transform_edt(alpha == 0, return_indices=True)
-                margin = (dist > 0) & (dist < dress.MARGIN)
-                self.assertTrue(np.array_equal(a[margin, :3], a[y[margin], x[margin], :3]))
-                self.assertFalse(a[dist >= dress.MARGIN, :3].any())
-
     def test_exact_filter(self):
         with TemporaryDirectory() as work:
             out = Path(work)
@@ -102,7 +57,6 @@ class Crownforged(unittest.TestCase):
             subprocess.run([*cmd, 'WARRIOR_FURY'], check=True)
             want = Path('Media/Warrior/Fury/PortraitRing.tga')
             self.assertEqual([p.relative_to(out) for p in out.rglob('*') if p.is_file()], [want])
-            self.assertTrue((out / want).read_bytes() == (ROOT / want).read_bytes())
 
     def test_filtered_build(self):
         args = [arg for tid in IDS for arg in ('--theme', tid)]
@@ -119,8 +73,8 @@ class Crownforged(unittest.TestCase):
                 self.assertEqual(files, TARGETS.union(sentinels))
                 for path in sentinels:
                     self.assertEqual((out / path).read_bytes(), b'untouched')
-                for path in sorted(TARGETS):
-                    self.assertTrue((out / path).read_bytes() == (ROOT / path).read_bytes(), str(path))
+            for path in sorted(TARGETS):  # the same picture every time
+                self.assertTrue((Path(work) / 'first' / path).read_bytes() == (Path(work) / 'repeat' / path).read_bytes(), str(path))
 
 
 if __name__ == '__main__':

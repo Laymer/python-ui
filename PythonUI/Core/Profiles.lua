@@ -2,7 +2,7 @@
 -- place where the player is, and written as one line of text for others.
 --
 -- A setup holds only what differs from the defaults:
---     { set = { [component] = { [option] = value } }, at = { [component] = places of windows }, all = { brightness, bordersOff } }
+--     { set = { [component] = { [option] = value } }, at = { [component] = places of windows }, all = { brightness, bordersOff, growing } }
 -- Whatever comes from outside goes through Clean(): only options that exist, only values they may have.
 -- Nothing about the player is in it.
 local _, ns = ...
@@ -15,7 +15,7 @@ local MOST, NAME = 20, 24           -- saved setups, letters of a name
 local PREFIX, LONGEST = "PUI1", 8000
 local KINDS = { party = "dungeon", raid = "dungeon", scenario = "dungeon", pvp = "battle", arena = "battle" }
 local PLACES = 12                   -- in one table of places
-local ALL = { brightness = ns.BRIGHTNESS, bordersOff = ns.BORDERS_OFF }
+local ALL = { brightness = ns.BRIGHTNESS, bordersOff = ns.BORDERS_OFF, growing = ns.GROWING }
 local LOAD = "profiles.load"
 
 local function same(a, b)
@@ -122,6 +122,7 @@ function Profiles:Apply(data)
     end
     ns:SetBrightness(all("brightness"))
     ns:SetBordersOff(all("bordersOff"))
+    ns:SetGrowing(all("growing"))
     if ns.category then for key in pairs(ALL) do pcall(Settings.NotifyUpdate, "PythonUI_" .. key) end end
     ns:QueueRefresh()
     return true

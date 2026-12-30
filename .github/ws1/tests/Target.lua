@@ -49,6 +49,8 @@ for name in ([[EnableMouse SetAllPoints SetBlendMode SetLooping SetSmoothing Set
     object[name] = function() end
 end
 function object:SetVertexColor(...) self.color = {...} end
+function object:CreateMaskTexture() self.masks = (self.masks or 0) + 1 return setmetatable({points={}}, object) end
+function object:AddMaskTexture() self.masked = (self.masked or 0) + 1 end
 function object:CreateTexture() local t = new(self); self.textures[#self.textures+1] = t; return t end
 function object:CreateAnimationGroup() local g = new(self); self.pulse = self.pulse or g; return g end
 function object:CreateAnimation() return new(self) end
@@ -315,7 +317,7 @@ assert(rim.shown and ring().w > plain)
 target({guid="b", class="ROGUE", player=true})
 dragon.shown = false
 hooks.CheckClassification()
-assert(not rim.shown and ring().w == plain)
+assert(not rim.shown and math.abs(ring().w * 1.324 - plain) < 0.01) -- the art of an enemy reaches further out
 c.combat = false
 db.monsters = false
 assert(not monster({kind=1, reaction=2}))

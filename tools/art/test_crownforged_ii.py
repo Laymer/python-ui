@@ -1,8 +1,11 @@
-"""Crownforged II source, export and scope checks. test_crownforged.py also rebuilds twice."""
+"""Crownforged II source and export checks, against a build of its own: the Warriors in the addon wear newer art since
+2.0. test_crownforged.py also builds twice."""
 from hashlib import sha256
 import json
 from pathlib import Path
 import re
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -12,28 +15,22 @@ from PIL import Image
 import build
 from pyart import crownforged_ii as art, kit, pad
 import scene
-from test_crownforged import IDS, ROOT, TARGETS, digest
+from test_crownforged import IDS, ROOT, digest
 from validate import decode
+
+FLANK_X = .475  # where the side pieces of this art stood before 2.0; validate.py checks the ones in the addon
 
 
 class CrownforgedII(unittest.TestCase):
-    def test_isolation(self):
-        # From git archive 50d4adc (1.5.0). Freeze even the six retained files per
-        # spec, including both Fury smokes used by Dragonkin and Mytikas dressing.
-        retained = {'ButtonBackdrop', 'BarPlate', 'BarSmoke', 'MinimapSmoke', 'MinimapSigils', 'PortraitDress'}
-        allowed = {ROOT / p for p in TARGETS if p.stem not in retained}
-        textures = set(ROOT.rglob('*.tga'))
-        self.assertEqual(len(textures), 1032)
-        self.assertEqual(len(allowed & textures), 60)
-        self.assertLessEqual(sum(p.stat().st_size for p in textures), 80_000_000)
+    @classmethod
+    def setUpClass(cls):
+        cls.work = TemporaryDirectory()
+        cls.built = Path(cls.work.name)
+        subprocess.run([sys.executable, build.__file__, '--out', cls.built, *(a for tid in IDS for a in ('--theme', tid))], check=True)
 
-        def verify(files, expected):
-            self.assertEqual(digest({p.relative_to(ROOT.parent).as_posix(): p.read_bytes() for p in files}), expected)
-
-        verify(textures - allowed, '9b40a389e32d3224908eb45ee2ca5493918148b9ed4865df9dbd9610de371b70')
-        # All 36 registrations in full, the XML load order and the monster bindings.
-        registrations = set((ROOT / 'Themes').glob('*.lua')) | {ROOT / 'Themes/Themes.xml', ROOT / 'Skins/MonsterThemes.lua'}
-        verify(registrations, 'f977d15c4c7bf2e9e4f8930d1ab82299a578e931998130d3f03698d6a832bd43')
+    @classmethod
+    def tearDownClass(cls):
+        cls.work.cleanup()
 
     def test_sources(self):
         # Layers/ in the supplied archive at 8868e20, independent of manifest claims.
@@ -80,7 +77,7 @@ class CrownforgedII(unittest.TestCase):
         reach = float(re.search(r'CROWN_REACH = ([\d.]+)', lua)[1]) / 2
         for tid in IDS:
             with self.subTest(theme=tid):
-                folder = ROOT / build.folder(build.themes_by_id()[tid])
+                folder = self.built / build.folder(build.themes_by_id()[tid])
                 y, x = np.nonzero(decode(folder / 'MinimapCrown.tga')[..., 3])
                 x, y = x - 255.5, y - 255.5
                 self.assertGreaterEqual(np.hypot(x, y).min(), 174)
@@ -88,7 +85,7 @@ class CrownforgedII(unittest.TestCase):
                 flanks = decode(folder / 'MinimapFlanks.tga')[..., 3]
                 for side, cell in zip((-1, 1), np.hsplit(flanks, 2)):
                     y, x = np.nonzero(cell)
-                    x = side * scene.FLANK_X + (x - 127.5) * scene.FLANK / 256
+                    x = side * FLANK_X + (x - 127.5) * scene.FLANK / 256
                     y = (y - 127.5) * scene.FLANK / 256
                     self.assertLessEqual(np.maximum(abs(x), abs(y)).max(), reach)
                     self.assertGreaterEqual(np.hypot(x, y).min() * 512, 184)
@@ -114,7 +111,7 @@ class CrownforgedII(unittest.TestCase):
                 with self.subTest(theme=tid, key=key):
                     pixels[..., 3][pixels[..., 3] < 8 / 255] = 0
                     data = build.tga(build.soften(kit.bleed(pixels), build.SOFTER.get(tid, 0)))
-                    path = ROOT / build.folder(theme) / (build.cap(key) + '.tga')
+                    path = self.built / build.folder(theme) / (build.cap(key) + '.tga')
                     self.assertTrue(path.read_bytes() == data, str(path))
 
 

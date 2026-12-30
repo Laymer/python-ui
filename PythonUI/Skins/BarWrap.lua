@@ -29,6 +29,7 @@ local MARGIN_X = (TEX_W / PX - 7 * PITCH) / 2
 local MARGIN_Y = (TEX_H / PX - 2 * PITCH) / 2
 local CAP = 256 / PX
 local CAP_EDGE = 236 / PX -- the bar's end inside the left end piece
+local CAP_SIZE = 0.9      -- the figures at both ends, compared with the rim of the bar
 local CAP_GROWTH, CAP_MAX = 0.2, 1.5 -- larger end pieces for more rows
 
 -- Stacking, in button sizes of the main bar.
@@ -234,8 +235,9 @@ function BarWrap:SetBorderAlpha(alpha)
 end
 
 local function PlaceCaps(width, height)
+	wrap.width, wrap.height = width, height
 	local rows = height / (PITCH * scale)
-	local grown = scale * math.max(1, math.min(CAP_MAX, 1 + CAP_GROWTH * (rows - 1)))
+	local grown = scale * CAP_SIZE * math.max(1, math.min(CAP_MAX, 1 + CAP_GROWTH * (rows - 1))) * (paint.figure or 1)
 	local size = CAP * grown
 	for side, texture in ipairs(wrap.caps) do
 		local x = side == 1 and -CAP_EDGE * grown or width - (CAP - CAP_EDGE) * grown
@@ -250,7 +252,7 @@ end
 
 local function UpdateCaps()
 	for _, texture in ipairs(wrap.caps) do
-		texture:SetShown(paint.showCaps and capsFit and true or false)
+		texture:SetShown(paint.showCaps and paint.caps and capsFit and true or false)
 	end
 end
 
@@ -284,7 +286,10 @@ function BarWrap.Layout(bar, container, artScale)
 	Skin.ToGround(frame)
 	frame:Hide()
 	wrap = { frame = frame, back = {}, front = {}, caps = {}, smoke = ns.Smoke.New(frame) }
-	for side = 1, 2 do wrap.caps[side] = frame:CreateTexture(nil, "OVERLAY") end
+	for side = 1, 2 do
+		wrap.caps[side] = frame:CreateTexture(nil, "OVERLAY")
+		if ns.Living then ns.Living.Attach(wrap.caps[side], "OVERLAY", 1, side == 2) end
+	end
 	if ns.Borders then ns.Borders:Watch(BarWrap) end
 end
 
@@ -380,9 +385,10 @@ function BarWrap.Paint(theme, db)
 	paint.back, paint.front = Skin.Texture(theme, "barBack"), Skin.Texture(theme, "barFront")
 	paint.smoke, paint.caps = Skin.Texture(theme, "barSmoke"), Skin.Texture(theme, "barCaps")
 	paint.showCaps = db.endCaps
+	paint.figure = Skin.Grown(theme, "figure")
 	paint.open = db.hideGround -- used by the next Stack
 	moving = db.motion and true or false
-	painted = db.wrap and paint.back and paint.front and paint.smoke and paint.caps and true or false
+	painted = db.wrap and paint.back and paint.front and paint.smoke and Skin.Has(theme, "barCaps") and true or false
 	if not wrap then return end
 	if painted then
 		for layer in pairs(LAYERS) do
@@ -391,6 +397,7 @@ function BarWrap.Paint(theme, db)
 		for _, texture in ipairs(wrap.caps) do texture:SetTexture(paint.caps) end
 		wrap.smoke:SetTexture(paint.smoke)
 		wrap.smoke:SetStyle(Skin.Style(theme))
+		if wrap.width then PlaceCaps(wrap.width, wrap.height) end -- the player may have grown
 		UpdateCaps()
 	end
 	UpdateShown()

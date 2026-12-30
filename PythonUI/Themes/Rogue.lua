@@ -5,12 +5,12 @@ ns.Themes:Register("ROGUE", "ASSASSINATION", {
     name = "Assassination",
     colors = {
         primary = { 0.247, 0.553, 0.424, 1 },
-        secondary = { 0.169, 0.137, 0.125, 1 },
-        accent = { 0.643, 0.941, 0.173, 1 },
+        secondary = { 0.486, 0.392, 0.157, 1 },
+        accent = { 0.627, 0.941, 0.188, 1 },
         text = { 0.933, 0.984, 0.886, 1 },
-        glow = { 0.557, 0.902, 0.118, 1 },
+        glow = { 0.533, 0.878, 0.125, 1 },
     },
-    style = { smoke = 0.95, speed = 0.5, sway = 1.6, low = 0.3, high = 0.64, seconds = 1.8, sigils = false, motes = false, add = false },
+    style = { smoke = 1.01, speed = 0.36, sway = .5, low = 0.3, high = 0.65, seconds = 1.8, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\ButtonBackdrop.tga",
@@ -38,19 +38,21 @@ ns.Themes:Register("ROGUE", "ASSASSINATION", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Assassination\\PortraitSmall.tga",
     },
 })
 
 ns.Themes:Register("ROGUE", "COMBAT", {
     name = "Combat",
     colors = {
-        primary = { 0.596, 0.631, 0.671, 1 },
-        secondary = { 0.769, 0.553, 0.188, 1 },
-        accent = { 0.761, 0.227, 0.204, 1 },
-        text = { 0.973, 0.941, 0.863, 1 },
-        glow = { 1.000, 0.776, 0.353, 1 },
+        primary = { 0.659, 0.424, 0.157, 1 },
+        secondary = { 0.549, 0.110, 0.125, 1 },
+        accent = { 1.000, 0.784, 0.282, 1 },
+        text = { 0.984, 0.949, 0.863, 1 },
+        glow = { 1.000, 0.690, 0.251, 1 },
     },
-    style = { smoke = 0.4, speed = 2.6, sway = 0.3, low = 0.2, high = 0.35, seconds = 2, sigils = false, motes = false, add = false },
+    style = { smoke = 1.01, speed = 1.17, sway = .3, low = 0.2, high = 0.35, seconds = 2, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\ButtonBackdrop.tga",
@@ -78,6 +80,8 @@ ns.Themes:Register("ROGUE", "COMBAT", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Combat\\PortraitSmall.tga",
     },
 })
 
@@ -90,7 +94,7 @@ ns.Themes:Register("ROGUE", "SUBTLETY", {
         text = { 0.984, 0.925, 0.918, 1 },
         glow = { 1.000, 0.371, 0.345, 1 },
     },
-    style = { smoke = 1.0, speed = 0.6, sway = 1.3, low = 0.2, high = 0.65, seconds = 0.85, sigils = false, motes = false, add = false },
+    style = { smoke = 0.84, speed = 0.54, sway = 1.3, low = 0.2, high = 0.65, seconds = 0.85, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\ButtonBackdrop.tga",
@@ -118,6 +122,8 @@ ns.Themes:Register("ROGUE", "SUBTLETY", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Rogue\\Subtlety\\PortraitSmall.tga",
     },
 })
 

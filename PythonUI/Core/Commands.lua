@@ -13,10 +13,14 @@ SlashCmdList.PYTHONUI = function(message)
             state.error or (state.preview and ns.L.staged) or "OK"))
     elseif message:lower():match("^%s*setup%s*$") and ns.started then
         ns.Setup:Open()
+    elseif message:lower():match("^%s*welcome%s*$") and ns.started then
+        ns.Welcome:Open()
     elseif message:lower():match("^%s*profiles?%s*$") and ns.started then
         ns.ProfileWindow:Open()
     elseif message:lower():match("^%s*ranks%s*$") and ns.started then
         ns.OldRanks:Open()
+    elseif message:lower():match("^%s*gallery%s*$") and ns.started then
+        ns.Gallery:Open()
     elseif message:lower():match("^%s*speed%s*$") and ns.started then
         ns.Speed:Toggle()
     elseif message:lower():match("^%s*battle%s*$") and ns.started then

@@ -95,7 +95,7 @@ local function check(token, key, leader)
         assert(path == dir .. field:sub(1, 1):upper() .. field:sub(2) .. ".tga", path)
         count = count + 1
     end
-    assert(count == 26)
+    assert(count == (key == "DEFAULT" and 26 or 28)) -- with the emblem of the minimap and the ring of small frames
 end
 for token, specs in pairs(ns.Classes) do
     setClass(token)

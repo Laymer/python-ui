@@ -26,11 +26,22 @@ function Skin.ToGround(frame)
 	if frame.SetFixedFrameStrata then frame:SetFixedFrameStrata(true) end
 end
 
--- Theme access. A missing texture returns nil: callers then leave Blizzard's art alone.
-function Skin.Texture(theme, key)
+-- Theme access. A missing texture returns nil: callers then leave Blizzard's art alone. Texture also leaves out art
+-- that the player has not reached yet (Themes.lua), while Has knows that the theme has a picture for it.
+function Skin.Has(theme, key)
 	local textures = theme and theme.textures
 	local path = textures and textures[key]
 	if type(path) == "string" and path ~= "" then return path end
+end
+
+function Skin.Texture(theme, key)
+	local bare = theme and theme.bare
+	if not (bare and bare[key]) then return Skin.Has(theme, key) end
+end
+
+-- The size of a part that grows with the player, 1: all of it (Themes.lua)
+function Skin.Grown(theme, part)
+	return theme and theme.grow and theme.grow[part] or 1
 end
 
 local WHITE = { 1, 1, 1, 1 }

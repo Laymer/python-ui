@@ -98,6 +98,10 @@ local function slot(id)
     return b
 end
 CharacterHeadSlot, CharacterNeckSlot, CharacterMainHandSlot = slot(1), slot(2), slot(3)
+-- The ammunition has no frame of its own for its socket.
+CharacterAmmoSlot = new("Frame", CharacterFrame, {id=0})
+CharacterAmmoSlot.socket = new("Texture", CharacterAmmoSlot, {GetDrawLayer=function() return "BACKGROUND" end})
+CharacterAmmoSlot.icon = new("Texture", CharacterAmmoSlot, {GetDrawLayer=function() return "BORDER" end})
 local quality = {4, 1}
 GetInventoryItemQuality = function(unit, id) assert(unit == "player"); return quality[id] end
 PaperDollItemSlotButton_Update = function() end
@@ -225,17 +229,23 @@ full = false
 WorldMapFrame.hooks.OnSizeChanged()
 assert(metal(border) == 0 and find(border, "c") == 1)
 
--- Gear slots: a frame on each, light only for uncommon and better items.
-for _, b in ipairs({CharacterHeadSlot, CharacterNeckSlot, CharacterMainHandSlot}) do assert(find(b, "s") == 1) end
+-- Gear slots: the slim frame on each, a line in the color of the quality only for uncommon and better items.
+for _, b in ipairs({CharacterHeadSlot, CharacterNeckSlot, CharacterMainHandSlot, CharacterAmmoSlot}) do
+    assert(find(b, "b") == 1 and find(b, "s") == 0)
+    for _, t in ipairs(b.regions) do
+        if t.path == "b" then assert(t.width > 37 and t.width < 43) end -- the next slot begins after 43 units
+        if t.path == "h" then assert(t.width < 43) end
+    end
+end
+assert(CharacterAmmoSlot.socket.alpha == 0 and CharacterAmmoSlot.icon.alpha == 1)
 assert(find(CharacterHeadSlot, "h") == 1 and find(CharacterNeckSlot, "h") == 0 and find(CharacterMainHandSlot, "h") == 0)
-assert(find(CharacterHeadSlot, "m/ButtonDepth.tga") == 1 and find(CharacterNeckSlot, "m/ButtonDepth.tga") == 0)
 assert(CharacterHeadSlot.IconBorder.alpha == 0 and CharacterHeadSlot.BorderFrame.regions[1].alpha == 0)
 quality[1], quality[3] = nil, 4
 CharacterHeadSlot.IconBorder.alpha = 1 -- as after SetVertexColor
 update(CharacterHeadSlot)
 update(CharacterMainHandSlot)
 update(new("Frame", UIParent)) -- not one of ours
-assert(find(CharacterHeadSlot, "s") == 1 and find(CharacterHeadSlot, "h") == 0 and CharacterHeadSlot.IconBorder.alpha == 0 and find(CharacterMainHandSlot, "h") == 1)
+assert(find(CharacterHeadSlot, "b") == 1 and find(CharacterHeadSlot, "h") == 0 and CharacterHeadSlot.IconBorder.alpha == 0 and find(CharacterMainHandSlot, "h") == 1)
 
 -- Side tabs: a frame on each, light on the chosen one, which changes with the game's.
 local first, second = unpack(CharacterFrame.ModeTabs.Tabs)
@@ -331,7 +341,7 @@ db.quest, db.ring, db.crest, db.slots, db.tabs, db.stats = false, false, false, 
 part:ApplyTheme(theme)
 assert(metal(QuestFrame) == 8 and metal(GossipFrame) == 8 and find(QuestFrame, "p") == 0 and metal(CharacterFrame) == 0)
 assert(find(CharacterFrame, "r") == 0 and find(CharacterFrame, "o") == 1 and find(CharacterFrame, "c") == 0)
-assert(find(CharacterHeadSlot, "s") == 0 and CharacterHeadSlot.IconBorder.alpha == 1 and CharacterHeadSlot.BorderFrame.regions[1].alpha == 1)
+assert(find(CharacterHeadSlot, "b") == 0 and CharacterAmmoSlot.socket.alpha == 1 and CharacterHeadSlot.IconBorder.alpha == 1 and CharacterHeadSlot.BorderFrame.regions[1].alpha == 1)
 assert(plain(first) and plain(second) and original(head) and original(value) and original(more) and stats.Border.alpha == 1)
 second:SetChecked(true)
 acquired[stats.ScrollBox]({}, more, {}, false)
@@ -341,12 +351,12 @@ db.quest, db.ring, db.crest, db.slots, db.tabs, db.stats = true, true, true, tru
 for _, off in ipairs({function() part:ApplyTheme({textures={}}) end, function() part:SetEnabled(false) end}) do
     part:SetEnabled(true)
     part:ApplyTheme(theme)
-    assert(metal(CharacterFrame) == 0 and find(CharacterHeadSlot, "s") > 0 and themed(head) and framed(second, true))
+    assert(metal(CharacterFrame) == 0 and find(CharacterHeadSlot, "b") > 0 and themed(head) and framed(second, true))
     off()
     for _, host in ipairs({CharacterFrame, QuestFrame, GossipFrame, border, PlayerSpellsFrame, ProfessionsFrame, LegacySystemFrame, CollectionsJournal}) do
         assert(metal(host) == 8 and find(host, "p") + find(host, "f") + find(host, "r") + find(host, "c") + find(host, "w") + find(host, "m") == 0)
     end
-    assert(divider.alpha == 1 and CharacterHeadSlot.IconBorder.alpha == 1 and find(CharacterHeadSlot, "s") == 0)
+    assert(divider.alpha == 1 and CharacterHeadSlot.IconBorder.alpha == 1 and find(CharacterHeadSlot, "b") == 0)
     assert(plain(first) and plain(second) and original(head) and original(value) and original(more) and stats.ClassBackground.alpha == 1 and pet.Border.alpha == 1)
 end
 
@@ -605,4 +615,4 @@ for _, name in ipairs(made) do _G[name] = nil end
 CreateColor, ScrollUtil = kept.CreateColor, kept.ScrollUtil
 for k, v in pairs(kept) do _G[k] = v end
 hooksecurefunc = kept.hooksecurefunc
-for _, name in ipairs({"CharacterFrame", "QuestFrame", "GossipFrame", "WorldMapFrame", "PlayerSpellsFrame", "ProfessionsFrame", "LegacySystemFrame", "CollectionsJournal", "CharacterHeadSlot", "CharacterNeckSlot", "CharacterMainHandSlot", "QuestMapFrame", "CharacterStatsPaneScrollBox", "CharacterStatsPanePetScrollBox"}) do _G[name] = nil end
+for _, name in ipairs({"CharacterFrame", "QuestFrame", "GossipFrame", "WorldMapFrame", "PlayerSpellsFrame", "ProfessionsFrame", "LegacySystemFrame", "CollectionsJournal", "CharacterHeadSlot", "CharacterNeckSlot", "CharacterMainHandSlot", "CharacterAmmoSlot", "QuestMapFrame", "CharacterStatsPaneScrollBox", "CharacterStatsPanePetScrollBox"}) do _G[name] = nil end

@@ -4,7 +4,9 @@ local object = {}
 object.__index = object
 local function new(parent) return setmetatable({parent=parent, shown=true, level=4, w=20, h=20, alpha=1, art="game", coords={0, 1, 0, 1}, color={1, 1, 1, 1},
     grey=false, blend="BLEND", events={}, scripts={}, made={}}, object) end
-for name in ("EnableMouse SetAllPoints ClearAllPoints SetPoint"):gmatch("%S+") do object[name] = function() end end
+for name in ("EnableMouse SetAllPoints ClearAllPoints"):gmatch("%S+") do object[name] = function() end end
+function object:SetPoint(...) self.point = {...} end
+function object:GetScale() return self.scale or 1 end
 function object:CreateTexture() local t = new(self); self.made[#self.made + 1] = t; return t end
 object.CreateFontString = object.CreateTexture
 function object:SetScript(name, fn) self.scripts[name] = fn end
@@ -43,7 +45,7 @@ function object:SetDrawLayer(...) self.layer = {...} end
 function object:AddMaskTexture(v) assert(not self.mask, "masked twice") self.mask = v end
 
 local kept, frames = {}, {}
-local names = {"CreateFrame", "hooksecurefunc", "ComboFrame", "TotemFrame", "PlayerFrame", "C_Item"}
+local names = {"CreateFrame", "hooksecurefunc", "ComboFrame", "TargetFrame", "TotemFrame", "PlayerFrame", "C_Item"}
 for _, name in ipairs(names) do kept[name] = _G[name] end
 CreateFrame = function(kind, _, parent) local f = new(parent); f.kind = kind; frames[#frames + 1] = f; return f end
 hooksecurefunc = function(target, method, hook)
@@ -54,7 +56,7 @@ local part, ns = nil, {Components={}, Neutral={}}
 function ns.Components:Register(p) part = p end
 function ns:RunOutOfCombat(_, fn) fn() end
 function ns:Readable(v) return v ~= c.secret end
-ComboFrame, TotemFrame, PlayerFrame, C_Item = nil, nil, nil, nil
+ComboFrame, TargetFrame, TotemFrame, PlayerFrame, C_Item = nil, nil, nil, nil, nil
 for _, file in ipairs({"Util", "Resources"}) do assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", ns) end
 local db = {}
 for key, value in pairs(part.defaults) do db[key] = value end
@@ -81,7 +83,7 @@ local MEDIA = "Interface\\AddOns\\PythonUI\\Media\\Resources\\"
 local function there(path) local f = assert(io.open((path:gsub("Interface\\AddOns\\", ""):gsub("\\", "/")), "rb"), path) f:close() end
 part:ApplyTheme(theme, "ROGUE", "SUBTLETY")
 local p = points[4]
-assert(p.IconUncharged.path == MEDIA .. "Point_ROGUE_SUBTLETY.tga" and p.IconUncharged.coords[1] == 0 and p.IconUncharged.w == 32)
+assert(p.IconUncharged.path == MEDIA .. "Point_ROGUE_SUBTLETY.tga" and p.IconUncharged.coords[1] == 0 and p.IconUncharged.w == 29)
 assert(p.IconUncharged.alpha == 0 and points[1].IconUncharged.alpha == 1, "the game fades the points")
 assert(p.BGInactive.coords[1] == .5 and p.BGActive.coords[1] == .5 and p.BGGlow.blend == "ADD" and p.BGShadow.alpha == 0)
 assert(p.SlashFBUncharged.grey and p.SlashFBUncharged.color[1] == .9)
@@ -103,6 +105,20 @@ for _, name in ipairs({"BGActive", "BGInactive", "BGGlow", "IconUncharged", "FXU
     assert(t.art == "game" and t.path == nil and t.w == 20 and t.blend == "BLEND", name)
 end
 assert(p.BGShadow.alpha == 1 and not p.SlashFBUncharged.grey and p.SlashFBUncharged.color[1] == 1)
+db.points = true
+
+-- A row above the name of the target, in the size the game's own small points would not have
+TargetFrame = new()
+function ComboFrame:LayoutPointsCircle() for i = 1, 5 do points[i].point = {"CENTER", self, "CENTER", i, i} end end
+ComboFrame.maxComboPoints = 5
+for i = 1, 5 do points[i].scale = .5 end
+part:SetEnabled(true)
+assert(p.IconUncharged.w == 58 and points[5].point[2] == TargetFrame and points[5].point[4] == 2 * (70 - 48) and points[1].point[4] == 2 * (70 + 48))
+assert(points[3].point[4] == 140 and points[3].point[5] == -14, "the middle one stands in the middle")
+ComboFrame:LayoutPointsCircle() assert(points[5].point[2] == TargetFrame, "the game places them again all the time")
+TargetFrame.buffsOnTop = true ComboFrame:LayoutPointsCircle() assert(points[3].point[5] == -176)
+db.points = false part:SetEnabled(true) assert(points[5].point[2] == ComboFrame, "back on the arc of the game")
+ComboFrame:LayoutPointsCircle() assert(points[5].point[2] == ComboFrame)
 db.points = true
 
 -- Totems: rings in the order of the game's slots, painted again whenever the game updates them
@@ -143,6 +159,7 @@ for class, specs in pairs(dofile_ns.Classes) do
     local keys = {"DEFAULT"}
     for _, spec in ipairs(specs) do keys[#keys + 1] = spec.key end
     for _, key in ipairs(keys) do
+        if key ~= "DEFAULT" then there(MEDIA .. "Cast_" .. class .. "_" .. key .. ".tga") end
         there(MEDIA .. "Power_" .. class .. "_" .. key .. ".tga")
         if class == "ROGUE" or class == "DRUID" or class == "WARLOCK" then there(MEDIA .. "Point_" .. class .. "_" .. key .. ".tga") end
     end

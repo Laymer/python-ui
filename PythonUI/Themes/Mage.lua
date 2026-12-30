@@ -4,13 +4,13 @@ local _, ns = ...
 ns.Themes:Register("MAGE", "ARCANE", {
     name = "Arcane",
     colors = {
-        primary = { 0.490, 0.282, 0.784, 1 },
-        secondary = { 0.847, 0.737, 0.447, 1 },
-        accent = { 1.000, 0.612, 1.000, 1 },
-        text = { 0.965, 0.925, 1.000, 1 },
-        glow = { 0.878, 0.486, 1.000, 1 },
+        primary = { 0.353, 0.173, 0.706, 1 },
+        secondary = { 0.549, 0.502, 0.690, 1 },
+        accent = { 0.863, 0.549, 1.000, 1 },
+        text = { 0.973, 0.941, 1.000, 1 },
+        glow = { 0.863, 0.549, 1.000, 1 },
     },
-    style = { smoke = 0.56, speed = 1.5, sway = 0.8, low = 0.32, high = 0.78, seconds = 1.5, sigils = true, motes = true, add = true },
+    style = { smoke = 0.92, speed = 0.72, sway = .5, low = 0.31, high = 0.75, seconds = 1.5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\ButtonBackdrop.tga",
@@ -38,19 +38,21 @@ ns.Themes:Register("MAGE", "ARCANE", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\PortraitSmall.tga",
     },
 })
 
 ns.Themes:Register("MAGE", "FIRE", {
     name = "Fire",
     colors = {
-        primary = { 1.000, 0.478, 0.071, 1 },
-        secondary = { 0.227, 0.157, 0.125, 1 },
-        accent = { 1.000, 0.847, 0.290, 1 },
-        text = { 1.000, 0.945, 0.863, 1 },
-        glow = { 1.000, 0.541, 0.110, 1 },
+        primary = { 0.722, 0.196, 0.063, 1 },
+        secondary = { 0.722, 0.518, 0.157, 1 },
+        accent = { 1.000, 0.604, 0.173, 1 },
+        text = { 1.000, 0.949, 0.871, 1 },
+        glow = { 0.941, 0.439, 0.094, 1 },
     },
-    style = { smoke = 0.9, speed = 0.7, sway = 1.8, low = 0.48, high = 0.76, seconds = 0.3, sigils = false, motes = false, add = false },
+    style = { smoke = 0.88, speed = 0.63, sway = .9, low = 0.5, high = 0.8, seconds = 0.3, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\ButtonBackdrop.tga",
@@ -78,19 +80,21 @@ ns.Themes:Register("MAGE", "FIRE", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\PortraitSmall.tga",
     },
 })
 
 ns.Themes:Register("MAGE", "FROST", {
     name = "Frost",
     colors = {
-        primary = { 0.706, 0.886, 0.980, 1 },
-        secondary = { 0.122, 0.251, 0.463, 1 },
-        accent = { 0.910, 0.988, 1.000, 1 },
+        primary = { 0.227, 0.471, 0.690, 1 },
+        secondary = { 0.439, 0.533, 0.659, 1 },
+        accent = { 0.612, 0.878, 1.000, 1 },
         text = { 0.941, 0.980, 1.000, 1 },
-        glow = { 0.659, 0.925, 1.000, 1 },
+        glow = { 0.392, 0.722, 0.941, 1 },
     },
-    style = { smoke = 0.73, speed = 0.3, sway = 0.3, low = 0.38, high = 0.53, seconds = 6, sigils = false, motes = false, add = false },
+    style = { smoke = 1.01, speed = 0.5, sway = .5, low = 0.4, high = 0.55, seconds = 6, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\ButtonBackdrop.tga",
@@ -118,6 +122,8 @@ ns.Themes:Register("MAGE", "FROST", {
         windowCrest = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\WindowCrest.tga",
         windowWrap = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\WindowWrap.tga",
         slotFrame = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\SlotFrame.tga",
+        minimapCrest = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\MinimapCrest.tga",
+        portraitSmall = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\PortraitSmall.tga",
     },
 })
 
@@ -130,7 +136,7 @@ ns.Themes:Register("MAGE", "DEFAULT", {
         text = { 0.925, 0.976, 0.992, 1 },
         glow = { 0.247, 0.780, 0.922, 1 },
     },
-    style = { smoke = 0.45, speed = 1.0, sway = 0.8, low = 0.35, high = 0.5, seconds = 4, sigils = true, motes = false, add = true },
+    style = { smoke = 0.45, speed = 1.0, sway = 0.8, low = 0.35, high = 0.5, seconds = 4, sigils = false, motes = false, add = false },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Default\\ButtonBackdrop.tga",

@@ -1,7 +1,7 @@
 -- Components "party", "pet" and "targetOfTarget": the small unit frames of the game in the art of whoever is in
--- them. A style (Slim, Medium, Full) sets the switches for ring, emblem, smoke, glow and movement, and each of
+-- them. A style (Slim, Medium, Full) sets the switches for ring, emblem, smoke and movement, and each of
 -- them can be changed afterwards. Everything lies behind Blizzard's frame, so its red warning, the role icons,
--- buffs and texts stay as they are. Dead or offline: gray, without glow and movement.
+-- buffs and texts stay as they are. Dead or offline: gray, without movement.
 local _, ns = ...
 local Skin, UnitArt = ns.Skin, ns.UnitArt
 local Yes = Skin.Yes
@@ -14,11 +14,11 @@ local SIZE = 0.63
 local PARTY = { x = 23, y = -24.6, size = SIZE, small = true, bars = { left = 28, top = -4.1, right = 121.9, bottom = -42.3 } }
 local OTHER = { x = 22.5, y = -23.2, size = SIZE, small = true, bars = { left = 27, top = -2.4, right = 120.9, bottom = -40.8 } }
 
--- size: of ring and smoke, halo: of the glow compared with them, light: strength of the glow, border: thickness
+-- size: of ring and smoke, halo: of the flash compared with them, border: thickness
 local LOOKS = {
-	slim = { size = 1, halo = 1, light = 0.6, border = 1 },
-	medium = { size = 1, halo = 1.12, light = 0.6, border = 1 },
-	full = { size = 1, halo = 1, light = 1, border = 1.08 },
+	slim = { size = 1, halo = 1, border = 1 },
+	medium = { size = 1, halo = 1.12, border = 1 },
+	full = { size = 1, halo = 1, border = 1.08 },
 }
 local BESIDE_PETS = 0.88   -- rings and smoke are smaller while the game shows the pets of the group
 local LOOK_AGAIN = 0.2     -- seconds. The game sends no events for the target of a target
@@ -27,24 +27,23 @@ local LOOK_AGAIN = 0.2     -- seconds. The game sends no events for the target o
 local EXAMPLES = { { "WARRIOR", "PROTECTION" }, { "PRIEST", "HOLY" }, { "MAGE", "FROST" }, { "ROGUE", "SUBTLETY" } }
 
 local PRESETS = {
-	slim = { ring = false, emblem = false, smoke = false, glow = true, motion = true },
-	medium = { ring = true, emblem = true, smoke = false, glow = true, motion = true },
-	full = { ring = true, emblem = true, smoke = true, glow = true, motion = true },
+	slim = { ring = false, emblem = false, smoke = false, motion = true },
+	medium = { ring = true, emblem = true, smoke = false, motion = true },
+	full = { ring = true, emblem = true, smoke = true, motion = true },
 }
 
 local function Defaults()
-	local defaults = { enabled = true, scale = 1, style = "slim", ring = false, emblem = false, smoke = false, glow = true, motion = true }
+	local defaults = { enabled = true, scale = 1, style = "slim", ring = false, emblem = false, smoke = false, motion = true }
 	return defaults -- a table of its own for each part
 end
 
 local function Options(first)
 	local options = {
-		{ key = "style", label = "Style", type = "select", presets = PRESETS, tooltip = "Sets the five switches below.",
+		{ key = "style", label = "Style", type = "select", presets = PRESETS, tooltip = "Sets the four switches below.",
 			choices = { { value = "slim", label = "Slim" }, { value = "medium", label = "Medium" }, { value = "full", label = "Full" } } },
 		{ key = "ring", label = "Ornaments around the portrait", type = "toggle" },
 		{ key = "emblem", label = "Emblem at the end of the bars", type = "toggle" },
 		{ key = "smoke", label = "Smoke", type = "toggle" },
-		{ key = "glow", label = "Glow behind the portrait", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
 	}
 	if first then table.insert(options, 1, first) end
@@ -73,14 +72,14 @@ function Small:Update(force)
 	local theme, gray, hidden
 	if part.enabled then theme, gray, hidden = self.choose() end
 	gray = gray and true or false
-	local shown = Skin.Texture(theme, "portraitRing") ~= nil
+	local shown = Skin.Has(theme, "portraitRing") ~= nil
 	local crowded = part.crowded and part.db.style ~= "slim" or false
 	if shown and (force or self.dressed or theme ~= self.theme or gray ~= self.gray or crowded ~= self.crowded) then
 		self.theme, self.gray, self.crowded, self.dressed = theme, gray, crowded, false
 		local db, look = part.db, LOOKS[part.db.style]
 		art:Paint(theme, {
-			bars = true, ornament = db.ring, emblem = db.emblem, smoke = db.smoke, glow = db.glow and not gray,
-			motion = db.motion and not gray, gray = gray, light = look.light, halo = look.halo, border = look.border,
+			bars = true, ornament = db.ring, emblem = db.emblem, smoke = db.smoke,
+			motion = db.motion and not gray, gray = gray, halo = look.halo, border = look.border,
 		}, look.size * part.scale * (crowded and BESIDE_PETS or 1))
 	elseif not shown then
 		self.theme = nil

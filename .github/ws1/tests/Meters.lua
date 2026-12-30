@@ -15,6 +15,8 @@ function object:CreateTexture() local t = new(self); self.textures[#self.texture
 function object:CreateAnimationGroup() local g = new(self); self.groups = self.groups or {}; table.insert(self.groups, g); return g end
 function object:RegisterEvent(event) self.events = self.events or {}; self.events[event] = true end
 function object:RegisterUnitEvent(event, unit) self.events = self.events or {}; self.events[event] = unit end
+function object:CreateMaskTexture() self.masks = (self.masks or 0) + 1 return new() end
+function object:AddMaskTexture() self.masked = (self.masked or 0) + 1 end
 function object:CreateAnimation() return new(self) end
 function object:Play() self.playing = true end
 function object:Stop() self.playing = false end
@@ -239,7 +241,7 @@ local function look()
     return dress, emblem, outline
 end
 
--- The light is steady. It flashes only while a creature is attacking the player.
+-- There is no steady light. It flashes only while a creature is attacking the player.
 local status
 UnitThreatSituation = function(unit) assert(unit == "player"); return status end
 local function flashing()

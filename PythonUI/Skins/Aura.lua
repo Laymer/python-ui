@@ -9,6 +9,7 @@
 --   aura.frame            our own frame: anchor it, its rectangle is the outline
 --   aura:Paint(theme, { motion = true, plate = true, flanks = true, ground = true })
 --       ground: the edging brings its dark ground along, as on the main bar. smoke = false: none
+--   aura:Dress(class)     after Paint: the art of a class that the game keeps secret
 --   aura:SetScale(scale)     thicker or thinner art, the rectangle stays
 --   Aura.Overhang(border, scale)   how much further out the rectangle must then lie, so that the hollow
 --       frame covers no more of what is inside
@@ -284,6 +285,14 @@ function Aura:Paint(theme, options)
 		end
 	end or nil)
 	self:Fit()
+end
+
+-- After Paint: the pictures of a class that the game hides, see UnitThemes.lua
+function Aura:Dress(class)
+	local draw = ns.HiddenArt
+	for _, texture in ipairs(self.border and self.border.pieces or {}) do draw(texture, class, "FrameBorder") end
+	for _, texture in ipairs(self.flanks or {}) do draw(texture, class, "MinimapFlanks") end
+	for _, piece in ipairs(self.smoke.pieces) do draw(piece.texture, class, "BarSmoke", "REPEAT", "CLAMP") end
 end
 
 function Aura.Overhang(border, scale)

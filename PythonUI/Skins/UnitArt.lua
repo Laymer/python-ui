@@ -11,6 +11,7 @@
 --   art:Paint(theme, { bars =, ornament =, smoke =, motion = }, scale)
 --       small frames also: emblem (as ornament, for the end of the bars), glow = false, light and halo
 --       (strength and size of the glow, 1), border (thickness, 1), gray (dead or offline)
+--   art:Dress(class)       after Paint: the art of a class that the game keeps secret
 --   art:SetBottom(y)       another lower end of the frame around the bars, nil: as in place.bars
 --   art:Resize(scale)      without the frame around the bars, which always fits
 --   art:Glow(file, dragon, pad)    the light in the shape of a dragon: a picture that is larger than the
@@ -160,6 +161,15 @@ function UnitArt:Resize(scale)
 			texture:SetSize(size, size)
 		end
 	end
+end
+
+-- After Paint: the pictures and the color of a class that the game hides, see UnitThemes.lua
+function UnitArt:Dress(class)
+	ns.HiddenArt(self.ring, class, "PortraitRing")
+	for _, texture in ipairs(self.smoke) do ns.HiddenArt(texture, class, "MinimapSmoke") end
+	ns.HiddenColor(self.halo, class)
+	ns.HiddenColor(self.sparks, class)
+	self.bars:Dress(class)
 end
 
 function UnitArt:Paint(theme, options, scale)

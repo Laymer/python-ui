@@ -53,7 +53,7 @@ VEN=(.2,.32,.6,.55); AMB=(.05,.14,.75,.6); FEL=(.24,.38,.55,.5); FIRE=(0,.14,.8,
 L=dict(
  ROGUE_ASSASSINATION=(VEN,[drop('#90f020','#f0ffc0')],[M(1,140,186,24,0,36,2.6,0,5.4,.95),M(1,167,204,26,0,34,2.6,2.7,5.4,.95),M(1,202,182,24,0,38,2.6,5.2,5.4,.95),G(100,0,146,150,5,1,2,.4)]),
  ROGUE_COMBAT=(AMB,[star('#ffc040','#fff4c0')],[M(1,163,199,30,0,0,1.5,0,6,.95,40),M(1,184,221,34,0,0,1.5,2,6,.95,40),M(1,206,201,28,0,0,1.5,4,6,.95,40),M(1,184,96,30,0,0,1.5,5.6,6,.8,40)]),
- ROGUE_SUBTLETY=(RED,[puff('#181014',3,1.5),puff('#5c1014',5,1)],[M(1,140,185,76,-10,-44,7,0,1,.75,20,0),M(2,224,190,72,8,-46,7,2.6,1,.7,-20,0),M(1,184,70,70,6,-34,7,4.4,1,.7,15,0),M(1,196,215,80,14,-26,7,5.6,1,.65,-15,0)]),
+ ROGUE_SUBTLETY=(RED,[puff('#181014',3,1.5),puff('#5c1014',5,1),feather('#1c1b28','#7c1018')],[M(3,196,196,26,-22,34,6,1,7,.9,-120,0),M(3,150,176,22,-26,56,7,6.5,6,.9,140,0),M(1,140,185,76,-10,-44,7,0,1,.75,20,0),M(2,224,190,72,8,-46,7,2.6,1,.7,-20,0),M(1,184,70,70,6,-34,7,4.4,1,.7,15,0),M(1,196,215,80,14,-26,7,5.6,1,.65,-15,0)]),
  DRUID_BALANCE=(ICE,[star('#a8c0ff')],[M(1,123,182,46,0,0,3,0,5,.8,20),M(1,101,68,26,0,0,3,2,5,.85,20),M(1,222,184,30,0,0,3,4,5,.85,20),M(1,232,74,22,0,0,3,5.6,5,.85,20)]),
  DRUID_FERAL=(AMB,[puff('#8c7c68',7,.6),puff('#6c5c50',9,.6)],[M(1,140,222,84,34,-6,8,0,0,.5,0,0),M(2,214,226,84,-34,-8,8,3.6,0,.5,0,0),G(180,46,38,42,4,0,4,.7),G(136,154,80,80,4,4,4,.5)]),
  DRUID_RESTORATION=(FEL,[leaf('#38b468','#b8f0b0'),mote('#58f0a8',r=4)],[M(1,112,104,22,16,84,7,0,2,.95,150,0),M(1,206,106,20,-20,88,7.6,3,2,.95,-170,0),M(1,160,100,18,26,96,7,6,2,.95,140,0),M(2,132,150,22,10,-34,6,1.5,2,.7),M(2,196,158,20,-10,-36,6,5,2,.7)]),
@@ -89,7 +89,7 @@ def glow(caps,sel):
     im=np.dstack([C,A]); q=im.reshape(128,2,128,2,4); al=q[...,3:]; o=al.mean((1,3)); return np.dstack([(q[...,:3]*al).sum((1,3))/np.maximum(al.sum((1,3)),1e-6),o])*255
 SOLID={'drop','puff','leaf','feather','flake','ring','soul','ember'} # things that move. Lights (mote, star, streak, the glow of the figure) are not used: the user wants no glow
 KIND={k:[n for n in v] for k,v in {
- 'ROGUE_ASSASSINATION':['drop'],'ROGUE_SUBTLETY':['puff','puff'],'DRUID_FERAL':['puff','puff'],'DRUID_RESTORATION':['leaf','mote'],'MAGE_FIRE':['ember'],'MAGE_FROST':['flake'],'PRIEST_SHADOW':['mote','puff'],'PALADIN_RETRIBUTION':['feather'],
+ 'ROGUE_ASSASSINATION':['drop'],'ROGUE_SUBTLETY':['puff','puff','feather'],'DRUID_FERAL':['puff','puff'],'DRUID_RESTORATION':['leaf','mote'],'MAGE_FIRE':['ember'],'MAGE_FROST':['flake'],'PRIEST_SHADOW':['mote','puff'],'PALADIN_RETRIBUTION':['feather'],
  'WARLOCK_AFFLICTION':['soul'],'WARLOCK_DEMONOLOGY':['ember'],'SHAMAN_ELEMENTAL':['puff'],'SHAMAN_RESTORATION':['ring','drop'],'WARRIOR_FURY':['ember','mote']}.items()}
 def living(spec,caps):
     sel,motifs,layers=L[spec]; layers=[dict(l,add=0) for l in layers if l['cell'] and KIND.get(spec,['mote']*4)[l['cell']-1] in SOLID]; im=np.zeros((128,256,4)); 

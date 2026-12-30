@@ -16,7 +16,7 @@ The addon wraps the main action bar, and every bar stacked on it, in themed art 
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.9.0 release notes](docs/release/1.9.0.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.9.1 release notes](docs/release/1.9.1.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
@@ -43,7 +43,8 @@ For manual installation, close WoW and copy the **PythonUI** directory into `_fo
 - When a battleground ends, the **Match Summary** shows your honor, kills, deaths, damage and healing, and your place in the team. It can be moved. See [examples](tools/art/preview/W_summary.jpg).
 - The **Dungeon Window** opens in dungeons and raids with the time of the run, the bosses, deaths, and the items from this dungeon that your gear list recommends and you do not have yet. `/pythonui dungeon` shows [an example](tools/art/preview/Y_dungeon.jpg).
 - The **Run Summary** opens at the end of a dungeon with the time, bosses, deaths, experience, gold and your best time. The XP page lists your last ten dungeons. The **Ready List** tells you on the way in about damaged gear, missing buffs, little ammunition or full bags. See [both](tools/art/preview/Z_run.jpg).
-- The **Skills** page shows your professions with a bar each, how far it is until the limit can be raised, and what you gather in a session. See [three specs](tools/art/preview/ZA_professions.jpg).
+- The **Skills** page shows your professions with a bar each, how far it is until the limit can be raised, craft cooldowns, crafts that bring gold at the prices of your realm, and what you gather in a session. See [three specs](tools/art/preview/ZB_crafts.jpg).
+- Short notes tell you about little food, water, ammunition or reagents when you leave town, about full bags, and about crafts that are ready again.
 - The PvP page counts honor per hour, kills and the way to your next PvP rank, and lists your last ten battlegrounds.
 - The **Battleground Window** opens in Warsong Gulch, Arathi Basin, Alterac Valley and the Darkspear Islands with the owners of all bases, flags, timers and who wins when. Drag it by its title. `/pythonui battle` shows [an example](tools/art/preview/U_battlegrounds.jpg), and its settings page has a switch for each battleground and each kind of timer. `/pythonui record` writes down one match for each map to check the timers, without names of players or chat.
 - The Quests page shows the stop of a leveling route for your race and level, the next one, other zones and dungeons that fit. See [the new pages and the art on the screen](tools/art/preview/T_gold_quests_hud.jpg).

@@ -76,16 +76,18 @@ local function buffs()
     return L.readyBuffs:format(more > 0 and L.andMore:format(text, more) or text), pictures
 end
 
-local function ammo()
+-- Also for Supplies.lua
+function List.Ammo(limit)
     if select(2, UnitClass("player")) ~= "HUNTER" or read(UnitUsesAmmo, "player") ~= true or not GetInventoryItemTexture then return end
     local ok, picture = pcall(GetInventoryItemTexture, "player", INVSLOT_AMMO or 0)
     if not ok or not ns:Readable(picture) then return end
     if not picture then return L.readyNoAmmo, { AMMO } end
     local left = count(read(GetInventoryItemCount, "player", INVSLOT_AMMO or 0))
-    if left and left < db.arrows then return L.readyAmmo:format(left), { picture } end
+    if left and left < limit then return L.readyAmmo:format(left), { picture } end
 end
 
-local function bags()
+-- Also for Supplies.lua. nil: the game does not tell
+function List.Free()
     if not (C_Container and C_Container.GetContainerNumFreeSlots) then return end
     local free = 0
     for bag = 0, BAGS do
@@ -94,7 +96,14 @@ local function bags()
         if not slots or not ns:Readable(family) then return end
         if family == nil or family == 0 then free = free + slots end -- not a quiver or a bag for herbs
     end
-    if free < db.slots then return free == 0 and L.readyFull or L.readyBags:format(free), { BAG } end
+    return free
+end
+
+local function ammo() return List.Ammo(db.arrows) end
+
+local function bags()
+    local free = List.Free()
+    if free and free < db.slots then return free == 0 and L.readyFull or L.readyBags:format(free), { BAG } end
 end
 
 local CHECKS = { { "gear", gear }, { "buffs", buffs }, { "ammo", ammo }, { "bags", bags } }

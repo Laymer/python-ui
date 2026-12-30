@@ -122,7 +122,7 @@ assert(not holds(ns.Profiles:Capture(), "gained"))
 -- Switches
 ns.Components:Set("professions", "gather", false) c:flush()
 assert(not G.panel.shown) loot(2447) assert(session().gained == 0)
-ns.Components:Set("professions", "skills", false) c:flush() assert(says(L.dungeonEmpty))
+ns.Components:Set("professions", "gold", false) ns.Components:Set("professions", "skills", false) c:flush() assert(says(L.dungeonEmpty))
 ns.Components:Set("professions", "skills", true) ns.Components:Set("professions", "gather", true) c:flush() assert(G.panel.shown)
 ns.Components:Set("professions", "enabled", false) c:flush() assert(says(L.skillsOff) and not G.panel.shown)
 loot(2447) assert(session().gained == 0)

@@ -16,7 +16,7 @@ The addon wraps the main action bar, and every bar stacked on it, in themed art 
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.8.0 release notes](docs/release/1.8.0.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.8.1 release notes](docs/release/1.8.1.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
@@ -41,6 +41,7 @@ For manual installation, close WoW and copy the **PythonUI** directory into `_fo
 - The cast bars of your target and focus wear the art of whoever is casting. **Target and Focus Cast Bars** in the settings has a switch for each. See [examples](tools/art/preview/V_enemy_cast_bars.jpg).
 - The scoreboard of battlegrounds, the end screen and the score at the top of the screen wear the art of your specialization. **PvP Scoreboard and Score** in the settings has a switch for each. See [examples](tools/art/preview/W_scoreboard.jpg).
 - When a battleground ends, the **Match Summary** shows your honor, kills, deaths, damage and healing, and your place in the team. It can be moved. See [examples](tools/art/preview/W_summary.jpg).
+- The **Dungeon Window** opens in dungeons and raids with the time of the run, the bosses, deaths, and the items from this dungeon that your gear list recommends and you do not have yet. `/pythonui dungeon` shows [an example](tools/art/preview/Y_dungeon.jpg).
 - The PvP page counts honor per hour, kills and the way to your next PvP rank, and lists your last ten battlegrounds.
 - The **Battleground Window** opens in Warsong Gulch, Arathi Basin, Alterac Valley and the Darkspear Islands with the owners of all bases, flags, timers and who wins when. Drag it by its title. `/pythonui battle` shows [an example](tools/art/preview/U_battlegrounds.jpg), and its settings page has a switch for each battleground and each kind of timer. `/pythonui record` writes down one match for each map to check the timers, without names of players or chat.
 - The Quests page shows the stop of a leveling route for your race and level, the next one, other zones and dungeons that fit. See [the new pages and the art on the screen](tools/art/preview/T_gold_quests_hud.jpg).

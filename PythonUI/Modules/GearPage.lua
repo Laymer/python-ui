@@ -17,6 +17,7 @@ local PLACES = {
     waist = { 6 }, legs = { 7 }, feet = { 8 }, ring1 = { 11, 12 }, ring2 = { 12, 11 }, trinket1 = { 13, 14 },
     trinket2 = { 14, 13 }, main = { 16 }, off = { 17 }, two = { 16 }, ranged = { 18 },
 }
+gear.PLACES = PLACES
 local STAGES = { "first", "last" }
 local SOURCES = {
     pve = { first = "https://www.method.gg/wow-forever/class-guides", last = "https://wowtbc.gg/warcraftforever/bis-list/" },

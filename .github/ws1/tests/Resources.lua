@@ -115,9 +115,9 @@ ComboFrame.maxComboPoints = 5
 for i = 1, 5 do points[i].scale = .5 end
 part:SetEnabled(true)
 assert(p.IconUncharged.w == 52 and points[5].point[2] == TargetFrame and points[5].point[4] == 2 * 38 and points[1].point[4] == 2 * (38 + 4 * 18))
-assert(math.abs(points[3].point[5] + 2 * 11.2) < .01, "they stand on the frame")
+assert(math.abs(points[3].point[5] + 2 * 9.7) < .01, "they stand on the frame")
 part:ApplyTheme(theme, "ROGUE", "COMBAT") assert(points[1].point[4] == 2 * (38 + 4 * 21), "coins are wider") part:ApplyTheme(theme, "ROGUE", "SUBTLETY")
-part:SetScale(1.5) assert(points[5].point[4] == 2 * (38 + 6.5) and math.abs(points[3].point[5] - 2 * (-21.5 + 15.45)) < .01) part:SetScale(1)
+part:SetScale(1.5) assert(points[5].point[4] == 2 * (38 + 6.5) and math.abs(points[3].point[5] - 2 * (-20 + 15.45)) < .01) part:SetScale(1)
 ComboFrame:LayoutPointsCircle() assert(points[5].point[2] == TargetFrame, "the game places them again all the time")
 TargetFrame.buffsOnTop = true ComboFrame:LayoutPointsCircle() assert(points[3].point[5] == -292, 'below the cast bar')
 TargetFrame.haveToT = true TargetFrame.spellbar:AdjustPosition() assert(points[3].point[5] == -216, 'the cast bar has moved down')

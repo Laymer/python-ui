@@ -8,14 +8,14 @@ local Yes = Skin.Yes
 
 -- Both are 232 x 100, from the same template. Everything fits Blizzard's metal frame, measured on
 -- the screen: its ring has the center 181.25, -50 and the radius 32.5. That is not the center of the portrait picture in TargetFrame.xml.
--- The box around name, health and mana reaches from 19, -25 to the ring and down to -73.5.
+-- The metal around name, health and mana reaches from 21, -23.5 to the ring and down to -71.6; the border ends right at it.
 local PLACE = {
 	x = 181.25, y = -50, size = 58 / 60, mirrored = true,
-	bars = { left = 16.8, top = -22.6, right = 170, bottom = -75.3 },
+	bars = { left = 18.6, top = -21.1, right = 170, bottom = -74 },
 }
 
 -- The smallest creatures ("minus") have no mana bar: name and health end 20 units higher.
-local SMALL_BOTTOM = -55.3
+local SMALL_BOTTOM = -54
 
 -- The game hangs the target of target below the portrait, where our ornaments are. There is no room further down
 -- (buffs, cast bar), so it goes to the lower right of them. Units of the target frame, from its upper left corner.

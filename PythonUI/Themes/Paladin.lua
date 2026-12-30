@@ -10,7 +10,7 @@ ns.Themes:Register("PALADIN", "HOLY", {
         text = { 1.000, 0.980, 0.965, 1 },
         glow = { 0.957, 0.737, 0.533, 1 },
     },
-    style = { smoke = 1.01, speed = 0.27, sway = .4, low = 0.36, high = 0.68, seconds = 4.5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 0.27, sway = 0.4, pulse = "breath", beat = 5, low = 0.36, high = 0.68, seconds = 4.5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Holy\\ButtonBackdrop.tga",
@@ -52,7 +52,7 @@ ns.Themes:Register("PALADIN", "PROTECTION", {
         text = { 0.965, 0.980, 1.000, 1 },
         glow = { 0.361, 0.612, 0.910, 1 },
     },
-    style = { smoke = 1.01, speed = 0.23, sway = .1, low = 0.45, high = 0.55, seconds = 5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 0.23, sway = 0.3, pulse = "breath", beat = 6, low = 0.45, high = 0.55, seconds = 5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Protection\\ButtonBackdrop.tga",
@@ -94,7 +94,7 @@ ns.Themes:Register("PALADIN", "RETRIBUTION", {
         text = { 1.000, 0.973, 0.925, 1 },
         glow = { 0.941, 0.549, 0.188, 1 },
     },
-    style = { smoke = 1.01, speed = 0.72, sway = .7, low = 0.38, high = 0.76, seconds = 1.2, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 0.72, sway = 0.7, pulse = "flicker", beat = 3.4, low = 0.38, high = 0.76, seconds = 1.2, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Paladin\\Retribution\\ButtonBackdrop.tga",

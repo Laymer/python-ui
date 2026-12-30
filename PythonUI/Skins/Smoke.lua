@@ -1,12 +1,15 @@
--- Smoke that flows clockwise around a rectangle in two layers.
+-- The design of a specialization around a rectangle in two layers: smoke, leaves, runes. It stays where it is, sways a
+-- little and comes and goes in the rhythm of the specialization. Behind the action bars also a light that beats with it.
 --
---   local smoke = ns.Smoke.New(frame)     frame: one of our own, its size is the outline
+--   local smoke = ns.Smoke.New(frame, glow)   frame: one of our own, its size is the outline. glow: with the light
+--   smoke:SetGlow(r, g, b)                its color
 --   smoke:Place(width, height, scale)     fits the strips around the outline
 --   smoke.outside = true                  none of it lies inside the outline, where text may be
 --   smoke:SetTexture(path)                a theme's barSmoke
 --   smoke:SetStyle(style)                 strength and movement, see Skin.Style
 --   smoke:SetCalm(part)                   1: full strength, less: fainter, as in a fight
 --   smoke:SetVeil(alpha)                  0: gone, for as long as the borders are hidden
+--   smoke.still = true                    it does not move: all of it at full strength
 --   smoke:Draw(time)                      seconds
 --
 --   local ring = ns.Smoke.NewRing(frame, behind, over)   the same around a circle in the middle of the frame, with
@@ -19,7 +22,7 @@ Smoke.__index = Smoke
 ns.Smoke = Smoke
 
 Smoke.OPACITY = 0.62       -- of all smoke: bars, frames, minimap and portrait
-Smoke.opacity, Smoke.speed, Smoke.sway = Smoke.OPACITY, 1, 1 -- of one piece of smoke, see SetStyle
+Smoke.opacity, Smoke.sway = Smoke.OPACITY, 1 -- of one piece of smoke, see SetStyle
 
 local PX = 2.2            -- texture pixels per unit (tools/art/pyart/wrap.py)
 -- Smoke: two rows in one texture, seamless along the bar. Units, seconds.
@@ -28,10 +31,13 @@ local SMOKE_OUT, SMOKE_IN = 36, 8 -- how far it reaches away from the bar, and b
 local SMOKE_ENDS = 26     -- how far a strip reaches around the corner while it fades out
 local SMOKE = {
 	-- body behind the art
-	{ row = 0, layer = "BACKGROUND", speed = 11, sway = 7, swayTime = 7.3, billow = 1.6, billowTime = 5.1 },
+	{ row = 0, layer = "BACKGROUND", sway = 5, swayTime = 7.3, billow = 1.6, billowTime = 5.1 },
 	-- wisps over the back layer
-	{ row = 1, layer = "ARTWORK", speed = 21, sway = 13, swayTime = 5.7, billow = 2.2, billowTime = 3.9 },
+	{ row = 1, layer = "ARTWORK", sway = 8, swayTime = 5.7, billow = 2.2, billowTime = 3.9 },
 }
+local LIGHT = { row = 0, layer = "BACKGROUND", sub = 1, light = true, sway = 0, swayTime = 7, billow = 0, billowTime = 5 }
+local LIGHT_FILE, LIGHT_LOW, LIGHT_HIGH = "Interface\\AddOns\\PythonUI\\Media\\Shared\\BarGlow.tga", 0.25, 1 -- of its strength, between two beats and at one
+local DESIGN_LOW, STORM_LOW = 0.6, 0.25 -- the same for the designs, and for lightning
 local GUARD = 6 / 256     -- empty border of each row, room for the billowing
 
 -- The outline is followed clockwise. from, to: position along an edge.
@@ -56,15 +62,20 @@ local EDGES = {
 	},
 }
 
-function Smoke.New(frame)
+local PLAIN, LIT = { SMOKE[1], SMOKE[2] }, { SMOKE[1], SMOKE[2], LIGHT }
+
+function Smoke.New(frame, glow)
 	local pieces = {}
-	for _, style in ipairs(SMOKE) do
+	for _, style in ipairs(glow and LIT or PLAIN) do
 		for edge = 1, 4 do
 			for part = 1, 3 do
 				pieces[#pieces + 1] = {
-					texture = frame:CreateTexture(nil, style.layer, nil, 0),
+					texture = frame:CreateTexture(nil, style.layer, nil, style.sub or 0),
 					style = style, edge = EDGES[edge], number = edge, part = part,
+					first = CreateColor(1, 1, 1, 1), last = CreateColor(1, 1, 1, 1), -- reused, see Fade
+					level = style.light and LIGHT_LOW or 1, -- how bright it is just now
 				}
+				if style.light then pieces[#pieces].texture:SetTexture(LIGHT_FILE, "REPEAT", "CLAMP") end
 			end
 		end
 	end
@@ -72,9 +83,11 @@ function Smoke.New(frame)
 end
 
 local function Fade(piece, opacity)
+	opacity = opacity * piece.level
 	local from, to = piece.part == 1 and 0 or opacity, piece.part == 3 and 0 or opacity
 	if piece.edge.flipped then from, to = to, from end
-	piece.texture:SetGradient(piece.edge.gradient, CreateColor(1, 1, 1, from), CreateColor(1, 1, 1, to))
+	piece.first.a, piece.last.a = from, to
+	piece.texture:SetGradient(piece.edge.gradient, piece.first, piece.last)
 end
 
 function Smoke:Place(width, height, scale)
@@ -102,11 +115,22 @@ function Smoke:Place(width, height, scale)
 end
 
 function Smoke:SetTexture(path)
-	for _, piece in ipairs(self.pieces) do piece.texture:SetTexture(path, "REPEAT", "CLAMP") end
+	for _, piece in ipairs(self.pieces) do
+		if not piece.style.light then piece.texture:SetTexture(path, "REPEAT", "CLAMP") end
+	end
+end
+
+function Smoke:SetGlow(r, g, b)
+	for _, piece in ipairs(self.pieces) do
+		if piece.style.light then
+			for _, color in ipairs({ piece.first, piece.last }) do color.r, color.g, color.b = r, g, b end
+			Fade(piece, self.opacity)
+		end
+	end
 end
 
 function Smoke:SetStyle(style)
-	self.strength, self.speed, self.sway = Smoke.OPACITY * style.smoke, style.speed, style.sway
+	self.strength, self.sway, self.pulse, self.beat = Smoke.OPACITY * style.smoke, style.sway, style.pulse, style.beat
 	self.opacity = self.strength * (self.calm or 1) * (self.veil or 1)
 	for _, piece in ipairs(self.pieces) do
 		piece.texture:SetBlendMode(style.add and "ADD" or "BLEND")
@@ -130,23 +154,56 @@ function Smoke:Hide()
 end
 
 local TAU = 2 * math.pi
-local sin = math.sin
+local sin, exp, floor, min = math.sin, math.exp, math.floor, math.min
 local us, vs = { 0, 0, 0, 0 }, { 0, 0, 0, 0 } -- reused: this runs all the time and must not make garbage
+
+-- How bright it is at this time, 0 to 1. pulse: "breath" slow and even, "heart" two beats and a rest, "flicker" uneven
+-- like fire, "storm" two flashes that fade.
+local function Beat(pulse, beat, time)
+	local at = time / beat % 1
+	if pulse == "heart" then
+		local a, b = (at - 0.14) / 0.09, (at - 0.38) / 0.13
+		return min(1, exp(-a * a) + 0.75 * exp(-b * b))
+	elseif pulse == "flicker" then
+		return 0.5 + 0.28 * sin(TAU * time / beat) + 0.14 * sin(TAU * time / (beat * 0.41) + 1) + 0.08 * sin(TAU * time / (beat * 0.17) + 2)
+	elseif pulse == "storm" then
+		return min(1, exp(-at * 7) + (at > 0.16 and 0.7 * exp(-(at - 0.16) * 5) or 0))
+	end
+	return 0.5 - 0.5 * math.cos(TAU * at)
+end
+
+-- Every flash of lightning is at another place.
+local function Spot(pulse, beat, row, time)
+	return pulse == "storm" and row == 1 and floor(time / beat) * 0.382 % 1 or 0
+end
+
+local function Strength(style, pulse, light)
+	if style.light then return LIGHT_LOW + (LIGHT_HIGH - LIGHT_LOW) * light end
+	if style.row == 0 then return 1 end
+	local low = pulse == "storm" and STORM_LOW or DESIGN_LOW
+	return low + (1 - low) * min(1, light)
+end
 
 function Smoke:Draw(time)
 	if self.opacity <= 0 then return end -- hidden together with the borders
-	local pieces, speed, sway = self.pieces, self.speed, self.sway
+	local pieces, sway, pulse, beat = self.pieces, self.sway, self.pulse, self.beat or 5
+	local light = self.still and 1 or Beat(pulse, beat, time)
 	for i = 1, #pieces do
 		local piece = pieces[i]
 		if piece.used then
 			local style = piece.style
-			local shift = (time * style.speed * speed / SMOKE_PERIOD) % 1
+			if style.row == 1 or style.light then
+				piece.level = Strength(style, pulse, light)
+				Fade(piece, self.opacity)
+			end
+			local shift = Spot(pulse, beat, style.row, time)
 			local phase = piece.number * 1.7
 			-- Outer end leans over and back, the whole strip swells a little.
 			local lean = style.sway * sway / SMOKE_PERIOD * sin(TAU * time / style.swayTime + phase)
 			local swell = style.billow * PX / 256 * sin(TAU * time / style.billowTime + phase)
 			local top = style.row / 2 + GUARD + swell
 			local bottom = (style.row + 1) / 2 - GUARD + swell
+			if style.light then top, bottom = 0, 1 end
 			local from, to = piece.from - shift, piece.to - shift
 			us[1], us[2], us[3], us[4] = from - lean, from, to - lean, to
 			vs[1], vs[2], vs[3], vs[4] = top, bottom, top, bottom
@@ -205,20 +262,23 @@ function Ring:SetTexture(path)
 end
 
 function Ring:SetStyle(style)
-	self.speed, self.sway = style.speed, style.sway
+	self.sway, self.pulse, self.beat = style.sway, style.pulse, style.beat
+	self.alpha = math.min(1, Smoke.OPACITY * style.smoke * BOLD)
 	for _, piece in ipairs(self.pieces) do
 		piece.texture:SetBlendMode(style.add and "ADD" or "BLEND")
-		piece.texture:SetAlpha(math.min(1, Smoke.OPACITY * style.smoke * BOLD))
+		piece.texture:SetAlpha(self.alpha)
 	end
 end
 
 function Ring:Draw(time)
 	if not self.shown then return end
-	local pieces, speed, sway = self.pieces, self.speed, self.sway
+	local pieces, sway, pulse, beat = self.pieces, self.sway, self.pulse, self.beat or 5
+	local alpha = self.alpha * Strength(SMOKE[2], pulse, self.still and 1 or Beat(pulse, beat, time))
 	for i = 1, #pieces do
 		local piece = pieces[i]
 		local style = piece.style
-		local shift = (time * style.speed * speed / SMOKE_PERIOD) % 1
+		if style.row == 1 then piece.texture:SetAlpha(alpha) end
+		local shift = Spot(pulse, beat, style.row, time)
 		local lean = style.sway * sway / SMOKE_PERIOD * sin(TAU * time / style.swayTime)
 		local from, to = piece.from - shift, piece.to - shift
 		local top, bottom = style.row / 2 + GUARD, (style.row + 1) / 2 - GUARD

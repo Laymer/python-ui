@@ -10,7 +10,7 @@ ns.Themes:Register("MAGE", "ARCANE", {
         text = { 0.973, 0.941, 1.000, 1 },
         glow = { 0.863, 0.549, 1.000, 1 },
     },
-    style = { smoke = 0.92, speed = 0.72, sway = .5, low = 0.31, high = 0.75, seconds = 1.5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.15, speed = 0.72, sway = 0.5, pulse = "breath", beat = 3.2, low = 0.31, high = 0.75, seconds = 1.5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Arcane\\ButtonBackdrop.tga",
@@ -52,7 +52,7 @@ ns.Themes:Register("MAGE", "FIRE", {
         text = { 1.000, 0.949, 0.871, 1 },
         glow = { 0.941, 0.439, 0.094, 1 },
     },
-    style = { smoke = 0.88, speed = 0.63, sway = .9, low = 0.5, high = 0.8, seconds = 0.3, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.1, speed = 0.63, sway = 1.2, pulse = "flicker", beat = 2.6, low = 0.5, high = 0.8, seconds = 0.3, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Fire\\ButtonBackdrop.tga",
@@ -94,7 +94,7 @@ ns.Themes:Register("MAGE", "FROST", {
         text = { 0.941, 0.980, 1.000, 1 },
         glow = { 0.392, 0.722, 0.941, 1 },
     },
-    style = { smoke = 1.01, speed = 0.5, sway = .5, low = 0.4, high = 0.55, seconds = 6, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 0.5, sway = 0.5, pulse = "breath", beat = 6, low = 0.4, high = 0.55, seconds = 6, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Mage\\Frost\\ButtonBackdrop.tga",

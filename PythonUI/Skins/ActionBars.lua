@@ -35,7 +35,7 @@ local ActionBars = {
 		{ key = "wrap", label = "Wraparound art on the main bar and bars stacked on it", type = "toggle" },
 		{ key = "sideArt", label = "Border and smoke around side bars and other bars", type = "toggle" },
 		{ key = "hideGround", label = "Remove the solid background behind the buttons", type = "toggle" },
-		{ key = "motion", label = "Moving smoke", type = "toggle" },
+		{ key = "motion", label = "Pulsing light behind the bars", type = "toggle" },
 		{ key = "calm", label = "Calm the art around the bars in combat", type = "toggle" },
 		{ key = "gamepad", label = "Themed controller bars", type = "toggle" },
 		{ key = "endCaps", label = "Themed end caps", type = "toggle" },

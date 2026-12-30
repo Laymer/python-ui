@@ -27,11 +27,11 @@ function object:SetTexCoord(...) self.coords = {...} end
 function object:SetTexture(path, mode) self.path, self.wrapMode = path, mode end
 function object:SetBlendMode() end
 function object:SetVertexColor(r) self.light = r end
-function object:SetGradient(way, from, to) self.fade = {way, from[4], to[4]} end
+function object:SetGradient(way, from, to) self.fade, self.tone = {way, from.a, to.a}, from.r end
 
 local frames, originalFrame, originalColor = {}, CreateFrame, CreateColor
 CreateFrame = function(_, _, parent) local f = new(parent); frames[#frames+1] = f; return f end
-CreateColor = function(...) return {...} end
+CreateColor = function(r, g, b, a) return {r=r, g=g, b=b, a=a} end
 local ns = {}
 assert(loadfile("PythonUI/Skins/Util.lua"))("PythonUI", ns)
 assert(loadfile("PythonUI/Skins/Smoke.lua"))("PythonUI", ns)
@@ -122,7 +122,37 @@ for step = 1, 200 do
         assert(low >= 0 and high <= 1 and (high <= 0.5 or low >= 0.5), low .. " " .. high)
     end
 end
-for i, t in ipairs(smoke) do assert(t.coords[1] ~= before[i]) end
+for i, t in ipairs(smoke) do assert(math.abs(t.coords[1] - before[i]) < .1, "it stays where it is") end
+-- The light behind the bars beats, the designs with it, and the body stays as it is. Without movement: all of it steady.
+do
+    local lit = {}
+    for _, t in ipairs(frame.textures) do if t.shown and t.path and t.path:find("BarGlow") then lit[#lit+1] = t end end
+    assert(#lit * 2 == #smoke and lit[1].wrapMode == "REPEAT")
+    local bare = ns.Smoke.New(new(), true)
+    bare:SetTexture("s") bare:SetGlow(.3, .4, .5) bare:Place(562, 147, 1)
+    local function peak(layer, light)
+        local v = 0
+        for _, p in ipairs(bare.pieces) do
+            if p.used and p.texture.layer == layer and (p.style.light or false) == light then v = math.max(v, p.texture.fade[2], p.texture.fade[3]) end
+        end
+        return v
+    end
+    for _, pulse in ipairs({"breath", "heart", "flicker", "storm"}) do
+        bare:SetStyle({smoke=1, speed=1, sway=1, pulse=pulse, beat=4})
+        local low, high, least, most, body = 9, 0, 9, 0, nil
+        for i = 0, 400 do
+            bare:Draw(i / 20)
+            local a, b, c = peak("BACKGROUND", true), peak("ARTWORK", false), peak("BACKGROUND", false)
+            low, high, least, most = math.min(low, a), math.max(high, a), math.min(least, b), math.max(most, b)
+            assert(not body or near(body, c)) body = c
+        end
+        assert(high <= ns.Smoke.OPACITY and high > low * 1.6 and most > least * 1.15 and least > 0, pulse)
+    end
+    assert(bare.pieces[#bare.pieces].texture.tone == .3)
+    bare.still = true
+    bare:Draw(1) local one = peak("BACKGROUND", true) bare:Draw(2.7) assert(near(one, peak("BACKGROUND", true)) and one > .4)
+    bare:SetVeil(0) assert(peak("BACKGROUND", true) == 0) bare:SetVeil(1)
+end
 -- At most 30 pictures per second, whatever the frame rate, and no garbage.
 do
 	local old, drawn = ns.Smoke.Draw, 0
@@ -130,9 +160,9 @@ do
 	for _ = 1, 200 do frame.scripts.OnUpdate(frame, 1 / 200) end
 	ns.Smoke.Draw = old
 	assert(drawn >= 28 and drawn <= 31, "smoke is drawn " .. drawn .. " times a second")
-	local texture = { SetTexCoord = function() end }
-	local piece = { texture = texture, used = true, number = 1, from = 0, to = 1,
-		style = { speed = 1, sway = 1, swayTime = 1, billow = 1, billowTime = 1, row = 0 }, edge = { order = { 1, 2, 3, 4 } } }
+	local texture = { SetTexCoord = function() end, SetGradient = function() end }
+	local piece = { texture = texture, used = true, number = 1, from = 0, to = 1, level = 1, first = {}, last = {},
+		style = { sway = 1, swayTime = 1, billow = 1, billowTime = 1, row = 1 }, edge = { order = { 1, 2, 3, 4 } } }
 	local bare = setmetatable({ pieces = { piece, piece, piece } }, ns.Smoke)
 	bare:Draw(0)
 	collectgarbage() collectgarbage("stop")

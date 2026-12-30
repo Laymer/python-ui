@@ -1,5 +1,5 @@
 -- Art that wraps around the main action bar and every bar stacked against it: a back
--- and a front layer, two end pieces and smoke that flows around the outline. Everything
+-- and a front layer, two end pieces and a pulsing light with a design around the outline. Everything
 -- lies below the buttons, so it never covers an icon.
 --
 --   BarWrap.Layout(bar, container, scale)   creates the frame, out of combat only
@@ -285,7 +285,7 @@ function BarWrap.Layout(bar, container, artScale)
 	frame:EnableMouse(false)
 	Skin.ToGround(frame)
 	frame:Hide()
-	wrap = { frame = frame, back = {}, front = {}, caps = {}, smoke = ns.Smoke.New(frame) }
+	wrap = { frame = frame, back = {}, front = {}, caps = {}, smoke = ns.Smoke.New(frame, true) }
 	for side = 1, 2 do
 		wrap.caps[side] = frame:CreateTexture(nil, "OVERLAY")
 		if ns.Living then ns.Living.Attach(wrap.caps[side], "OVERLAY", 1, side == 2) end
@@ -397,6 +397,8 @@ function BarWrap.Paint(theme, db)
 		for _, texture in ipairs(wrap.caps) do texture:SetTexture(paint.caps) end
 		wrap.smoke:SetTexture(paint.smoke)
 		wrap.smoke:SetStyle(Skin.Style(theme))
+		wrap.smoke:SetGlow(Skin.Color(theme, "glow"))
+		wrap.smoke.still = not moving
 		if wrap.width then PlaceCaps(wrap.width, wrap.height) end -- the player may have grown
 		UpdateCaps()
 	end

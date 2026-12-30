@@ -10,7 +10,7 @@ ns.Themes:Register("WARLOCK", "AFFLICTION", {
         text = { 0.937, 0.894, 0.988, 1 },
         glow = { 0.707, 0.492, 0.950, 1 },
     },
-    style = { smoke = 0.88, speed = 0.45, sway = 1.3, low = 0.25, high = 0.55, seconds = 3.5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.1, speed = 0.45, sway = 1.3, pulse = "breath", beat = 4.4, low = 0.25, high = 0.55, seconds = 3.5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Affliction\\ButtonBackdrop.tga",
@@ -52,7 +52,7 @@ ns.Themes:Register("WARLOCK", "DEMONOLOGY", {
         text = { 0.957, 0.988, 0.925, 1 },
         glow = { 0.376, 0.878, 0.125, 1 },
     },
-    style = { smoke = 0.84, speed = 0.68, sway = 1, low = 0.31, high = 0.67, seconds = 1.1, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.05, speed = 0.68, sway = 1.3, pulse = "flicker", beat = 3, low = 0.31, high = 0.67, seconds = 1.1, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Demonology\\ButtonBackdrop.tga",
@@ -94,7 +94,7 @@ ns.Themes:Register("WARLOCK", "DESTRUCTION", {
         text = { 1.000, 0.949, 0.910, 1 },
         glow = { 1.000, 0.392, 0.094, 1 },
     },
-    style = { smoke = 0.88, speed = 0.54, sway = 1.2, low = 0.4, high = 0.9, seconds = 0.6, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.1, speed = 0.54, sway = 1.2, pulse = "flicker", beat = 3.6, low = 0.4, high = 0.9, seconds = 0.6, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Warlock\\Destruction\\ButtonBackdrop.tga",

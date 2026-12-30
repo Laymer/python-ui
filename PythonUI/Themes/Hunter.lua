@@ -10,7 +10,7 @@ ns.Themes:Register("HUNTER", "BEASTMASTERY", {
         text = { 1.000, 0.957, 0.878, 1 },
         glow = { 1.000, 0.627, 0.125, 1 },
     },
-    style = { smoke = 1.01, speed = 0.41, sway = .2, low = 0.3, high = 0.6, seconds = 1.6, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 0.41, sway = 0.3, pulse = "heart", beat = 2.8, low = 0.3, high = 0.6, seconds = 1.6, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Beastmastery\\ButtonBackdrop.tga",
@@ -52,7 +52,7 @@ ns.Themes:Register("HUNTER", "MARKSMANSHIP", {
         text = { 0.957, 0.988, 0.957, 1 },
         glow = { 0.376, 0.800, 0.941, 1 },
     },
-    style = { smoke = 1.01, speed = 1.17, sway = .2, low = 0.25, high = 0.4, seconds = 3, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 1.17, sway = 0.2, pulse = "breath", beat = 4, low = 0.25, high = 0.4, seconds = 3, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Marksmanship\\ButtonBackdrop.tga",
@@ -94,7 +94,7 @@ ns.Themes:Register("HUNTER", "SURVIVAL", {
         text = { 0.984, 0.965, 0.894, 1 },
         glow = { 0.659, 0.910, 0.157, 1 },
     },
-    style = { smoke = 1.01, speed = 0.45, sway = .9, low = 0.35, high = 0.5, seconds = 4, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 0.45, sway = 0.9, pulse = "breath", beat = 5.5, low = 0.35, high = 0.5, seconds = 4, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Hunter\\Survival\\ButtonBackdrop.tga",

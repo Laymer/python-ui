@@ -10,7 +10,7 @@ ns.Themes:Register("SHAMAN", "ELEMENTAL", {
         text = { 0.941, 0.973, 1.000, 1 },
         glow = { 0.314, 0.627, 1.000, 1 },
     },
-    style = { smoke = 1.01, speed = 0.99, sway = .3, low = 0.23, high = 0.81, seconds = 0.2, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 0.99, sway = 0.3, pulse = "storm", beat = 2.7, low = 0.23, high = 0.81, seconds = 0.2, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Elemental\\ButtonBackdrop.tga",
@@ -52,7 +52,7 @@ ns.Themes:Register("SHAMAN", "ENHANCEMENT", {
         text = { 0.984, 0.957, 0.910, 1 },
         glow = { 0.220, 0.863, 0.878, 1 },
     },
-    style = { smoke = 1.01, speed = 1.08, sway = .7, low = 0.28, high = 0.65, seconds = 0.9, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 1.08, sway = 0.7, pulse = "flicker", beat = 4, low = 0.28, high = 0.65, seconds = 0.9, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Enhancement\\ButtonBackdrop.tga",
@@ -94,7 +94,7 @@ ns.Themes:Register("SHAMAN", "RESTORATION", {
         text = { 0.941, 0.988, 0.988, 1 },
         glow = { 0.220, 0.863, 0.847, 1 },
     },
-    style = { smoke = 1.01, speed = 0.5, sway = .4, low = 0.34, high = 0.63, seconds = 3.2, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
+    style = { smoke = 1.26, speed = 0.5, sway = 0.4, pulse = "breath", beat = 4.6, low = 0.34, high = 0.63, seconds = 3.2, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {
         buttonBorder = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\ButtonBorder.tga",
         buttonBackdrop = "Interface\\AddOns\\PythonUI\\Media\\Shaman\\Restoration\\ButtonBackdrop.tga",

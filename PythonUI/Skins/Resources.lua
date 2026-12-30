@@ -12,7 +12,7 @@ local MEDIA = "Interface\\AddOns\\PythonUI\\Media\\Resources\\"
 -- the art of the ring. Ours stand on the upper edge of the frame. Units of the target frame, before the scale.
 local POINT, POINT_STEP = 26, 18 -- one half of a Point picture, and from one to the next
 local WIDE_STEP = { ROGUE_COMBAT = 21, DRUID_BALANCE = 22, ROGUE_ASSASSINATION = 19.5, ROGUE_DEFAULT = 19.5 }
-local ROW = { left = 38, base = -21.5, foot = 10.3 } -- middle of the first one, right of the corner; the edge; from the middle of a point to its lower end
+local ROW = { left = 38, base = -20, foot = 10.3 } -- middle of the first one, right of the corner; the edge; from the middle of a point to its lower end
 -- When the buffs of the target are above its frame, the row is below: the cast bar hangs there, too, and lower while there is a target of the target.
 local BELOW, BELOW_CAST = -108, -146
 local TOTEM = 44                 -- one quarter of Totems.tga around an icon of 22 units

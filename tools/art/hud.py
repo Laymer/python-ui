@@ -249,8 +249,8 @@ def combo(im, tid, x, y, full=3, most=5, Z=Z):
     """The row of combo points of Resources.lua. x, y: top left of TargetFrame."""
     a = resource(f'Point_{tid}')
     for i in range(most):
-        half = a[:, :64] if i < full else a[:, 64:]
-        paint(im, half, x + (70 + (i - (most - 1) / 2) * 24 - 14.5) * Z, y - 7.5 * Z, 29 * Z, 29 * Z)
+        half = a[:, :128] if i < full else a[:, 128:]
+        paint(im, half, x + (38 + i * dict(ROGUE_COMBAT=21, DRUID_BALANCE=22, ROGUE_ASSASSINATION=19.5, ROGUE_DEFAULT=19.5).get(tid, 18) - 13) * Z, y + (11.2 - 13) * Z, 26 * Z, 26 * Z)
 
 
 def target(im, tid, x, y, time=9, Z=Z, calm=False, rank=None):
@@ -522,8 +522,8 @@ def hud(tid, opened=False, size=(W, H), ui_scale=1, with_dragon=True, other='DRU
     if t.token in ('ROGUE', 'DRUID'):
         combo(im, tid, 290 * Z, 45 * Z, Z=Z)
     if t.token == 'WARLOCK':
-        a = resource(f'Point_{tid}')[:, :64]
-        paint(im, a, (43 + 208) * Z, (43 + 64) * Z, 40 * Z, 40 * Z)
+        a = resource(f'Point_{tid}')[:, :128]
+        paint(im, a, (43 + 213) * Z, (43 + 73) * Z, 30 * Z, 30 * Z)
     window(im, A, t, 4 * Z, 164 * Z, Z=Z)
     # main bars
     ox, oy = W / 2 - 281 * Z, H - 43 * Z

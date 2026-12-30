@@ -83,7 +83,7 @@ local MEDIA = "Interface\\AddOns\\PythonUI\\Media\\Resources\\"
 local function there(path) local f = assert(io.open((path:gsub("Interface\\AddOns\\", ""):gsub("\\", "/")), "rb"), path) f:close() end
 part:ApplyTheme(theme, "ROGUE", "SUBTLETY")
 local p = points[4]
-assert(p.IconUncharged.path == MEDIA .. "Point_ROGUE_SUBTLETY.tga" and p.IconUncharged.coords[1] == 0 and p.IconUncharged.w == 29)
+assert(p.IconUncharged.path == MEDIA .. "Point_ROGUE_SUBTLETY.tga" and p.IconUncharged.coords[1] == 0 and p.IconUncharged.w == 26)
 assert(p.IconUncharged.alpha == 0 and points[1].IconUncharged.alpha == 1, "the game fades the points")
 assert(p.BGInactive.coords[1] == .5 and p.BGActive.coords[1] == .5 and p.BGGlow.blend == "ADD" and p.BGShadow.alpha == 0)
 assert(p.SlashFBUncharged.grey and p.SlashFBUncharged.color[1] == .9)
@@ -109,14 +109,19 @@ db.points = true
 
 -- A row above the name of the target, in the size the game's own small points would not have
 TargetFrame = new()
+TargetFrame.spellbar = {AdjustPosition=function() end}
 function ComboFrame:LayoutPointsCircle() for i = 1, 5 do points[i].point = {"CENTER", self, "CENTER", i, i} end end
 ComboFrame.maxComboPoints = 5
 for i = 1, 5 do points[i].scale = .5 end
 part:SetEnabled(true)
-assert(p.IconUncharged.w == 58 and points[5].point[2] == TargetFrame and points[5].point[4] == 2 * (70 - 48) and points[1].point[4] == 2 * (70 + 48))
-assert(points[3].point[4] == 140 and points[3].point[5] == -14, "the middle one stands in the middle")
+assert(p.IconUncharged.w == 52 and points[5].point[2] == TargetFrame and points[5].point[4] == 2 * 38 and points[1].point[4] == 2 * (38 + 4 * 18))
+assert(math.abs(points[3].point[5] + 2 * 11.2) < .01, "they stand on the frame")
+part:ApplyTheme(theme, "ROGUE", "COMBAT") assert(points[1].point[4] == 2 * (38 + 4 * 21), "coins are wider") part:ApplyTheme(theme, "ROGUE", "SUBTLETY")
+part:SetScale(1.5) assert(points[5].point[4] == 2 * (38 + 6.5) and math.abs(points[3].point[5] - 2 * (-21.5 + 15.45)) < .01) part:SetScale(1)
 ComboFrame:LayoutPointsCircle() assert(points[5].point[2] == TargetFrame, "the game places them again all the time")
-TargetFrame.buffsOnTop = true ComboFrame:LayoutPointsCircle() assert(points[3].point[5] == -176)
+TargetFrame.buffsOnTop = true ComboFrame:LayoutPointsCircle() assert(points[3].point[5] == -292, 'below the cast bar')
+TargetFrame.haveToT = true TargetFrame.spellbar:AdjustPosition() assert(points[3].point[5] == -216, 'the cast bar has moved down')
+TargetFrame.buffsOnTop = nil
 db.points = false part:SetEnabled(true) assert(points[5].point[2] == ComboFrame, "back on the arc of the game")
 ComboFrame:LayoutPointsCircle() assert(points[5].point[2] == ComboFrame)
 db.points = true

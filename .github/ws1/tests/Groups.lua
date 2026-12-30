@@ -330,6 +330,42 @@ assert(on(FocusFrame).frame.shown and on(FocusFrame).ring.path == "PRIEST/HOLY" 
 units.focus = nil fire("PLAYER_FOCUS_CHANGED")
 assert(not on(FocusFrame).frame.shown and on(TargetFrame).frame.shown)
 
+-- The target of the target makes room for the ornaments, and goes back when they are off.
+do
+    local small, focus = TargetFrame.totFrame, FocusFrame.totFrame
+    local moves = 0
+    local function place(frame, host, x, y, scale)
+        frame.at = {"TOPRIGHT", host, "BOTTOMRIGHT", x, y}
+        frame.GetNumPoints = function() return 1 end
+        frame.GetPoint = function(self) return unpack(self.at) end
+        frame.SetPoint = function(self, ...) assert(not c.combat, "protected"); self.at = {...}; moves = moves + 1 end
+        frame.GetWidth, frame.GetScale = function() return 120 end, function() return scale end
+        host.GetWidth, host.GetHeight = function() return 232 end, function() return 100 end
+    end
+    local function at(frame, x, y) return math.abs(frame.at[4] - x) < .2 and math.abs(frame.at[5] - y) < .2 and frame.at[1] == "TOPRIGHT" and frame.at[3] == "BOTTOMRIGHT" end
+    local hooked
+    local before = hooksecurefunc
+    hooksecurefunc = function(on, name, fn) if name == "SetSmallSize" then hooked = fn end end
+    place(small, TargetFrame, 12, 10, 1)
+    start("targetFrame")
+    assert(at(small, 135, 22) and moves == 1, "left edge at 247, top at 78")
+    start("targetFrame") assert(moves == 1, "it is there already")
+    parts.targetFrame:SetScale(1.5) assert(at(small, 168.5, 22)) parts.targetFrame:SetScale(1)
+    saved.targetFrame.ornament = false start("targetFrame") assert(at(small, 12, 10))
+    saved.targetFrame.ornament = true start("targetFrame") assert(at(small, 135, 22))
+    saved.targetFrame.room = false start("targetFrame") assert(at(small, 12, 10))
+    saved.targetFrame.room = true
+    parts.targetFrame:SetEnabled(false) assert(at(small, 12, 10))
+    c.combat = true parts.targetFrame:SetEnabled(true) assert(at(small, 12, 10)) c.combat = false drain() assert(at(small, 135, 22))
+    small.at = {"CENTER", UIParent, "CENTER", 5, 5} moves = 0 start("targetFrame") assert(moves == 0 and small.at[4] == 5, "another addon")
+    -- The small focus frame: 0.75, and the frame below it 1.333 of that.
+    FocusFrame.smallSize = true
+    place(focus, FocusFrame, 20, 8, 1.333)
+    start("focusFrame") assert(at(focus, 120 + 15 / 1.333, 22 / 1.333))
+    saved.focusFrame.room = false start("focusFrame") assert(at(focus, 20, 8)) saved.focusFrame.room = true
+    FocusFrame.smallSize = nil hooksecurefunc = before
+end
+
 start("targetOfTarget")
 local tot = TargetFrame.totFrame
 units.targettarget = units.player

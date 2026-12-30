@@ -17,12 +17,18 @@ local PLACE = {
 -- The smallest creatures ("minus") have no mana bar: name and health end 20 units higher.
 local SMALL_BOTTOM = -55.3
 
+-- The game hangs the target of target below the portrait, where our ornaments are. There is no room further down
+-- (buffs, cast bar), so it goes to the lower right of them. Units of the target frame, from its upper left corner.
+-- We keep the game's own anchor and change only its distance: whatever the game sets later replaces ours.
+local BESIDE = { x = 247, y = -78, portrait = 67 } -- portrait: how far the art reaches from its middle
+local GAME = { [false] = { 12, 10 }, [true] = { 20, 8 } } -- TargetFrame.xml, FocusFrameMixin:SetSmallSize
+
 local RANKS = { rare = { 0.72, 0.84, 1 }, elite = { 1, 0.72, 0.2 }, boss = { 1, 0.14, 0.08 } }
 
 -- hostName: Blizzard's frame, unit: who is in it
 local function Create(Target, hostName, unit)
 	local layoutKey = Target.id .. ".layout"
-	Target.defaults = { enabled = true, scale = 1, monsters = true, dragon = true, ornament = true, bars = true, smoke = true, motion = true, aggro = true }
+	Target.defaults = { enabled = true, scale = 1, monsters = true, dragon = true, ornament = true, bars = true, smoke = true, motion = true, aggro = true, room = true }
 	Target.options = {
 		{ key = "monsters", label = "Art for creatures and NPCs, friendly ones too", type = "toggle" },
 		{ key = "dragon", label = "Dragon outline: silver rare, gold elite, red boss", type = "toggle" },
@@ -32,13 +38,15 @@ local function Create(Target, hostName, unit)
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
 		{ key = "aggro", label = "Flash when this player has aggro", type = "toggle",
 			tooltip = "In the color of that player's specialization, while a creature is attacking the player in this frame." },
+		{ key = "room", label = "Keep the target of target clear of the art", type = "toggle",
+			tooltip = "Moves the small frame to the lower right of the portrait. Off: where the game puts it." },
 	}
 
 	local db, host
 	local enabled, active = false, false
 	local artScale = 1
 	local art, painted
-	local dressed = false
+	local dressed, moved = false, false
 	local fit = 1
 
 	-- The same questions as Blizzard's GetBossPortraitFrameData, which chooses the dragon.
@@ -90,6 +98,24 @@ local function Create(Target, hostName, unit)
 		art.frame:SetShown(shown)
 	end
 
+	-- Out of combat only: the small frame is protected.
+	local function PlaceSmall()
+		local small = host and host.totFrame
+		if not (small and small.GetPoint) or small:GetNumPoints() ~= 1 then return end
+		local point, to, from, x, y = small:GetPoint(1)
+		if point ~= "TOPRIGHT" or from ~= "BOTTOMRIGHT" or to ~= host then return end -- another addon has moved it
+		local wantX, wantY = unpack(GAME[host.smallSize and true or false])
+		if active and db.room and db.ornament then
+			local scale, more = small:GetScale(), BESIDE.portrait * math.max(0, artScale - 1)
+			wantX = (BESIDE.x + more - host:GetWidth()) / scale + small:GetWidth()
+			wantY = (BESIDE.y + host:GetHeight()) / scale
+		elseif not moved then
+			return
+		end
+		moved = active and db.room and db.ornament or false
+		if math.abs(x - wantX) > 0.1 or math.abs(y - wantY) > 0.1 then small:SetPoint(point, to, from, wantX, wantY) end
+	end
+
 	local function Layout()
 		host = _G[hostName]
 		active = enabled and host ~= nil and host.TargetFrameContainer ~= nil
@@ -104,7 +130,11 @@ local function Create(Target, hostName, unit)
 			for _, method in ipairs({ "CheckClassification", "CheckFaction" }) do
 				if type(host[method]) == "function" then hooksecurefunc(host, method, Update) end
 			end
+			if type(host.SetSmallSize) == "function" then -- the focus frame, when its size changes in the Edit Mode
+				hooksecurefunc(host, "SetSmallSize", function() ns:RunOutOfCombat(layoutKey .. ".small", PlaceSmall) end)
+			end
 		end
+		PlaceSmall()
 		painted = nil
 		Update()
 	end

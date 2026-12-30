@@ -290,8 +290,8 @@ def wrap(text, name, width, Z=Z):
     return [l for l in lines if l]
 
 
-PAGES = ('StatPriority', 'PvpPage', 'GoldPage', 'XpPage', 'GearPage', 'EnchantPage', 'QuestPage')
-TABS = ('PvE', 'PvP', 'Gold', 'XP', 'Gear', 'Enchants', 'Quests')
+PAGES = ('StatPriority', 'PvpPage', 'GoldPage', 'XpPage', 'GearPage', 'EnchantPage', 'QuestPage', 'ProfessionPage')
+TABS = ('PvE', 'PvP', 'Gold', 'XP', 'Gear', 'Enchants', 'Quests', 'Skills')
 TAB_ROW = 47              # height of the two rows of tabs with their gaps
 
 
@@ -312,7 +312,19 @@ function ns:Money(v) local g, s = math.floor(v / 10000), math.floor(v / 100) % 1
 ns.Themes = {GetActive=function() return ns.theme end}
 C_MajorFactions = {GetMajorFactionProgressionInfo=function() return {renownLevel=4, renownReputationEarned=1900, renownLevelThreshold=4000, maxLevel=14} end}
 UnitXP, UnitXPMax, GetXPExhaustion = function() return 21400 end, function() return 48600 end, function() return 9200 end
-ns.character = {xp={time=2530, gained=18900, kills={310, 295, 330}, running=true}, honor={time=2530, gained=4180, kills=61, points=2300, running=true},
+GetProfessions = function() return 1, 2, 5, 4, 3 end
+GetProfessionInfo = function(i)
+    local s = ({{"Mining", 143, 150}, {"Blacksmithing", 118, 150}, {"Cooking", 75, 75}, {"Fishing", 212, 225}, {"First Aid", 88, 150}})[i]
+    return s[1], "icon", s[2], s[3], 1, 0, i
+end
+local goods = {[2447]={9, "Peacebloom", 10}, [2450]={9, "Briarthorn", 25}, [2770]={7, "Copper Ore", 5}, [2771]={7, "Tin Ore", 25}, [2835]={7, "Rough Stone", 2}, [774]={11, "Malachite", 7}, [2592]={5, "Wool Cloth", 33}}
+if ns.drawn == "ProfessionPage" then C_Item = {GetItemInfoInstant=function(id) return id, "", "", "", 1, 7, goods[id][1] end,
+    GetItemInfo=function(id) return goods[id][2], nil, nil, nil, nil, nil, nil, nil, nil, nil, goods[id][3] end} end
+if ns.Professions then
+    ns.Professions:OnInitialize({skills=true, gather=true, note=true})
+    ns.Professions:SetEnabled(true)
+end
+ns.character = {gather={time=1730, gained=121, running=true, items={[2447]=14, [2450]=9, [2770]=38, [2771]=17, [2835]=22, [774]=4, [2592]=17}}, xp={time=2530, gained=18900, kills={310, 295, 330}, running=true}, honor={time=2530, gained=4180, kills=61, points=2300, running=true},
     matches={{map="wsg", result="won", honor=812, kills=23, deaths=4, seconds=1150}, {map="av", result="lost", honor=640, kills=31, deaths=7, seconds=1630}, {map="ds", result="won", honor=905, kills=19, deaths=5, seconds=940}}, gold={session={time=2530, coins=214300, items=163200, zones={}, running=true}, history={
     {zone="Tanaris", time=3700, coins=300000, items=190000}, {zone="Un'Goro Crater", time=5400, coins=310000, items=260000}, {zone="Felwood", time=1900, coins=60000, items=90000}}}}
 '''
@@ -324,15 +336,16 @@ def stats(t, page=0, Z=Z, level=60):
     items = rt.eval('function(s, m) return assert(loadstring(s))(m) end')(STAT, lambda s, f, w: len(wrap(s, f, w, Z)) * (FONTS[f] + 2))
     rt.globals().UnitLevel = lambda *a: level
     ns = rt.table(Stats=rt.table(), slot=rt.table(override='AUTO', variants=rt.table()), state=rt.table(), Readable=lambda *a: True)
+    ns.Components = rt.table(Register=lambda *a: None)
     side = ('Alliance', 'NightElf') if t.token in ('PALADIN', 'DRUID', 'HUNTER') else ('Horde', 'Scourge')
     rt.globals().UnitFactionGroup = lambda *a: side[0]
     rt.globals().UnitRace = lambda *a: side
     ns.SpecWindow = rt.table(CONTENT=WINDOW - 2 * RIM, db=rt.table(gearMode='pve', gearStage='first', gearGoal=False), RegisterModule=lambda *a: None)
     load_ = rt.eval('function(s, n, ns) assert(loadstring(s, n))("PythonUI", ns) end')
     load_((ROOT / 'Core/Locale.lua').read_text('utf-8'), 'Locale', ns)
-    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'Data/Pvp', 'Data/Gold', 'Data/Gear', 'Data/Leveling', 'Data/Enchants', 'Data/Quests', 'StatPriority', 'Pages', 'GoldTracker', 'XpTracker', 'Battle', 'HonorTracker', 'GearPage', 'EnchantPage', 'QuestPage', 'GoldGoal'):
+    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'Data/Pvp', 'Data/Gold', 'Data/Gear', 'Data/Leveling', 'Data/Enchants', 'Data/Quests', 'StatPriority', 'Pages', 'GoldTracker', 'XpTracker', 'Battle', 'HonorTracker', 'GearPage', 'EnchantPage', 'QuestPage', 'GoldGoal', 'Runs', 'Gather', 'Professions'):
         load_((ROOT / f'Modules/{f}.lua').read_text('utf-8'), f, ns)
-    s = ns[PAGES[page]]
+    s, ns.drawn = ns[PAGES[page]], PAGES[page]
     colors = rt.table(**{k: rt.table(*(float(v) for v in (light(t) if k == 'accent' else rgb(t.colors[k]))), 1.0) for k in ('accent', 'text')})
     s.Create(s, rt.eval('CreateFrame()'))
     colors.glow = colors.accent
@@ -344,7 +357,7 @@ def stats(t, page=0, Z=Z, level=60):
             ns.slot.variants[t.key + ':60'] = e.variant
             break
     s.Refresh(s, t.token, t.key)
-    panel = {'XpPage': ns.XpTracker, 'PvpPage': ns.HonorTracker}.get(PAGES[page], ns.GoldTracker).panel
+    panel = {'XpPage': ns.XpTracker, 'PvpPage': ns.HonorTracker, 'ProfessionPage': ns.Gather}.get(PAGES[page], ns.GoldTracker).panel
     for q in items.values():
         if panel and q.parent is not None and rt.eval('rawequal')(q.parent, panel) and q.x is not None:
             q.shown = True  # its points count from the middle

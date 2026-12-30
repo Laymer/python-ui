@@ -62,10 +62,16 @@ end
 -- Only our own frame and pictures without protection: the target may change in combat.
 local function Update(item)
 	if not item.aura then return end
-	local theme = enabled and db[item.unit] and ns.UnitTheme(item.unit, { monsters = db.monsters, wait = true }) or nil
+	local theme, hidden
+	if enabled and db[item.unit] then theme, hidden = ns.UnitTheme(item.unit, { monsters = db.monsters, wait = true }) end
 	if not Skin.Texture(theme, "frameBorder") then return Plain(item) end
-	if theme == item.painted then return end
+	if theme == item.painted and not item.dressed and not Skin.IsSecret(hidden) then return end
+	item.dressed = false
 	item.aura:Paint(theme, { motion = db.motion, smoke = db.smoke, flanks = db.emblem })
+	if Skin.IsSecret(hidden) then
+		item.dressed = true
+		item.aura:Dress(hidden)
+	end
 	local r, g, b = Skin.Color(theme, "primary")
 	item.ground:SetColorTexture(0.03 + 0.05 * r, 0.03 + 0.05 * g, 0.03 + 0.05 * b, 0.88)
 	if not item.painted then

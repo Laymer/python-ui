@@ -323,7 +323,39 @@ db.monsters = true
 -- Nobody and unreadable players keep Blizzard's look. Oneself wears the own theme.
 target({}) assert(not frame.shown)
 target({guid="b", class="ROGUE", player=c.secret}) assert(not frame.shown)
-target({guid="b", class=c.secret, player=true}) assert(not frame.shown)
+-- An enemy in a battleground: the game hides the class, but draws with it. Only a texture may take such a text.
+do
+    local oldIs, known = issecretvalue, setmetatable({}, {__mode="k"})
+    local meta = {__eq=function() error("compared") end, __index=function() error("read") end, __len=function() error("read") end}
+    local function secret(text) local s = newproxy(true) local m = getmetatable(s) for k, v in pairs(meta) do m[k] = v end
+        m.__concat = function(a, b) return secret((known[a] or a) .. (known[b] or b)) end known[s] = text return s end
+    issecretvalue = function(v) return type(v) == "userdata" and known[v] ~= nil or oldIs(v) end
+    C_ClassColor = {GetClassColor=function(v) assert(known[v]); return {r=secret("r"), g=secret("g"), b=secret("b")} end}
+    c.combat = true
+    local function drawn(class)
+        local n, halo = 0
+        for _, f in ipairs(made) do for _, t in ipairs(f.textures) do
+            local path = known[t.path]
+            if path then assert(path:find("Media\\" .. class .. "\\Default\\%w+%.tga$"), path); n = n + 1 end
+            if f == frame and type(t.path) == "string" and t.path:find("Halo") then halo = t end
+        end end
+        return n, known[halo.color[1]]
+    end
+    local hidden = secret("SHAMAN")
+    target({guid=secret("guid"), class=hidden, player=true})
+    local n, light = drawn("SHAMAN")
+    assert(frame.shown and n >= 11 and light == "r", n) -- the ring, two smokes and the eight pieces of the border at least
+    target({guid=secret("guid"), class=secret("MAGE"), player=true})
+    assert(drawn("MAGE") == n)
+    -- Somebody else: nothing of it stays.
+    target({guid="wolf", kind=1, reaction=2, player=false, fight=true})
+    n, light = drawn("MAGE") assert(n == 0 and not light and look() == "Beast")
+    target({guid="b", class="ROGUE", player=true})
+    n, light = drawn("MAGE") assert(n == 0 and not light and ring().path == class[3].key)
+    -- A game that does not even draw with it: the plain look of an enemy, no error.
+    target({guid=c.secret, class=c.secret, player=true}) assert(frame.shown and look() == "Humanoid")
+    C_ClassColor, issecretvalue, c.combat = nil, oldIs, false
+end
 target({guid=c.secret, class="ROGUE", player=true}) assert(frame.shown and ring().path == "DEFAULT")
 target({guid="player1", class="ROGUE", player=true, own=true}) assert(frame.shown and ring().path == "own")
 rounds(3)

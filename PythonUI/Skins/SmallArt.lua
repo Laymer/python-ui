@@ -58,7 +58,7 @@ end
 local Small = {}
 Small.__index = Small
 
--- place: see UnitArt.lua. choose(): its theme (nil: keep Blizzard's look) and whether it is gray.
+-- place: see UnitArt.lua. choose(): its theme (nil: keep Blizzard's look), whether it is gray, and the class if the game hides it.
 -- unitOf(): whose aggro makes it flash, nil: nobody's. Out of combat only.
 local function NewSmall(host, place, part, choose, unitOf)
 	local self = setmetatable({ host = host, art = UnitArt.New(host, place), part = part, choose = choose, unitOf = unitOf }, Small)
@@ -70,13 +70,13 @@ end
 -- Textures of our own only: fine in combat. force: options have changed
 function Small:Update(force)
 	local part, art = self.part, self.art
-	local theme, gray
-	if part.enabled then theme, gray = self.choose() end
+	local theme, gray, hidden
+	if part.enabled then theme, gray, hidden = self.choose() end
 	gray = gray and true or false
 	local shown = Skin.Texture(theme, "portraitRing") ~= nil
 	local crowded = part.crowded and part.db.style ~= "slim" or false
-	if shown and (force or theme ~= self.theme or gray ~= self.gray or crowded ~= self.crowded) then
-		self.theme, self.gray, self.crowded = theme, gray, crowded
+	if shown and (force or self.dressed or theme ~= self.theme or gray ~= self.gray or crowded ~= self.crowded) then
+		self.theme, self.gray, self.crowded, self.dressed = theme, gray, crowded, false
 		local db, look = part.db, LOOKS[part.db.style]
 		art:Paint(theme, {
 			bars = true, ornament = db.ring, emblem = db.emblem, smoke = db.smoke, glow = db.glow and not gray,
@@ -84,6 +84,10 @@ function Small:Update(force)
 		}, look.size * part.scale * (crowded and BESIDE_PETS or 1))
 	elseif not shown then
 		self.theme = nil
+	end
+	if shown and Skin.IsSecret(hidden) then
+		self.dressed = true
+		art:Dress(hidden)
 	end
 	local unit = shown and not gray and part.db.aggro and self.unitOf and self.unitOf()
 	art:SetAlarm(unit and UnitArt.HasAggro(unit))
@@ -252,7 +256,8 @@ Create({ id = "targetOfTarget", title = "Target of Target" }, function(part)
 		local host, unit = one[1] and one[1].totFrame, one[2]
 		if host and not part.frames[host] then
 			local small = NewSmall(host, OTHER, part, function()
-				return ns.UnitTheme(unit, { monsters = true, wait = true }), Gone(unit)
+				local theme, hidden = ns.UnitTheme(unit, { monsters = true, wait = true })
+				return theme, Gone(unit), hidden
 			end)
 			part.frames[host] = small
 			-- A frame of its own, because the art hides where there is none. Runs only while the game shows its frame.

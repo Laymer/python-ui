@@ -205,6 +205,17 @@ assert(not visible((find(cast, "other"))) and cast.Border.alpha == 1 and cast.Te
 seen.target, seen.focus = theme, dress
 for _, fn in ipairs(watching) do fn() end
 assert(visible((find(cast, "frameBorder"))) and visible((find(second, "other"))))
+-- A class that the game hides is drawn anew for every enemy, and nothing of it stays.
+do
+    local old, hidden, drawn = ns.UnitTheme, nil, 0
+    ns.UnitTheme = function() return theme, hidden end
+    ns.HiddenArt = function(texture, class, file, wrap) assert(class == c.secret and (wrap == "REPEAT") == (file == "BarSmoke")); texture:SetTexture("hidden") drawn = drawn + 1 end
+    hidden = c.secret TargetFrame:CheckFaction() local first = drawn
+    assert(first >= 8 and find(cast, "hidden") and not find(cast, "frameBorder") and cast.Border.alpha == 0)
+    TargetFrame:CheckFaction() assert(drawn == 2 * first)
+    hidden = nil TargetFrame:CheckFaction() assert(drawn == 2 * first and not find(cast, "hidden") and visible((find(cast, "frameBorder"))))
+    ns.UnitTheme = old
+end
 -- Settings
 db.focus, db.emblem, db.smoke, db.monsters = false, false, false, false
 parts.targetCast:ApplyTheme(theme)

@@ -2,6 +2,9 @@
 -- game the look of their type (MonsterThemes.lua), with a light that tells friend from foe. Pets have none.
 --
 --   ns.UnitTheme(unit, { monsters = true, wait = true })   a theme, or nil: keep Blizzard's look
+--       A second value comes along where the game hides the class of a player, as with enemies in battlegrounds:
+--       that class, secret. Nobody may read it, but the game itself can draw with it, see ns.HiddenArt.
+--       The theme is then the plain look of an enemy, for whatever cannot be drawn that way.
 --       wait: also nil while the game is about to tell the specialization, so that no wrong art shows
 local _, ns = ...
 local Skin = ns.Skin
@@ -48,13 +51,30 @@ local function ThemeOfMonster(unit)
 	return Lit(kind == "HUMANOID" and looks.NEUTRAL or looks[kind], light)
 end
 
+-- Draws a picture of a class that only the game knows: a secret text can be put together and handed to a texture.
+-- If it cannot, the picture that is there stays.
+local MEDIA = "Interface\\AddOns\\PythonUI\\Media\\"
+local function Draw(texture, class, file, ...) texture:SetTexture(MEDIA .. class .. "\\Default\\" .. file .. ".tga", ...) end
+function ns.HiddenArt(texture, class, file, ...)
+	return (pcall(Draw, texture, class, file, ...))
+end
+
+local function Tint(texture, class)
+	local color = C_ClassColor.GetClassColor(class)
+	texture:SetVertexColor(color.r, color.g, color.b)
+end
+function ns.HiddenColor(texture, class)
+	return (pcall(Tint, texture, class))
+end
+
 function ns.UnitTheme(unit, options)
 	if not Yes(UnitExists(unit)) then return end
 	local player = UnitIsPlayer(unit)
 	if Skin.IsSecret(player) then return end
 	if not player then return options.monsters and ThemeOfMonster(unit) or nil end
 	local _, class = UnitClass(unit)
-	if Skin.IsSecret(class) or not ns.Classes[class] then return end
+	if Skin.IsSecret(class) then return ns.MonsterThemes.HUMANOID, class end
+	if not ns.Classes[class] then return end
 	local own = UnitIsUnit(unit, "player")
 	if not Skin.IsSecret(own) and own then return (ns.Themes:GetActive()) end
 	if options.wait and ns.Inspect:Pending(unit) then return end

@@ -38,6 +38,7 @@ local function Create(Target, hostName, unit)
 	local enabled, active = false, false
 	local artScale = 1
 	local art, painted
+	local dressed = false
 	local fit = 1
 
 	-- The same questions as Blizzard's GetBossPortraitFrameData, which chooses the dragon.
@@ -68,12 +69,17 @@ local function Create(Target, hostName, unit)
 	-- Textures of our own only: a new target may come in combat.
 	local function Update()
 		if not art then return end
-		local theme = active and ns.UnitTheme(unit, { monsters = db.monsters, wait = true }) or nil
+		local theme, hidden
+		if active then theme, hidden = ns.UnitTheme(unit, { monsters = db.monsters, wait = true }) end
 		local shown = Skin.Texture(theme, "portraitRing") ~= nil
-		if shown and theme ~= painted then
-			painted = theme
+		if shown and (theme ~= painted or dressed) then
+			painted, dressed = theme, false
 			art:Paint(theme, db, artScale)
 			fit = 1
+		end
+		if shown and Skin.IsSecret(hidden) then
+			dressed = true -- the next one may be of another class, or a creature
+			art:Dress(hidden)
 		end
 		if shown then
 			UpdateDragon()

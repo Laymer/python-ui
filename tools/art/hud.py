@@ -955,6 +955,52 @@ def run(out):
     p.save(out / 'run.png')
 
 
+def stun(im, A, t, cx, cy, size, wide, high, border, smoke_, side, Z, words=('Stunned', '4.2 seconds')):
+    """Combat.lua around the stun alert of the game, whose texts have 22 and 20 units. wide: None fits to the words."""
+    k = size * Z
+    fonts = [font('GameFontNormal', n * k / FONTS['GameFontNormal']) for n in (22, 20)]
+    length = max(f.getlength(s) for f, s in zip(fonts, words)) / k
+    w, h = (wide or length + 54 + 24) * k, high * k
+    x, y = cx - w / 2, cy - h / 2
+    aura(im, A, A['light'], x, y, w, h, smoke_, Z=k)
+    paint(im, A['windowPanel'], x, y, w, h, (.25, .35, .25, .65, .75, .35, .75, .65))
+    o = (30 - A['style'].get('rim', 0)) * border * k
+    nine(im, A['frameBorder'], 48, x - o, y - o, w + 2 * o, h + 2 * o, border * k)
+    for s in range(2):
+        paint(im, A['minimapFlanks'][:, s * 256:(s + 1) * 256], (x + w + 12 * k if s else x - 12 * k) - side * k / 2, cy - side * k / 2, side * k, side * k)
+    ix = cx - (6 + length) / 2 * k
+    paint(im, ability(9), ix - 24 * k, cy - 24 * k, 48 * k, 48 * k)
+    paint(im, A['buttonBorder'], ix - 29.5 * k, cy - 29.5 * k, 59 * k, 59 * k)
+    p = image(im)
+    d = ImageDraw.Draw(p)
+    for f, s, dy, col in zip(fonts, words, (-11, 12), ((255, 209, 0), 'white')):
+        px = cx + (27 - length / 2) * k
+        d.text((px + 2, cy + dy * k + 2), s, fill='black', font=f, anchor='lm')
+        d.text((px, cy + dy * k), s, fill=col, font=f, anchor='lm')
+    im[:] = np.asarray(p, np.float32) / 255
+
+
+def signals(out):
+    """The stun alert before and after 1.9.2, and the big icon of a long cooldown, at 1080p."""
+    im = ground(1440, 900)
+    for n, tid in enumerate(('ROGUE_SUBTLETY', 'PALADIN_HOLY', 'DRUID_FERAL')):
+        i = next(i for i, t in enumerate(load()) if t.id == tid)
+        t, A = load()[i], dict(art(i))
+        A['light'] = [float(v) for v in light(t)]
+        y = 190 + n * 270
+        stun(im, A, t, 330, y, 1, 284, 70, .42, .5, 38, Z)
+        stun(im, A, t, 800, y, .7, None, 60, .34, .34, 26, Z)
+        s = 56 * Z
+        paint(im, A['buttonGlow'], 1210 - s * .75, y - s * .75, s * 1.5, s * 1.5, alpha=.5)
+        paint(im, ability(3 + 4 * n), 1210 - s / 2, y - s / 2, s, s)
+        paint(im, A['buttonBorder'], 1210 - s * 64 / 104, y - s * 64 / 104, s * 128 / 104, s * 128 / 104)
+    p = image(im).convert('RGB')
+    d = ImageDraw.Draw(p)
+    for x, s in ((330, 'Before'), (800, 'Now'), (1210, 'New: long cooldown ready')):
+        d.text((x, 45), s, fill='white', font=font('GameFontNormalLarge', 1.6), anchor='mm', stroke_width=2, stroke_fill='black')
+    p.save(out / 'signals.png')
+
+
 WHEEL = {k: float(eval(v)) for k, v in re.findall(r'^local (OPENING|CROWN) = ([\d.]+)', (ROOT / 'Skins/Wheel.lua').read_text('utf-8'), re.M)}
 EMBLEM, EMBLEM_X = map(float, re.search(r'EMBLEM, EMBLEM_X = ([\d.]+), ([\d.]+)', (ROOT / 'Skins/Wheel.lua').read_text('utf-8')).groups())
 
@@ -1137,6 +1183,8 @@ def job(a):
         return dungeon(a[0])
     if a[1:] == ('run',):
         return run(a[0])
+    if a[1:] == ('signals',):
+        return signals(a[0])
     if len(a) == 1:
         return zoo(*a)
     if len(a) == 4:
@@ -1158,4 +1206,4 @@ if __name__ == '__main__':
     out.mkdir(parents=True, exist_ok=True)
     ids = args[1:] or [t.id for t in load() if t.key != 'DEFAULT']
     with ProcessPoolExecutor(min(WORKERS, 8)) as p:
-        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out, 'enemies')] if '--enemies' in sys.argv else [(out, 'scores')] if '--scores' in sys.argv else [(out, 'summary')] if '--summary' in sys.argv else [(out, 'profiles')] if '--profiles' in sys.argv else [(out, 'dungeon')] if '--dungeon' in sys.argv else [(out, 'run')] if '--run' in sys.argv else [(out,)] if '--monsters' in sys.argv else [((i, out), 'cast') for i in ids] if '--cast' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))
+        list(p.map(job, [(out, ids, 0, 0)] if '--loot' in sys.argv else [(out, 'enemies')] if '--enemies' in sys.argv else [(out, 'scores')] if '--scores' in sys.argv else [(out, 'summary')] if '--summary' in sys.argv else [(out, 'profiles')] if '--profiles' in sys.argv else [(out, 'dungeon')] if '--dungeon' in sys.argv else [(out, 'run')] if '--run' in sys.argv else [(out, 'signals')] if '--signals' in sys.argv else [(out,)] if '--monsters' in sys.argv else [((i, out), 'cast') for i in ids] if '--cast' in sys.argv else [(out, ids)] if '--pages' in sys.argv else [(i, out, opened) for i in ids]))

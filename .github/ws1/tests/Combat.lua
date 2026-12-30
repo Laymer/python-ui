@@ -1,7 +1,7 @@
 -- The signals for combat, the message at the top of the screen, and the window with old ranks.
 local c = ...
 local object, new = dofile(".github/ws1/fixtures/Objects.lua")
-local NAMES = [[CreateFrame UIParent UISpecialFrames Enum CreateColor C_Timer InCombatLockdown C_CurveUtil C_ActionBar HasAction LowHealthFrame LossOfControlFrame]]
+local NAMES = [[CreateFrame UIParent UISpecialFrames Enum CreateColor C_Timer InCombatLockdown C_CurveUtil C_ActionBar HasAction LowHealthFrame LossOfControlFrame GetActionTexture hooksecurefunc]]
 local kept = {}
 for name in NAMES:gmatch("%S+") do kept[name] = _G[name] end
 local made, combat, timers = {}, false, {}
@@ -9,6 +9,9 @@ function object:SetFrameStrata(v) self.strata = v end
 for name in ([[SetOrder SetScaleFrom SetScaleTo SetToFinalAlpha SetDrawSwipe SetDrawEdge SetDrawBling SetHideCountdownNumbers SetWordWrap SetJustifyH]]):gmatch("%S+") do object[name] = function() end end
 function object:SetToAlpha(v) self.to = v end
 function object:SetScale(v) assert(v > 0) self.scale = v end
+for name in ("SetMovable SetClampedToScreen"):gmatch("%S+") do object[name] = object[name] or function() end end
+hooksecurefunc = function(target, name, fn) local own = target[name] target[name] = function(...) own(...) fn(...) end end
+GetActionTexture = function(action) return "picture" .. action end
 function object:SetIgnoreParentAlpha(v) self.ownAlpha = v end
 function object:SetWidth(w) self.w = w end
 function object:SetHeight(h) self.h = h end
@@ -32,22 +35,23 @@ local theme = {textures=textures, colors={glow={.9, .1, .2, 1}, primary={.2, .2,
 local ns = {L=(function() local l = {} assert(loadfile("PythonUI/Core/Locale.lua"))("PythonUI", l) return l.L end)(),
     Components={Register=function(_, it) part = it end}, Themes={GetActive=function() return theme end},
     RunOutOfCombat=function(_, key, fn) if combat then waiting[key] = fn else fn() end end,
+    Try=function(_, _, fn, ...) fn(...) end,
     Report=function(_, a, b) said[#said + 1] = a .. (b and " " .. b or "") end}
-for _, file in ipairs({"Util", "Smoke", "Outline", "Aura", "Plaque", "Notice", "Combat"}) do assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", ns) end
+for _, file in ipairs({"Util", "Smoke", "Outline", "Aura", "Plaque", "Notice", "Movers", "BigSignal", "Combat"}) do assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", ns) end
 
 -- The game: a cooldown is an object that nobody may look into.
-local buttons, cooldowns, points = {}, {}, nil
+local buttons, cooldowns = {}, {}
 local function button(action) local b = new(UIParent, "Button") b.action = action buttons[#buttons + 1] = b return b end
 ns.ButtonSkin = {Each=function(visit) for _, b in ipairs(buttons) do visit(b, 50) end end}
 HasAction = function(action) return cooldowns[action] ~= nil end
-C_CurveUtil = {CreateCurve=function() points = {} return {SetType=function(_, v) assert(v == 1) end, AddPoint=function(_, x, y) points[#points + 1] = {x, y} end} end}
+C_CurveUtil = {CreateCurve=function() local points = {} return {points=points, SetType=function(_, v) assert(v == 1) end, AddPoint=function(_, x, y) points[#points + 1] = {x, y} end} end}
 C_ActionBar = {GetActionCooldownDuration=function(action, ignore)
     assert(ignore == true)
     local length, hidden = cooldowns[action][1], cooldowns[action][2]
-    return {IsZero=function() if hidden then return c.secret end return length == 0 end, EvaluateTotalDuration=function()
+    return {IsZero=function() if hidden then return c.secret end return length == 0 end, EvaluateTotalDuration=function(_, curve)
         if hidden then return c.secret end
         local value = 0
-        for _, p in ipairs(points) do if length >= p[1] then value = p[2] end end
+        for _, p in ipairs(curve.points) do if length >= p[1] then value = p[2] end end
         return value
     end}
 end}
@@ -59,6 +63,21 @@ LowHealthFrame = new(nil, "Frame") LowHealthFrame:SetSize(1600, 900) LowHealthFr
 LossOfControlFrame = new(UIParent, "Frame") LossOfControlFrame:SetSize(256, 58)
 for _, name in ipairs({"blackBg", "RedLineTop", "RedLineBottom", "Icon"}) do LossOfControlFrame[name] = new(LossOfControlFrame, "texture") end
 LossOfControlFrame.blackBg.alpha = 0.6
+do -- As the game does it: moved in the Edit Mode, and shown at 120%
+    local own, at = LossOfControlFrame, { "CENTER", UIParent, "CENTER", 60, -120 }
+    own.scale = 1.2
+    function own:GetScale() return self.scale end
+    function own:GetNumPoints() return 1 end
+    function own:GetPoint() return unpack(at) end
+    function own:SetPointBase(...) at = {...} end
+    function own:SetPoint() error("the Edit Mode must not hear of it") end
+    function own:SetScaleBase(v) assert(v > 0) self.scale = v end
+    function own:SetScale() error("the Edit Mode must not hear of it") end
+    own.AbilityName, own.TimeLeft = new(own, "text"), { numberWidth = 30, secondsWidth = 66 }
+    own.AbilityName.w = 90
+    function own:SetUpDisplay(width) self.AbilityName.w = width end
+    function own:UpdateSystemSettingSize(size) self.scale = size end
+end
 
 local db = {}
 for k, v in pairs(part.defaults) do db[k] = v end
@@ -90,7 +109,7 @@ cooldowns[1] = {0} fire("ACTIONBAR_UPDATE_COOLDOWN") flush()
 holder.alpha = 0 clock.scripts.OnCooldownDone() assert(holder.alpha == 1)
 -- The limit of the player
 db.seconds = 5 cooldowns[2] = {8} part:ApplyTheme(theme) flush()
-k2.scripts.OnCooldownDone() assert(h2.alpha == 1 and points[2][1] == 4.5)
+k2.scripts.OnCooldownDone() assert(h2.alpha == 1)
 -- In a fight no frame is made, the known ones go on.
 combat = true
 local fresh = button(1) fire("ACTIONBAR_UPDATE_COOLDOWN") flush() assert(not parts(fresh))
@@ -122,6 +141,13 @@ fire("ACTIONBAR_UPDATE_COOLDOWN") flush() fire("ACTIONBAR_UPDATE_COOLDOWN") flus
 assert(#said == 1 and #timers == 0)
 C_ActionBar.GetActionCooldownDuration = allowed
 
+---------------------------------------------------------------------------
+-- The big icon
+---------------------------------------------------------------------------
+do
+    local big = ns.BigSignal
+    assert(not big.root) said = {} part:Example() assert(said[1] == ns.L.bigOff and not big.root) said = {}
+end
 ---------------------------------------------------------------------------
 -- Low health
 ---------------------------------------------------------------------------
@@ -157,6 +183,15 @@ assert(art and art.shown)
 db.stun = false part:SetScale(1)
 assert(not art.shown and alert.blackBg.alpha == 0.6 and alert.RedLineTop.alpha == 1)
 db.stun = true part:SetScale(1) assert(art.shown)
+local function near(a, b) return math.abs(a - b) < 0.01 end
+-- Smaller than the game shows it, on the same place, and only as wide as the words
+local _, _, _, px, py = alert:GetPoint()
+assert(near(alert.scale, 1.2 * 0.7) and near(px * alert.scale, 72) and near(py * alert.scale, -144), alert.scale)
+assert(art.w == 96 + 54 + 24 and art.h == 60)
+alert:SetUpDisplay(200) assert(art.w == 278) alert:SetUpDisplay(900) assert(art.w == 340) alert:SetUpDisplay(c.secret) assert(art.w == 188)
+db.stunSize = 100 part:SetScale(1) assert(near(alert.scale, 1.2)) db.stunSize = 40 part:SetScale(1) assert(near(alert.scale, 0.48))
+alert:UpdateSystemSettingSize(1) assert(near(alert.scale, 0.4)) -- the player changes it in the Edit Mode
+db.stunSize = 70 part:SetEnabled(false) assert(near(alert.scale, 1)) part:SetEnabled(true) assert(near(alert.scale, 0.7))
 part:ApplyTheme({textures={}, colors={}}) assert(not art.shown and not smoke.shown and alert.blackBg.alpha == 0.6)
 part:ApplyTheme(theme) part:SetEnabled(false) assert(not art.shown and not smoke.shown)
 

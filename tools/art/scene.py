@@ -275,17 +275,17 @@ FLANK, FLANK_X = map(float, re.search(r'FLANK_X = ([\d.]+), ([\d.]+)', _skin).gr
 
 
 def flow(im, A, x, y, size, time, row):
-    """The movement of the action bar around the map: NewRing in Smoke.lua, with the numbers of Minimap.lua."""
+    """The design of the action bar around the map: NewRing in Smoke.lua, with the numbers of Minimap.lua."""
     code, q = (ROOT / 'Skins/Smoke.lua').read_text('utf-8'), A['style']
     near, far = map(float, re.search(r'FLOW_IN, FLOW_OUT = ([\d.]+), ([\d.]+)', (ROOT / 'Skins/Minimap.lua').read_text('utf-8')).groups())
     turns, bold = (float(re.search(rf'local {n} = ([\d.]+)', code)[1]) for n in ('TURNS', 'BOLD'))
-    speed, sway, period = float(re.findall(r'speed = (\d+)', code)[row]), float(re.findall(r'sway = (\d+)', code)[row]), 235
+    sway, period = float(re.findall(r'sway = (\d+)', code)[row]), 235  # it stays in place
     m = far * size + 2
     x0, y0, x1, y1 = (int(v) for v in (max(0, x + size / 2 - m), max(0, y + size / 2 - m), min(im.shape[1], x + size / 2 + m), min(im.shape[0], y + size / 2 + m)))
     Y, X = np.mgrid[y0:y1, x0:x1] + .5
     X, Y = X - x - size / 2, Y - y - size / 2
     v = 1 - (np.hypot(X, Y) / size - near) / (far - near)  # 0 outside, 1 at the map
-    u = np.arctan2(X, -Y) / 2 / np.pi * turns - time * speed * q['speed'] / period - (1 - v) * sway * q['sway'] / period * np.sin(time)
+    u = np.arctan2(X, -Y) / 2 / np.pi * turns - (1 - v) * sway * q['sway'] / period * np.sin(time)
     a = np.concatenate([A['barSmoke'][row * 128:row * 128 + 128]] * 2, 1)
     c = np.dstack([ndimage.map_coordinates(a[..., i], [6 + v * 116, (u % 1) * 512], order=1, mode='nearest') for i in range(4)]) * ((v > 0) & (v < 1))[..., None]
     c *= min(1, .62 * q['smoke'] * bold)

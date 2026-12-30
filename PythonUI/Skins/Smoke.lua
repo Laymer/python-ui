@@ -120,7 +120,9 @@ function Smoke:SetTexture(path)
 	end
 end
 
+-- A bright color shines a fifth less than a dark one: white and gold would outshine red and purple.
 function Smoke:SetGlow(r, g, b)
+	self.shine = 1 - 0.2 * math.min(1, math.max(0, (0.2126 * r + 0.7152 * g + 0.0722 * b - 0.25) / 0.35))
 	for _, piece in ipairs(self.pieces) do
 		if piece.style.light then
 			for _, color in ipairs({ piece.first, piece.last }) do color.r, color.g, color.b = r, g, b end
@@ -193,7 +195,7 @@ function Smoke:Draw(time)
 		if piece.used then
 			local style = piece.style
 			if style.row == 1 or style.light then
-				piece.level = Strength(style, pulse, light)
+				piece.level = Strength(style, pulse, light) * (style.light and self.shine or 1)
 				Fade(piece, self.opacity)
 			end
 			local shift = Spot(pulse, beat, style.row, time)

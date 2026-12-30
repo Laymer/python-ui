@@ -59,8 +59,10 @@ ns.LivingData = {
 		lids = "Interface/AddOns/PythonUI/Media/Rogue/Combat/EyeLids.tga", x = 0.4414, y = 0.2734, size = 0.5, top = 0, bottom = 1,
 	},
 	["Interface/AddOns/PythonUI/Media/Rogue/Subtlety/BarCaps.tga"] = {
-		lids = "Interface/AddOns/PythonUI/Media/Rogue/Subtlety/EyeLids.tga", x = 0.4688, y = 0.1562, size = 0.5, top = 0, bottom = 1,
+		lids = "Interface/AddOns/PythonUI/Media/Rogue/Subtlety/EyeLids.tga", x = 0.3125, y = 0, size = 0.5, top = 0, bottom = 1,
 		picture = "Interface/AddOns/PythonUI/Media/Rogue/Subtlety/Living.tga",
+		{ x = 0.6895, y = 0.6895, w = 0.1523, h = 0.1523, left = 0.5, right = 0.75, up = 0.5, down = 1, dx = -0.0859, dy = 0.1328, spin = -120, time = 6, delay = 1, wait = 7, peak = 0.9 },
+		{ x = 0.5215, y = 0.623, w = 0.1289, h = 0.1289, left = 0.5, right = 0.75, up = 0.5, down = 1, dx = -0.1016, dy = 0.2188, spin = 140, time = 7, delay = 6.5, wait = 6, peak = 0.9 },
 		{ x = 0.3984, y = 0.5742, w = 0.2969, h = 0.2969, left = 0.5, right = 0.75, up = 0, down = 0.5, dx = -0.0391, dy = -0.1719, spin = 20, time = 7, wait = 1, peak = 0.75 },
 		{ x = 0.7344, y = 0.6016, w = 0.2812, h = 0.2812, left = 0.75, right = 1, up = 0, down = 0.5, dx = 0.0312, dy = -0.1797, spin = -20, time = 7, delay = 2.6, wait = 1, peak = 0.7 },
 		{ x = 0.582, y = 0.1367, w = 0.2734, h = 0.2734, left = 0.5, right = 0.75, up = 0, down = 0.5, dx = 0.0234, dy = -0.1328, spin = 15, time = 7, delay = 4.4, wait = 1, peak = 0.7 },

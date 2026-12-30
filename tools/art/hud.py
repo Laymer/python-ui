@@ -308,8 +308,10 @@ local ns = ...
 GetTime, GetRealZoneText = function() return 0 end, function() return "Tanaris" end
 function ns:Money(v) local g, s = math.floor(v / 10000), math.floor(v / 100) % 100 return g > 0 and ("%dg %ds"):format(g, s) or ("%ds %dc"):format(s, v % 100) end
 ns.Themes = {GetActive=function() return ns.theme end}
+C_MajorFactions = {GetMajorFactionProgressionInfo=function() return {renownLevel=4, renownReputationEarned=1900, renownLevelThreshold=4000, maxLevel=14} end}
 UnitXP, UnitXPMax, GetXPExhaustion = function() return 21400 end, function() return 48600 end, function() return 9200 end
-ns.character = {xp={time=2530, gained=18900, kills={310, 295, 330}, running=true}, gold={session={time=2530, coins=214300, items=163200, zones={}, running=true}, history={
+ns.character = {xp={time=2530, gained=18900, kills={310, 295, 330}, running=true}, honor={time=2530, gained=4180, kills=61, points=2300, running=true},
+    matches={{map="wsg", result="won", honor=812, kills=23, deaths=4, seconds=1150}, {map="av", result="lost", honor=640, kills=31, deaths=7, seconds=1630}, {map="ds", result="won", honor=905, kills=19, deaths=5, seconds=940}}, gold={session={time=2530, coins=214300, items=163200, zones={}, running=true}, history={
     {zone="Tanaris", time=3700, coins=300000, items=190000}, {zone="Un'Goro Crater", time=5400, coins=310000, items=260000}, {zone="Felwood", time=1900, coins=60000, items=90000}}}}
 '''
 
@@ -326,7 +328,7 @@ def stats(t, page=0, Z=Z, level=60):
     ns.SpecWindow = rt.table(CONTENT=WINDOW - 2 * RIM, db=rt.table(gearMode='pve', gearStage='first', gearGoal=False), RegisterModule=lambda *a: None)
     load_ = rt.eval('function(s, n, ns) assert(loadstring(s, n))("PythonUI", ns) end')
     load_((ROOT / 'Core/Locale.lua').read_text('utf-8'), 'Locale', ns)
-    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'Data/Pvp', 'Data/Gold', 'Data/Gear', 'Data/Leveling', 'Data/Enchants', 'Data/Quests', 'StatPriority', 'Pages', 'GoldTracker', 'XpTracker', 'GearPage', 'EnchantPage', 'QuestPage', 'GoldGoal'):
+    for f in (f'Data/{t.token.title()}', 'Data/Reasons', 'Data/Pvp', 'Data/Gold', 'Data/Gear', 'Data/Leveling', 'Data/Enchants', 'Data/Quests', 'StatPriority', 'Pages', 'GoldTracker', 'XpTracker', 'Battle', 'HonorTracker', 'GearPage', 'EnchantPage', 'QuestPage', 'GoldGoal'):
         load_((ROOT / f'Modules/{f}.lua').read_text('utf-8'), f, ns)
     s = ns[PAGES[page]]
     colors = rt.table(**{k: rt.table(*(float(v) for v in (light(t) if k == 'accent' else rgb(t.colors[k]))), 1.0) for k in ('accent', 'text')})
@@ -340,7 +342,7 @@ def stats(t, page=0, Z=Z, level=60):
             ns.slot.variants[t.key + ':60'] = e.variant
             break
     s.Refresh(s, t.token, t.key)
-    panel = (ns.XpTracker if PAGES[page] == 'XpPage' else ns.GoldTracker).panel
+    panel = {'XpPage': ns.XpTracker, 'PvpPage': ns.HonorTracker}.get(PAGES[page], ns.GoldTracker).panel
     for q in items.values():
         if panel and q.parent is not None and rt.eval('rawequal')(q.parent, panel) and q.x is not None:
             q.shown = True  # its points count from the middle

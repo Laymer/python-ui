@@ -16,7 +16,7 @@ The addon wraps the main action bar, and every bar stacked on it, in themed art 
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.6.3 release notes](docs/release/1.6.3.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 1.7.0 release notes](docs/release/1.7.0.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
@@ -37,6 +37,8 @@ For manual installation, close WoW and copy the **PythonUI** directory into `_fo
 - The tabs **PvE**, **PvP**, **Gold**, **XP**, **Gear**, **Enchants** and **Quests** switch its pages. The window remembers the last one.
 - **Start** on the Gold page begins to count your gold per hour: looted and quest gold and the vendor price of your loot. Reset keeps a session of five minutes or more for the list of your best places. While the window is minimized, one line shows the session.
 - The XP page counts by itself from the first experience you gain: experience per hour, time to the next level, about how many more kills that takes, and rested experience. It waits after a login and after 15 minutes without experience. **Experience per hour while minimized** on the page of the window adds a line for it.
+- The PvP page counts honor per hour, kills and the way to your next PvP rank, and lists your last ten battlegrounds.
+- The **Battleground Window** opens in Warsong Gulch, Arathi Basin, Alterac Valley and the Darkspear Islands with the owners of all bases, flags, timers and who wins when. Drag it by its title. `/pythonui battle` shows [an example](tools/art/preview/U_battlegrounds.jpg), and its settings page has a switch for each battleground and each kind of timer. `/pythonui record` writes down one match for each map to check the timers, without names of players or chat.
 - The Quests page shows the stop of a leveling route for your race and level, the next one, other zones and dungeons that fit. See [the new pages and the art on the screen](tools/art/preview/T_gold_quests_hud.jpg).
 - The bar for mana, rage or energy carries a pattern of your specialization and keeps its color. Combo points of rogues and druids, active totems of shamans and the soul shards of warlocks have art of their own. The page **Class Resources** has a switch for each.
 - **Town and Leveling** has the message about new spells at the trainer, selling gray items and repairing at vendors (both off at first), and a list of old spell ranks on your bars that you can update (`/pythonui ranks`).

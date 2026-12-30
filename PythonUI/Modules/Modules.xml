@@ -22,6 +22,10 @@
     <Script file="Pages.lua"/>
     <Script file="GoldTracker.lua"/>
     <Script file="XpTracker.lua"/>
+    <Script file="Battle.lua"/>
+    <Script file="BattleRecord.lua"/>
+    <Script file="BattleWindow.lua"/>
+    <Script file="HonorTracker.lua"/>
     <Script file="GearPage.lua"/>
     <Script file="EnchantPage.lua"/>
     <Script file="QuestPage.lua"/>

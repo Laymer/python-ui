@@ -10,6 +10,7 @@
     <Script file="NeutralTheme.lua"/>
     <Script file="Themes.lua"/>
     <Script file="Components.lua"/>
+    <Script file="Menu.lua"/>
     <Script file="Settings.lua"/>
     <Script file="Speed.lua"/>
     <Script file="Commands.lua"/>

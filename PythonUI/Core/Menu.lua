@@ -1,0 +1,174 @@
+-- How the settings are sorted: groups of pages, and headings on the longer pages. A test makes sure
+-- that every part of the addon is in one group and that each key below exists.
+local _, ns = ...
+local L = ns.L
+
+local Menu = {}
+ns.Menu = Menu
+
+Menu.GROUPS = {
+    { key = "bars", "actionBars", "castBar", "resources", "wheel" },
+    { key = "units", "portrait", "pet", "targetFrame", "targetOfTarget", "focusFrame", "targetCast", "party", "raid", "readyCheck" },
+    { key = "screen", "minimap", "frames", "chatBar", "tooltip", "hud", "meters" },
+    { key = "windows", "windows", "menus", "loot" },
+    { key = "stats", "specWindow", "professions" },
+    { key = "alerts", "combat", "buffReminder", "supplies", "town" },
+    { key = "pvp", "battle", "scoreboard", "matchSummary" },
+    { key = "dungeons", "dungeon", "readyList", "runSummary" },
+}
+
+-- Pages with headings of their own. What is not named stays at the top.
+local PAGES = {
+    actionBars = {
+        { "art", "wrap", "sideArt", "endCaps", "platesMainOnly", "hideGround", "motion", "calm" },
+        { "buttons", "depth", "glow", "rangeTint", "newRanks" },
+        { "text", "clearText", "textSize", "shortKeys", "keyColor", "hideKeys", "macroNames" },
+        { "others", "gamepad", "force" },
+    },
+    windows = {
+        { "which", "character", "spellbook", "map", "quest", "professions", "legacy", "collections", "bags" },
+        { "art", "wrap", "ring", "crest" },
+        { "inside", "slots", "tabs", "stats", "pages", "crafting", "bagSlots" },
+    },
+    chatBar = {
+        { "art", "ornaments", "emblem", "smoke", "haze", "motion", "glow", "fill" },
+        { "text", "textSize", "textColor" },
+    },
+    combat = {
+        { "ready", "ready", "seconds", "big", "bigSeconds", "bigSize" },
+        { "stun", "stun", "stunSize" },
+        { "health", "health", "motion" },
+    },
+    battle = {
+        { "where", "wsg", "ab", "av", "ds" },
+        { "shows", "captures", "flags", "finish", "general", "carriers" },
+    },
+    supplies = {
+        { "leaving", "food", "foodLow", "water", "waterLow", "ammo", "arrows", "reagents", "reagentLow" },
+        { "anytime", "bags", "slots", "crafts" },
+    },
+    minimap = {
+        { "art", "ornament", "crown", "sparks", "smoke", "motion" },
+        { "addons", "fadeAddonButtons", "force" },
+    },
+    specWindow = { { "small", "miniGold", "miniXp", "miniHonor" } },
+}
+Menu.PAGES = PAGES
+
+-- On all other pages these keys stand together below the rest.
+local ART = {}
+for key in ("ornament ornaments ring emblem emblems sigil crest crown highlight glow smoke motion dark fill dragon dress"):gmatch("%a+") do ART[key] = true end
+
+-- These stand with the buttons for an example and the position, at the end of the page.
+local PLACE = { locked = true, movable = true, height = true }
+
+-- Without the first option the second one does nothing.
+local NEEDS = {
+    actionBars = { textSize = "clearText" },
+    combat = { seconds = "ready", bigSeconds = "big", bigSize = "big", stunSize = "stun" },
+    readyList = { wear = "gear", arrows = "ammo", slots = "bags" },
+    supplies = { foodLow = "food", waterLow = "water", arrows = "ammo", reagentLow = "reagents", slots = "bags" },
+}
+Menu.NEEDS = NEEDS
+
+-- The game cuts a label off after about 29 letters. The whole sentence is in the tooltip then, and in the search.
+local dragonArt, creatures, whole = "Glowing dragon", "Art for creatures and NPCs", "Name, health and mana"
+Menu.SHORT = {
+    actionBars = {
+        depth = "Shadow and rim", glow = "Proc glow", rangeTint = "Red when out of range", platesMainOnly = "Background: main bar only",
+        wrap = "Art around the main bar", sideArt = "Art around the other bars", hideGround = "No solid background",
+        calm = "Calmer in combat", gamepad = "Controller bars", endCaps = "End caps", clearText = "Sharper text", textSize = "Text size",
+        keyColor = "Color of key names", hideKeys = "Hide key names", macroNames = "Macro names", newRanks = "Update spell ranks",
+        force = "Use with other bar addons",
+    },
+    castBar = { fill = "Bar in your spec's color" },
+    resources = { power = "Mana, rage or energy bar", points = "Combo points", totems = "Totem rings", shards = "Soul shard counter" },
+    wheel = { crown = "Large ornaments", highlight = "Selection in spec color", smoke = "Smoke" },
+    portrait = { bars = whole, ornament = "Portrait ornaments", dragon = "Dragon outline and emblem", dress = "Mytikas dragon decorations" },
+    pet = { ring = "Portrait ornaments", emblem = "Emblem beside the bars", glow = "Portrait glow" },
+    targetOfTarget = { ring = "Portrait ornaments", emblem = "Emblem beside the bars", glow = "Portrait glow" },
+    party = { ring = "Portrait ornaments", emblem = "Emblem beside the bars", glow = "Portrait glow", aggro = "Flash on aggro" },
+    targetFrame = { monsters = creatures, dragon = dragonArt, bars = whole, ornament = "Portrait ornaments", aggro = "Flash on aggro" },
+    focusFrame = { monsters = creatures, dragon = dragonArt, bars = whole, ornament = "Portrait ornaments", aggro = "Flash on aggro" },
+    targetCast = { target = "Target", focus = "Focus", monsters = creatures },
+    raid = { emblem = "Faint class emblem" },
+    minimap = { sparks = "Light and turning signs", force = "Use with minimap addons" },
+    frames = { bags = "Bags", micro = "Micro menu", chat = "Chat windows", experience = "Experience and reputation", depth = "Shadow under bag buttons" },
+    chatBar = { ornaments = "Large ornaments" },
+    tooltip = { ornaments = "Large ornaments", sigil = "Faint emblem inside", smoke = "Smoke" },
+    hud = { tracker = "Quest tracker", buffs = "Buffs and debuffs", timers = "Breath and fatigue", alerts = "Loot and level messages", smoke = "Smoke" },
+    windows = {
+        character = "Character", spellbook = "Spellbook and talents", map = "Map and quest log", quest = "Quests and conversations",
+        professions = "Professions", legacy = "Legacy", collections = "Collections", bags = "Bags and bank", wrap = "Large ornaments",
+        ring = "Ring around the picture", crest = "Crest on top", slots = "Gear and spell frames", tabs = "Side tab frames", stats = "Character stats",
+        pages = "Other character pages", crafting = "Profession pages", bagSlots = "Item frames in the bags",
+    },
+    menus = {
+        social = "Friends list", guild = "Guild and guild bank", group = "Group finder", mail = "Mailbox", trade = "Vendor, trade, auctions",
+        service = "Trainer, stable, flights", inspect = "Inspect and dressing room", system = "Game menu and settings", popups = "Small pop-ups",
+    },
+    loot = { art = "Loot and roll windows", upgrades = "Point out upgrades", greed = "Greed hint with price", motion = "Movement and flashing", movable = "Windows can be dragged" },
+    specWindow = { miniGold = "Gold per hour", miniXp = "Experience per hour", miniHonor = "Honor per hour" },
+    professions = { note = "Tell me at the skill limit" },
+    combat = {
+        ready = "Flash on the button", seconds = "Cooldown in seconds, at least", big = "Big icon", bigSeconds = "Cooldown in seconds, at least", bigSize = "Size of the icon",
+        stun = "Art around the alert", stunSize = "Size in percent", health = "Smoke around the screen",
+    },
+    buffReminder = { height = "Distance from the top", party = "Party needs my buffs", raid = "Raid needs my buffs", hold = "Stay until it is back" },
+    supplies = {
+        food = "Little food", water = "Little water", ammo = "Little ammunition", reagents = "Few reagents", foodLow = "Less than", waterLow = "Less than",
+        arrows = "Less than", reagentLow = "Less than", bags = "Bags almost full", slots = "Free slots, less than", crafts = "Long craft is ready again",
+    },
+    town = { trainer = "New spells at my trainer", sellJunk = "Sell gray items", repair = "Repair everything" },
+    battle = {
+        wsg = "Warsong Gulch", ab = "Arathi Basin", av = "Alterac Valley", ds = "Darkspear Islands", captures = "Bases and graveyards", flags = "Flag timers",
+        finish = "Who wins and when", general = "Generals get weaker", carriers = "Flag carriers",
+    },
+    scoreboard = { boards = "Scoreboard and end screen", panel = "Class look inside", score = "Score at the top", emblem = "Emblems", smoke = "Smoke" },
+    matchSummary = { smoke = "Smoke", emblem = "Emblems" },
+    runSummary = { hourly = "Experience and gold", smoke = "Smoke", emblem = "Emblems" },
+    dungeon = { deaths = "Deaths" },
+    readyList = { wear = "Below, in percent", buffs = "Buffs, poisons, blessings", arrows = "Less than", slots = "Free slots, less than" },
+}
+
+function Menu:Needs(id, key)
+    return NEEDS[id] and NEEDS[id][key]
+end
+
+-- The options of a page in the order they are shown: a list of { title=, option, option, ... }. The last one
+-- also gets the buttons of the page.
+function Menu:Sections(entry)
+    local id, top, rest, art = entry.component.id, {}, {}, { L.menuHeads.art }
+    local place = { L.menuHeads[id == "town" and "tools" or "place"] }
+    local result, placed = { top }, {}
+    for _, section in ipairs(PAGES[id] or {}) do
+        local list = { L.menuHeads[section[1]] }
+        for i = 2, #section do
+            local option = entry.keys[section[i]]
+            if option then list[#list + 1], placed[section[i]] = option, true end
+        end
+        result[#result + 1] = list
+    end
+    for _, option in ipairs(entry.options) do
+        local key = option.key
+        if key == "enabled" or key == "scale" or key == "design" or key == "style" then
+            top[#top + 1] = option
+        elseif PLACE[key] then
+            place[#place + 1] = option
+        elseif not placed[key] then
+            local list = PAGES[id] and top or ART[key] and art or rest
+            list[#list + 1] = option
+        end
+    end
+    -- A heading for only one kind of options says nothing.
+    if #art > 1 and #rest > 0 then
+        table.insert(rest, 1, L.menuHeads.shows)
+        result[2], result[3] = rest, art
+    else
+        for i = 2, #art do top[#top + 1] = art[i] end
+        for _, option in ipairs(rest) do top[#top + 1] = option end
+    end
+    result[#result + 1] = place
+    for _, list in ipairs(result) do list.title = list ~= top and table.remove(list, 1) or nil end
+    return result
+end

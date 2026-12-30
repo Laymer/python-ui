@@ -48,14 +48,47 @@ assert(db.extra==2 and ns.records.other.x==1)
 db.nested.flag=false
 assert(component.defaults.nested.flag)
 local controls = c.controls
--- Settings: a page for each component, all of them short enough for a controller, and only stock rows.
+-- Settings: groups with a page for each component, short enough for a controller, and only stock rows.
 local pages, main = c.pages, c.pages[1]
-assert(#pages == 1 + #ns.Components.ordered and main.controls == 3) -- specialization, brightness and borders
-for i = 2, #pages do
-    assert(pages[i].name == ns.Components.ordered[i-1].component.title and pages[i].controls <= 14)
-    main.rows[i+2].data.buttonClick() -- after two headings and the profiles
-    assert(not c.opened) -- not in combat
+assert(main.controls == 4) -- specialization, art style, brightness and borders
+local function named(name, parent)
+    for id, page in ipairs(pages) do
+        if page.name == name and page.parent == parent and not page.category.redirectCategory then return page, id end
+    end
 end
+local function button(page, name)
+    for _, row in ipairs(page.rows) do
+        local own = row.data.name or row.data.setting and row.data.setting.id
+        if own == name and row.data.buttonClick then return row.data.buttonClick end
+    end
+end
+local seen, last = 0, nil
+for _, entry in ipairs(ns.Components.ordered) do
+    local id, title, place = entry.component.id, entry.component.title, nil
+    for _, info in ipairs(ns.Menu.GROUPS) do for _, other in ipairs(info) do if other == id then place = info.key end end end
+    assert(place or id == "test" or id == "broken", id .. " is in no group")
+    local group = named(ns.L.menuGroups[place or "more"], main)
+    local page, number = named(title, group)
+    assert(page and button(main, group.name) and button(group, "PythonUI_SWITCH_" .. id))
+    button(group, "PythonUI_SWITCH_" .. id)() assert(not c.opened) -- not in combat
+    last = { number, group }
+    -- Each option once, also in the copy for the search.
+    local shown, copy = {}, nil
+    for _, other in ipairs(pages) do if other.category.redirectCategory == page.category then copy = other end end
+    assert(copy and copy.parent == main)
+    for _, row in ipairs(page.rows) do
+        local setting = row.data.setting
+        if setting then
+            assert(not shown[setting.id]) shown[setting.id] = true
+            local known = false
+            for _, other in ipairs(copy.rows) do known = known or other == row end
+            assert(known)
+        end
+    end
+    for _, option in ipairs(entry.options) do assert(shown["PythonUI_" .. id .. "_" .. option.key], option.key) end
+    seen = seen + 1
+end
+assert(#pages == 1 + #ns.settingGroups + 2 * seen)
 for _, page in ipairs(pages) do
     for _, row in ipairs(page.rows) do
         assert(rawget(row, "InitFrame") == nil and rawget(row, "Resetter") == nil and rawget(row, "customNameUpdateFunc") == nil)
@@ -66,6 +99,7 @@ for _, page in ipairs(pages) do
     for _, row in ipairs(page.rows) do reset = reset or row.data.buttonText == ns.L.reset end
 end
 assert(reset, "no button to reset the window")
+controls.PythonUI_SWITCH_test.set(true) assert(controls.PythonUI_test_enabled.get()) controls.PythonUI_SWITCH_test.set(false)
 controls.PythonUI_test_scale.set(1.3)
 controls.PythonUI_test_enabled.set(true)
 controls.PythonUI_test_mode.set("b")
@@ -80,9 +114,10 @@ ns:RunOutOfCombat("x",function() ran=ran+1 end)
 ns:RunOutOfCombat("bad",error)
 c.combat=false
 c:event("PLAYER_REGEN_ENABLED")
-assert(c.opened == #pages) -- the last one that was asked for
-main.rows[4].data.buttonClick()
-assert(c.opened == 2 and main.rows[3].data.name:find("Protection", 1, true) == nil)
+assert(c.opened == last[1] and last[2].open) -- the last one that was asked for
+button(main, ns.L.menuGroups.stats)()
+assert(pages[c.opened].name == ns.L.menuGroups.stats and pages[c.opened].open and not last[2].open)
+assert(main.rows[1].data.name:find("Protection", 1, true) == nil)
 assert(ran==1 and component.enabled and component.scale==1.3 and component.key=="ARMS")
 assert(not ns:Pending())
 assert(c:flush()==5) -- One invalidated login timer plus the new bounded series.

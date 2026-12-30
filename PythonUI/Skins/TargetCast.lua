@@ -19,7 +19,7 @@ local OWN_LEVEL, ABOVE = -1, 4
 
 local TargetCast = {
 	id = "targetCast",
-	title = "Target and Focus Cast Bars",
+	title = "Target Cast Bars",
 	defaults = { enabled = true, scale = 1, target = true, focus = true, monsters = true, emblem = true, smoke = true, motion = true },
 	options = {
 		{ key = "target", label = "Cast bar of the target", type = "toggle" },

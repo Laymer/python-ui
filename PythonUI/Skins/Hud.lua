@@ -48,7 +48,7 @@ local CREST, CREST_Y, CREST_TIME = 62, 24, 0.8
 
 local Hud = {
 	id = "hud",
-	title = "Quest Tracker, Buffs and Alerts",
+	title = "Quests and Buffs",
 	defaults = { enabled = true, scale = 1, tracker = true, buffs = true, timers = true, alerts = true, smoke = true, motion = true },
 	options = {
 		{ key = "tracker", label = "Quest tracker titles", type = "toggle" },

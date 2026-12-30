@@ -151,6 +151,8 @@ do
     assert(bare.pieces[#bare.pieces].texture.tone == .3)
     bare.still = true
     bare:Draw(1) local one = peak("BACKGROUND", true) bare:Draw(2.7) assert(near(one, peak("BACKGROUND", true)) and one > .4)
+    bare:SetGlow(.4, 0, 0) bare:Draw(1) one = peak("BACKGROUND", true)
+    bare:SetGlow(1, .95, .8) bare:Draw(1) assert(near(peak("BACKGROUND", true), one * .8), "bright colors shine less")
     bare:SetVeil(0) assert(peak("BACKGROUND", true) == 0) bare:SetVeil(1)
 end
 -- At most 30 pictures per second, whatever the frame rate, and no garbage.

@@ -50,6 +50,6 @@ def claws(p):
         q=p.to(T(x,75))
         for a,b in ((-17,1),(-6,3),(6,2)): q(taper([(0,-5),(a*.7,-3),(a,6),(a*.86,16)],[7,7.4,6,1]),CLW,3,shadow=.6)
 def cap(p,side):
-    q=p.to(T(-68,4,0,.99)); q.glow(circle(0,10,70),'#040206',34,.6)
-    dfang(q.to(T(58,86,-82)),166,1,False); raven(q); claws(q)
+    q=p.to(T(-61,4,0,.95)); q.glow(circle(0,10,70),'#040206',34,.6)
+    dfang(q.to(T(44,85,-82)),128,.95,False); raven(q); claws(q)
 a=bleed(render_caps(cap,'ROGUE_SUBTLETY')); os.makedirs(OUT+'/ROGUE_SUBTLETY',exist_ok=True); to_image(a).save(OUT+'/ROGUE_SUBTLETY/barCaps.png')

@@ -399,6 +399,7 @@ party.ListingTab, party.BrowsingTab, party.WhoListingTab = tab(party), tab(party
 template(named("LFGBrowseFrame"))
 
 assert(loadfile("PythonUI/Skins/Menus.lua"))("PythonUI", world)
+assert(loadfile("PythonUI/Skins/SettingsLook.lua"))("PythonUI", world) -- without its window it does nothing
 local menus, settings = part, {}
 assert(menus ~= windows and menus.id == "menus")
 for k, v in pairs(menus.defaults) do settings[k] = v end
@@ -468,6 +469,61 @@ windows:ApplyTheme(theme)
 windows:SetEnabled(true)
 dressed()
 assert(metal(CharacterFrame) == 0)
+
+-- The inside of the settings: our plates follow the rows with a title, and nothing of ours is on a row.
+do
+    local panel = template(named("SettingsPanel"))
+    function object:IsVisible() return self.shown end
+    panel.Bg, panel.Container = new("Frame", panel), new("Frame", panel)
+    local inner = new("Texture", panel)
+    local list = new("Frame", panel.Container) panel.Container.SettingsList = list
+    list.Header, list.ScrollBox = new("Frame", list), new("Frame", list)
+    local divider = new("Texture", list.Header)
+    list.Header.Title = new("FontString", list.Header)
+    local frames = {}
+    function list.ScrollBox:GetFrames() return frames end
+    local function row(title)
+        local r = new("Frame", list.ScrollBox) if title then r.Title = new("FontString", r) end
+        local kept = {} for k, v in pairs(r) do kept[k] = v end
+        return setmetatable({}, { __index=r, __newindex=function() error("a field on a row of the game") end }), r, kept
+    end
+    local rows, real, before = {}, {}, {}
+    for i = 1, 5 do rows[i], real[i], before[i] = row(i ~= 2) end
+    frames = { rows[1], rows[2], rows[3] }
+    menus:SetEnabled(true)
+    local ground for _, f in ipairs(panel.children) do if f.scripts.OnUpdate then ground = f end end
+    assert(ground and ground.shown and ground.level == panel.level and panel.Bg.alpha + inner.alpha + divider.alpha == 0)
+    assert(find(ground, "f") == 8 and find(ground, "p") == 1)
+    local function plates()
+        local n = 0
+        for _, f in ipairs(panel.children) do
+            if f ~= ground then for _, t in ipairs(f.regions) do if f.shown and t.shown and t.path == "t" then n = n + 1 end end end
+        end
+        return n
+    end
+    local function step() ground.scripts.OnUpdate(ground, .02) end
+    step() assert(plates() == 6) -- the page and two headings, two pieces each
+    frames = { rows[3], rows[4], rows[5], rows[1] } step() assert(plates() == 10)
+    real[4].shown = false step() assert(plates() == 8)
+    frames = {} step() assert(plates() == 2)
+    list.shown = false step() assert(plates() == 0) -- a page that is no list
+    list.shown = true frames = { rows[1] } step() assert(plates() == 4)
+    for i, r in ipairs(real) do
+        assert(#r.children == 0 and next(r.hooks) == nil and next(r.scripts) == nil)
+        for k in pairs(r) do assert(before[i][k] ~= nil or k == "shown", k) end
+    end
+    panel.level = 40 panel.hooks.OnShow() assert(ground.level == 40)
+    settings.system = false menus:SetEnabled(true)
+    assert(not ground.shown and plates() == 0 and panel.Bg.alpha == 1 and inner.alpha == 1 and divider.alpha == 1)
+    settings.system = true menus:SetEnabled(true) step() assert(ground.shown and plates() == 4 and inner.alpha == 0)
+    windows:ApplyTheme({textures={}}) assert(not ground.shown and inner.alpha == 1 and plates() == 0)
+    windows:ApplyTheme(theme) step() assert(plates() == 4)
+    -- A window that is built in another way: no plates, no error
+    frames = nil step() step() assert(plates() == 0 and ground.shown)
+    menus:SetEnabled(true) assert(plates() == 0)
+    menus:SetEnabled(false) assert(not ground.shown and inner.alpha == 1)
+    menus:SetEnabled(true)
+end
 menus:SetEnabled(false)
 blizzards()
 assert(metal(CharacterFrame) == 0)

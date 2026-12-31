@@ -81,7 +81,7 @@ local function TakeList()
 	box = { list = list }
 	for i = 1, list:GetNumPoints() do box[i] = { list:GetPoint(i) } end
 	Hook(list)
-	taken[list] = { name = "\255", parent = list:GetParent(), strata = list:GetFrameStrata(), level = list:GetFrameLevel() } -- the last one
+	taken[list] = { last = true, parent = list:GetParent(), strata = list:GetFrameStrata(), level = list:GetFrameLevel() }
 	list:SetParent(panel)
 	list:SetFrameStrata(panel:GetFrameStrata())
 	list:SetFrameLevel(panel:GetFrameLevel() + 5)
@@ -125,13 +125,27 @@ local function Side()
 	return x * Minimap:GetEffectiveScale() > middle * UIParent:GetEffectiveScale() and -1 or 1
 end
 
+-- The library fixes the layer of its buttons: they do not go along when the window comes to the front, and would lie
+-- behind it, where they get no clicks.
+local raised
+local function Raise()
+	raised = panel:GetFrameLevel()
+	for button in pairs(taken) do
+		button:SetFrameStrata(panel:GetFrameStrata())
+		button:SetFrameLevel(raised + 5)
+	end
+end
+
 local function Arrange()
 	local list = {}
 	for button, spot in pairs(taken) do
 		spot.x = nil
 		if button:IsShown() then list[#list + 1] = button end
 	end
-	table.sort(list, function(a, b) return taken[a].name:lower() < taken[b].name:lower() end)
+	table.sort(list, function(a, b)
+		if taken[a].last or taken[b].last then return not taken[a].last end
+		return taken[a].name:lower() < taken[b].name:lower()
+	end)
 	local columns = math.min(#list, #list > MANY and COLUMNS + 1 or COLUMNS)
 	local rows = math.ceil(#list / math.max(1, columns))
 	for i, button in ipairs(list) do
@@ -155,6 +169,7 @@ local function Arrange()
 	panel:SetPoint(side < 0 and "RIGHT" or "LEFT", opener, side < 0 and "LEFT" or "RIGHT", side * BESIDE, -DOWN)
 	opener:SetShown(#list > 0)
 	if #list == 0 then panel:Hide() end
+	Raise()
 end
 
 local function Paint()
@@ -209,8 +224,12 @@ local function Create()
 	back:EnableMouse(false)
 	panel.surface = back:CreateTexture(nil, "BACKGROUND")
 	panel.surface:SetAllPoints()
-	panel:SetScript("OnShow", function() panel.away = 0 end)
+	panel:SetScript("OnShow", function()
+		panel.away = 0
+		Raise()
+	end)
 	panel:SetScript("OnUpdate", function(_, elapsed)
+		if panel:GetFrameLevel() ~= raised then Raise() end
 		local menu = box and box.list.IsMenuOpen and box.list:IsMenuOpen()
 		if not db.close or menu or panel:IsMouseOver() or opener:IsMouseOver() then
 			panel.away = 0

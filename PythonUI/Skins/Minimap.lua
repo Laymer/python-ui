@@ -106,136 +106,12 @@ local FLOW_IN, FLOW_OUT = 0.385, 0.485 -- farther out it frays the ring
 local FLOW_STEP = 1 / 30 -- pictures per second, however fast the game runs
 
 local art -- { frame, ring, ornament, smoke }
-local plaques = setmetatable({}, { __mode = "k" }) -- parent frame -> plaque
 local clockColor
 
 local RequestLayout
 
 local function Container()
 	return MinimapCluster and MinimapCluster.MinimapContainer
-end
-
--- Plaques: dark fill with thin lines, drawn behind the content of a small button.
-
-local function CreateLine(parent, subLevel)
-	local line = parent:CreateTexture(nil, "BACKGROUND", nil, subLevel)
-	line:SetColorTexture(1, 1, 1, 1)
-	return line
-end
-
-local function CreateOutline(parent, fill)
-	local top, bottom = CreateLine(parent, -6), CreateLine(parent, -6)
-	top:SetPoint("TOPLEFT", fill)
-	top:SetPoint("TOPRIGHT", fill)
-	top:SetHeight(1)
-	bottom:SetPoint("BOTTOMLEFT", fill)
-	bottom:SetPoint("BOTTOMRIGHT", fill)
-	bottom:SetHeight(1)
-
-	local left, right = CreateLine(parent, -6), CreateLine(parent, -6)
-	left:SetPoint("TOPLEFT", fill, 0, -1)
-	left:SetPoint("BOTTOMLEFT", fill, 0, 1)
-	left:SetWidth(1)
-	right:SetPoint("TOPRIGHT", fill, 0, -1)
-	right:SetPoint("BOTTOMRIGHT", fill, 0, 1)
-	right:SetWidth(1)
-	return { top, bottom, left, right }
-end
-
-local function GetPlaque(parent, anchor, outset)
-	local plaque = plaques[parent]
-	if plaque then return plaque end
-
-	local fill = parent:CreateTexture(nil, "BACKGROUND", nil, -8)
-	fill:SetColorTexture(0.04, 0.04, 0.05, 0.92)
-	fill:SetPoint("TOPLEFT", anchor, -outset, outset)
-	fill:SetPoint("BOTTOMRIGHT", anchor, outset, -outset)
-
-	plaque = { fill = fill, lines = CreateOutline(parent, fill) }
-	plaques[parent] = plaque
-	return plaque
-end
-
-local function AddHeaderDetails(button, plaque)
-	if plaque.accent then return end
-	local accent = CreateLine(button, -5)
-	accent:SetPoint("BOTTOMLEFT", plaque.fill, 3, 2)
-	accent:SetPoint("BOTTOMRIGHT", plaque.fill, -3, 2)
-	accent:SetHeight(1)
-	plaque.accent = accent
-
-	-- The game shows this layer only while the mouse is over the button.
-	local hover = button:CreateTexture(nil, "HIGHLIGHT")
-	hover:SetColorTexture(1, 1, 1, 1)
-	hover:SetAllPoints(plaque.fill)
-	hover:SetBlendMode("ADD")
-	plaque.hover = hover
-end
-
-local function SetPlaqueShown(plaque, shown)
-	plaque.fill:SetShown(shown)
-	for _, line in ipairs(plaque.lines) do line:SetShown(shown) end
-	if plaque.accent then plaque.accent:SetShown(shown) end
-	if plaque.hover then plaque.hover:SetShown(shown) end
-end
-
-local function PaintPlaque(plaque)
-	for _, line in ipairs(plaque.lines) do
-		line:SetVertexColor(Skin.Color(theme, "primary", 0.9))
-	end
-	if plaque.accent then plaque.accent:SetVertexColor(Skin.Color(theme, "accent", 0.5)) end
-	if plaque.hover then plaque.hover:SetVertexColor(Skin.Color(theme, "primary", 0.15)) end
-end
-
--- Mail: the frame can be shown without its icon, so the rim follows the icon.
-local function UpdateMailRim()
-	local mailFrame = MiniMapMailIcon and MiniMapMailIcon:GetParent()
-	local plaque = mailFrame and plaques[mailFrame]
-	if plaque then SetPlaqueShown(plaque, active and MiniMapMailIcon:IsShown()) end
-end
-
-local function SkinSmallButton(button)
-	if button then SetPlaqueShown(GetPlaque(button, button, 1), true) end
-end
-
--- Remember the most recent hover/pressed state even if the skin is disabled
--- before Blizzard receives the next mouse event.
-local headerAlpha
-local function HideHeaderHighlight(button)
-	local alpha = button.AddTexture:GetAlpha()
-	if Skin.IsSecret(alpha) then return end
-	headerAlpha = alpha
-	button.AddTexture:SetAlpha(0)
-end
-
-local function SkinHeader()
-	local button = MinimapCluster.ZoneTextButton
-	if button then
-		local plaque = GetPlaque(button, button, 0)
-		AddHeaderDetails(button, plaque)
-		SetPlaqueShown(plaque, true)
-		if button.StateTexture then
-			ledger:Save(button.StateTexture, "alpha")
-			button.StateTexture:SetAlpha(0)
-		end
-		if button.AddTexture then HideHeaderHighlight(button) end
-	end
-
-	if MinimapZoneText then
-		local file, size = MinimapZoneText:GetFont()
-		if file then
-			ledger:Save(MinimapZoneText, "font")
-			MinimapZoneText:SetFont(file, size, "OUTLINE")
-		end
-	end
-
-	SkinSmallButton(GameTimeFrame)
-	SkinSmallButton(MinimapCluster.Tracking and MinimapCluster.Tracking.Button)
-	SkinSmallButton(AddonCompartmentFrame)
-	if MiniMapMailIcon then
-		GetPlaque(MiniMapMailIcon:GetParent(), MiniMapMailIcon, 2)
-		UpdateMailRim()
-	end
 end
 
 -- The clock is loaded on demand, so this also runs on ADDON_LOADED.
@@ -333,7 +209,7 @@ local function Paint()
 	art.sigils:SetShown(signs)
 	Aura.Play(art.turn, signs and db.motion)
 
-	for _, plaque in pairs(plaques) do PaintPlaque(plaque) end
+	ns.MinimapBar.Paint(theme)
 	PaintClock()
 	UpdateCompass()
 	ForEachZoomTexture(Minimap.ZoomIn, PaintZoomTexture)
@@ -482,6 +358,7 @@ local function Layout()
 	ledger:Save(Minimap, "scale", "points")
 	Minimap:SetScale(mapScale)
 	LayoutArt()
+	ns.MinimapBar.Layout()
 	PlaceZoomButton(Minimap.ZoomIn, ZOOM_IN_X, ZOOM_IN_Y)
 	PlaceZoomButton(Minimap.ZoomOut, ZOOM_OUT_X, ZOOM_OUT_Y)
 	PlaceCoords()
@@ -536,15 +413,8 @@ local function InstallHooks()
 		OnLayoutChanged()
 	end)
 
-	local header = MinimapCluster.ZoneTextButton
-	if header and header.OnButtonStateChanged and header.AddTexture then
-		hooksecurefunc(header, "OnButtonStateChanged", function()
-			if active then HideHeaderHighlight(header) end
-		end)
-	end
 	WatchZoom(Minimap.ZoomIn)
 	WatchZoom(Minimap.ZoomOut)
-	if MiniMapMailIcon then hooksecurefunc(MiniMapMailIcon, "SetShown", UpdateMailRim) end
 end
 
 -- Turning the skin on and off.
@@ -554,7 +424,7 @@ local function Activate()
 	art = art or CreateArt()
 	if MinimapCompassTexture then ledger:Save(MinimapCompassTexture, "alpha") end
 	if MinimapCompassTextureUnderlay then ledger:Save(MinimapCompassTextureUnderlay, "alpha") end
-	SkinHeader()
+	ns.MinimapBar.Apply()
 	Paint()
 	art.frame:Show()
 	InstallHooks()
@@ -563,11 +433,8 @@ end
 local function Deactivate()
 	active = false
 	art.frame:Hide()
-	for _, plaque in pairs(plaques) do SetPlaqueShown(plaque, false) end
+	ns.MinimapBar.Restore()
 	RestoreClock()
-	local header = MinimapCluster.ZoneTextButton
-	if headerAlpha and header and header.AddTexture then header.AddTexture:SetAlpha(headerAlpha) end
-	headerAlpha = nil
 	ledger:RestoreAll()
 	RestoreZoomLevel(Minimap.ZoomIn)
 	RestoreZoomLevel(Minimap.ZoomOut)

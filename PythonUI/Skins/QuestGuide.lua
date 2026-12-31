@@ -15,7 +15,7 @@ local guide = {
 	defaults = { enabled = true, scale = 1, ways = true, trail = true, numbers = true, distance = true, look = true, allAreas = false, hide = false, chosen = true, body = true },
 	options = {
 		{ key = "ways", label = "Show the guide on the minimap", type = "toggle", tooltip = "The same as the button in the title of the quest tracker." },
-		{ key = "trail", label = "Trail to the nearest quest", type = "toggle", tooltip = "Click a quest in the tracker to be led to that one." },
+		{ key = "trail", label = "Trail to the nearest quest", type = "toggle", tooltip = "Right click a quest in the tracker to be led to that one." },
 		{ key = "numbers", label = "Numbers 1, 2, 3 for the nearest quests", type = "toggle" },
 		{ key = "distance", label = "Distance on the map", type = "toggle" },
 		{ key = "body", label = "Way to my body", type = "toggle", tooltip = "As a ghost: a skull, the trail and the distance to your body, even while the guide is off. Your quests are back when you live again." },

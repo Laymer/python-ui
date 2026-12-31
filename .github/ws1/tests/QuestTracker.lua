@@ -158,9 +158,10 @@ db.most = 3 W:Draw() assert(says("+ 1 more") and not says("Far away")) W:Scroll(
 db.minimized = true W:Draw() assert(not says("The Legend") and says("5/20")) db.minimized = false W:Draw()
 -- Shift and click
 IsShiftKeyDown = function() return true end W:Click(byID(105), "LeftButton") c:flush() assert(removed == 105 and not byID(105)) IsShiftKeyDown = nil watched[105] = 0 read()
--- Right click opens the quest, never in a fight
+-- A click opens the quest, never in a fight, and a right click leads there
 local opened QuestMapFrame_OpenToQuestDetails = function(id) opened = id end
-c.combat = true W:Click(byID(101), "RightButton") assert(not opened) c.combat = nil W:Click(byID(101), "RightButton") assert(opened == 101)
+c.combat = true W:Click(byID(101), "LeftButton") assert(not opened) c.combat = nil W:Click(byID(101), "LeftButton") assert(opened == 101 and data.focus ~= 101)
+opened = nil W:Click(byID(101), "RightButton") assert(data.focus == 101 and not opened) W:Click(byID(101), "RightButton") c:flush() assert(not data.focus)
 -- What the game keeps secret or does not have costs nothing
 local kept = C_QuestLog.GetInfo C_QuestLog.GetInfo = function(i) if i == 2 then return c.secret end if i == 3 then return { questID = c.secret, title = "x" } end return kept(i) end
 read() assert(#data.list == 2) C_QuestLog.GetInfo = kept

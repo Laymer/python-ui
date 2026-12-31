@@ -53,7 +53,7 @@ local PAGES = {
         { "addons", "fadeAddonButtons", "force" },
     },
     worldMap = {
-        { "route", "route", "whole", "card", "cardSize", "loot" },
+        { "route", "route", "whole", "card", "cardSize", "loot", "tidy" },
         { "blizzard", "levels", "flights", "dungeons", "coords", "fade", "move", "mapSize" },
     },
     specWindow = { { "small", "miniGold", "miniXp", "miniHonor" } },
@@ -104,7 +104,7 @@ Menu.SHORT = {
         route = "Level route on the map", whole = "Show the whole route", card = "\"Your way\" beside the map", cardSize = "Size of \"Your way\"",
         loot = "Upgrades in dungeons", levels = "Levels of the zones", flights = "Flight points", dungeons = "Dungeon entrances",
         coords = "Coordinates", fade = "Fade while I walk", move = "Drag the map by its title", mapSize = "Size of the map window",
-        smoke = "Smoke around \"Your way\"",
+        smoke = "Smoke around \"Your way\"", tidy = "Hide Questie's coordinates",
     },
     frames = { bags = "Bags", micro = "Micro menu", chat = "Chat windows", experience = "Experience and reputation", depth = "Shadow under bag buttons" },
     chatBar = { ornaments = "Large ornaments" },

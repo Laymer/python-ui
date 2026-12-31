@@ -128,7 +128,7 @@ local function cursor()
 end
 
 local function create()
-    handle = CreateFrame("Frame", nil, UIParent)
+    handle = CreateFrame("Frame", nil, WorldMapFrame)
     world.handle = handle
     handle:EnableMouse(true)
     handle:RegisterForDrag("LeftButton")
@@ -177,8 +177,22 @@ function world:Window()
     handle:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left + 60 * scale, top)
     handle:SetSize(math.max(40, width - 130 * scale), 22 * scale)
     handle:SetFrameStrata(map:GetFrameStrata())
-    handle:SetFrameLevel(9000)
+    self:Fit(handle, map)
+    handle:SetFrameLevel(math.min(9500, (number(read(map.GetFrameLevel, map)) or 1) + 600)) -- over the title, which has 510
     handle:Show()
+end
+
+-- With OpenMap a search field stands in the title of the map. Questie writes coordinates there, behind the field.
+local hidden
+function world:Tidy()
+    local frame = WorldMapFrame and WorldMapFrame.BorderFrame
+    local text = frame and (frame.TitleContainer and frame.TitleContainer.TitleText or frame.TitleText)
+    if not text or not text.SetAlpha then return end
+    local questie = read(function() return Questie.db.profile.mapCoordinatesEnabled end)
+    local hide = self:IsOn("tidy") and self:OpenMap() ~= nil and questie == true and WorldMapFrame:IsShown()
+    if hide == (hidden or false) then return end
+    hidden = hide
+    text:SetAlpha(hide and 0 or 1)
 end
 
 function world:ResetWindow()

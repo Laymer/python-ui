@@ -328,6 +328,14 @@ C_Minimap.GetViewRadius = function() return 60 end part:Draw() assert(#shown("Qu
 C_Minimap.GetViewRadius = function() return c.secret end part:Draw() assert(#shown("QuestNumber.tga") == 0) C_Minimap.GetViewRadius = function() return 60 end part:Draw()
 -- Numbers in the same direction stand side by side.
 onMap[10][1].x, onMap[10][1].y = .8, .5 read() part:Draw() discs = shown("QuestNumber.tga") assert(math.abs(discs[1].y - discs[2].y) > 15)
+-- The button in the title of the tracker: off and on again at once, also in a fight and after it was off in the settings.
+local set, wrote = ns.Components.Set, {}
+ns.Components.Set = function(_, id, key, value) assert(id == "questGuide") options[key], wrote[key] = value, value return true end
+W:Draw() assert(part:IsOn() and W.guide.icon.alpha == 1 and W.guide.shown) c:flush() assert(root.shown)
+c.combat = true W.guide.scripts.OnClick() assert(not part:IsOn() and wrote.ways == false and root.shown == false and W.guide.icon.alpha == 0.6 and says("The Legend")) c.combat = nil
+W.guide.scripts.OnClick() c:flush() assert(part:IsOn() and root.shown and W.guide.icon.alpha == 1)
+part:SetEnabled(false) W:Draw() assert(W.guide.icon.alpha == 0.6) W.guide.scripts.OnClick() c:flush() assert(wrote.enabled and root.shown)
+ns.Components.Set = set
 options.trail = false part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestChevron.tga") == 0 and #shown("QuestNumber.tga") == 3)
 options.numbers, options.distance, options.mark = false, false, false part:ApplyTheme(ns.Neutral) assert(root.shown == false)
 options.numbers = true part:ApplyTheme(ns.Neutral) c:flush() assert(root.shown) part:SetEnabled(false) assert(root.shown == false)

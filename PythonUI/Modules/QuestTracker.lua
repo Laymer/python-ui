@@ -327,6 +327,20 @@ function tracker:Create()
         db.minimized = not db.minimized
         self:Draw()
     end)
+    -- The guide on the minimap, on and off
+    self.guide = CreateFrame("Button", nil, header)
+    self.guide.icon = self.guide:CreateTexture(nil, "ARTWORK")
+    self.guide.icon:SetAllPoints()
+    self.guide.icon:SetTexture(NUMBER_PICTURE)
+    self.guide.icon:SetTexCoord(0.13, 0.87, 0.8, 0.06) -- upside down: a pin on a map
+    self.guide:SetHighlightTexture(BUTTONS .. "PlusButton-Hilight", "ADD")
+    self.guide:SetScript("OnClick", function()
+        ns:Try("quests.guide", ns.QuestGuide.Toggle, ns.QuestGuide)
+        self:Guide()
+        self:GuideTip()
+    end)
+    self.guide:SetScript("OnEnter", function() self:GuideTip() end)
+    self.guide:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     self.body = CreateFrame("Frame", nil, root)
     self.more = label(self.body, "GameFontHighlightSmall", 10, "CENTER")
     if theme then self:Paint() end
@@ -343,6 +357,24 @@ function tracker:Paint()
     if self.aura and not neutral then self.aura:Paint(theme, { motion = db.motion, smoke = db.smoke }) end
 end
 
+local function guided() return ns.QuestGuide ~= nil and ns.QuestGuide:IsOn() end
+
+function tracker:Guide()
+    local r, g, b = light()
+    if not guided() then r, g, b = 0.45, 0.45, 0.45 end
+    self.guide.icon:SetVertexColor(r, g, b)
+    self.guide.icon:SetAlpha(guided() and 1 or 0.6)
+    self.guide:SetShown(ns.QuestGuide ~= nil)
+end
+
+function tracker:GuideTip()
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self.guide, (self.x or 0) > UIParent:GetWidth() / 2 and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
+    GameTooltip:SetText(L.questsGuide, unpack(GOLD))
+    GameTooltip:AddLine(guided() and L.questsGuideOn or L.questsGuideOff, 1, 1, 1, true)
+    GameTooltip:Show()
+end
+
 function tracker:Title()
     local width = db.wide - 8
     local height = math.min(width / 8, TITLE * math.max(1, ts))
@@ -354,6 +386,10 @@ function tracker:Title()
     self.toggle:SetSize(height / 2, height / 2)
     self.toggle:ClearAllPoints()
     self.toggle:SetPoint("LEFT", 1.2 * height, 0)
+    self.guide:SetSize(0.72 * height, 0.72 * height)
+    self.guide:ClearAllPoints()
+    self.guide:SetPoint("LEFT", 1.82 * height, 0)
+    self:Guide()
     self.body:ClearAllPoints()
     self.body:SetPoint("TOPLEFT", RIM, -HEADER)
 end
@@ -472,6 +508,7 @@ function tracker:Tip(part)
     end
     if quest.spot and quest.spot.name then GameTooltip:AddLine(L.questsWhere:format(quest.spot.name), 1, 1, 1, true) end
     if quest.kind == "quest" then
+        if not guided() then GameTooltip:AddLine(L.questsGuideHint, unpack(GRAY)) end
         GameTooltip:AddLine(quest.id == data.focus and L.questsLeadOff or L.questsLead, unpack(GRAY))
         GameTooltip:AddLine(L.questsOpen, unpack(GRAY))
     end

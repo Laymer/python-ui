@@ -267,9 +267,46 @@ local function findSpot(quest)
     quest.spot = exact or quest.game
 end
 
+-- The outline of the area of a quest, as it is drawn on the maps, tells more than one point in it: how far its edge is,
+-- where the nearest part of it lies, and whether the player is in it. data.outline comes from the guide on the minimap.
+-- yards, inside, north, west. nil: there is no outline here
+local within = {}
+local ENTER, EXIT = 0, 8 -- yards beyond the edge: nothing flickers while the player walks along it
+function data:Reach(quest, north, west, at)
+    local loops = quest.kind == "quest" and not quest.done and self.outline and self.outline(quest.id)
+    if not loops or loops.world ~= at then return end
+    local inside, best, bestNorth, bestWest = false, nil, nil, nil
+    for _, loop in ipairs(loops) do
+        local before = loop[#loop]
+        for _, point in ipairs(loop) do
+            local n1, w1, n2, w2 = before[1], before[2], point[1], point[2]
+            if (w1 > west) ~= (w2 > west) and north < (n2 - n1) * (west - w1) / (w2 - w1) + n1 then inside = not inside end
+            local dn, dw = n2 - n1, w2 - w1
+            local long = dn * dn + dw * dw
+            local t = long > 0 and math.max(0, math.min(1, ((north - n1) * dn + (west - w1) * dw) / long)) or 0
+            local pn, pw = n1 + t * dn, w1 + t * dw
+            local off = (pn - north) ^ 2 + (pw - west) ^ 2
+            if not best or off < best then best, bestNorth, bestWest = off, pn, pw end
+            before = point
+        end
+    end
+    if not best then return end
+    local yards = math.sqrt(best)
+    inside = inside or yards <= (within[quest.id] and EXIT or ENTER)
+    within[quest.id] = inside or nil
+    return inside and 0 or yards, inside, bestNorth, bestWest
+end
+
 local function measure(quest)
     local here, spot = data.position, quest.spot
     quest.distance, quest.inside = nil, nil
+    if here then
+        local yards, inside = data:Reach(quest, here.north, here.west, here.world)
+        if yards then
+            quest.distance, quest.inside = yards, inside or nil
+            return
+        end
+    end
     if here and spot and spot.world == here.world then
         quest.distance = apart(spot, here)
         if spot.radius then

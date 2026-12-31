@@ -1,6 +1,6 @@
 -- Component "questGuide": the quests on the minimap, as the game shows them. Each quest that lies on the map has its sign
 -- there, the one that is followed is lit. When that one is off the map, its sign waits at the edge. An arrow at the edge
--- always points to it, with the distance beside it. Below
+-- points to it, with the distance beside it, until the player is in the area of the quest. Below
 -- the map stands what is to do next and how far it is. The quests come from Core/QuestData.lua.
 --
 -- The blue areas of the quests belong to the game. The minimap does not load pictures of an addon for them, it paints
@@ -16,8 +16,8 @@ local guide = {
 	defaults = { enabled = true, scale = 1, ways = true, arrow = true, path = false, numbers = true, distance = true, look = true, allAreas = false, hide = false, chosen = true, body = true },
 	options = {
 		{ key = "ways", label = "Show the guide on the minimap", type = "toggle", tooltip = "The same as the button in the title of the quest tracker." },
-		{ key = "arrow", label = "Arrow with the distance", type = "toggle", tooltip = "At the edge of the minimap. It always points to the quest you follow, on the map or not, until you are there." },
-		{ key = "numbers", label = "Quest signs on the minimap", type = "toggle", tooltip = "The quest you follow is lit. When it is off the map, its sign waits at the edge. Your mouse over a sign tells what is to do." },
+		{ key = "arrow", label = "Arrow with the distance", type = "toggle", tooltip = "At the edge of the minimap. It points to the area of the quest you follow and tells how far its edge is. It is gone while you are in that area." },
+		{ key = "numbers", label = "Quest signs on the minimap", type = "toggle", tooltip = "The quest you follow is lit. When it is off the map, its sign waits at the edge. Your mouse over a sign tells what is to do, a click follows that quest." },
 		{ key = "distance", label = "Goal and distance below the map", type = "toggle", tooltip = "What to do next for the quest you follow, and how far it is." },
 		{ key = "path", label = "Trail of arrows to the quest", type = "toggle", tooltip = "Right click a quest in the tracker to be led to that one." },
 		{ key = "body", label = "Way to my body", type = "toggle", tooltip = "As a ghost: a skull, a trail and the distance to your body, even while the guide is off. Your quests are back when you live again." },
@@ -38,13 +38,13 @@ local SIZE, SMALL = 20, 16               -- the sign that is followed, and the o
 local EDGE = 76                          -- a place within this radius is on the map
 local HOLD, ARROW = 72, 90               -- at the edge: way from the middle to the sign, and to its arrow
 local POINT = 22                         -- size of the arrow
-local FAR_IN, AROUND_IT, BEFORE = 70, 18, 20 -- its distance: way from the middle, room for the sign, and as far before the sign otherwise
+local FAR_IN, FAR_LOW, ROOM = 70, 50, 20 -- its distance: way from the middle, and where it goes if a sign is so near
 local ARRIVED = 15                       -- yards: nearer than this it points to nothing
 local SKULL = 11
 local CREST, CREST_WIDE = 13, math.rad(28) -- room for the emblem at the top of the ring
 local TURN = 2 * math.pi
 local TOGETHER = 7                       -- nearer than this two quests share one sign
-local MIDDLE = 14                        -- the middle of the map belongs to the player: a sign there lets him be seen
+local MIDDLE, CLOSE = 20, 4              -- the middle of the map belongs to the arrow of the player: no sign comes nearer
 local SIGNS = 10                         -- at most
 local BELOW, BESIDE, HEIGHT, WORDS = 5, 8, 20, 170 -- the line below the map: space, edges, height, longest text
 
@@ -67,6 +67,15 @@ local function Tip(sign)
 		if quest.distance then GameTooltip:AddLine(data:Way(quest), 0.7, 0.7, 0.7) end
 	end
 	GameTooltip:Show()
+end
+
+-- A click follows the quest, as on the world map. Again: the nearest one. Several at one place: one after the other.
+local function Click(sign)
+	local quests, now = sign.quests, 0
+	for i, quest in ipairs(quests) do if quest.kind == "quest" and quest.id == data.focus then now = i end end
+	local quest = quests[now + 1] or quests[now]
+	if quest and quest.kind == "quest" then data:Focus(quest.id) end
+	if GameTooltip then GameTooltip:Hide() end
 end
 
 local function Create()
@@ -152,12 +161,15 @@ local function Sign(quest, lit, x, y, s)
 	root.count = root.count + 1
 	local sign = root.signs[root.count]
 	if not sign then
-		sign = data:NewIcon(root)
+		sign = data:NewIcon(root, "Button")
 		sign.quests = {}
 		sign.skull = Skin.Sign(sign:CreateTexture(nil, "OVERLAY"), "skull")
 		sign.skull:SetPoint("CENTER", 0, 0)
 		sign:EnableMouse(true)
-		if sign.SetMouseClickEnabled then sign:SetMouseClickEnabled(false) end -- a click still belongs to the map
+		sign:RegisterForClicks("LeftButtonUp")
+		-- The other buttons still belong to the map.
+		if sign.SetPassThroughButtons and not InCombatLockdown() then pcall(sign.SetPassThroughButtons, sign, "RightButton", "MiddleButton") end
+		sign:SetScript("OnClick", function() ns:Try("questGuide.click", Click, sign) end)
 		sign:SetScript("OnEnter", function() ns:Try("questGuide.tip", Tip, sign) end)
 		sign:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 		root.signs[root.count] = sign
@@ -169,7 +181,6 @@ local function Sign(quest, lit, x, y, s)
 	sign.skull:SetShown(quest.kind == "body")
 	sign.skull:SetSize(SKULL * s, SKULL * s)
 	sign:SetFrameLevel(root:GetFrameLevel() + (lit and 3 or 1))
-	sign:SetAlpha(x * x + y * y < (MIDDLE * s) ^ 2 and 0.4 or 1)
 	Put(sign, x, y)
 	sign:Show()
 end
@@ -179,6 +190,9 @@ local function Lead()
 	if data.body then return data.body end
 	return db.ways and (data.goal or data:First()) or nil
 end
+
+-- Where its sign stands: in the middle of its area, as on the world map. Somebody who takes it back is known better.
+local function Place(quest) return quest.kind == "quest" and not quest.done and quest.game or quest.spot end
 
 local function Goal(quest)
 	if quest.kind == "quest" and not quest.done then
@@ -224,11 +238,11 @@ local function PlaceLine(k)
 	end
 end
 
-local function Line(lead, yards, k, all)
+local function Line(lead, yards, inside, k, all)
 	local line = root.line
 	if not (lead and (db.distance or all)) then return line:Hide() end
 	local goal, count = Goal(lead)
-	local far = yards and (lead.inside and ns.L.questsHere or data:Yards(yards)) or lead.spot and ns.L.mapFarShort or ""
+	local far = yards and (inside and ns.L.questsHere or data:Yards(yards)) or lead.spot and ns.L.mapFarShort or ""
 	if count then far = far ~= "" and count .. "   " .. far or count end -- never cut off, however long the name is
 	if line.said ~= goal or line.far ~= far or line.k ~= k or line.scale ~= scale or line.at + 1 < GetTime() or not line:IsShown() then
 		line.said, line.far, line.k, line.scale, line.at = goal, far, k, scale, GetTime()
@@ -262,12 +276,17 @@ function guide:Draw()
 	local s = k * scale          -- sizes
 	local all = data.body ~= nil -- the way to the body is shown as a whole
 	Clear()
-	local up, right, yards
+	local up, right, yards, arrived
 	if lead and lead.spot and lead.spot.world == world then
-		up, right = lead.spot.north - north, west - lead.spot.west
-		yards = math.sqrt(up * up + right * right)
+		local far, within, n, w = data:Reach(lead, north, west, world)
+		if far then
+			yards, arrived, up, right = far, within, n - north, west - w
+		else
+			up, right = lead.spot.north - north, west - lead.spot.west
+			yards, arrived = math.sqrt(up * up + right * right), lead.inside
+		end
 	end
-	Line(lead, yards, k, all)
+	Line(lead, yards, arrived, k, all)
 	if not (heading and view) then
 		last.north = nil
 		return Finish()
@@ -276,7 +295,12 @@ function guide:Draw()
 		local angle = math.atan2(right, up) + heading
 		local reach = yards / view * RADIUS
 		local inside = reach <= EDGE
-		if (db.path or all) and not lead.inside then
+		-- The sign has a place of its own, which may lie in another direction than the nearest edge of the area.
+		local place = Place(lead)
+		local signUp, signRight = place.north - north, west - place.west
+		local signAngle, signReach = math.atan2(signRight, signUp) + heading, math.sqrt(signUp * signUp + signRight * signRight) / view * RADIUS
+		local signs = (db.numbers or all) and place.world == world
+		if (db.path or all) and not arrived then
 			local ends = inside and reach - SPARE or TO
 			for n, texture in ipairs(root.trail) do
 				local r = FROM + (n - 1) * EACH
@@ -291,15 +315,26 @@ function guide:Draw()
 		end
 		local top = math.abs((angle + math.pi) % TURN - math.pi)
 		local low = CREST * math.max(0, 1 - top / CREST_WIDE)
-		if (db.arrow or all) and yards > ARRIVED then
+		if signReach > EDGE then
+			signAngle, signReach = angle, HOLD - low
+			if arrived then signs = false end
+		elseif signReach < MIDDLE * scale then
+			if arrived or signReach < CLOSE then signs = false end
+			signReach = MIDDLE * scale -- beside the player, on the right side of him
+		end
+		local signX, signY = math.sin(signAngle) * signReach * k, math.cos(signAngle) * signReach * k
+		if (db.arrow or all) and not arrived and yards > ARRIVED then
 			Put(root.arrow, math.sin(angle) * (ARROW - low) * k, math.cos(angle) * (ARROW - low) * k)
 			root.arrow:SetSize(POINT * s, POINT * s)
 			root.arrow:SetRotation(-angle)
 			root.arrow:Show()
 			-- The distance stands behind the arrow, but never over the sign
-			local r, sign = FAR_IN - low, inside and reach or HOLD - low
-			if (db.numbers or all) and sign > r - AROUND_IT then r = sign - BEFORE end
-			Put(root.far, math.sin(angle) * r * k, math.cos(angle) * r * k)
+			local r = FAR_IN - low - 8 * math.abs(math.sin(angle)) -- beside the arrow the text needs more room than below it
+			local x, y = math.sin(angle) * k, math.cos(angle) * k
+			if signs and (x * r - signX) ^ 2 + (y * r - signY) ^ 2 < (ROOM * s) ^ 2 then
+				r = signReach > 60 and FAR_LOW - low or signReach - ROOM
+			end
+			Put(root.far, x * r, y * r)
 			local far = data:Yards(yards)
 			if root.told ~= far then
 				root.told = far
@@ -307,18 +342,16 @@ function guide:Draw()
 			end
 			root.far:Show()
 		end
-		if db.numbers or all then
-			local r = inside and reach or HOLD - low
-			Sign(lead, true, math.sin(angle) * r * k, math.cos(angle) * r * k, s)
-		end
+		if signs then Sign(lead, true, signX, signY, s) end
 	end
 	if db.numbers and db.ways and not all then
 		local cos, sin, unit = math.cos(heading), math.sin(heading), RADIUS * k / view
 		for _, quest in ipairs(data.list) do
-			local spot = quest.spot
+			local spot = Place(quest)
 			if quest.kind == "quest" and quest ~= lead and spot and spot.world == world and not quest.failed then
 				up, right = (spot.north - north) * unit, (west - spot.west) * unit
-				if up * up + right * right <= (EDGE * k) ^ 2 then Sign(quest, false, right * cos + up * sin, up * cos - right * sin, s) end
+				local off = up * up + right * right
+				if off <= (EDGE * k) ^ 2 and off >= (MIDDLE * s) ^ 2 then Sign(quest, false, right * cos + up * sin, up * cos - right * sin, s) end
 			end
 		end
 	end
@@ -814,6 +847,7 @@ end
 local function Refresh()
 	ns:RunOutOfCombat("questGuide.area", HideArea)
 	data.free = enabled and db.chosen or nil
+	data.outline = enabled and function(id) return areas[id] and areas[id].loops end or nil
 	if not Minimap or not theme then return end
 	local on = enabled and db.ways and (db.arrow or db.path or db.numbers or db.distance)
 	local zones = RefreshAreas()

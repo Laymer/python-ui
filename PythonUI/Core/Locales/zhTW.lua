@@ -1238,8 +1238,8 @@ ns.Words = {
     ["Always while I lead"] = "我帶隊時始終顯示",
     ["Anywhere else, /pythonui leader shows it and hides it again."] = "在其他地方，用 /pythonui leader 顯示或隱藏。",
     ["You do not lead a group."] = "你沒有帶領隊伍。",
-    ["The quest you follow is lit. When it is off the map, its sign waits at the edge. Your mouse over a sign tells what is to do."] = "你跟隨的任務會亮起。它在地圖之外時，標記會停在邊緣。滑鼠移到標記上可查看要做什麼。",
+    ["The quest you follow is lit. When it is off the map, its sign waits at the edge. Your mouse over a sign tells what is to do, a click follows that quest."] = "你跟隨的任務會亮起。它在地圖之外時，標記會停在邊緣。滑鼠移到標記上可查看要做什麼，點擊即可跟隨該任務。",
     ["What to do next for the quest you follow, and how far it is."] = "你所跟隨任務的下一步，以及距離。",
     ["Arrow with the distance"] = "帶距離的箭頭",
-    ["At the edge of the minimap. It always points to the quest you follow, on the map or not, until you are there."] = "位於小地圖邊緣。無論任務是否在地圖上，它始終指向你跟隨的任務，直到你到達。",
+    ["At the edge of the minimap. It points to the area of the quest you follow and tells how far its edge is. It is gone while you are in that area."] = "位於小地圖邊緣。它指向你所跟隨任務的區域，並顯示到區域邊緣的距離。你在該區域內時它會消失。",
 }

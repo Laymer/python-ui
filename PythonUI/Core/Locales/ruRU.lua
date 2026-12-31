@@ -1238,8 +1238,8 @@ ns.Words = {
     ["Always while I lead"] = "Всегда, пока я лидер",
     ["Anywhere else, /pythonui leader shows it and hides it again."] = "В других местах её показывает и скрывает /pythonui leader.",
     ["You do not lead a group."] = "Вы не возглавляете группу.",
-    ["The quest you follow is lit. When it is off the map, its sign waits at the edge. Your mouse over a sign tells what is to do."] = "Задание, которому вы следуете, подсвечено. Если оно за пределами карты, его значок ждёт у края. Наведите мышь на значок, чтобы узнать, что нужно сделать.",
+    ["The quest you follow is lit. When it is off the map, its sign waits at the edge. Your mouse over a sign tells what is to do, a click follows that quest."] = "Задание, которому вы следуете, подсвечено. Если оно за пределами карты, его значок ждёт у края. Наведите мышь на значок, чтобы узнать, что нужно сделать, или щёлкните, чтобы следовать этому заданию.",
     ["What to do next for the quest you follow, and how far it is."] = "Что делать дальше в задании, которому вы следуете, и как далеко это.",
     ["Arrow with the distance"] = "Стрелка с расстоянием",
-    ["At the edge of the minimap. It always points to the quest you follow, on the map or not, until you are there."] = "У края мини-карты. Она всегда указывает на задание, которому вы следуете, на карте оно или нет, пока вы не дойдёте.",
+    ["At the edge of the minimap. It points to the area of the quest you follow and tells how far its edge is. It is gone while you are in that area."] = "У края мини-карты. Она указывает на область задания, которому вы следуете, и показывает расстояние до её границы. Внутри области она исчезает.",
 }

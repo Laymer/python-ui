@@ -1238,8 +1238,8 @@ ns.Words = {
     ["Always while I lead"] = "내가 이끌 때 항상",
     ["Anywhere else, /pythonui leader shows it and hides it again."] = "다른 곳에서는 /pythonui leader 명령으로 표시하고 숨깁니다.",
     ["You do not lead a group."] = "파티를 이끌고 있지 않습니다.",
-    ["The quest you follow is lit. When it is off the map, its sign waits at the edge. Your mouse over a sign tells what is to do."] = "따라가는 퀘스트가 밝게 표시됩니다. 지도 밖에 있으면 표시가 가장자리에서 기다립니다. 표시에 마우스를 올리면 할 일을 알려 줍니다.",
+    ["The quest you follow is lit. When it is off the map, its sign waits at the edge. Your mouse over a sign tells what is to do, a click follows that quest."] = "따라가는 퀘스트가 밝게 표시됩니다. 지도 밖에 있으면 표시가 가장자리에서 기다립니다. 표시에 마우스를 올리면 할 일을 알려 주고, 클릭하면 그 퀘스트를 따라갑니다.",
     ["What to do next for the quest you follow, and how far it is."] = "따라가는 퀘스트에서 다음에 할 일과 그 거리입니다.",
     ["Arrow with the distance"] = "거리가 있는 화살표",
-    ["At the edge of the minimap. It always points to the quest you follow, on the map or not, until you are there."] = "미니맵 가장자리에 있습니다. 지도 안에 있든 없든, 도착할 때까지 항상 따라가는 퀘스트를 가리킵니다.",
+    ["At the edge of the minimap. It points to the area of the quest you follow and tells how far its edge is. It is gone while you are in that area."] = "미니맵 가장자리에 있습니다. 따라가는 퀘스트의 지역을 가리키고 그 경계까지의 거리를 알려 줍니다. 그 지역 안에 있는 동안에는 사라집니다.",
 }

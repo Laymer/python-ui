@@ -260,9 +260,17 @@ end
 -- The window
 ---------------------------------------------------------------------------
 
+-- The lower edge of the card, for Spoken Places: it puts its tab below what hangs at the side of the map, and its panel
+-- beyond that. The card itself would count only while it is shorter than half of the map; this line always does. It is
+-- made before the map opens for the first time, because Spoken Places has to know it when it appears.
+function card:Foot()
+    if self.foot or not WorldMapFrame then return end
+    self.foot = CreateFrame("Frame", nil, WorldMapFrame)
+    self.foot:Hide()
+end
+
 function card:Create()
-    -- Lifted together with the map, but not directly its child: Spoken Places takes each child at the side of the map
-    -- for a tab and puts its own tab below it, and then card and tab push each other around.
+    -- Lifted together with the map, but not directly its child: others take those at its side for tabs (see Foot).
     local holder = CreateFrame("Frame", nil, WorldMapFrame)
     holder:SetSize(1, 1)
     holder:SetPoint("CENTER")
@@ -322,20 +330,20 @@ function card:Paint()
     if self.aura and not neutral then self.aura:Paint(theme, { motion = db().motion, smoke = db().smoke }) end
 end
 
--- Tabs and panels of others at the right side of the map: the card stands beyond them. All that hangs anywhere at that
--- side counts, so that the card keeps its place when it grows or shrinks.
+-- Tabs of others at the right side of the map: the card stands beyond them. All that hangs anywhere at that side counts,
+-- so that the card keeps its place when it grows or shrinks. Spoken Places makes room itself.
 function card:Beyond(map, right, top, height)
     local now = GetTime()
     if self.looked and now - self.looked < SCAN and self.beyondOf == right then return self.beyond end
     self.looked, self.beyondOf = now, right
-    local list = { SpokenPlacesPanel or false, SpokenPlacesPanelToggle or false }
+    local list = {}
     for _, parent in ipairs({ map, map.BorderFrame or false, QuestMapFrame or false }) do
         if parent then for _, child in ipairs(world.Children(parent)) do list[#list + 1] = child end end
     end
     local edge, low = right, top - height
     for _ = 1, 2 do -- a tab, and a panel behind it
         for _, frame in ipairs(list) do
-            if frame and frame ~= self.root and world.Read(frame.IsVisible, frame) then
+            if frame ~= self.foot and frame ~= SpokenPlacesPanel and frame ~= SpokenPlacesPanelToggle and world.Read(frame.IsVisible, frame) then
                 local x, y, wide, high = world.Box(frame)
                 if x and x > edge - NEAR and x < edge + NEAR and x + wide / 2 > edge and x + wide > edge and y > low and y - high < top then edge = x + wide end
             end
@@ -358,9 +366,9 @@ function card:Place(view)
     if key == self.placed then return end
     self.placed = key
     local wide = WIDE * size
-    local x, y, inside = edge + GAP, top, false
+    local x, y, inside, beside = edge + GAP, top, false, true
     if x + wide > all then
-        x = left - GAP - wide
+        x, beside = left - GAP - wide, false
         if x < 0 then inside, x, y = true, view.left + view.width - wide - 12, view.top - 44 end
     end
     y = math.max(math.min(y, tall), math.min(tall, self.height * size))
@@ -369,6 +377,14 @@ function card:Place(view)
     self.root:SetFrameLevel(math.min(9500, inside and view.level + 60 or level + 20))
     self.root:ClearAllPoints()
     self.root:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / size, y / size)
+    self:Foot()
+    -- Not below the map: there it would not count.
+    local lift = math.max(0, top - height - (y - self.height * size)) * (world.Number(world.Read(UIParent.GetEffectiveScale, UIParent)) or 1) / own
+    self.foot:ClearAllPoints()
+    self.foot:SetPoint("BOTTOMLEFT", self.root, "BOTTOMLEFT", 0, lift)
+    self.foot:SetPoint("BOTTOMRIGHT", self.root, "BOTTOMRIGHT", 0, lift)
+    self.foot:SetHeight(1)
+    self.foot:SetShown(beside)
 end
 
 function card:Tells() return self.root ~= nil and self.root:IsVisible() and not db().folded end
@@ -377,6 +393,8 @@ function card:Tells() return self.root ~= nil and self.root:IsVisible() and not 
 function card:Follow(view)
     if not (view and enabled and theme and db().card) then
         if self.root then self.root:Hide() end
+        if self.foot then self.foot:Hide() end
+        self.placed = nil
         return
     end
     -- The zone and what the player is led to change while the map is open.
@@ -392,5 +410,6 @@ end
 
 function card:Refresh(now, on)
     theme, enabled, self.stale = now, on, true
+    if on then self:Foot() end
     if self.root and theme then self:Paint() end
 end

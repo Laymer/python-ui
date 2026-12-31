@@ -150,27 +150,45 @@ UIParent.scale = .64 look() assert(math.abs(W.layer.scale - .64) < .001 and math
 local tab, panel = frames(map, 20), frames(map, 20)
 size(tab, function() return { 1102, 760, 44, 50 } end) size(panel, function() return { 1150, 800, 200, 600 } end)
 panel.shown = false look() assert(card.root.point[4] == 1150) panel.shown = true UIParent:SetSize(2000, 900) look() assert(card.root.point[4] == 1354)
--- Spoken Places puts its tab below the lowest child at the side of the map that is shorter than half of the map. The card
--- must not be one of them, and it keeps its place while it grows, shrinks and is folded.
+-- Spoken Places puts its tab below the lowest child at the side of the map that is shorter than half of the map, and its
+-- panel beyond the widest. The card stands at the map and keeps its place while it grows, shrinks and is folded.
 panel.shown = false
-size(tab, function()
-    local lowest = 800
+SpokenPlacesPanelToggle, SpokenPlacesPanel = tab, panel
+size(card.foot, function()
+    local at, k = card.root.point, card.root.scale
+    return { at[4] * k, at[5] * k - card.height * k + card.foot.point[5] + 1, 250 * k, 1 }
+end)
+local function column()
+    local lowest, reach = 800, 0
     for _, child in ipairs({ map:GetChildren() }) do
         if child ~= tab and child ~= panel and child:IsVisible() then
             local x, y, wide, high = W.Box(child)
-            if x and x >= 1088 and x + wide / 2 > 1100 and high < 350 then lowest = math.min(lowest, y - high) end
+            if x and x >= 1088 and x + wide / 2 > 1100 and y <= 812 and y - high >= 88 and high < 350 then
+                lowest, reach = math.min(lowest, y - high), math.max(reach, x + wide - 1100)
+            end
         end
     end
-    return { 1102, lowest - 4, 44, 50 }
-end)
-local function still() for _ = 1, 4 do look() assert(card.root.point[4] == 1150 and card.root.point[5] == 800) end end
-still() W:Lead("Sentinel Hill", spot) still() W:Lead(nil) still() card.fold.scripts.OnClick() still() card.fold.scripts.OnClick() still()
-size(tab, function() return { 1102, 180, 44, 50 } end) still() -- far below the card: the same place
+    return lowest, reach
+end
+size(tab, function() return { 1102, column() - 3, 44, 50 } end)
+size(panel, function() local _, reach = column() return { 1102 + reach, 800, 200, 700 } end)
+local function still()
+    for _ = 1, 4 do
+        look() assert(card.root.point[4] == 1104 and card.root.point[5] == 800)
+        assert(card.foot.shown and math.abs(tab:GetTop() - (math.max(100, 800 - card.height) - 3)) < .01) -- right below the card
+        assert(panel:GetLeft() >= 1104 + 250)
+    end
+end
+for _, open in ipairs({ false, true }) do
+    panel.shown = open
+    still() W:Lead("Sentinel Hill", spot) still() W:Lead(nil) still() card.fold.scripts.OnClick() still() card.fold.scripts.OnClick() still()
+end
+SpokenPlacesPanelToggle, SpokenPlacesPanel = nil, nil
 tab.shown, panel.shown = false, false UIParent:SetSize(1600, 900) look() assert(card.root.point[4] == 1104)
 -- Nothing new is made while nothing changes.
 local before = #made for _ = 1, 20 do look() end assert(#made == before)
 -- No room at the right: at the left. Nowhere: on the map.
-map.box = { 400, 800, 1000, 700 } look() assert(card.root.point[4] == 146)
+map.box = { 400, 800, 1000, 700 } look() assert(card.root.point[4] == 146 and not card.foot.shown)
 map.box = { 100, 800, 1450, 700 } look() assert(card.root.point[4] == 110 + 900 - 250 - 12)
 map.box = { 100, 800, 1000, 700 } look()
 card.fold.scripts.OnClick() c:flush() look() assert(db.folded and not says("Lead me to") and says("Your way, level 12")) card.fold.scripts.OnClick() c:flush() look() assert(says("Lead me to"))

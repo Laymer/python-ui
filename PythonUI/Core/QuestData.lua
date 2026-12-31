@@ -238,7 +238,10 @@ local function onMap(map)
     for _, info in ipairs(list(read(C_QuestLog.GetQuestsOnMap, map))) do
         if type(info) == "table" then
             local id, x, y = number(info.questID), number(info.x), number(info.y)
-            if id and x and y and not yes(info.isQuestStart) then known[id] = data:World(number(info.mapID) or map, x, y) end
+            if id and x and y and not yes(info.isQuestStart) then
+                known[id] = data:World(number(info.mapID) or map, x, y)
+                if known[id] then known[id].map = map end -- where the game knows its area
+            end
         end
     end
     return known

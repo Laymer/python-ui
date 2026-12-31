@@ -328,7 +328,7 @@ local on = true
 OpenMapAPI = { major = 1, version = 7, IsStitched = function() return on end, ArtTopLevel = function() error("from before the map was lifted") end,
     CanvasFromWorldPos = function(world, north, west) assert(world == 0 or world == 1) asked = asked + 1 return .5 - west / 40000, .5 - north / 40000 end,
     RegisterMenuToggle = function(owner, spec) assert(owner == "PythonUI" and type(spec.label) == "string") menu[spec.id] = spec end, RefreshMenuToggles = function() end,
-    RegisterDungeonSection = function(_, fn) section = fn end, RegisterCallback = function(_, event, fn) calls[event] = fn end }
+    RegisterDungeonSection = function(owner, fn) if owner == "PythonUI" then section = fn else W.asks = fn end end, RegisterCallback = function(_, event, fn) calls[event] = fn end }
 local art, icon = frames(canvas, 3000), nil icon = frames(art, 3084)
 W.driver.scripts.OnEvent(W.driver, "PLAYER_ENTERING_WORLD") look()
 assert(menu.route and menu.card and menu.loot and section and asked > 0)

@@ -5,12 +5,14 @@ local L = ns.L
 
 local window = {
     id = "dungeon", title = "Dungeon Window",
-    defaults = { enabled = true, scale = 1, locked = false, minimized = false, raids = true, time = true, bosses = true, deaths = true, upgrades = true },
+    defaults = { enabled = true, scale = 1, locked = false, minimized = false, raids = true, time = true, quests = true, bosses = true, deaths = true, upgrades = true },
     options = {
         { type = "toggle", key = "locked", label = L.locked },
         { type = "toggle", key = "raids", label = "Also in raids" },
         { type = "toggle", key = "time", label = "Time of the run",
             tooltip = "Counted from when you enter. It goes on after a reload, or when you die and run back." },
+        { type = "toggle", key = "quests", label = "My quests here",
+            tooltip = "Every quest of your log for this dungeon, also those that you do not track, with what your group has. A \"!\" stands beside each boss that you still need." },
         { type = "toggle", key = "bosses", label = "Bosses",
             tooltip = "Killed ones with the time, open ones, and tries. If the game gives no list, only bosses that you fought are shown." },
         { type = "toggle", key = "deaths", label = "Deaths of you and your group" },
@@ -24,11 +26,11 @@ local WIDTH, RIM, HEADER = 250, 24, 31
 local CONTENT = WIDTH - 2 * RIM
 local PANEL_SCALE = 0.5
 local GROUND = 14 -- from the edge of the panel, under its rim
-local ROW, ITEM, ICON, DOT = 15, 29, 24, 8
-local ROWS, ITEMS = 14, 5  -- lines for bosses and for upgrades
+local ROW, ITEM, ICON, DOT, MARK = 15, 29, 24, 8, 13
+local ROWS, ITEMS, QUESTS = 14, 5, 9  -- lines for bosses, upgrades and quests
 local BUTTONS = "Interface\\Buttons\\UI-"
 local PLACE = { x = 0.985, y = 0.33 } -- below the minimap, where the battleground window stands
-local GREEN, RED, GRAY = { 0.45, 0.9, 0.45 }, { 1, 0.5, 0.45 }, { 0.72, 0.72, 0.72 }
+local GREEN, RED, GRAY, GOLD = { 0.45, 0.9, 0.45 }, { 1, 0.5, 0.45 }, { 0.72, 0.72, 0.72 }, { 1, 0.82, 0.24 }
 
 local db, theme, class, key, preview
 local enabled = false
@@ -103,18 +105,22 @@ local function newLine()
     local item = { frame = frame, dot = frame:CreateTexture(nil, "ARTWORK") }
     item.dot:SetSize(DOT, DOT)
     item.dot:SetPoint("LEFT", 0, 0)
+    item.mark = frame:CreateTexture(nil, "OVERLAY") -- a quest needs this boss
+    item.mark:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon")
+    item.mark:SetSize(MARK, MARK)
+    item.mark:SetPoint("LEFT", -2, 0)
     item.name, item.value = label(frame, "GameFontHighlightSmall", "LEFT"), label(frame, "GameFontHighlightSmall", "RIGHT")
     item.value:SetPoint("RIGHT", 0, 0)
     return item
 end
 
--- options: font, height, color, dot = color, value, tint = color of the value, middle = true
+-- options: font, height, color, dot = color, value, tint = color of the value, middle = true, inset, mark = true: a "!" and no dot
 function window:Line(text, options)
     local item, height = take("line", newLine), options.height or ROW
     local color, tint = options.color or { 1, 1, 1 }, options.tint or options.color or { 1, 1, 1 }
     item.frame:SetPoint("TOPLEFT", 0, -self.y)
     item.frame:SetSize(CONTENT, height)
-    local left = options.dot and DOT + 6 or 0
+    local left = options.inset or options.dot and DOT + 6 or 0
     item.name:ClearAllPoints()
     item.name:SetPoint("LEFT", left, 0)
     item.name:SetWidth(CONTENT - left - (options.value and 62 or 0))
@@ -124,7 +130,8 @@ function window:Line(text, options)
     item.name:SetText(text)
     item.value:SetText(options.value or "")
     item.value:SetTextColor(tint[1], tint[2], tint[3])
-    item.dot:SetShown(options.dot ~= nil)
+    item.dot:SetShown(options.dot ~= nil and not options.mark)
+    item.mark:SetShown(options.mark and true or false)
     if options.dot then item.dot:SetColorTexture(options.dot[1], options.dot[2], options.dot[3], options.faint and 0.45 or 1) end
     self.y = self.y + height
     return item
@@ -192,6 +199,28 @@ local function visible(bosses)
     return list, hidden
 end
 
+-- What the player can still do here comes first. Too many lines: the last quests are only counted.
+function window:Quests(run)
+    local list = preview and preview.quests or ns.DungeonQuests:List(run.id, run.name)
+    if #list == 0 then return end
+    local r, g, b = unpack(theme.colors.glow or theme.colors.accent)
+    self:Line(L.dungeonQuests, { font = "GameFontNormal", height = 18, color = { r, g, b } })
+    local used = 0
+    for i, quest in ipairs(list) do
+        local lines = ns.DungeonQuests:Lines(quest)
+        if used > 0 and used + 1 + #lines > QUESTS then
+            self:Line(L.dungeonMore:format(#list - i + 1), { color = GRAY })
+            break
+        end
+        used = used + 1 + #lines
+        self:Line(quest.title, { color = quest.done and GREEN or quest.failed and RED or GOLD })
+        for _, line in ipairs(lines) do
+            self:Line(line.text, { inset = 10, value = line.value, color = line.done and GREEN or line.group and GRAY or nil, height = ROW - 1 })
+        end
+    end
+    self.y = self.y + 5
+end
+
 function window:Bosses(run)
     local list, hidden = visible(run.bosses)
     for _, boss in ipairs(list) do
@@ -204,6 +233,7 @@ function window:Bosses(run)
         elseif boss.tries > 0 then
             options.dot, options.value, options.tint = RED, (boss.tries == 1 and L.dungeonTry or L.dungeonTries):format(boss.tries), RED
         end
+        options.mark = db.quests and not boss.killed and (boss.needed or not preview and #ns.DungeonQuests:Needs(run.id, run.name, boss.name) > 0)
         self:Line(boss.name, options)
     end
     if hidden > 0 then self:Line(L.dungeonMore:format(hidden), { color = GRAY }) end
@@ -360,6 +390,7 @@ function window:Draw()
             self:Line(own + group == 0 and L.dungeonAlive or L.dungeonDeaths:format(own, group), { middle = true, color = own + group > 0 and RED or GRAY })
         end
         if self.y > 0 then self.y = self.y + 4 end
+        if db.quests then self:Quests(run) end
         if db.bosses then self:Bosses(run) end
         if db.upgrades then self:Upgrades(run) end
         if self.y == 0 then self:Line(L.dungeonEmpty, { middle = true, color = GRAY }) end
@@ -407,9 +438,11 @@ function window:Example(on)
     preview = nil
     if on and not ns.Dungeon.run then
         local bosses = { { name = "Rhahk'Zor", killed = 412, tries = 0 }, { name = "Sneed", killed = 803, tries = 0 }, { name = "Gilnid", killed = 1127, tries = 1 },
-            { name = "Mr. Smite", tries = 2 }, { name = "Captain Greenskin", tries = 0 }, { name = "Edwin VanCleef", tries = 0 }, { name = "Cookie", tries = 0 } }
+            { name = "Mr. Smite", tries = 2 }, { name = "Captain Greenskin", tries = 0 }, { name = "Edwin VanCleef", tries = 0, needed = true }, { name = "Cookie", tries = 0 } }
         preview = setmetatable({ listed = true, Seconds = function() return 1390 end,
             run = { name = "The Deadmines", kind = "party", own = 1, group = 3, bosses = bosses },
+            quests = { { id = 0, title = "The Defias Brotherhood", objectives = { { text = "Head of VanCleef" } } },
+                { id = 0, title = "Red Silk Bandanas", objectives = { { text = "Red Silk Bandana", have = 7, need = 10 } } } },
             upgrades = { { item = 5191, name = "Cruel Barb", quality = 3, boss = "Edwin VanCleef" }, { item = 5202, name = "Corsair's Overshirt", quality = 3, boss = "Edwin VanCleef", level = 19 },
                 { item = 872, name = "Rockslicer", quality = 3, boss = "Rhahk'Zor" } } }, { __index = ns.Dungeon })
         db.minimized = false

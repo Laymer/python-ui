@@ -287,6 +287,8 @@ local function bare(line)
     return short ~= "" and short or line
 end
 
+data.Bare = bare
+
 local function objectives(id)
     local result = {}
     for _, info in ipairs(list(read(C_QuestLog.GetQuestObjectives, id))) do
@@ -343,6 +345,25 @@ local function readLog()
         end
     end
     data.count, data.most = count, number(read(C_QuestLog.GetMaxNumQuestsCanAccept)) or 25
+    return result
+end
+
+-- Every quest of the log, whether it is followed or not: without places, for DungeonQuests.lua
+function data:Log()
+    local result, zone = {}, nil
+    for index = 1, number(read(C_QuestLog and C_QuestLog.GetNumQuestLogEntries)) or 0 do
+        local info = read(C_QuestLog.GetInfo, index)
+        if type(info) == "table" then
+            local id, title = number(info.questID), text(info.title)
+            if yes(info.isHeader) then
+                zone = title
+            elseif id and title and not (yes(info.isHidden) or yes(info.isBounty) or yes(info.isTask)) then
+                result[#result + 1] = { kind = "quest", id = id, title = title, level = number(info.difficultyLevel) or number(info.level), zone = zone,
+                    done = yes(read(C_QuestLog.IsComplete, id)) or yes(read(C_QuestLog.ReadyForTurnIn, id)), failed = yes(read(C_QuestLog.IsFailed, id)),
+                    objectives = objectives(id) }
+            end
+        end
+    end
     return result
 end
 

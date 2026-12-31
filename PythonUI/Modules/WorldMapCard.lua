@@ -222,7 +222,8 @@ function card:Draw()
     local stops = world.stops or world:Stops()
     for kind in pairs(pools) do used[kind] = 0 end
     self.at = 0
-    self.name:SetText(level > 0 and L.mapTitle:format(level) or L.mapTitlePlain)
+    local run = world:Inner()
+    self.name:SetText(run and run.name or level > 0 and L.mapTitle:format(level) or L.mapTitlePlain)
     local sign = open and "MinusButton-" or "PlusButton-"
     self.fold:SetNormalTexture(BUTTONS .. sign .. "Up")
     self.fold:SetPushedTexture(BUTTONS .. sign .. "Down")
@@ -230,7 +231,9 @@ function card:Draw()
     self.body:SetShown(open)
     if self.aura then self.aura:SetShown(open and theme ~= ns.Neutral) end
     if open then
-        if not world.faction or level < 1 then
+        if run then
+            self:Indoors(run)
+        elseif not world.faction or level < 1 then
             self:Text(L.questUnknown)
         else
             if data.goal then self:Goal(data.goal) end
@@ -387,6 +390,12 @@ function card:Place(view)
     self.foot:SetShown(beside)
 end
 
+-- In a dungeon, unless the player looks at the world
+function world:Inner()
+    local run = self:Indoors()
+    return run and (self.covered or not world.inside.Floors(run.id)) and run or nil
+end
+
 function card:Tells() return self.root ~= nil and self.root:IsVisible() and not db().folded end
 
 -- view: where the map is, nil: it is closed
@@ -400,8 +409,10 @@ function card:Follow(view)
     -- The zone and what the player is led to change while the map is open.
     local goal = data.goal and data.goal.title
     local at = world.Number(world.Read(C_Map and C_Map.GetBestMapForUnit, "player"))
-    if self.stale ~= false or goal ~= self.goal or at ~= self.zone then
-        self.goal, self.zone = goal, at
+    local run = world:Inner()
+    local inside = run and world.inside.State(run.id) or nil
+    if self.stale ~= false or goal ~= self.goal or at ~= self.zone or inside ~= self.inside then
+        self.goal, self.zone, self.inside = goal, at, inside
         self:Draw()
     end
     self:Place(view)

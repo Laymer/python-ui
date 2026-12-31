@@ -8,9 +8,10 @@ local L, Skin = ns.L, ns.Skin
 local plate = {
 	id = "infoPlate",
 	title = "Info Plate",
-	defaults = { enabled = true, scale = 1, coords = true, gear = true, bags = true },
+	defaults = { enabled = true, scale = 1, coords = true, goal = true, gear = true, bags = true },
 	options = {
 		{ key = "coords", label = "Coordinates", type = "toggle" },
+		{ key = "goal", label = "Next quest goal in dungeons", type = "toggle", tooltip = "Instead of the coordinates, which the game does not tell inside. It changes as soon as one is finished. Your mouse over the plate shows all of them." },
 		{ key = "gear", label = "State of my gear", type = "toggle", tooltip = "In percent. The shield turns yellow below 50 percent and red below 25 percent or when a piece is broken." },
 		{ key = "bags", label = "Free room in my bags", type = "toggle", tooltip = "Without bags for special things, such as a quiver. Red: three places or fewer." },
 	},
@@ -23,6 +24,7 @@ local RING = 512 / 368           -- outer side of the ring compared with the map
 local BELOW, BARE = 5, 8         -- under the ring, and under a map without it
 local HEIGHT, ENDS, GAP = 26, 20, 11
 local SIGN, BESIDE = 13, 4       -- a sign and the space to its number
+local GOAL = 146                 -- at most, for the next goal in a dungeon
 local COORDS, GEAR, BAGS = 74, 33, 16 -- room for the texts: it stays the same, so that nothing jumps
 local EACH = 0.2                 -- seconds between two looks at the place
 local SLOTS = 18
@@ -88,7 +90,30 @@ end
 
 local function Tint(region, color) region:SetVertexColor(color[1], color[2], color[3]) end
 
+local Arrange
+
+-- In a dungeon there is no place to tell, but a goal.
+local function Goal()
+	local goal = db.goal and ns.Dungeon and ns.Dungeon.run and ns.DungeonQuests:Next()
+	if not goal then return end
+	return goal.text, goal.need and (goal.percent and math.floor(goal.have) .. "%" or goal.have .. "/" .. goal.need) or nil
+end
+
 local function Coords()
+	local text, value = Goal()
+	local goal = text and (value and text .. "  " .. value or text) or nil
+	if goal ~= root.goal then
+		root.goal, root.told = goal, nil
+		root.count:SetText(value or "")
+		if goal then
+			root.coords:SetText(text)
+			root.coords:SetTextColor(1, 0.82, 0.24)
+		else
+			root.coords:SetTextColor(1, 1, 1)
+		end
+		Arrange()
+	end
+	if goal then return end
 	local x, y = Place()
 	if x then x, y = math.floor(x * 1000 + 0.5), math.floor(y * 1000 + 0.5) end
 	if root.x == x and root.y == y and root.told then return end
@@ -108,6 +133,16 @@ local function Tip()
 	if not GameTooltip then return end
 	GameTooltip:SetOwner(root, "ANCHOR_BOTTOM")
 	GameTooltip:SetText(L.infoTitle, Skin.Color(theme, "glow"))
+	local run = db.goal and ns.Dungeon and ns.Dungeon.run
+	if run then
+		for _, quest in ipairs(ns.DungeonQuests:List(run.id, run.name)) do
+			GameTooltip:AddLine(quest.title, 1, 0.82, 0.24)
+			for _, line in ipairs(ns.DungeonQuests:Lines(quest)) do
+				local tone = line.done and FINE or { 1, 1, 1 }
+				GameTooltip:AddLine("  " .. line.text .. (line.value and "  " .. line.value or ""), tone[1], tone[2], tone[3])
+			end
+		end
+	end
 	if db.gear and state.total then
 		GameTooltip:AddLine(L.infoGear:format(math.floor(state.total * 100 + 0.5)), 1, 1, 1)
 		local link = state.slot and Read(GetInventoryItemLink, "player", state.slot)
@@ -127,7 +162,7 @@ local function Create()
 	local front = CreateFrame("Frame", nil, root)
 	front:SetAllPoints(root)
 	front:EnableMouse(false)
-	for _, name in ipairs({ "coords", "gear", "bags" }) do
+	for _, name in ipairs({ "coords", "count", "gear", "bags" }) do
 		local text = front:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		text:SetJustifyH("LEFT")
 		text:SetWordWrap(false)
@@ -142,17 +177,30 @@ local function Create()
 	root.wait = 0
 end
 
-local function Arrange()
+-- As wide as the text, in steps, so that it does not jump with each letter
+local function Wide(text, most)
+	local width = text.GetUnboundedStringWidth and text:GetUnboundedStringWidth() or text:GetStringWidth()
+	if type(width) ~= "number" or Skin.IsSecret(width) then return most end
+	return math.min(most, math.ceil(width / 6) * 6)
+end
+
+function Arrange()
 	local width = Minimap:GetWidth()
 	if Skin.IsSecret(width) or width <= 0 then return end
 	local k = width / 2 / RADIUS
 	local parts = {}
-	if db.coords then parts[#parts + 1] = { root.coords, nil, COORDS } end
+	if db.coords and root.goal then
+		local count = root.count:GetText()
+		parts[#parts + 1] = { root.coords, nil, math.max(30, Wide(root.coords, GOAL)) }
+		if count and count ~= "" then parts[#parts + 1] = { root.count, nil, Wide(root.count, 40) } end
+	elseif db.coords then
+		parts[#parts + 1] = { root.coords, nil, COORDS }
+	end
 	if db.gear then parts[#parts + 1] = { root.gear, root.shield, GEAR } end
 	if db.bags then parts[#parts + 1] = { root.bags, root.sack, BAGS } end
 	local whole = 2 * ENDS + GAP * (#parts - 1)
 	for _, part in ipairs(parts) do whole = whole + part[3] + (part[2] and SIGN + BESIDE or 0) end
-	for _, name in ipairs({ "coords", "gear", "bags", "shield", "sack" }) do root[name]:Hide() end
+	for _, name in ipairs({ "coords", "count", "gear", "bags", "shield", "sack" }) do root[name]:Hide() end
 	local x = ENDS
 	for _, part in ipairs(parts) do
 		if part[2] then

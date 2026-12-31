@@ -39,12 +39,15 @@
     <Script file="Supplies.lua"/>
     <Script file="Dungeon.lua"/>
     <Script file="DungeonLoot.lua"/>
+    <Script file="Data/DungeonMaps.lua"/>
+    <Script file="DungeonQuests.lua"/>
     <Script file="DungeonWindow.lua"/>
     <Script file="EnchantPage.lua"/>
     <Script file="QuestPage.lua"/>
     <Script file="WorldMap.lua"/>
     <Script file="WorldMapArea.lua"/>
     <Script file="WorldMapCard.lua"/>
+    <Script file="WorldMapDungeon.lua"/>
     <Script file="WorldMapMore.lua"/>
     <Script file="Gather.lua"/>
     <Script file="Data/Recipes.lua"/>

@@ -5,7 +5,7 @@ local function start()
     for _, file in ipairs(files) do assert(loadfile(file))("PythonUI", ns) end
     return client, ns
 end
-for _, suite in ipairs({"Detection", "Core", "Window", "Setup", "Welcome", "Moments", "MapTools", "MinimapBar", "Flight", "QuestHelp", "Cleanup", "Menu", "Profiles", "Gear", "Enchants", "Quests", "GoldTracker", "XpTracker", "Battle", "QuestTracker", "WorldMap", "Honor", "Summary", "Dungeon", "Runs", "Professions", "Gallery", "Supplies", "GoldCrafts", "BigSignal", "Procs", "ChatHelp", "ChatWindow", "Living", "ReadyList", "Hud", "Target", "Groups", "Buffs", "Upgrade", "Ranks", "Town", "Raid", "Combat", "Speed", "Loot", "Windows", "Pages", "Calm", "BarWrap", "Outline", "Gamepad", "Meters", "CastBar", "Plaque", "Resources", "Borders", "QA", "Crownforged"}) do
+for _, suite in ipairs({"Detection", "Core", "Window", "Setup", "Welcome", "Moments", "MapTools", "MinimapBar", "Flight", "QuestHelp", "Cleanup", "Menu", "Profiles", "Gear", "Enchants", "Quests", "GoldTracker", "XpTracker", "Battle", "QuestTracker", "WorldMap", "Honor", "Summary", "Dungeon", "DungeonQuests", "Runs", "Professions", "Gallery", "Supplies", "GoldCrafts", "BigSignal", "Procs", "ChatHelp", "ChatWindow", "Living", "ReadyList", "Hud", "Target", "Groups", "Buffs", "Upgrade", "Ranks", "Town", "Raid", "Combat", "Speed", "Loot", "Windows", "Pages", "Calm", "BarWrap", "Outline", "Gamepad", "Meters", "CastBar", "Plaque", "Resources", "Borders", "QA", "Crownforged"}) do
     local c, ns = start()
     assert(loadfile(root .. "tests/" .. suite .. ".lua"))(c, ns, start)
     print(suite .. " passed")

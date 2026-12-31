@@ -11,9 +11,10 @@ local L, data = ns.L, ns.QuestData
 
 local world = {
     id = "worldMap", title = "World Map",
-    defaults = { enabled = true, scale = 1, route = true, area = true, whole = false, card = true, cardSize = 1, loot = true, folded = false, tidy = true,
+    defaults = { enabled = true, scale = 1, inside = true, route = true, area = true, whole = false, card = true, cardSize = 1, loot = true, folded = false, tidy = true,
         levels = true, flights = true, dungeons = true, coords = true, fade = true, move = true, mapSize = 1, smoke = true, motion = true },
     options = {
+        { type = "toggle", key = "inside", label = "Dungeon map with my quests", tooltip = "Inside a dungeon the map shows its bosses, a \"!\" where your quests need something, and what is done. With OpenMap the marks stand on its dungeon maps. The game does not tell where you are inside." },
         { type = "toggle", key = "route", label = "Level route on the map", tooltip = "Where to quest at your level and where to go next. The arrows point straight at the next stop, not along the roads." },
         { type = "toggle", key = "area", label = "Area of the quest I click", tooltip = "It stays on the map in the color of your specialization, until you click another quest. The guide on the minimap leads you there." },
         { type = "toggle", key = "whole", label = "Show the whole route from level 1 to 60" },
@@ -173,7 +174,7 @@ function world:View()
     local map = WorldMapFrame
     if not map or not map:IsShown() or controller() or self:Battle() then return end
     local scroll, canvas, id = map.ScrollContainer, read(map.GetCanvas, map), number(read(map.GetMapID, map))
-    if not (scroll and canvas and id) then return end
+    if not (scroll and canvas and (id or self:Indoors())) then return end
     local api, strata, level = self:OpenMap(), map:GetFrameStrata(), nil
     view.other = api ~= nil -- OpenMap shows the rest itself, on every map
     if api and stitched(api) then
@@ -196,6 +197,10 @@ function world:View()
     view.map, view.scroll, view.canvas, view.api, view.id, view.strata, view.level = map, scroll, canvas, api, id, strata, math.min(level, 9400)
     view.left, view.top, view.width, view.height = left, top, width, height
     view.x, view.y, view.wide, view.high = x - left, top - y, wide, high
+    if not id then -- some dungeons have no map in the game
+        view.pins, view.quest, view.loops, view.spot, view.goal, view.north, view.west, view.at = nil, nil, nil, nil, nil, nil, nil, nil
+        return view
+    end
     questMarks()
     local quest, loops = self:AreaOf()
     view.quest, view.loops, view.spot = quest and quest.id, loops, quest and not loops and quest.spot or nil
@@ -751,12 +756,18 @@ local WATCHED = { "id", "api", "strata", "level", "left", "top", "width", "heigh
 
 function world:Look()
     local shown = enabled and theme and self:View()
+    local covered = theme and self.DungeonLook and self:DungeonLook(shown or nil)
     if self.card then self.card:Follow(shown and view or nil) end
     if self.Window then self:Window() end
     if self.Tidy then self:Tidy() end
     if not shown then
         if layer then layer:Hide() end
         last.id = nil
+        return
+    end
+    if covered or not shown.id then
+        if layer then layer:Hide() end
+        last.id = 0 -- open: look each frame
         return
     end
     if not layer then create() end

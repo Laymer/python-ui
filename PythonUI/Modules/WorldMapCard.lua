@@ -10,7 +10,8 @@ local GROUND = "Interface\\AddOns\\PythonUI\\Media\\Shared\\QuestGround.tga"
 local BUTTONS = "Interface\\Buttons\\UI-"
 local WIDE, RIM, TITLE, HEADER, SHADE = 250, 12, 31, 38, 0.86
 local GAP = 4                               -- between the map and the card
-local OTHERS = 3                            -- so many other zones and dungeons
+local OTHERS, MANY = 3, 6                   -- so many other zones and dungeons; dungeons at level 60
+local NEAR, SCAN = 60, 0.5                  -- frames of others beside the map: so near to it; seconds between two looks
 local GRAY, GOLD, GREEN, ORANGE = { 0.78, 0.78, 0.78 }, world.GOLD, { 0.45, 0.9, 0.5 }, { 1, 0.62, 0.35 }
 
 local theme
@@ -149,6 +150,15 @@ local function here(zone)
     return world.Number(map) == ns.Places.maps[zone]
 end
 
+-- Where the player is led, with the button that ends it
+function card:Goal(goal)
+    self:Head(L.mapLeads)
+    self:Text(goal.title, GREEN)
+    local here = data.position
+    if here and here.world ~= goal.spot.world then self:Text(L.mapFar:format(goal.title), ORANGE) end
+    self:Button(L.mapLeading, function() world:Lead(goal.title) end)
+end
+
 function card:Now(stop)
     local place = ns.Quests.zones[stop.zone]
     self:Head(L.mapNow)
@@ -156,8 +166,8 @@ function card:Now(stop)
     if here(stop.zone) then self:Text(L.mapHere, GREEN) end
     self:Text(place.how)
     self:Text(place.careful and L.mapCareful:format(place.careful), ORANGE)
-    if stop.spot then
-        self:Button(world:Leads(stop.town[1]) and L.mapLeading or L.mapLead:format(stop.town[1]), function() world:Lead(stop.town[1], stop.spot) end)
+    if stop.spot and not world:Leads(stop.town[1]) then
+        self:Button(L.mapLead:format(stop.town[1]), function() world:Lead(stop.town[1], stop.spot) end)
     end
 end
 
@@ -181,13 +191,21 @@ function card:Others(level, current)
 end
 
 function card:Dungeons(level)
-    local list = ns:QuestDungeons(world.faction, level)
+    local list, spots, order = ns:QuestDungeons(world.faction, level), {}, {}
+    for _, gate in ipairs(world:Gates()) do spots[gate.dungeon] = gate.spot end
+    -- Those that need no journey to the other continent come first.
+    local here = data.position
+    for _, far in ipairs({ false, true }) do
+        for _, one in ipairs(list) do
+            local spot = spots[one.dungeon]
+            if (here and spot and spot.world ~= here.world or false) == far then order[#order + 1] = one end
+        end
+    end
     self:Head(L.mapDungeons)
-    for i = 1, math.min(OTHERS, #list) do
-        local dungeon = list[i].dungeon
+    for i = 1, math.min(level >= 60 and MANY or OTHERS, #order) do
+        local dungeon = order[i].dungeon
         local note = type(dungeon.note) == "table" and dungeon.note[world.faction] or type(dungeon.note) == "string" and dungeon.note
-        local spot
-        for _, gate in ipairs(world:Gates()) do if gate.dungeon == dungeon then spot = gate.spot end end
+        local spot = spots[dungeon]
         self:Row(dungeon[1], dungeon[2], dungeon[3], dungeon[1], spot, note and dungeon[4] .. ". " .. note or dungeon[4])
     end
     if #list > 0 then return end
@@ -215,6 +233,7 @@ function card:Draw()
         if not world.faction or level < 1 then
             self:Text(L.questUnknown)
         else
+            if data.goal then self:Goal(data.goal) end
             local now = stops[world.now]
             if now then
                 self:Now(now)
@@ -226,7 +245,7 @@ function card:Draw()
             end
             if level < 60 then self:Others(level, now and now.zone) end
             self:Dungeons(level)
-            if db().route then
+            if db().route and level < 60 then
                 self:Button(db().whole and L.mapLess or L.mapWhole, function() world:Switch("whole", not db().whole) end)
             end
         end
@@ -242,7 +261,7 @@ end
 ---------------------------------------------------------------------------
 
 function card:Create()
-    local root = CreateFrame("Frame", nil, UIParent)
+    local root = CreateFrame("Frame", nil, WorldMapFrame) -- lifted together with the map
     self.root = root
     root:Hide()
     root:SetClampedToScreen(true)
@@ -298,28 +317,55 @@ function card:Paint()
     if self.aura and not neutral then self.aura:Paint(theme, { motion = db().motion, smoke = db().smoke }) end
 end
 
+-- Tabs and panels of others at the right side of the map: the card stands beyond them.
+function card:Beyond(map, right, top)
+    local now = GetTime()
+    if self.looked and now - self.looked < SCAN and self.beyondOf == right then return self.beyond end
+    self.looked, self.beyondOf = now, right
+    local list = { SpokenPlacesPanel or false, SpokenPlacesPanelToggle or false }
+    for _, parent in ipairs({ map, map.BorderFrame or false, QuestMapFrame or false }) do
+        if parent then for _, child in ipairs(world.Children(parent)) do list[#list + 1] = child end end
+    end
+    local edge, low = right, top - self.height * db().cardSize
+    for _ = 1, 2 do -- a tab, and a panel behind it
+        for _, frame in ipairs(list) do
+            if frame and frame ~= self.root and world.Read(frame.IsVisible, frame) then
+                local x, y, wide, high = world.Box(frame)
+                if x and x > edge - NEAR and x < edge + NEAR and x + wide / 2 > edge and x + wide > edge and y > low and y - high < top then edge = x + wide end
+            end
+        end
+    end
+    self.beyond = edge
+    return edge
+end
+
 -- Beside the map where there is room, otherwise in its right upper corner
 function card:Place(view)
     local size = db().cardSize
     local left, top, width, height = world.Box(view.map)
     if not left then return end
     local all, tall = UIParent:GetWidth(), UIParent:GetHeight()
-    local key = table.concat({ left, top, width, height, size, all, tall, view.left, view.top, view.width, view.level, view.strata }, ":")
+    local edge = self:Beyond(view.map, left + width, top)
+    local own = world.Number(world.Read(view.map.GetEffectiveScale, view.map)) or 1
+    local level = world.Number(world.Read(view.map.GetFrameLevel, view.map)) or 1
+    local key = table.concat({ left, top, width, height, size, all, tall, edge, own, level, view.left, view.top, view.width, view.level, view.strata }, ":")
     if key == self.placed then return end
     self.placed = key
     local wide = WIDE * size
-    local x, y = left + width + GAP, top
+    local x, y, inside = edge + GAP, top, false
     if x + wide > all then
         x = left - GAP - wide
-        if x < 0 then x, y = view.left + view.width - wide - 12, view.top - 44 end
+        if x < 0 then inside, x, y = true, view.left + view.width - wide - 12, view.top - 44 end
     end
     y = math.max(math.min(y, tall), math.min(tall, self.height * size))
-    self.root:SetScale(size)
+    world:Fit(self.root, view.map, size)
     self.root:SetFrameStrata(view.strata)
-    self.root:SetFrameLevel(math.min(9500, view.level + 60))
+    self.root:SetFrameLevel(math.min(9500, inside and view.level + 60 or level + 20))
     self.root:ClearAllPoints()
     self.root:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / size, y / size)
 end
+
+function card:Tells() return self.root ~= nil and self.root:IsVisible() and not db().folded end
 
 -- view: where the map is, nil: it is closed
 function card:Follow(view)
@@ -335,7 +381,6 @@ function card:Follow(view)
         self:Draw()
     end
     self:Place(view)
-    self.root:SetAlpha(view.alpha)
     self.root:Show()
 end
 

@@ -2,15 +2,16 @@
 -- and on the map of the game also flight points, dungeon entrances and the levels of the zones. WorldMapCard.lua is the
 -- window beside the map, WorldMapMore.lua the rest: OpenMap, settings of the game, the window of the map.
 --
--- Everything stands on a layer of our own above the map. Nothing is put into the map itself: that can block buttons of
--- the game. So the layer has to follow the map: it looks each frame while the map is open, and draws only after a change.
+-- Everything stands on a layer of our own that belongs to the frame around the map, not to its canvas: marks on the canvas
+-- can block buttons of the game. A layer that belonged to the screen would be lost: with each click the game lifts the map
+-- over all other windows of the screen. So the layer has to follow the canvas: it looks each frame while the map is open, and draws only after a change.
 -- With OpenMap the places come from its public interface (OpenMapAPI, major 1).
 local _, ns = ...
 local L, data = ns.L, ns.QuestData
 
 local world = {
     id = "worldMap", title = "World Map",
-    defaults = { enabled = true, scale = 1, route = true, whole = false, card = true, cardSize = 1, loot = true, folded = false,
+    defaults = { enabled = true, scale = 1, route = true, whole = false, card = true, cardSize = 1, loot = true, folded = false, tidy = true,
         levels = true, flights = true, dungeons = true, coords = true, fade = true, move = true, mapSize = 1, smoke = true, motion = true },
     options = {
         { type = "toggle", key = "route", label = "Level route on the map", tooltip = "Where to quest at your level and where to go next. The arrows point straight at the next stop, not along the roads." },
@@ -18,6 +19,7 @@ local world = {
         { type = "toggle", key = "card", label = "\"Your way\" beside the map", tooltip = "What to do in your zone, how to get to the next one, other zones and dungeons for your level." },
         { type = "slider", key = "cardSize", label = "Size of \"Your way\"", min = 0.7, max = 1.6, step = 0.05, percent = true },
         { type = "toggle", key = "loot", label = "Upgrades for you in dungeons", tooltip = "At the dungeon entrances of the map, and with OpenMap on the maps of the dungeons." },
+        { type = "toggle", key = "tidy", label = "No Questie coordinates in the title", tooltip = "Only with OpenMap: its search field stands there, and it has coordinates of its own." },
         { type = "toggle", key = "levels", label = "Levels of the zones", tooltip = "At the bottom of the map, for the zone below your mouse. OpenMap shows its own." },
         { type = "toggle", key = "flights", label = "Flight points", tooltip = "Gray: not learned yet. Visit a flight master once, so that they are known. OpenMap shows its own." },
         { type = "toggle", key = "dungeons", label = "Dungeon entrances", tooltip = "OpenMap shows its own." },
@@ -37,12 +39,15 @@ local POINT = "Interface\\AddOns\\PythonUI\\Media\\Shared\\MapDot.tga"
 local GATE = "Interface\\AddOns\\PythonUI\\Media\\Shared\\MapGate.tga"
 local PLATE = "Interface\\AddOns\\PythonUI\\Media\\Shared\\MapPlate.tga"
 local ARROW = "Interface\\AddOns\\PythonUI\\Media\\Shared\\QuestChevron.tga"
+local CORNERS = "Interface\\AddOns\\PythonUI\\Media\\Shared\\QuestMark.tga"
 local FLIGHT = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green"
-local SIZES = { done = 26, now = 44, next = 35, later = 30, flight = 18, gate = 26 }
+local SIZES = { done = 26, now = 44, next = 35, later = 30, goal = 52, flight = 18, gate = 26 }
 local STEP, DOT, CHEVRON = 21, 9, 17        -- between two marks of a way, and their sizes
 local PIECES, BOW = 48, 0.13                -- a way is a bow of so many pieces
 local MOST = 120                            -- marks of all ways together
 local BEFORE, AFTER = 3, 2                  -- stops beside the present and the next one
+local WALK = 5                              -- yards: the way to a place is drawn again after so many
+local SCAN = 0.5                            -- seconds between two looks at the frames of others
 local CLOSED = 0.15                         -- seconds between two looks while the map is closed
 local GOLD = { 1, 0.82, 0.24 }
 world.GOLD = GOLD
@@ -100,6 +105,35 @@ world.Box = box
 
 local view = {}
 
+-- The size of the screen for a frame that belongs to the map
+function world:Fit(frame, parent, size)
+    local own, all = number(read(parent.GetEffectiveScale, parent)), number(read(UIParent.GetEffectiveScale, UIParent))
+    if own and all and own > 0 and all > 0 then frame:SetScale(all / own * (size or 1)) end
+end
+
+local function children(frame)
+    local ok, list = pcall(function() return { frame:GetChildren() } end)
+    return ok and list or {}
+end
+world.Children = children
+
+-- The highest frame on the canvas as it is now: the numbers of OpenMap are from before the map was lifted.
+local top, topAt = nil, {}
+local function highest(canvas, base)
+    local now = GetTime()
+    if top and topAt.canvas == canvas and topAt.base == base and now - topAt.time < SCAN then return top end
+    top, topAt.canvas, topAt.base, topAt.time = base, canvas, base, now
+    local function look(frame, deep)
+        for _, child in ipairs(children(frame)) do
+            local level = number(read(child.GetFrameLevel, child))
+            if level and level > top and level < base + 8500 then top = level end
+            if deep then look(child) end
+        end
+    end
+    look(canvas, true)
+    return top
+end
+
 -- Where the map is now. nil: closed, or not a map for us
 function world:View()
     local map = WorldMapFrame
@@ -118,18 +152,25 @@ function world:View()
         elseif InCombatLockdown() then
             return
         end
-        level = level or (number(read(api.ArtTopLevel)) or 2000) + 40
     else
         api = nil
-        level = (number(read(scroll.GetFrameLevel, scroll)) or 0) + 2600
     end
+    level = level or highest(canvas, number(read(scroll.GetFrameLevel, scroll)) or 0) + 5
     local left, top, width, height = box(scroll)
     local x, y, wide, high = box(canvas)
     if not left or not x then return end
-    view.map, view.scroll, view.canvas, view.api, view.id, view.strata, view.level = map, scroll, canvas, api, id, strata, math.min(level, 9000)
+    view.map, view.scroll, view.canvas, view.api, view.id, view.strata, view.level = map, scroll, canvas, api, id, strata, math.min(level, 9400)
     view.left, view.top, view.width, view.height = left, top, width, height
     view.x, view.y, view.wide, view.high = x - left, top - y, wide, high
-    view.alpha = number(read(map.GetAlpha, map)) or 1
+    -- Where the player stands matters only while he is led somewhere.
+    local goal = data.goal
+    view.goal, view.north, view.west, view.at = goal and goal.title or nil, nil, nil, nil
+    if goal then
+        local north, west, _, at = read(UnitPosition, "player")
+        if number(north) and number(west) and number(at) then
+            view.north, view.west, view.at = math.floor(north / WALK) * WALK, math.floor(west / WALK) * WALK, at
+        end
+    end
     return view
 end
 
@@ -224,7 +265,18 @@ function world:Lead(title, spot)
     data:Lead({ id = "place", kind = "place", title = title, spot = spot, objectives = {} })
     if ns.QuestGuide and not ns.QuestGuide:IsOn() then ns.QuestGuide:Toggle() end
     local here = data.position
-    if here and here.world ~= spot.world then ns:Report(L.mapFar:format(title)) end
+    if here and here.world ~= spot.world and not (self.card and self.card:Tells()) then ns:Report(L.mapFar:format(title)) end
+    self:Turn(spot)
+end
+
+-- OpenMap glides to a place that is not on the screen.
+function world:Turn(spot)
+    local api = view.api
+    if not (layer and layer:IsVisible() and api and api.WorldFromMap and api.ShowWorld) or InCombatLockdown() then return end
+    local x, y = self:At(spot)
+    if not x or x > 20 and y > 20 and x < view.width - 20 and y < view.height - 20 then return end
+    local u, v = read(api.WorldFromMap, view.id, self:Project(spot))
+    if number(u) and number(v) then read(api.ShowWorld, u, v) end
 end
 
 ---------------------------------------------------------------------------
@@ -359,9 +411,10 @@ end
 local function on(x, y, room) return x > -room and y > -room and x < view.width + room and y < view.height + room end
 
 -- A bow from one stop to the next one. now: arrows, otherwise dots
-local function way(x1, y1, x2, y2, now, r, g, b, alpha, from, to)
+local function way(x1, y1, x2, y2, now, r, g, b, alpha, from, to, bow)
     local s = db.scale
-    local cx, cy = (x1 + x2) / 2 - (y2 - y1) * BOW, (y1 + y2) / 2 + (x2 - x1) * BOW
+    bow = bow or BOW
+    local cx, cy = (x1 + x2) / 2 - (y2 - y1) * bow, (y1 + y2) / 2 + (x2 - x1) * bow
     local length, points = 0, {}
     for i = 0, PIECES do
         local t = i / PIECES
@@ -402,13 +455,13 @@ local function free(left, top, right, bottom, own)
     return left > 2 and top > 2 and right < view.width - 2 and bottom < view.height - 2
 end
 
-local function plateOf(stop, x, y, size)
+-- name, line: what stands on it. gray: a stop that is done
+local function plateOf(stop, x, y, size, name, line, gray)
     local plate = take("plate", newPlate)
     plate:SetScale(1)
-    local gray = stop.state == "done"
     local r, g, b = world:Color()
-    plate.name:SetText(stop.zone)
-    plate.level:SetText(L.mapLevel:format(stop.from .. "-" .. stop.to))
+    plate.name:SetText(name)
+    plate.level:SetText(line)
     if gray then r, g, b = 0.75, 0.75, 0.75 end
     plate.name:SetTextColor(r, g, b)
     local width = math.max(number(plate.name:GetStringWidth()) or 60, number(plate.level:GetStringWidth()) or 40) + 16
@@ -444,6 +497,7 @@ local function pin(kind, x, y, size, picture, info)
     part.icon:SetDesaturated(false)
     part.icon:SetVertexColor(1, 1, 1)
     part.icon:SetAlpha(1)
+    part:EnableMouse(true)
     part.text:SetText("")
     part.check:Hide()
     return part
@@ -454,6 +508,27 @@ local function wanted(a, b)
     if view.api or view.id == ns.Places.world then return true end
     for _, continent in pairs(ns.Places.continents) do if view.id == continent then return true end end
     return ns.Places.maps[a.zone] == view.id or ns.Places.maps[b.zone] == view.id
+end
+
+-- The way from the player to the place he is led to, and the place itself
+function world:Goal()
+    local goal = data.goal
+    local x, y = self:At(goal.spot)
+    if not x then return end
+    local s, r, g, b = db.scale, self:Color()
+    local size, line = SIZES.goal * s, L.mapFarShort
+    if view.at == goal.spot.world then
+        local px, py = self:At({ north = view.north, west = view.west, world = view.at })
+        if px then way(px, py, x, y, true, r, g, b, 1, 18 * s, size / 2 + 6 * s, 0) end
+        line = data:Yards(math.sqrt((goal.spot.north - view.north) ^ 2 + (goal.spot.west - view.west) ^ 2))
+    end
+    if not on(x, y, size) then return end
+    local part = pin("goal", x, y, size, CORNERS, goal)
+    part:EnableMouse(false) -- what the map has there keeps its own tooltip
+    part:SetFrameLevel(view.level + 14)
+    part.icon:SetVertexColor(r, g, b)
+    taken[#taken + 1] = { x - size / 2, y - size / 2, x + size / 2, y + size / 2, own = goal }
+    plateOf(goal, x, y, size, goal.title, line)
 end
 
 function world:Route()
@@ -471,7 +546,7 @@ function world:Route()
     end
     for i in ipairs(self.stops) do
         local a, c = shown[i], shown[i + 1]
-        if a and c and wanted(a.stop, c.stop) then
+        if a and c and not data.goal and wanted(a.stop, c.stop) then -- one way at a time
             local state = c.stop.state
             local from, to = a.size / 2 + 8 * s, c.size / 2 + 6 * s
             if state == "next" then
@@ -509,7 +584,7 @@ function world:Route()
             part.icon:SetVertexColor(r, g, b)
             part.text:SetText(stop.from)
         end
-        plateOf(stop, one.x, one.y, one.size)
+        plateOf(stop, one.x, one.y, one.size, stop.zone, L.mapLevel:format(stop.from .. "-" .. stop.to), stop.state == "done")
     end
 end
 
@@ -569,7 +644,7 @@ function world:Hover()
 end
 
 local function create()
-    layer = CreateFrame("Frame", nil, UIParent)
+    layer = CreateFrame("Frame", nil, view.scroll)
     world.layer = layer
     layer:EnableMouse(false)
     layer:SetClipsChildren(true)
@@ -590,6 +665,7 @@ end
 
 function world:Draw()
     if not self.stops then self:Stops() end
+    self:Fit(layer, view.scroll)
     layer:ClearAllPoints()
     layer:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", view.left, view.top)
     layer:SetSize(view.width, view.height)
@@ -597,17 +673,19 @@ function world:Draw()
     layer:SetFrameLevel(view.level)
     for kind in pairs(pools) do used[kind] = 0 end
     taken = {}
-    if db.route then self:Route() end
+    if data.goal then self:Goal() end
+    if db.route and self:Level() < 60 then self:Route() end
     self:Extras()
     for kind, pool in pairs(pools) do for i = used[kind] + 1, #pool do pool[i]:Hide() end end
 end
 
-local WATCHED = { "id", "api", "strata", "level", "left", "top", "width", "height", "x", "y", "wide", "high" }
+local WATCHED = { "id", "api", "strata", "level", "left", "top", "width", "height", "x", "y", "wide", "high", "goal", "north", "west", "at" }
 
 function world:Look()
     local shown = enabled and theme and self:View()
     if self.card then self.card:Follow(shown and view or nil) end
     if self.Window then self:Window() end
+    if self.Tidy then self:Tidy() end
     if not shown then
         if layer then layer:Hide() end
         last.id = nil
@@ -619,7 +697,6 @@ function world:Look()
         if last[key] ~= view[key] then changed, last[key] = true, view[key] end
     end
     if changed then self:Draw() end
-    layer:SetAlpha(view.alpha)
     layer:Show()
     self:Hover()
 end

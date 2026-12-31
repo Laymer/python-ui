@@ -115,9 +115,9 @@ Menu.SHORT = {
     leaderBar = { party = "Also in a party of five", seconds = "Countdown in seconds" },
     minimap = { zoomBack = "Zoom goes back by itself", force = "Use with minimap addons" },
     questTracker = { battle = "Hide in battlegrounds", items = "Quest item buttons", party = "Quests of my party", smoke = "Smoke" },
-    questGuide = { ways = "Show the guide", trail = "Trail to the nearest quest", numbers = "Numbers 1, 2 and 3", distance = "Distance on the map", look = "Areas in your spec's look", allAreas = "Areas of all near quests", hide = "Hide the blue quest areas", body = "Way to my body", chosen = "No white quest area" },
+    questGuide = { ways = "Show the guide", distance = "Goal and distance", look = "Areas in your spec's look", allAreas = "Areas of all near quests", hide = "Hide the blue quest areas", body = "Way to my body", chosen = "No white quest area" },
     worldMap = {
-        area = "Area of the quest I click", route = "Level route on the map", whole = "Show the whole route", card = "\"Your way\" beside the map", cardSize = "Size of \"Your way\"",
+        route = "Level route on the map", whole = "Show the whole route", card = "\"Your way\" beside the map", cardSize = "Size of \"Your way\"",
         loot = "Upgrades in dungeons", levels = "Levels of the zones", flights = "Flight points", dungeons = "Dungeon entrances",
         coords = "Coordinates", fade = "Fade while I walk", move = "Drag the map by its title", mapSize = "Size of the map window",
         smoke = "Smoke around \"Your way\"", tidy = "Hide Questie's coordinates",

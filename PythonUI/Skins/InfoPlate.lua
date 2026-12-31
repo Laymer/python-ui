@@ -292,6 +292,9 @@ end
 -- After the ring got another size or was switched on or off (Minimap.lua)
 function plate:Follow() if root and root:IsShown() then Arrange() end end
 
+-- For what stands below it (QuestGuide.lua). nil: there is no plate
+function plate:Bottom() return root and root:IsShown() and root or nil end
+
 function plate:OnInitialize(saved) db = saved end
 
 function plate:ApplyTheme(now)

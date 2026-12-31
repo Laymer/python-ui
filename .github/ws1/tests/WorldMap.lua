@@ -250,7 +250,8 @@ cursorX, cursorY = 300, 500 look() assert(says("Westfall  Level ")) cursorX = 90
 -- The map of one zone: only what lies there. The world: the route, nothing else.
 map.id = 1436 look() all = stops()
 -- The map of the zone itself: no mark and no name over its town, only the way out of it
-assert(not next(all) and says("Westfall  Level ") and #shown("QuestChevron.tga") > 0 and #shown("UI-Taxi-Icon-Green") == 1)
+assert(not next(all) and says("Westfall  Level ") and #shown("QuestChevron.tga") > 0 and #shown("MapDot.tga") == 0 and #shown("UI-Taxi-Icon-Green") == 1)
+for _, f in ipairs(shown("QuestChevron.tga")) do local x, y = f.point[4], -f.point[5] assert(x < 100 or y < 100 or x > 800 or y > 500) end -- only near the edge
 map.id = 947 look() all = stops() assert(all["Westfall"].point[4] > 450 and #shown("UI-Taxi-Icon-Green") == 0 and #shown("MapGate.tga") == 0)
 map.id = 9999 look() assert(not next(stops())) map.id = 1415 look()
 -- The whole route
@@ -416,13 +417,20 @@ do
     look() assert(not W.area)
     local kept = data.list
     data.list, data.focus = { { kind = "quest", id = 7, title = "Kobolds", game = { north = -9000, west = 0, world = 0 }, spot = { north = -9000, west = 0, world = 0 }, objectives = {} } }, 7
-    look() local area = W.area assert(area and area.mark.shown ~= false and area.stripes == 0) -- not known yet: four corners
+    look() local area = W.area assert(area and area.mark.shown ~= false and area.stripes == 0) -- not known yet: only its sign
     local plain = CreateFrame
     area.CreateLine = function(self) local l = child(self) l.SetStartPoint = function(_, _, _, x, y) l.x1, l.y1 = x, y end l.SetEndPoint = function(_, _, _, x, y) l.x2, l.y2 = x, y end l.SetThickness = function() end l.SetColorTexture = function() end return l end
     base.SetColorTexture = base.SetColorTexture or function() end
     -- A square of 300 yards: 1535 to -1935 are 900 wide, -7939 to -10254 are 600 high
     loops = { { { -8800, 200 }, { -8800, -100 }, { -9100, -100 }, { -9100, 200 } }, world = 0 }
-    look() assert(area.mark.shown == false and area.strokes == 4 and area.stripes > 30)
+    look() assert(area.mark.shown and area.mark.lit and area.strokes == 4 and area.stripes > 30)
+    -- The nearest one, as long as none was clicked. A place that the player is led to is no quest.
+    data.focus, data.near = nil, { data.list[1] } look() assert(area.mark.shown and area.stripes > 30)
+    data.near = { { kind = "place" } } look() assert(not area.mark.shown and area.stripes == 0) data.near, data.focus = {}, 7
+    data.list[1].done = true look() assert(area.mark.kind == "done") data.list[1].done = nil look() assert(area.mark.kind == "open" and area.mark.size == 20)
+    -- Over the sign of the game, and as large as that one
+    local pinned = W.PinOf W.PinOf = function(_, id) assert(id == 7) return 300, 200, 26 end data.list[1].done = true look()
+    assert(area.mark.size == 26 and area.mark.point[4] == 300 and area.mark.point[5] == -200) W.PinOf, data.list[1].done = pinned, nil look()
     local left, right = (1535 - 200) / 3470 * 900, (1535 + 100) / 3470 * 900
     for i = 1, area.stripes do local t = area.ground[i] assert(math.abs(t.point[4] - left) < .1 and math.abs(t.w - (right - left)) < .1 and t.point[5] < -(8800 - 7939) / 2315 * 600 + 3 and t.point[5] > -(9100 - 7939) / 2315 * 600 - 3) end
     local first = area.lines[1][2] assert(first.shown ~= false and first.y1 < 0)

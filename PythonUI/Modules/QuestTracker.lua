@@ -161,11 +161,12 @@ end
 local function newQuest(frame)
     local part = { frame = frame, text = label(frame, "GameFontNormal", 11, "LEFT"), side = label(frame, "GameFontHighlightSmall", 10, "RIGHT") }
     part.side:SetPoint("RIGHT", 0, 0)
-    part.disc = frame:CreateTexture(nil, "ARTWORK")
-    part.disc:SetTexture(NUMBER_PICTURE)
-    part.disc:SetRotation(-math.pi / 2) -- its tip points to the name
-    part.number = label(frame, "GameFontHighlightSmall", 9, "CENTER")
-    part.number:SetPoint("CENTER", part.disc, "CENTER", 0, 0)
+    -- The sign of the quest, as on both maps. A click on it follows the quest, as in the game.
+    part.icon = data:NewIcon(frame, "Button")
+    part.icon:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    part.icon:SetScript("OnClick", function() tracker:Click(part.quest, "RightButton") end)
+    part.icon:SetScript("OnEnter", function() tracker:Tip(part) end)
+    part.icon:SetScript("OnLeave", function() tracker:Leave() end)
     frame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     frame:SetScript("OnClick", function(_, button) tracker:Click(part.quest, button) end)
     frame:SetScript("OnEnter", function() tracker:Tip(part) end)
@@ -203,13 +204,13 @@ end
 
 -- What moves with the player, without a new layout
 function tracker:Ways()
+    local first, r, g, b = example and example[1] or data:First(), light()
     for i = 1, used.quest or 0 do
         local part = pools.quest[i]
         local quest = part.quest
-        local shown = quest.number ~= nil
-        part.disc:SetShown(shown)
-        part.number:SetText(shown and quest.number or "")
-        part.side:SetText(quest.done and "?" or db.distance and data:Way(quest) or "")
+        part.icon:SetShown(quest.kind == "quest")
+        if quest.kind == "quest" then data:Dress(part.icon, quest, quest == first, 15 * ts, r, g, b) end
+        part.side:SetText(not quest.done and db.distance and data:Way(quest) or "")
         if part.below then part.below.side:SetText(db.distance and data:Way(quest) or "") end
     end
 end
@@ -308,14 +309,12 @@ function tracker:Quest(quest)
     part.quest = quest
     part.text:ClearAllPoints()
     part.text:SetPoint("LEFT", 17 * ts, 0)
-    part.text:SetWidth(self.content - (17 + (quest.done and 16 or db.distance and SIDE or 0)) * ts)
+    part.text:SetWidth(self.content - (17 + (not quest.done and db.distance and SIDE or 0)) * ts)
     part.text:SetText((quest.level and "[" .. quest.level .. "] " or "") .. quest.title)
     tint(part.text, quest.failed and RED or quest.done and GREEN or GOLD)
-    tint(part.side, quest.done and GOLD or GRAY)
-    local r, g, b = light()
-    part.disc:SetVertexColor(r, g, b)
-    part.disc:SetSize(21 * ts, 21 * ts)
-    part.disc:SetPoint("CENTER", part.frame, "LEFT", 6 * ts, 0)
+    tint(part.side, GRAY)
+    part.icon:ClearAllPoints()
+    part.icon:SetPoint("CENTER", part.frame, "LEFT", 6 * ts, 0)
     part.below = nil
     self.at = self.at + QUEST * ts
     if quest.failed then

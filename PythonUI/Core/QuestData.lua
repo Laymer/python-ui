@@ -13,6 +13,8 @@
 --   data.body                     as a ghost: { title, spot, distance } of the body, then it is the only one in data.near
 --   data:Lead(goal)               leads to a place that is no quest, { title, spot }, until the player is there. nil: no more
 --   data:Focus(id)                leads there first, the same id again or nil: to the nearest one
+--   data:First()                  the quest that is followed: the focused one, otherwise the nearest one. nil: none
+--   data:NewIcon(parent), data:Dress(icon, quest, lit, size, r, g, b)   the sign of a quest as the game draws it
 local _, ns = ...
 local L = ns.L
 
@@ -626,6 +628,10 @@ local function superTracked()
     release()
     if id == data.focus then return end
     data.focus = id
+    if id then data.goal = nil end
+    sort()
+    rank()
+    tell(true) -- at once, the player has just clicked
     data:Soon()
 end
 
@@ -639,7 +645,9 @@ local function onEvent(_, event, id)
     if event == "SUPER_TRACKING_CHANGED" then
         local now = number(read(C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID))
         if now and now > 0 then picked = now end
-        C_Timer.After(CHOICE / 3, function() ns:Try("quests.focus", superTracked) end)
+        -- With the map open it was a click there, and that is answered at once.
+        local open = WorldMapFrame and read(WorldMapFrame.IsShown, WorldMapFrame)
+        C_Timer.After(open and 0.05 or CHOICE / 3, function() ns:Try("quests.focus", superTracked) end)
         return
     end
     if CHOOSES[event] then chosen = GetTime() end
@@ -655,6 +663,65 @@ local function ready()
     local db = Questie.db
     data.focus = data.focus or number(db and db.char and db.char.TrackerFocus)
     data:Soon()
+end
+
+---------------------------------------------------------------------------
+-- The signs of the quests, the same on the minimap, on the world map and in the tracker: those of the game
+---------------------------------------------------------------------------
+
+local BUTTON = "UI-QuestPoi-QuestNumber"
+local DONE, OPEN, OPEN_LIT = "UI-QuestIcon-TurnIn-Normal", "Quest-In-Progress-Icon-yellow", "Quest-In-Progress-Icon-Brown"
+local ROUND = "Interface\\AddOns\\PythonUI\\Media\\Shared\\MapStop.tga"
+local CORNERS = "Interface\\AddOns\\PythonUI\\Media\\Shared\\QuestMark.tga"
+local WHOLE = 32 -- the round picture of the game with its free edge; what is seen of it is 20 wide
+
+function data:First()
+    if self.focus then
+        for _, quest in ipairs(self.list) do if quest.kind == "quest" and quest.id == self.focus then return quest end end
+    end
+    local first = self.near[1]
+    return first and first.kind == "quest" and first or nil
+end
+
+function data:NewIcon(parent, kind)
+    local icon = CreateFrame(kind or "Frame", nil, parent)
+    icon.base = icon:CreateTexture(nil, "ARTWORK", nil, 1)
+    icon.base:SetPoint("CENTER", 0, 0)
+    icon.sign = icon:CreateTexture(nil, "ARTWORK", nil, 2)
+    icon.sign:SetPoint("CENTER", 0, 0)
+    icon.text = icon:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    icon.text:SetPoint("CENTER", 0, 0)
+    return icon
+end
+
+local function atlas(texture, name, k)
+    local info = read(C_Texture and C_Texture.GetAtlasInfo, name)
+    local width, height = type(info) == "table" and number(info.width), type(info) == "table" and number(info.height)
+    if not (width and height and width > 0) then return false end
+    texture:SetAtlas(name)
+    texture:SetSize(width * k, height * k)
+    return true
+end
+
+-- size: how wide the round picture is on the screen. The color is for what the game has no sign for.
+function data:Dress(icon, quest, lit, size, r, g, b)
+    local kind = quest.kind == "quest" and (quest.done and "done" or "open") or quest.kind
+    if icon.kind == kind and icon.lit == lit and icon.size == size and icon.r == r and icon.g == g and icon.b == b then return end
+    icon.kind, icon.lit, icon.size, icon.r, icon.g, icon.b = kind, lit, size, r, g, b
+    icon:SetSize(size, size)
+    icon.text:SetText("")
+    icon.sign:Hide()
+    icon.base:SetTexCoord(0, 1, 0, 1)
+    icon.base:SetVertexColor(1, 1, 1)
+    local k = size / 20
+    if quest.kind == "quest" and atlas(icon.base, BUTTON .. (lit and "-SuperTracked" or ""), k)
+        and atlas(icon.sign, kind == "done" and DONE or lit and OPEN_LIT or OPEN, k) then
+        return icon.sign:Show()
+    end
+    icon.base:SetTexture(quest.kind == "place" and CORNERS or ROUND)
+    icon.base:SetSize(WHOLE * k, WHOLE * k)
+    icon.base:SetVertexColor(r or 1, g or 0.82, b or 0.24)
+    if quest.kind == "quest" then icon.text:SetText(kind == "done" and "?" or "...") end
 end
 
 function data:Watch(key, fn)

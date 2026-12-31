@@ -1,7 +1,6 @@
--- Component "questGuide": the way to the quests on the minimap. A trail of small arrows leads from the player to the
--- first quest, the numbers 1, 2 and 3 at the edge show where the nearest quests are. A quest within the map has its
--- number at its place. In an area with many targets the way ends: only its number stays. The quests come from
--- Core/QuestData.lua; the numbers are the same as in the quest tracker.
+-- Component "questGuide": the quests on the minimap, as the game shows them. Each quest that lies on the map has its sign
+-- there, the one that is followed is lit. When that one is off the map, its sign waits at the edge with an arrow. Below
+-- the map stands what is to do next and how far it is. The quests come from Core/QuestData.lua.
 --
 -- The blue areas of the quests belong to the game. The minimap does not load pictures of an addon for them, it paints
 -- the whole area bright green instead. So the guide draws areas of its own over the map, see below.
@@ -13,15 +12,15 @@ local Skin, Aura, data = ns.Skin, ns.Aura, ns.QuestData
 local guide = {
 	id = "questGuide",
 	title = "Quest Guide",
-	defaults = { enabled = true, scale = 1, ways = true, trail = true, numbers = true, distance = true, look = true, allAreas = false, hide = false, chosen = true, body = true },
+	defaults = { enabled = true, scale = 1, ways = true, path = false, numbers = true, distance = true, look = true, allAreas = false, hide = false, chosen = true, body = true },
 	options = {
 		{ key = "ways", label = "Show the guide on the minimap", type = "toggle", tooltip = "The same as the button in the title of the quest tracker." },
-		{ key = "trail", label = "Trail to the nearest quest", type = "toggle", tooltip = "Right click a quest in the tracker to be led to that one." },
-		{ key = "numbers", label = "Numbers 1, 2, 3 for the nearest quests", type = "toggle" },
-		{ key = "distance", label = "Distance on the map", type = "toggle" },
-		{ key = "body", label = "Way to my body", type = "toggle", tooltip = "As a ghost: a skull, the trail and the distance to your body, even while the guide is off. Your quests are back when you live again." },
+		{ key = "numbers", label = "Quest signs on the minimap", type = "toggle", tooltip = "The quest you follow is lit. When it is off the map, its sign waits at the edge with an arrow. Your mouse over a sign tells what is to do." },
+		{ key = "distance", label = "Goal and distance below the map", type = "toggle", tooltip = "What to do next for the quest you follow, and how far it is." },
+		{ key = "path", label = "Trail of arrows to the quest", type = "toggle", tooltip = "Right click a quest in the tracker to be led to that one." },
+		{ key = "body", label = "Way to my body", type = "toggle", tooltip = "As a ghost: a skull, a trail and the distance to your body, even while the guide is off. Your quests are back when you live again." },
 		{ key = "look", label = "Quest areas in the look of my spec", type = "toggle", tooltip = "The areas where your nearest quests take place, in the color of your specialization instead of blue. To see the blue ones again, turn this off and type /reload." },
-		{ key = "allAreas", label = "Areas of all near quests", type = "toggle", tooltip = "Off: only the area of the quest you follow, and of those whose area you are in." },
+		{ key = "allAreas", label = "Areas of all near quests", type = "toggle", tooltip = "Off: only the area of the quest you follow." },
 		{ key = "hide", label = "Hide the quest areas of the game", type = "toggle", tooltip = "The blue areas where a quest takes place. To see them again, turn this off and type /reload." },
 		{ key = "chosen", label = "No white area for a chosen quest", type = "toggle",
 			tooltip = "The game paints a chosen quest white and lets no addon change that. So the choice is taken off in the game, and the guide leads you there instead. Off: the choice stays, with the white area and the marker of the game in the world." },
@@ -31,25 +30,40 @@ ns.QuestGuide = guide
 
 -- The measures belong to a map with this radius and grow with it.
 local RADIUS = 99
-local FROM, TO, EACH = 17, 70, 8.5       -- the trail
-local SPARE = 24                         -- it ends this far before a place on the map
-local NUMBER, SIZE = 81, 32              -- numbers: way from the middle, size of the picture
+local FROM, TO, EACH = 17, 62, 8.5       -- the trail
+local SPARE = 18                         -- it ends this far before a place on the map
+local SIZE, SMALL = 20, 16               -- the sign that is followed, and the others
 local EDGE = 76                          -- a place within this radius is on the map
-local TEXT, BESIDE = 60, 22              -- the distance: along the way and beside it
-local SKULL = 12                         -- in the place of the number
-local PIN = 13                           -- how high a number stands over its place
+local HOLD, ARROW = 72, 90               -- at the edge: way from the middle to the sign, and to its arrow
+local POINT = 17                         -- size of the arrow
+local SKULL = 11
 local CREST, CREST_WIDE = 13, math.rad(28) -- room for the emblem at the top of the ring
-local APART = math.rad(13)               -- between two numbers
 local TURN = 2 * math.pi
-local TOGETHER = 20                      -- nearer than this two numbers become one
-local ARROW = 26                         -- the middle of the map belongs to the player
+local TOGETHER = 7                       -- nearer than this two quests share one sign
+local MIDDLE = 14                        -- the middle of the map belongs to the player: a sign there lets him be seen
+local SIGNS = 10                         -- at most
+local BELOW, BESIDE, HEIGHT, WORDS = 5, 8, 20, 170 -- the line below the map: space, edges, height, longest text
 
 local db, theme
 local enabled = false
 local scale = 1
 local last = {}                           -- what the picture was drawn for
 local root
-local order = {}
+
+local function Tip(sign)
+	if not GameTooltip then return end
+	GameTooltip:SetOwner(sign, "ANCHOR_LEFT")
+	for i, quest in ipairs(sign.quests) do
+		if i == 1 then GameTooltip:SetText(quest.title, 1, 0.82, 0.24) else GameTooltip:AddLine(quest.title, 1, 0.82, 0.24) end
+		if quest.done then GameTooltip:AddLine(ns.L.questsReady, 0.36, 0.9, 0.4) end
+		for _, info in ipairs(not quest.done and quest.objectives or {}) do
+			local text = info.text .. (info.need and "  " .. (info.percent and math.floor(info.have) .. "%" or info.have .. "/" .. info.need) or "")
+			if info.finished then GameTooltip:AddLine(text, 0.36, 0.9, 0.4) else GameTooltip:AddLine(text, 1, 1, 1) end
+		end
+		if quest.distance then GameTooltip:AddLine(data:Way(quest), 0.7, 0.7, 0.7) end
+	end
+	GameTooltip:Show()
+end
 
 local function Create()
 	root = CreateFrame("Frame", nil, Minimap)
@@ -58,30 +72,34 @@ local function Create()
 	root:SetFrameLevel(Minimap:GetFrameLevel() + 6)
 	root:EnableMouse(false)
 	root:Hide()
-	root.trail, root.numbers = {}, {}
+	root.trail, root.signs, root.count = {}, {}, 0
 	for i = 1, math.floor((TO - FROM) / EACH) + 1 do
 		root.trail[i] = root:CreateTexture(nil, "ARTWORK")
 		root.trail[i]:SetTexture(Aura.MEDIA .. "QuestChevron.tga")
 	end
-	for i = 1, 3 do
-		local disc = root:CreateTexture(nil, "ARTWORK", nil, 5 - i)
-		disc:SetTexture(Aura.MEDIA .. "QuestNumber.tga")
-		local text = root:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		text:SetPoint("CENTER", disc, "CENTER", 0, 0)
-		text:SetText(i)
-		root.numbers[i] = { disc = disc, text = text }
-	end
-	root.skull = Skin.Sign(root:CreateTexture(nil, "OVERLAY"), "skull")
-	root.skull:SetPoint("CENTER", root.numbers[1].disc, "CENTER", 0, 0)
-	root.skull:Hide()
-	root.distance = root:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	root.plate = root:CreateTexture(nil, "ARTWORK", nil, 1) -- so that it can be read on every map
-	root.plate:SetTexture(Aura.MEDIA .. "MapPlate.tga")
-	root.plate:SetTextureSliceMargins(8, 8, 8, 8)
-	root.plate:SetVertexColor(0.04, 0.04, 0.05)
-	root.plate:SetPoint("TOPLEFT", root.distance, "TOPLEFT", -5, 3)
-	root.plate:SetPoint("BOTTOMRIGHT", root.distance, "BOTTOMRIGHT", 5, -3)
-	root.plate:SetAlpha(0.8)
+	root.arrow = root:CreateTexture(nil, "OVERLAY")
+	root.arrow:SetTexture(Aura.MEDIA .. "QuestChevron.tga")
+	root.arrow:Hide()
+	-- The line below the map
+	local line = CreateFrame("Frame", nil, root)
+	root.line = line
+	line:EnableMouse(false)
+	line:Hide()
+	line.ground = line:CreateTexture(nil, "BACKGROUND")
+	line.ground:SetAllPoints()
+	line.ground:SetTexture(Aura.MEDIA .. "MapPlate.tga")
+	line.ground:SetTextureSliceMargins(8, 8, 8, 8)
+	line.ground:SetVertexColor(0.04, 0.04, 0.05)
+	line.ground:SetAlpha(0.8)
+	line.goal = line:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	line.goal:SetPoint("LEFT", BESIDE, 0)
+	line.goal:SetJustifyH("LEFT")
+	line.goal:SetWordWrap(false)
+	line.goal:SetTextColor(1, 0.82, 0.24)
+	line.distance = line:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	line.distance:SetPoint("RIGHT", -BESIDE, 0)
+	line.distance:SetJustifyH("RIGHT")
+	line.distance:SetWordWrap(false)
 end
 
 local function Put(region, x, y)
@@ -105,147 +123,195 @@ end
 
 local function Clear()
 	for _, texture in ipairs(root.trail) do texture:Hide() end
-	for _, number in ipairs(root.numbers) do
-		number.disc:Hide()
-		number.text:Hide()
-	end
-	root.skull:Hide()
-	root.distance:Hide()
-	root.plate:Hide()
+	root.arrow:Hide()
+	root.count = 0
 end
 
--- Two numbers side by side instead of one over the other: the later one gives way.
-local function Spread(angle, before)
-	for _ = 1, 2 do
-		for i = 1, before do
-			local off = (angle - order[i] + math.pi) % TURN - math.pi
-			if math.abs(off) < APART then angle = order[i] + (off < 0 and -APART or APART) end
+-- What was used before and is not needed now
+local function Finish()
+	for i = root.count + 1, #root.signs do root.signs[i]:Hide() end
+end
+
+-- Quests at the same place share one sign, and its tooltip tells about all of them.
+local function Sign(quest, lit, x, y, s)
+	for i = 1, root.count do
+		local other = root.signs[i]
+		if (other.x - x) ^ 2 + (other.y - y) ^ 2 < (TOGETHER * s) ^ 2 then
+			other.quests[#other.quests + 1] = quest
+			return
 		end
 	end
-	return angle
+	if root.count >= SIGNS then return end
+	root.count = root.count + 1
+	local sign = root.signs[root.count]
+	if not sign then
+		sign = data:NewIcon(root)
+		sign.quests = {}
+		sign.skull = Skin.Sign(sign:CreateTexture(nil, "OVERLAY"), "skull")
+		sign.skull:SetPoint("CENTER", 0, 0)
+		sign:EnableMouse(true)
+		if sign.SetMouseClickEnabled then sign:SetMouseClickEnabled(false) end -- a click still belongs to the map
+		sign:SetScript("OnEnter", function() ns:Try("questGuide.tip", Tip, sign) end)
+		sign:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+		root.signs[root.count] = sign
+	end
+	for i = #sign.quests, 1, -1 do sign.quests[i] = nil end
+	sign.quests[1] = quest
+	sign.x, sign.y = x, y
+	data:Dress(sign, quest, lit, (lit and SIZE or SMALL) * s, Skin.Color(theme, "glow"))
+	sign.skull:SetShown(quest.kind == "body")
+	sign.skull:SetSize(SKULL * s, SKULL * s)
+	sign:SetFrameLevel(root:GetFrameLevel() + (lit and 3 or 1))
+	sign:SetAlpha(x * x + y * y < (MIDDLE * s) ^ 2 and 0.4 or 1)
+	Put(sign, x, y)
+	sign:Show()
 end
 
--- Quests at the same place share one number: "1-2" instead of one picture over the other.
-local pins = {}
-local function Shares(i, x, y)
-	for first = 1, i - 1 do
-		local pin = pins[first]
-		if pin and (pin[1] - x) ^ 2 + (pin[2] - y) ^ 2 < pin[3] ^ 2 then
-			pin.last = pin.last == i - 1 and i or pin.last
-			local text = pin.last > first and first .. "-" .. pin.last or first .. "+"
-			local number = root.numbers[first]
-			if number.said ~= text then
-				number.said = text
-				if number.text.SetTextScale then number.text:SetTextScale(0.8) end
-				number.text:SetText(text)
+-- What is followed: the body, a place, or a quest
+local function Lead()
+	if data.body then return data.body end
+	return db.ways and (data.goal or data:First()) or nil
+end
+
+local function Goal(quest)
+	if quest.kind == "quest" and not quest.done then
+		for _, info in ipairs(quest.objectives) do
+			if not info.finished then
+				return info.need and info.text .. "  " .. (info.percent and math.floor(info.have) .. "%" or info.have .. "/" .. info.need) or info.text
 			end
-			return true
 		end
+	end
+	return quest.title
+end
+
+-- As wide as the text, in steps, so that it does not jump with each number
+local function Wide(text, most)
+	local width = text.GetUnboundedStringWidth and text:GetUnboundedStringWidth() or text:GetStringWidth()
+	if type(width) ~= "number" or Skin.IsSecret(width) then return most end
+	return math.min(most, math.ceil(width / 6) * 6)
+end
+
+-- Below the plate with the coordinates, or below the map. Is the quest tracker there, inside the map at its lower edge.
+local function PlaceLine(k)
+	local line = root.line
+	local s = k * scale
+	line:SetScale(s)
+	line:ClearAllPoints()
+	local under = ns.InfoPlate and ns.InfoPlate.Bottom and ns.InfoPlate:Bottom()
+	if under then
+		line:SetPoint("TOP", under, "BOTTOM", 0, -2 / s)
+	else
+		local ring = ns.MinimapRing and ns.MinimapRing.IsActive()
+		line:SetPoint("TOP", Minimap, "BOTTOM", 0, -((ring and RADIUS * k * (512 / 368 - 1) or 0) + BELOW * k) / s)
+	end
+	local box = ns.QuestTracker and ns.QuestTracker.Box and ns.QuestTracker:Box()
+	local read = ns.Read
+	local own, all, whole = read(line.GetEffectiveScale, line), read(UIParent.GetEffectiveScale, UIParent), read(UIParent.GetHeight, UIParent)
+	local left, top, wide, high = read(line.GetLeft, line), read(line.GetTop, line), read(line.GetWidth, line), read(line.GetHeight, line)
+	if not (own and all and whole and left and top and wide and high) then return end
+	local f = own / all
+	left, top, wide, high = left * f, whole - top * f, wide * f, high * f
+	if top + high > whole or box and left < box[1] + box[3] and left + wide > box[1] and top < box[2] + box[4] and top + high > box[2] then
+		line:ClearAllPoints()
+		line:SetPoint("CENTER", Minimap, "BOTTOM", 0, 22 * k / s)
 	end
 end
 
--- inside: at its place on the map. At the edge they stand side by side already.
-local function Number(i, x, y, turn, s, inside)
-	local number = root.numbers[i]
-	if inside and Shares(i, x, y) then return end
-	pins[i] = inside and { x, y, TOGETHER * s, last = i } or nil
-	if number.said ~= i then
-		number.said = i
-		if number.text.SetTextScale then number.text:SetTextScale(1) end
-		number.text:SetText(i)
-	end
-	Put(number.disc, x, y)
-	number.disc:SetSize(SIZE * s, SIZE * s)
-	number.disc:SetRotation(turn)
-	number.disc:Show()
-	number.text:SetShown(not data.body)
-	if data.body then
-		root.skull:SetSize(SKULL * s, SKULL * s)
-		root.skull:Show()
+local function Line(lead, yards, k, all)
+	local line = root.line
+	if not (lead and (db.distance or all)) then return line:Hide() end
+	local goal = Goal(lead)
+	local far = yards and (lead.inside and ns.L.questsHere or data:Yards(yards)) or lead.spot and ns.L.mapFarShort or ""
+	if line.said ~= goal or line.far ~= far or line.k ~= k or line.scale ~= scale or line.at + 1 < GetTime() or not line:IsShown() then
+		line.said, line.far, line.k, line.scale, line.at = goal, far, k, scale, GetTime()
+		line.goal:SetText(goal)
+		line.distance:SetText(far)
+		local a, b = Wide(line.goal, WORDS), far ~= "" and Wide(line.distance, 110) or 0
+		line.goal:SetWidth(a + 1)
+		line.distance:SetWidth(b + 1)
+		line:SetSize(a + b + 2 * BESIDE + (b > 0 and 10 or 2), HEIGHT)
+		line:Show()
+		PlaceLine(k)
 	end
 end
 
 function guide:Draw()
 	if not root then return end
-	local here, near = data.position, data.near
+	local here, lead = data.position, Lead()
 	local heading, view = Heading(), View()
-	if not (here and near[1] and heading and view) then
-		last.north = nil
-		return Clear()
-	end
 	local north, west, _, world = UnitPosition("player") -- newer than what the list knows
-	if Skin.IsSecret(north) or Skin.IsSecret(west) or Skin.IsSecret(world) or not north or not west or world ~= here.world then
-		last.north = nil
-		return Clear()
-	end
 	local width = Minimap:GetWidth()
-	if Skin.IsSecret(width) then return end
+	if not here or Skin.IsSecret(north) or Skin.IsSecret(west) or Skin.IsSecret(world) or not north or not west or world ~= here.world or Skin.IsSecret(width) then
+		last.north = nil
+		root.line:Hide()
+		Clear()
+		return Finish()
+	end
 	-- Nothing has moved: nothing to draw.
 	if last.north == north and last.west == west and last.heading == heading and last.view == view and last.width == width then return end
 	last.north, last.west, last.heading, last.view, last.width = north, west, heading, view, width
 	local k = width / 2 / RADIUS -- places
 	local s = k * scale          -- sizes
-	Clear()
-	for i = 1, 3 do pins[i] = nil end
 	local all = data.body ~= nil -- the way to the body is shown as a whole
-	for i, quest in ipairs(near) do
-		local up, right = quest.spot.north - north, west - quest.spot.west
-		local yards = math.sqrt(up * up + right * right)
+	Clear()
+	local up, right, yards
+	if lead and lead.spot and lead.spot.world == world then
+		up, right = lead.spot.north - north, west - lead.spot.west
+		yards = math.sqrt(up * up + right * right)
+	end
+	Line(lead, yards, k, all)
+	if not (heading and view) then
+		last.north = nil
+		return Finish()
+	end
+	if yards then
 		local angle = math.atan2(right, up) + heading
 		local reach = yards / view * RADIUS
 		local inside = reach <= EDGE
-		order[i] = angle
-		if i == 1 and not quest.inside then
-			if db.trail or all then
-				local ends = inside and reach - SPARE or TO
-				for n, texture in ipairs(root.trail) do
-					local r = FROM + (n - 1) * EACH
-					if r <= ends then
-						Put(texture, math.sin(angle) * r * k, math.cos(angle) * r * k)
-						texture:SetSize(12 * s, 12 * s)
-						texture:SetRotation(-angle)
-						texture:SetAlpha(0.5 + 0.5 * r / TO)
-						texture:Show()
-					end
+		if (db.path or all) and not lead.inside then
+			local ends = inside and reach - SPARE or TO
+			for n, texture in ipairs(root.trail) do
+				local r = FROM + (n - 1) * EACH
+				if r <= ends then
+					Put(texture, math.sin(angle) * r * k, math.cos(angle) * r * k)
+					texture:SetSize(12 * s, 12 * s)
+					texture:SetRotation(-angle)
+					texture:SetAlpha(0.5 + 0.5 * r / TO)
+					texture:Show()
 				end
-			end
-			local x, y = math.sin(angle) * reach * k, math.cos(angle) * reach * k
-			if db.distance or all then
-				local far = data:Yards(yards)
-				if root.far ~= far then -- it changes far less often than the picture
-					root.far = far
-					root.distance:SetText(far)
-				end
-				if inside then
-					-- Towards the middle, where there is always room, but not over the player and not into the number
-					local below = y > 0
-					if below and math.abs(x) < 2 * ARROW * k and y - 14 * k < ARROW * k then below = false end
-					Put(root.distance, x, y + (below and -14 or 13 * scale + PIN * scale + 12) * k)
-				else
-					Put(root.distance, (math.sin(angle) * TEXT + math.cos(angle) * BESIDE) * k, (math.cos(angle) * TEXT - math.sin(angle) * BESIDE) * k)
-				end
-				root.distance:Show()
-				root.plate:Show()
 			end
 		end
 		if db.numbers or all then
-			if inside then
-				Number(i, math.sin(angle) * reach * k, math.cos(angle) * reach * k + PIN * s, math.pi, s, true)
-			else
-				angle = Spread(angle, i - 1)
-				order[i] = angle
+			local r = reach
+			if not inside then
 				local top = math.abs((angle + math.pi) % TURN - math.pi)
-				local r = NUMBER - CREST * math.max(0, 1 - top / CREST_WIDE)
-				Number(i, math.sin(angle) * r * k, math.cos(angle) * r * k, -angle, s)
+				local low = CREST * math.max(0, 1 - top / CREST_WIDE)
+				r = HOLD - low
+				Put(root.arrow, math.sin(angle) * (ARROW - low) * k, math.cos(angle) * (ARROW - low) * k)
+				root.arrow:SetSize(POINT * s, POINT * s)
+				root.arrow:SetRotation(-angle)
+				root.arrow:Show()
+			end
+			Sign(lead, true, math.sin(angle) * r * k, math.cos(angle) * r * k, s)
+		end
+	end
+	if db.numbers and db.ways and not all then
+		local cos, sin, unit = math.cos(heading), math.sin(heading), RADIUS * k / view
+		for _, quest in ipairs(data.list) do
+			local spot = quest.spot
+			if quest.kind == "quest" and quest ~= lead and spot and spot.world == world and not quest.failed then
+				up, right = (spot.north - north) * unit, (west - spot.west) * unit
+				if up * up + right * right <= (EDGE * k) ^ 2 then Sign(quest, false, right * cos + up * sin, up * cos - right * sin, s) end
 			end
 		end
 	end
+	Finish()
 end
 
 local function Paint()
 	local r, g, b = Skin.Color(theme, "glow")
 	for _, texture in ipairs(root.trail) do texture:SetVertexColor(r, g, b) end
-	for _, number in ipairs(root.numbers) do number.disc:SetVertexColor(r, g, b) end
+	root.arrow:SetVertexColor(r, g, b)
 end
 
 ---------------------------------------------------------------------------
@@ -489,6 +555,9 @@ local function Want()
 		same = same and wanted[i].id == quest.id
 		if quest.inside then shows = shows .. quest.id .. " " end
 	end
+	local first = data:First()
+	shows = shows .. "of " .. (first and first.id or 0)
+	drawn.first = first and first.id
 	if shows ~= drawn.shows then drawn.north, drawn.shows = nil, shows end
 	wanted = list
 	for id in pairs(areas) do if not logged[id] then areas[id] = nil end end
@@ -603,11 +672,9 @@ local function DrawAreas()
 		local radius, step, unit = INNER * k, ROW * k, width / 2 / view
 		local half = math.floor(radius / step)
 		local cos, sin = math.cos(heading), math.sin(heading)
-		local one = false -- the first one that has an area here, and those that the player is in
 		for _, quest in ipairs(wanted) do
 			local area = areas[quest.id]
-			if area and area.loops and quest.game.world == world and (db.allAreas or not one or quest.inside) then
-				one = true
+			if area and area.loops and quest.game.world == world and (db.allAreas or quest.id == drawn.first) then
 				for r = -half, half do sizes[r] = 0 end
 				for _, loop in ipairs(area.loops) do
 					local before = loop[#loop]
@@ -731,7 +798,7 @@ local function Refresh()
 	ns:RunOutOfCombat("questGuide.area", HideArea)
 	data.free = enabled and db.chosen or nil
 	if not Minimap or not theme then return end
-	local on = enabled and db.ways and (db.trail or db.numbers or db.distance)
+	local on = enabled and db.ways and (db.path or db.numbers or db.distance)
 	local zones = RefreshAreas()
 	Pump(forMap and not zones)
 	local areasToo = zones or forMap
@@ -750,7 +817,7 @@ local function Refresh()
 	data:Watch("guide", (on or body or areasToo or data.free) and function()
 		last.north = nil
 		if areasToo then Want() end
-		root:SetShown((on or body and data.body ~= nil) and data.near[1] ~= nil and data.position ~= nil)
+		root:SetShown((on or body and data.body ~= nil) and data.position ~= nil and (Lead() ~= nil or #data.list > 0))
 	end or nil)
 	if not on and not (body and data.body) then root:Hide() end
 end

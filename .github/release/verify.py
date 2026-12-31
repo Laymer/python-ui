@@ -43,20 +43,20 @@ def check_install(root, version):
     for script in files:
         if script.suffix == '.lua':
             code = script.read_text().replace('\\\\', '/')
-            textures.update(root / name for name in re.findall(r'"Interface/AddOns/PythonUI/(Media/[^"%]+\.tga)"', code))  # %s: a pattern
+            textures.update(root / name for name in re.findall(r'"Interface/AddOns/PythonUI/(Media/[^"%]+\.(?:tga|blp))"', code))  # %s: a pattern
             if script.parent.name == 'Skins':
-                textures.update(root / ('Media/Resources' if name in RESOURCES else 'Media/Shared') / name for name in re.findall(r'"(\w+\.tga)"', code))
+                textures.update(root / ('Media/Resources' if name in RESOURCES else 'Media/Shared') / name for name in re.findall(r'"(\w+\.(?:tga|blp))"', code))
             if script.parent.name == 'Themes':  # Skins/Resources.lua puts these names together
                 for owner, key in re.findall(r'ns\.Themes:Register\("(\w+)", "(\w+)"', code):
                     textures.add(root / f'Media/Resources/Power_{owner}_{key}.tga')
                     if key != 'DEFAULT':
-                        textures.update(root / f'Media/Resources/{kind}_{owner}_{key}.tga' for kind in ('Cast', 'Homeward'))
+                        textures.add(root / f'Media/Resources/Cast_{owner}_{key}.tga')
                         textures.update(root / f'Media/{owner.title()}/{key.title()}/Portrait{part}{level}.tga' for part in ('Ring', 'Dress', 'Clasp') for level in ('', 1, 20, 40))
                     if owner in POINTS:
                         textures.add(root / f'Media/Resources/Point_{owner}_{key}.tga')
     actual = {p for p in root.rglob('*') if p.is_file()}
     require(actual == files | textures, f'Unexpected or missing installation files: {actual ^ (files | textures)}')
-    require(len(textures) == 1529, f'Unexpected texture count {len(textures)}')
+    require(len(textures) == 1510, f'Unexpected texture count {len(textures)}')
 
 
 def verify(path, ref):

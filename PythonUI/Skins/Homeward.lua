@@ -1,9 +1,9 @@
 -- Component "homeward": the way home. While the hearthstone is cast, one calm movement from the first moment to the arrival:
--- dusk in the color of the specialization comes in from the edges of the screen, light winds slowly into the middle, and a
--- wreath of the shape of the specialization, like a carved circle of runes, turns around the opening that gets smaller.
--- When it has closed, the sign of the hearth lights up warmly in it. After the arrival it opens again, as calmly. There
--- are no beats and no flashes, and nothing is drawn over the character while it is to be seen. All of it lies below the
--- interface, and nothing of it takes a click. The art comes from tools/art/homeward.py.
+-- dusk in the color of the specialization comes in from the edges of the screen, the air of the specialization winds slowly
+-- into the middle - smoke, fog, a snowstorm, a fire - and a wreath of its shape turns in it, around the opening that gets
+-- smaller. When it has closed, the sign of the hearth lights up warmly in it. After the arrival it opens again, as calmly.
+-- Nothing is drawn over the character while it is to be seen. All of it lies below the interface, and nothing of it takes a
+-- click. The air comes from tools/art/weather.py, the wreath from tools/art/homeward.py.
 local _, ns = ...
 local L, Skin = ns.L, ns.Skin
 
@@ -11,9 +11,9 @@ local Home = {
 	id = "homeward", title = "Hearthstone",
 	defaults = { enabled = true, scale = 1, pieces = true, fold = true, sign = true, light = true, arrive = true },
 	options = {
-		{ key = "fold", label = "A portal closes around you", type = "toggle", tooltip = "While you cast, light winds calmly from the edges of the screen into the middle. Your bars and windows stay in sight." },
+		{ key = "fold", label = "A portal closes around you", type = "toggle", tooltip = "While you cast, smoke, fog or fire winds calmly from the edges of the screen into the middle. Your bars and windows stay in sight." },
 		{ key = "sign", label = "Wreath of your specialization", type = "toggle", tooltip = "A wreath of its shape turns slowly around the portal, like a carved circle of runes." },
-		{ key = "pieces", label = "Pieces from the edge", type = "toggle", tooltip = "Leaves, blades, embers or feathers drift along with the light: each specialization has its own." },
+		{ key = "pieces", label = "Snow, embers and leaves", type = "toggle", tooltip = "Snow, rain, embers, leaves or feathers drift through the air: each specialization has its own." },
 		{ key = "light", label = "Warm light of the hearth", type = "toggle", tooltip = "The sign of the hearth lights up in the portal when it has closed." },
 		{ key = "arrive", label = "The portal opens on arrival", type = "toggle", tooltip = "The world gets dark when you leave and a portal opens in it when you arrive. Your bars and windows stay in sight." },
 	},
@@ -22,50 +22,89 @@ local Home = {
 local STONE, ITEM = 8690, 6948       -- the spell of the hearthstone and the stone itself
 local SPELLS = { [STONE] = true, [556] = true } -- and the Astral Recall of the shamans
 local LENGTH = 10                    -- seconds, if the game does not tell
-local CELL, SIZE = 0.46, 48          -- half of the part of a cell that is shown (more would show its neighbors), its size
+local CELL, SIZE = 0.49, 70          -- half of the part of a cell that is shown (more would show its neighbors), its size
 local DARKEN = 0.9                   -- seconds
 local AWAY, LONGEST = 2.4, 20        -- without a loading screen the player has arrived after that; and never dark for longer
 local LATE = 0.6                     -- so long after its end the game may still say what became of the cast
 local OPENED = 3.2                   -- seconds in which it opens after the arrival
 local EXAMPLE = 7                    -- seconds of the example in the settings
 local SHUT, REOPEN = 1.1, 1.2        -- after the cast it closes; when it is broken off, it opens again
-local FLOWS = 5                      -- so many layers of light, one follows the other
-local HOLES = { dark = 0.26, flow = 0.12, sign = 0.2 } -- how much of their picture the hole takes (tools/art/homeward.py)
+local FLOWS = 5                      -- so many layers of smoke or fog, one follows the other
+local HOLES = { dark = 0.26, flow = 0.12, sign = 0.2 } -- how much of their picture the hole takes (tools/art)
 local FIRST, FINAL = 0.47, 0.2       -- the opening, in heights of the screen: soon after the start, and at the end
 local COMES = 0.9                    -- seconds in which the dusk comes in from outside of the screen; it is to be seen at once
 local ROUND = 0.8                    -- so much of the way the opening follows the shape of the screen: it comes from all four edges
 local WREATH = 0.98                  -- how large the wreath stays when the opening gets smaller than it
-local STREAM = 34                    -- pieces that drift in from the edge
+local STREAM = 26                    -- leaves or feathers that drift in from the edge
 local KEEP = 0.3                     -- they are gone this far from the middle: that is where the character stands
 local TURN = 2 * math.pi
 local MEDIA = "Interface\\AddOns\\PythonUI\\Media\\"
-local SHEET = MEDIA .. "Resources\\Homeward_%s_%s.tga"
+local TILES, TIMES, PICTURES = 6, 9, 16 -- of the fire: side by side, pictures in a second, and how many there are
+local FLASH = 1.1                    -- seconds in which a stroke of lightning fades
 
--- The shape of the wreath, and the kind of the light. spin: how fast the pieces turn; flip: they show their narrow side in
--- between.
+-- The shape of the wreath
 local SIGN = {
 	Cut = "SignCut.tga", Cross = "SignCross.tga", Shield = "SignShield.tga", Gate = "SignGate.tga", Sun = "SignSun.tga", Star = "SignStar.tga",
 	Arrow = "SignArrow.tga", Iris = "SignIris.tga", Jaw = "SignJaw.tga", Drop = "SignDrop.tga", Wings = "SignWings.tga", Eye = "SignEye.tga",
 	Bolt = "SignBolt.tga", Gust = "SignGust.tga", Diamond = "SignDiamond.tga", Flame = "SignFlame.tga", Flake = "SignFlake.tga",
 	Portal = "SignPortal.tga", Crack = "SignCrack.tga", Moon = "SignMoon.tga", Claws = "SignClaws.tga", Leaf = "SignLeaf.tga",
 }
-local FOLD = { Flow = "FoldFlow.tga", Wild = "FoldWild.tga" }
-local BEHIND, HEARTH = "FoldDark.tga", "FoldHearth.tga"
-local RUNES = "FoldRunes.tga"
-local LOOKS = {
-	WARRIOR = { first = "ARMS", ARMS = { "Cut", spin = 0 }, FURY = { "Cross", spin = 5 }, PROTECTION = { "Shield", spin = 0.4 } },
-	PALADIN = { first = "RETRIBUTION", HOLY = { "Gate", spin = 0.6 }, PROTECTION = { "Sun", spin = 0, flip = true }, RETRIBUTION = { "Star", spin = 1.2 } },
-	HUNTER = { first = "BEASTMASTERY", BEASTMASTERY = { "Arrow", spin = 1.6, flip = true }, MARKSMANSHIP = { "Iris", aim = true }, SURVIVAL = { "Jaw", spin = 1.8 } },
-	ROGUE = { first = "COMBAT", ASSASSINATION = { "Drop", fold = "Wild", spin = 0.2 }, COMBAT = { "Cut", spin = 0, flip = true }, SUBTLETY = { "Wings", fold = "Wild", spin = 0.7 } },
-	PRIEST = { first = "HOLY", DISCIPLINE = { "Shield", spin = 0, flip = true }, HOLY = { "Star", spin = 0.3 }, SHADOW = { "Eye", fold = "Wild", spin = 0.9 } },
-	SHAMAN = { first = "ENHANCEMENT", ELEMENTAL = { "Bolt", fold = "Wild", spin = 0 }, ENHANCEMENT = { "Gust", spin = 2.4 }, RESTORATION = { "Drop", spin = 0.2 } },
-	MAGE = { first = "FROST", ARCANE = { "Diamond", spin = 1 }, FIRE = { "Flame", fold = "Wild", spin = 0.4 }, FROST = { "Flake", spin = 1.4 } },
-	WARLOCK = { first = "DESTRUCTION", AFFLICTION = { "Eye", fold = "Wild", spin = 0.3 }, DEMONOLOGY = { "Portal", fold = "Wild", spin = 1.1 }, DESTRUCTION = { "Crack", fold = "Wild", spin = 1.8 } },
-	DRUID = { first = "FERAL", BALANCE = { "Moon", spin = 0.5 }, FERAL = { "Claws", fold = "Wild", spin = 2.2, flip = true }, RESTORATION = { "Leaf", spin = 1.5, flip = true } },
+local AIR = { Smoke = "AirSmoke.blp", Fog = "AirFog.blp" }
+local HEARTH, BEHIND, RUNES = "FoldHearth.tga", "FoldDark.tga", "FoldRunes.tga"
+local FIRE, LIGHT, BOLTS, THINGS = "AirFire.blp", "AirLight.blp", "AirBolts.blp", "AirThings.blp"
+-- What falls or rises, in three depths. fall: heights of the screen in a second, below 0 it rises. sway: from side to side.
+local WEATHER = {
+	Snow = { file = "AirSnow.blp", fall = 0.10, sway = 0.05, alpha = 1 },
+	Rain = { file = "AirRain.blp", fall = 0.85, sway = 0, alpha = 0.5 },
+	Embers = { file = "AirEmbers.blp", fall = -0.13, sway = 0.05, alpha = 1 },
+	Dust = { file = "AirDust.blp", fall = -0.018, sway = 0.06, alpha = 0.95 },
 }
-Home.LOOKS, Home.SIGN, Home.FOLD, Home.OTHERS = LOOKS, SIGN, FOLD, { BEHIND, HEARTH, RUNES }
+local DEPTH = { { 0.5, 0.55, 0.6 }, { 0.85, 0.8, 0.85 }, { 1.5, 1.3, 1 } } -- far, middle and near: size, speed, light
 
-local db, theme, look, sheet
+-- The wreath, the air in two colors, and what is in it. fire: its color, plain: without its own red. things: which of the
+-- pictures drift by: 1 green, 2 orange, 3 red and 4 withered leaf, 5 petal, 6 white, 7 golden and 8 black feather.
+local LOOKS = {
+	WARRIOR = { first = "ARMS",
+		ARMS = { "Cut", air = "Smoke", { 0.84, 0.71, 0.56 }, { 0.56, 0.50, 0.46 }, weather = "Embers", color = { 1, 0.72, 0.38 } },
+		FURY = { "Cross", air = "Smoke", { 0.42, 0.30, 0.29 }, { 0.80, 0.12, 0.08 }, weather = "Embers", color = { 1, 0.34, 0.16 }, fire = { 1, 0.45, 0.35 } },
+		PROTECTION = { "Shield", air = "Fog", { 0.62, 0.70, 0.82 }, { 0.42, 0.47, 0.56 }, weather = "Dust", color = { 0.85, 0.92, 1 }, light = { 0.50, 0.62, 0.85 } } },
+	PALADIN = { first = "RETRIBUTION",
+		HOLY = { "Gate", air = "Fog", { 1, 0.90, 0.66 }, { 0.78, 0.66, 0.44 }, weather = "Dust", color = { 1, 0.92, 0.66 }, light = { 1, 0.86, 0.52 }, things = { 7 } },
+		PROTECTION = { "Sun", air = "Fog", { 0.86, 0.68, 0.36 }, { 0.52, 0.42, 0.28 }, weather = "Dust", color = { 1, 0.82, 0.45 }, light = { 1, 0.72, 0.30 } },
+		RETRIBUTION = { "Star", air = "Smoke", { 0.86, 0.66, 0.38 }, { 0.54, 0.40, 0.28 }, weather = "Embers", color = { 1, 0.84, 0.45 }, fire = { 1, 0.78, 0.34 }, plain = true } },
+	HUNTER = { first = "BEASTMASTERY",
+		BEASTMASTERY = { "Arrow", air = "Fog", { 0.52, 0.64, 0.38 }, { 0.36, 0.42, 0.28 }, weather = "Dust", color = { 0.90, 0.92, 0.60 }, light = { 0.62, 0.66, 0.34 }, things = { 1, 1, 4 } },
+		MARKSMANSHIP = { "Iris", air = "Fog", { 0.70, 0.74, 0.76 }, { 0.44, 0.50, 0.54 }, weather = "Rain", color = { 0.78, 0.86, 0.92 }, things = { 4, 3 } },
+		SURVIVAL = { "Jaw", air = "Smoke", { 0.70, 0.60, 0.50 }, { 0.52, 0.42, 0.32 }, weather = "Embers", color = { 1, 0.62, 0.26 }, things = { 2, 4 } } },
+	ROGUE = { first = "COMBAT",
+		ASSASSINATION = { "Drop", air = "Smoke", { 0.36, 0.72, 0.20 }, { 0.24, 0.36, 0.18 }, weather = "Dust", color = { 0.62, 1, 0.32 } },
+		COMBAT = { "Cut", air = "Smoke", { 0.80, 0.76, 0.72 }, { 0.58, 0.42, 0.28 }, weather = "Embers", color = { 1, 0.80, 0.42 } },
+		SUBTLETY = { "Wings", air = "Smoke", { 0.36, 0.34, 0.37 }, { 0.55, 0.05, 0.06 }, weather = "Dust", color = { 0.80, 0.16, 0.14 }, things = { 8 } } },
+	PRIEST = { first = "HOLY",
+		DISCIPLINE = { "Shield", air = "Fog", { 0.86, 0.84, 0.94 }, { 0.58, 0.52, 0.76 }, weather = "Dust", color = { 0.92, 0.88, 1 }, light = { 0.70, 0.64, 0.92 }, things = { 6 } },
+		HOLY = { "Star", air = "Fog", { 1, 0.96, 0.86 }, { 0.86, 0.76, 0.56 }, weather = "Dust", color = { 1, 0.97, 0.85 }, light = { 1, 0.93, 0.74 }, things = { 6, 7 } },
+		SHADOW = { "Eye", air = "Smoke", { 0.42, 0.24, 0.66 }, { 0.24, 0.20, 0.30 }, weather = "Dust", color = { 0.68, 0.42, 1 } } },
+	SHAMAN = { first = "ENHANCEMENT",
+		ELEMENTAL = { "Bolt", air = "Smoke", { 0.52, 0.62, 0.80 }, { 0.32, 0.37, 0.48 }, weather = "Rain", color = { 0.66, 0.80, 1 }, bolts = { 0.58, 0.76, 1 } },
+		ENHANCEMENT = { "Gust", air = "Smoke", { 0.62, 0.69, 0.78 }, { 0.50, 0.36, 0.28 }, weather = "Embers", color = { 1, 0.60, 0.28 }, bolts = { 0.62, 0.80, 1 } },
+		RESTORATION = { "Drop", air = "Fog", { 0.42, 0.74, 0.80 }, { 0.26, 0.50, 0.62 }, weather = "Rain", color = { 0.62, 0.92, 1 }, light = { 0.26, 0.56, 0.66 } } },
+	MAGE = { first = "FROST",
+		ARCANE = { "Diamond", air = "Fog", { 0.66, 0.44, 0.94 }, { 0.38, 0.34, 0.76 }, weather = "Dust", color = { 0.90, 0.72, 1 }, bolts = { 0.72, 0.46, 1 } },
+		FIRE = { "Flame", air = "Smoke", { 0.44, 0.35, 0.31 }, { 0.72, 0.26, 0.08 }, weather = "Embers", color = { 1, 0.66, 0.28 }, fire = { 1, 1, 1 } },
+		FROST = { "Flake", air = "Fog", { 0.86, 0.94, 1 }, { 0.56, 0.72, 0.90 }, weather = "Snow", color = { 0.95, 0.98, 1 } } },
+	WARLOCK = { first = "DESTRUCTION",
+		AFFLICTION = { "Eye", air = "Fog", { 0.46, 0.24, 0.62 }, { 0.26, 0.32, 0.24 }, weather = "Dust", color = { 0.66, 0.88, 0.42 } },
+		DEMONOLOGY = { "Portal", air = "Smoke", { 0.34, 0.35, 0.30 }, { 0.28, 0.72, 0.12 }, weather = "Embers", color = { 0.55, 1, 0.24 }, fire = { 0.42, 1, 0.18 }, plain = true },
+		DESTRUCTION = { "Crack", air = "Smoke", { 0.28, 0.24, 0.24 }, { 0.78, 0.15, 0.05 }, weather = "Embers", color = { 1, 0.42, 0.16 }, fire = { 1, 0.62, 0.45 } } },
+	DRUID = { first = "FERAL",
+		BALANCE = { "Moon", air = "Fog", { 0.46, 0.56, 0.86 }, { 0.26, 0.28, 0.58 }, weather = "Dust", color = { 0.86, 0.92, 1 }, light = { 0.40, 0.52, 0.90 } },
+		FERAL = { "Claws", air = "Fog", { 0.72, 0.52, 0.32 }, { 0.42, 0.36, 0.26 }, weather = "Dust", color = { 1, 0.78, 0.46 }, things = { 2, 3, 3 } },
+		RESTORATION = { "Leaf", air = "Fog", { 0.40, 0.76, 0.52 }, { 0.22, 0.48, 0.38 }, weather = "Dust", color = { 0.66, 1, 0.74 }, light = { 0.26, 0.62, 0.38 }, things = { 1, 5, 5 } } },
+}
+Home.LOOKS, Home.SIGN, Home.AIR, Home.WEATHER = LOOKS, SIGN, AIR, WEATHER
+Home.OTHERS = { BEHIND, HEARTH, RUNES, FIRE, LIGHT, BOLTS, THINGS }
+
+local db, theme, look
 local enabled, scale = false, 1
 local root
 local phase                          -- nil, "cast", "fall", "shut" or "open"
@@ -75,7 +114,8 @@ local loading, example = false, false
 local last, total = 0, 0             -- when it was drawn last, and for how long all of it has been running
 local from = 0                       -- how large the opening was when the phase began
 local opening, across = 1, 1         -- how large the opening is, in heights of the screen, and how much wider than high
-local stream, wreath = 0, 0          -- how far the light has flowed, and how much of the wreath is to be seen
+local stream, wreath = 0, 0          -- how far the air has flowed, and how much of the wreath is to be seen
+local power = 0                      -- how strong the weather is, 0 to 1: it grows until you leave
 
 local function random(from, to) return from + math.random() * (to - from) end
 
@@ -97,31 +137,46 @@ function Home:Create()
 	root.behind:SetAllPoints(root)
 	root.flows = {}
 	for i = 1, FLOWS do
-		root.flows[i] = root:CreateTexture(nil, "BACKGROUND", nil, i - 8)
+		-- two of them lie in front of the wreath: it stands in the smoke, not on it
+		root.flows[i] = root:CreateTexture(nil, i % 2 == 0 and "ARTWORK" or "BACKGROUND", nil, i - 8)
 		root.flows[i]:SetAllPoints(root)
-		root.flows[i]:SetBlendMode("ADD")
 	end
-	root.free = root:CreateMaskTexture() -- the opening of the portal: the hearth is not drawn over what is seen in it
+	root.free = root:CreateMaskTexture() -- the opening of the portal: no weather is drawn over what is seen in it
 	root.free:SetPoint("CENTER", root, "CENTER", 0, 0)
 	root.signs = {} -- the wreath, the runes inside of it, and a larger, fainter wreath behind; each turns against the next one
 	for i = 1, 3 do
 		root.signs[i] = root:CreateTexture(nil, "BORDER", nil, 4 - i)
 		root.signs[i]:SetBlendMode("ADD")
 	end
-	root.hearth = root:CreateTexture(nil, "BORDER", nil, 4)
+	root.hearth = root:CreateTexture(nil, "ARTWORK", nil, 0)
 	root.hearth:SetBlendMode("ADD")
 	root.hearth:AddMaskTexture(root.free)
+	-- Light of the weather: it is added to what is behind it, and it is only outside of the opening.
+	local function shine(sub, whole)
+		local texture = root:CreateTexture(nil, "ARTWORK", nil, sub)
+		texture:SetBlendMode("ADD")
+		texture:AddMaskTexture(root.free)
+		if whole then texture:SetAllPoints(root) end
+		return texture
+	end
+	root.beams, root.bolts, root.air, root.fire = { shine(1, true), shine(1, true) }, {}, {}, {}
+	for i = 1, 2 do root.bolts[i] = { texture = shine(1), age = 0, wait = 0 } end
+	for i = 1, #DEPTH do root.air[i] = shine(1 + i, true) end
+	for i = 1, TILES * 4 do root.fire[i] = shine(6) end -- two rows, and in each of them two pictures that melt into each other
 	root.stream = {}
-	for i = 1, STREAM do root.stream[i] = { texture = root:CreateTexture(nil, "ARTWORK", nil, 1) } end
+	for i = 1, STREAM do
+		root.stream[i] = { texture = root:CreateTexture(nil, "ARTWORK", nil, 5) }
+		root.stream[i].texture:AddMaskTexture(root.free)
+	end
 	root:SetScript("OnUpdate", function() ns:Try("homeward", Home.Update, Home) end)
 end
 
--- One of the four pieces, turned in the picture and not on the screen: nothing of it is cut off.
+-- One of the leaves and feathers, turned in the picture and not on the screen: nothing of it is cut off.
 local function Turn(texture, angle, kind)
 	local c, s = math.cos(angle) * CELL, math.sin(angle) * CELL
-	local middle, wide = (kind - 0.5) / 4, 0.25
-	texture:SetTexCoord(middle + (-c - s) * wide, 0.5 + (s - c), middle + (-c + s) * wide, 0.5 + (s + c),
-		middle + (c - s) * wide, 0.5 + (-s - c), middle + (c + s) * wide, 0.5 + (-s + c))
+	local x, y, wide, high = ((kind - 1) % 4 + 0.5) / 4, kind > 4 and 0.75 or 0.25, 0.25, 0.5
+	texture:SetTexCoord(x + (-c - s) * wide, y + (s - c) * high, x + (-c + s) * wide, y + (s + c) * high,
+		x + (c - s) * wide, y + (-s - c) * high, x + (c + s) * wide, y + (-s + c) * high)
 end
 
 -- A picture turned around its middle. What of it lies outside of its frame is empty.
@@ -143,25 +198,27 @@ local function Hide()
 	root.dark:Hide()
 	root.behind:Hide()
 	root.hearth:Hide()
-	for _, texture in ipairs(root.flows) do texture:Hide() end
-	for _, texture in ipairs(root.signs) do texture:Hide() end
+	for _, list in ipairs({ root.flows, root.signs, root.beams, root.air, root.fire }) do
+		for _, texture in ipairs(list) do texture:Hide() end
+	end
+	for _, bolt in ipairs(root.bolts) do bolt.texture:Hide() end
 	for _, piece in ipairs(root.stream) do piece.texture:Hide() end
 end
 
 -- A piece starts again somewhere else.
 local function Fresh(piece)
-	piece.kind = math.random(4)
+	piece.kind = look.things and look.things[math.random(#look.things)] or 1
 	piece.a, piece.v = random(0, TURN), random(0.75, 1.25)
 	piece.t = 0 -- the way it has gone, 0 to 1
 	piece.turn, piece.way = random(0, TURN), math.random(2) == 1 and 1 or -1
 	piece.sway = random(0, TURN)
 end
 
+-- A leaf tumbles and shows its narrow side in between, a feather rocks from side to side.
 local function Dress(texture, piece, x, y, alpha, size, time)
-	local width = size
-	if look.flip then width = size * (0.25 + 0.75 * math.abs(math.cos(piece.sway + time * 1.1 * piece.v))) end
-	local angle = look.aim and math.atan2(x, -y) + math.pi or look.spin == 0 and 0 or piece.turn + time * (look.spin or 0) * 0.45 * piece.way
-	if look.spin and look.spin > 0 and look.spin < 1 then angle = math.sin(piece.turn + time * look.spin * 1.2) * 0.5 end
+	local feather = piece.kind > 5
+	local width = size * (feather and 1 or 0.3 + 0.7 * math.abs(math.cos(piece.sway + time * 0.9 * piece.v)))
+	local angle = feather and 1.1 * piece.way + math.sin(piece.turn + time * 0.8 * piece.v) * 0.6 or piece.turn + time * 0.55 * piece.v * piece.way
 	Turn(texture, -angle, piece.kind)
 	Put(texture, x * scale, y * scale, width * scale, size * scale, alpha)
 end
@@ -199,7 +256,7 @@ local function Soft(t)
 end
 
 -- The whole portal as it is now. alpha: of all of it. sign, warm: 0 to 1, how much of the wreath and of the hearth is to be
--- seen. The light winds into the middle without an end: each layer gets smaller and turns with it, and a new one follows.
+-- seen. The air winds into the middle without an end: each layer gets smaller and turns with it, and a new one follows.
 function Home:Portal(time, alpha, sign, warm)
 	local wide, high = Screen()
 	if not wide then return Hide() end
@@ -217,12 +274,12 @@ function Home:Portal(time, alpha, sign, warm)
 	show(root.behind, HOLES.dark, front, 0, alpha)
 	local clear = math.max(1, front / HOLES.dark * high)
 	root.free:SetSize(clear * across, clear)
-	local calm = math.max(front, 0.1) -- the light stays large when the opening has closed
+	local calm = math.max(front, 0.1) -- it stays large when the opening has closed
 	for i, texture in ipairs(root.flows) do
 		local at = stream + i / FLOWS
 		local t = at % 1
-		show(texture, HOLES.flow, calm * (0.85 + 3 * (1 - t) ^ 1.4), (1 - t) * 1.5 - math.floor(at) * 2.4 - i * 1.3 - time * 0.05,
-			math.sin(math.pi * t) ^ 1.2 * 0.62 * alpha)
+		show(texture, HOLES.flow, calm * (0.85 + 1.75 * (1 - t) ^ 1.3), (1 - t) * 1.5 - math.floor(at) * 2.4 - i * 1.3 - time * 0.05,
+			math.sin(math.pi * t) ^ 0.8 * 0.95 * alpha)
 	end
 	-- The wreath is as large as the opening, but it does not get smaller than the screen
 	local size = math.max(front / HOLES.sign, WREATH * (1 + 0.012 * math.sin(time * 0.9))) * high
@@ -230,7 +287,7 @@ function Home:Portal(time, alpha, sign, warm)
 		if not db.sign or sign <= 0 then texture:Hide() else
 			local own = size * (i < 3 and 1 or 1.72)
 			Wind(texture, (i == 1 and -0.07 or i == 2 and 0.05 or 0.04) * time)
-			Put(texture, 0, 0, own * across, own, sign * alpha * (i < 3 and 0.9 or 0.28))
+			Put(texture, 0, 0, own * across, own, sign * alpha * (i == 1 and 0.5 or i == 2 and 0.5 or 0.16))
 		end
 	end
 	if not db.light or warm <= 0 then root.hearth:Hide() else
@@ -240,11 +297,68 @@ function Home:Portal(time, alpha, sign, warm)
 	end
 end
 
--- Pieces from the edge of the screen drift along with the light and get smaller. They are gone before they reach the character.
+-- What falls, rises, burns and shines. alpha: of all of it.
+local function Weather(dt, time, alpha)
+	local wide, high = Screen()
+	if not (db.pieces and wide) then return end
+	local shape = wide / high
+	local kind = WEATHER[look.weather]
+	for i, texture in ipairs(root.air) do
+		local far = DEPTH[i]
+		local x = (i * 0.37 + kind.sway / far[1] * math.sin(time * 0.35 + i * 2)) % 1
+		local y = (i * 0.61 - time * kind.fall * far[2] / far[1]) % 1
+		texture:SetTexCoord(x - shape / 2 / far[1], x + shape / 2 / far[1], y, y + 1 / far[1])
+		texture:SetAlpha(kind.alpha * far[3] * alpha * (0.6 + 0.4 * power))
+		texture:Show()
+	end
+	if look.light then
+		for i, texture in ipairs(root.beams) do -- the second one is turned over, and both get brighter and darker in turn
+			local move = 0.03 * math.sin(time * 0.22 + i)
+			texture:SetTexCoord(i == 1 and move or 1 + move, i == 1 and 1 + move or move, 0, 1)
+			texture:SetAlpha(alpha * (0.4 + 0.25 * power) * (0.62 + 0.38 * math.sin(time * 0.5 + i * math.pi)))
+			texture:Show()
+		end
+	end
+	if look.fire then
+		local at = time * TIMES
+		local part = at % 1
+		for i, texture in ipairs(root.fire) do
+			local back, late, n = i > TILES * 2, i % 2, math.floor((i - 1) % (TILES * 2) / 2)
+			local size = (back and 0.66 or 0.44) * high
+			local picture = (math.floor(at) + late + (back and 7 or 0)) % PICTURES
+			local u, v = picture % 4 / 4, math.floor(picture / 4) / 4
+			local edge = 0.5 / 1024 -- half a point: nothing of the next picture
+			local left, right = u + edge, u + 0.25 - edge
+			if back then left, right = right, left end
+			texture:SetTexCoord(left, right, v + edge, v + 0.25 - edge)
+			local tall = size * (0.55 + 0.45 * power)
+			local x = (n - (TILES - 1) / 2) * size
+			local own = math.abs(x) - size / 2 > wide / 2 and 0 or alpha * (late == 1 and part or 1 - part) * (back and 0.6 or 1)
+			Put(texture, x, tall / 2 - high / 2, size, tall, own)
+		end
+	end
+	if look.bolts then
+		for i, bolt in ipairs(root.bolts) do
+			bolt.age = bolt.age + dt
+			if bolt.age > bolt.wait then
+				bolt.age, bolt.wait = 0, random(2.4, 4.6)
+				bolt.x, bolt.size = (i == 1 and -1 or 1) * random(0.52, 0.92) * wide / 2, random(0.6, 0.85) * high
+				local n = math.random(0, 3) / 4
+				local over = math.random(2) == 1
+				bolt.texture:SetTexCoord(over and n + 0.25 or n, over and n or n + 0.25, 0, 1)
+			end
+			local t = bolt.age / FLASH
+			if bolt.size then Put(bolt.texture, bolt.x, (high - bolt.size) / 2, bolt.size * 0.4, bolt.size, t < 1 and math.min(1, t / 0.12) * (1 - t) ^ 1.6 * alpha or 0) end
+		end
+	end
+end
+
+-- Leaves and feathers from the edge of the screen drift along with the air and get smaller. They are gone before they reach the character.
 -- alpha: of all of them. away: after the arrival they drift back out and sink a little.
 local function Drift(dt, time, alpha, away)
+	Weather(dt, time, alpha)
 	local wide = Screen()
-	if not (db.pieces and sheet and wide) then return end
+	if not (db.pieces and look.things and wide) then return end
 	local reach = math.max(wide, 768) * 0.58 / scale
 	for _, piece in ipairs(root.stream) do
 		piece.t = piece.t + (away and -0.2 or 0.105) * piece.v * dt
@@ -256,7 +370,7 @@ local function Drift(dt, time, alpha, away)
 			local x = math.cos(a) * reach * far + math.sin(piece.sway + time * 0.7) * 9
 			local y = math.sin(a) * reach * 0.62 * far + math.cos(piece.sway + time * 0.55) * 9
 			if away then y = y - 26 * away * away * piece.v end
-			Dress(piece.texture, piece, x, y, own, SIZE * (0.5 + 1.4 * far), time)
+			Dress(piece.texture, piece, x, y, own, SIZE * (0.5 + 1.3 * far) * piece.v, time)
 		end
 	end
 end
@@ -293,7 +407,7 @@ function Home:Cast(now, dt)
 		opening = FIRST * (FINAL / FIRST) ^ closed * (1 + 0.4 * (1 - math.min(1, time / COMES)) ^ 3)
 		across = wide and 1 + (wide / high - 1) * ROUND * (1 - closed) ^ 1.3 or 1
 		stream = stream + dt * 0.13
-		wreath = Soft((time + 0.35) / 1.5)
+		wreath, power = Soft((time + 0.35) / 1.5), Soft(how)
 		self:Portal(total, math.min(1, 0.35 + time / 0.8), wreath, 0)
 		Drift(dt, total, math.min(1, time / 0.8))
 	end
@@ -334,7 +448,7 @@ function Home:Shut(now, dt)
 	if db.fold then
 		opening, across = from * (1 - Soft(time / SHUT)), Toward(across, 1, dt)
 		stream = stream + dt * 0.13
-		wreath = Toward(wreath, 1, dt)
+		wreath, power = Toward(wreath, 1, dt), Toward(power, 1, dt)
 		self:Portal(total, alpha, wreath, Soft((time - 0.55) / 0.9))
 		Drift(dt, total, alpha)
 	else
@@ -392,7 +506,8 @@ function Home:Begin(seconds)
 		Fresh(piece)
 		piece.t = i / STREAM * 0.7 -- they are everywhere along the way from the start
 	end
-	opening, across, stream, wreath, total = 1, 1, 0, 0, 0
+	for i, bolt in ipairs(root.bolts) do bolt.age, bolt.wait, bolt.size = 0, i * 1.3, nil end -- the first stroke comes a moment later
+	opening, across, stream, wreath, total, power = 1, 1, 0, 0, 0, 0
 	loading, example, length, last = false, false, seconds, GetTime()
 	Start(last, "cast")
 	root:Show()
@@ -461,19 +576,25 @@ Home.actions = { { title = Home.title, label = L.battlePreview, run = function()
 
 function Home:Paint()
 	if not (root and look) then return end
-	for _, piece in ipairs(root.stream) do piece.texture:SetTexture(sheet, "CLAMP", "CLAMP") end
 	local r, g, b = Skin.Color(theme, "glow")
 	root.dark:SetColorTexture(0.015 + r * 0.05, 0.015 + g * 0.05, 0.015 + b * 0.05, 1)
 	local shared = MEDIA .. "Shared\\"
 	root.behind:SetTexture(shared .. BEHIND, "CLAMP", "CLAMP") -- CLAMP: the color at the edge of the picture goes on over the whole screen
 	root.free:SetTexture(shared .. BEHIND, "CLAMP", "CLAMP")
 	root.behind:SetVertexColor(0.015 + r * 0.05, 0.015 + g * 0.05, 0.015 + b * 0.05)
-	local bright = theme.colors and theme.colors.accent and { Skin.Color(theme, "accent") } or { r, g, b }
-	for i, texture in ipairs(root.flows) do
-		texture:SetTexture(shared .. FOLD[look.fold or "Flow"], "CLAMP", "CLAMP")
-		local own = i % 2 == 0 and bright or { r, g, b } -- two colors, one layer after the other
-		texture:SetVertexColor(own[1] * 0.85, own[2] * 0.85, own[3] * 0.85)
+	local function paint(texture, file, color, wrap)
+		texture:SetTexture(shared .. file, wrap or "CLAMP", wrap or "CLAMP")
+		texture:SetVertexColor(color[1], color[2], color[3])
 	end
+	for i, texture in ipairs(root.flows) do paint(texture, AIR[look.air], look[i > 2 and i % 2 == 1 and 3 or 2]) end -- the second color shows behind the first one
+	for _, texture in ipairs(root.air) do paint(texture, WEATHER[look.weather].file, look.color, "REPEAT") end
+	for _, texture in ipairs(root.beams) do paint(texture, LIGHT, look.light or look.color) end
+	for _, bolt in ipairs(root.bolts) do paint(bolt.texture, BOLTS, look.bolts or look.color) end
+	for _, texture in ipairs(root.fire) do
+		paint(texture, FIRE, look.fire or look.color)
+		texture:SetDesaturated(look.plain or false)
+	end
+	for _, piece in ipairs(root.stream) do piece.texture:SetTexture(shared .. THINGS, "CLAMP", "CLAMP") end
 	for i, texture in ipairs(root.signs) do
 		texture:SetTexture(shared .. (i == 2 and RUNES or SIGN[look[1]]), "CLAMP", "CLAMP")
 		local pale = i < 3 and 0.3 or 0.1
@@ -503,8 +624,10 @@ function Home:ApplyTheme(now, class, key)
 	local own = theme ~= ns.Neutral and class and LOOKS[class]
 	key = own and (own[key] and key ~= "first" and key or own.first)
 	look = key and own[key] or nil
-	sheet = key and SHEET:format(class, key) or nil
-	if not look then self:Stop() elseif phase then self:Paint() end
+	if not look then self:Stop() elseif phase then
+		Hide() -- the next look may have less in the air
+		self:Paint()
+	end
 end
 
 ns.Components:Register(Home)

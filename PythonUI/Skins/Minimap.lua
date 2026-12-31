@@ -101,8 +101,8 @@ local function WatchZoom(button)
 end
 
 -- What flows around the action bar flows around the map as well: one row behind the ring, one over it (Smoke.lua).
--- Radius compared with the art: from the edge of the map to a little beyond the ring.
-local FLOW_IN, FLOW_OUT = 0.385, 0.56
+-- Radius compared with the art: from the edge of the map to the outer edge of the ring.
+local FLOW_IN, FLOW_OUT = 0.385, 0.485 -- farther out it frays the ring
 local FLOW_STEP = 1 / 30 -- pictures per second, however fast the game runs
 
 local art -- { frame, ring, ornament, smoke }

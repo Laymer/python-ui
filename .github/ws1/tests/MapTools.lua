@@ -89,7 +89,7 @@ local function add(name)
     for _, fn in pairs(library.callbacks) do fn(library, b, name) end
     return b
 end
-local drawer = start("drawer") -- without the library there is nothing to open
+local drawer, drawerDB = start("drawer") -- without the library there is nothing to open
 local opener for _, f in ipairs(made) do if f.crest then opener = f end end
 assert(not opener.shown)
 LibStub = function(name, silent) assert(name == "LibDBIcon-1.0" and silent) return library end
@@ -118,6 +118,20 @@ for name, b in pairs(buttons) do assert(b.parent == Minimap and b.points.CENTER[
 assert(buttons.Baganator.showOnMouseover and not opener.shown and not panel.shown and not next(events.events))
 buttons.Questie:SetPoint("CENTER", Minimap, "CENTER", 12, 0) assert(buttons.Questie.points.CENTER[2] == 12)
 drawer:SetEnabled(true) assert(buttons.Questie.parent == panel and opener.shown)
+-- The list of the game moves in as the last one and goes back to where it was.
+do
+    function object:GetNumPoints() local n = 0 for _ in pairs(self.points) do n = n + 1 end return n end
+    function object:GetPoint() for p, v in pairs(self.points) do return p, v[1], "BOTTOM", v[2], v[3] end end
+    local cluster = new(UIParent, "Frame") local list = new(cluster, "Button") list:SetSize(18, 18) list:SetPoint("TOP", cluster, "BOTTOM", 0, -3)
+    local menu = false list.IsMenuOpen = function() return menu end
+    AddonCompartmentFrame = list
+    local n = drawer.count drawer:Follow() flush() assert(list.parent == panel and drawer.count == n + 1 and list.points.CENTER[1] == panel)
+    list:SetPoint("TOP", cluster, "BOTTOM", 0, -3) assert(list.points.CENTER[1] == panel and not list.points.TOP) -- the game lays out its header again
+    panel:Show() menu = true panel.scripts.OnUpdate(panel, 9) assert(panel.shown) menu = false panel.scripts.OnUpdate(panel, 9) assert(not panel.shown)
+    drawerDB.list = false drawer:Follow() flush() assert(list.parent == cluster and list.points.TOP[1] == cluster and drawer.count == n)
+    drawerDB.list = true drawer:Follow() flush() assert(list.parent == panel)
+    drawer:SetEnabled(false) assert(list.parent == cluster and list.points.TOP[1] == cluster) AddonCompartmentFrame = nil
+end
 for name in NAMES:gmatch("%S+") do _G[name] = kept[name] end
 
 ---------------------------------------------------------------------------

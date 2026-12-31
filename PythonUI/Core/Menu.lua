@@ -109,7 +109,7 @@ Menu.SHORT = {
     raid = { emblem = "Faint class emblem" },
     minimap = { zoomBack = "Zoom goes back by itself", force = "Use with minimap addons" },
     questTracker = { battle = "Hide in battlegrounds", items = "Quest item buttons", party = "Quests of my party", smoke = "Smoke" },
-    questGuide = { ways = "Show the guide", trail = "Trail to the nearest quest", numbers = "Numbers 1, 2 and 3", distance = "Distance on the map", look = "Areas in your spec's look", hide = "Hide the blue quest areas", body = "Way to my body", chosen = "No white quest area" },
+    questGuide = { ways = "Show the guide", trail = "Trail to the nearest quest", numbers = "Numbers 1, 2 and 3", distance = "Distance on the map", look = "Areas in your spec's look", allAreas = "Areas of all near quests", hide = "Hide the blue quest areas", body = "Way to my body", chosen = "No white quest area" },
     worldMap = {
         area = "Area of the quest I click", route = "Level route on the map", whole = "Show the whole route", card = "\"Your way\" beside the map", cardSize = "Size of \"Your way\"",
         loot = "Upgrades in dungeons", levels = "Levels of the zones", flights = "Flight points", dungeons = "Dungeon entrances",
@@ -156,6 +156,7 @@ Menu.SHORT = {
     matchSummary = { smoke = "Smoke", emblem = "Emblems" },
     runSummary = { hourly = "Experience and gold", smoke = "Smoke", emblem = "Emblems" },
     dungeon = { deaths = "Deaths" },
+    drawer = { list = "The game's addon list too" },
     questHelp = { reward = "Mark the best reward", price = "Mark what sells for most", accept = "Take quests by itself", turnIn = "Give quests back by itself" },
     flight = { landed = "Tell me new flight times" },
     moments = { smoke = "Smoke", emblem = "Emblems", quest = "Quest ready to turn in", zone = "New zone and its levels" },

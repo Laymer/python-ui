@@ -96,18 +96,11 @@ function Runs:BestLine(entry)
 end
 
 -- 1234 -> "1,234", 12345 -> "12.3k"
-function Runs:Short(value)
-    value = math.floor(value + 0.5)
-    if value >= 10000 then return ("%.1fk"):format(value / 1000) end
-    if value >= 1000 then return ("%d,%03d"):format(math.floor(value / 1000), value % 1000) end
-    return tostring(value)
-end
-
 local function describe(entry)
     local parts = { count(entry.all) and L.dungeonBosses:format(entry.killed, entry.all)
         or (entry.killed == 1 and L.dungeonKilledOne or L.dungeonKilled):format(entry.killed) }
     parts[2] = entry.own + entry.group > 0 and L.dungeonDeaths:format(entry.own, entry.group) or L.runAlive
-    if (count(entry.xp) or 0) > 0 then parts[#parts + 1] = L.runXp:format(Runs:Short(entry.xp)) end
+    if (count(entry.xp) or 0) > 0 then parts[#parts + 1] = L.runXp:format(ns.TrackerParts.short(entry.xp)) end
     if (count(entry.coins) or 0) > 0 then parts[#parts + 1] = ns:Money(entry.coins) end
     return table.concat(parts, "  ·  ")
 end

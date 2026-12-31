@@ -132,6 +132,7 @@ P:Undo()
 assert(own.slot == "Raid" and same(P:Capture(), dungeon))
 assert(P:Rename("Raid", "Dungeon") and own.slot == "Dungeon" and own.dungeon == "Dungeon" and not P:Has("Raid"))
 assert(not P:Rename("Dungeon", "Battle"))
+own.undo = {slot="Dungeon", kind="dungeon", data={}} P:Rename("Dungeon", "Cave") assert(own.undo.slot == "Cave" and own.dungeon == "Cave") P:Rename("Cave", "Dungeon") own.undo = nil
 -- Off: what is there stays, the own one is one click away
 P:SetAuto(false)
 assert(not own.auto and not own.base and same(P:Capture(), dungeon))

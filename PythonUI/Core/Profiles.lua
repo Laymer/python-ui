@@ -191,6 +191,7 @@ function Profiles:Rename(from, text)
     list[name], list[from] = list[from], nil
     each(function(own)
         for _, key in ipairs({ "world", "dungeon", "battle", "slot" }) do if own[key] == from then own[key] = name end end
+        if type(own.undo) == "table" and own.undo.slot == from then own.undo.slot = name end
     end)
     return true, L.profileSaved:format(name), name
 end

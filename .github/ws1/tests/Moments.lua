@@ -117,6 +117,12 @@ map = 1 on("ZONE_CHANGED_NEW_AREA") assert(not small()) -- it was here a moment 
 now = 1300 map = 2 on("ZONE_CHANGED_NEW_AREA") assert(slim.text.text:find(L.momentZone.low, 1, true)) over()
 flying = true map = 3 on("ZONE_CHANGED_NEW_AREA") map = 1 on("ZONE_CHANGED_NEW_AREA") assert(not small()) flying = false on("PLAYER_CONTROL_GAINED") assert(not small())
 now = 1600 combat = true map = 3 on("ZONE_CHANGED_NEW_AREA") map = 1 on("ZONE_CHANGED_NEW_AREA") assert(#part.queue == 1) now = 1640 combat = false on("PLAYER_REGEN_ENABLED") flush() assert(not small()) -- old news
+-- Over other zones into a new one: silent in the air, told after the landing, once the game no longer says that the player flies
+now = 2000 flying = true map = 2 on("ZONE_CHANGED_NEW_AREA") map = 3 on("ZONE_CHANGED_NEW_AREA") assert(not small() and #part.queue == 0)
+on("PLAYER_CONTROL_GAINED") assert(not small()) flying = false flush() assert(small() == "Local name" and slim.text.text:find(L.momentZone.danger, 1, true)) over()
+map = 1 flying = true on("ZONE_CHANGED_NEW_AREA") map = 3 flying = false on("PLAYER_CONTROL_GAINED") flush() assert(not small()) -- back where it began
+-- The pause after a banner does not end the one that an example has begun meanwhile
+part.example = 0 part:Example() part:Over() part:Example() assert(part.root.shown) flush() part:Add("boss", "Later", "x") assert(#part.queue == 1) over() over() assert(not part.root.shown)
 map = 99 on("ZONE_CHANGED_NEW_AREA") map = c.secret on("ZONE_CHANGED_NEW_AREA") assert(not small())
 on("PLAYER_LEVEL_UP", 44) assert(shown() == "Level 44" and part.heading.shown and not slim.shown)
 for name in NAMES:gmatch("%S+") do _G[name] = kept[name] end

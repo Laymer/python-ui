@@ -1,6 +1,7 @@
 -- Component "questGuide": the way to the quests on the minimap. A trail of small arrows leads from the player to the
 -- first quest, the numbers 1, 2 and 3 at the edge show where the nearest quests are. A quest within the map has its
--- number at its place. In an area with many targets the way ends: only its number stays. The quests come from Core/QuestData.lua; the numbers are the same as in the quest tracker.
+-- number at its place. In an area with many targets the way ends: only its number stays. The quests come from
+-- Core/QuestData.lua; the numbers are the same as in the quest tracker.
 --
 -- The blue areas of the quests belong to the game. The minimap does not load pictures of an addon for them, it paints
 -- the whole area bright green instead. So the guide draws areas of its own over the map, see below.

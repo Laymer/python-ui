@@ -17,23 +17,46 @@ local function text(parent, font, width, ...)
     return line
 end
 
-function OldRanks:Create()
-    local root = CreateFrame("Frame", NAME, UIParent)
+-- The window with title, note and two buttons, also for QuestCleanup.lua. Returns the frame for the rows.
+function OldRanks.Build(self, name, width, title, wide)
+    local root = CreateFrame("Frame", name, UIParent)
     self.root = root
     root:Hide()
     root:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
     root:SetFrameStrata("FULLSCREEN_DIALOG") -- in front of the settings, where its button is
     root:EnableMouse(true)
-    if UISpecialFrames then table.insert(UISpecialFrames, NAME) end
+    if UISpecialFrames then table.insert(UISpecialFrames, name) end
     self.plaque = ns.Plaque.New(root, { border = 0.36, smoke = 0.25, wrap = 0.2, sigil = 90, crest = 52, keep = true })
     self.plaque.frame:SetAllPoints(root)
     self.plaque.frame:SetFrameLevel(root:GetFrameLevel())
     local host = CreateFrame("Frame", nil, root)
     host:SetAllPoints(root)
     host:SetFrameLevel(root:GetFrameLevel() + 4)
-    self.title = text(host, "GameFontNormalLarge", WIDTH - 40, "TOP", 0, -22)
-    self.title:SetText(L.ranksTitle)
-    self.note = text(host, "GameFontHighlightSmall", WIDTH - 50, "TOP", 0, -44)
+    self.title = text(host, "GameFontNormalLarge", width - 40, "TOP", 0, -22)
+    self.title:SetText(title)
+    self.note = text(host, "GameFontHighlightSmall", width - 50, "TOP", 0, -44)
+    self.action = CreateFrame("Button", nil, host, "UIPanelButtonTemplate")
+    self.close = CreateFrame("Button", nil, host, "UIPanelButtonTemplate")
+    for i, button in ipairs({ self.action, self.close }) do
+        button:SetSize(wide, 22)
+        button:SetPoint("BOTTOM", (i == 1 and -1 or 1) * (wide / 2 + 5), 20)
+    end
+    self.close:SetText(L.setupDone)
+    self.close:SetScript("OnClick", function() root:Hide() end)
+    return host
+end
+
+function OldRanks.Show(self)
+    local theme = ns.Themes:GetActive()
+    self.title:SetTextColor(unpack(theme.colors.glow or theme.colors.accent))
+    self:Paint()
+    self.plaque:Paint(theme, OPTIONS, 1)
+    self.plaque:SetShown(true)
+    self.root:Show()
+end
+
+function OldRanks:Create()
+    local host = self:Build(NAME, WIDTH, L.ranksTitle, 130)
     self.rows = {}
     for i = 1, MOST do
         local row = CreateFrame("Button", nil, host)
@@ -61,16 +84,8 @@ function OldRanks:Create()
         end)
         self.rows[i] = row
     end
-    self.update = CreateFrame("Button", nil, host, "UIPanelButtonTemplate")
-    self.close = CreateFrame("Button", nil, host, "UIPanelButtonTemplate")
-    for i, button in ipairs({ self.update, self.close }) do
-        button:SetSize(130, 22)
-        button:SetPoint("BOTTOM", i == 1 and -70 or 70, 20)
-    end
-    self.update:SetText(L.ranksUpdate)
-    self.close:SetText(L.setupDone)
-    self.close:SetScript("OnClick", function() root:Hide() end)
-    self.update:SetScript("OnClick", function() self:Update() end)
+    self.action:SetText(L.ranksUpdate)
+    self.action:SetScript("OnClick", function() self:Update() end)
 end
 
 function OldRanks:Paint()
@@ -88,8 +103,8 @@ function OldRanks:Paint()
         end
     end
     self.note:SetText(count == 0 and L.ranksNone or count > MOST and L.ranksMany:format(MOST, count) or L.ranksNote)
-    self.update:SetShown(count > 0)
-    self.update:SetEnabled(any)
+    self.action:SetShown(count > 0)
+    self.action:SetEnabled(any)
     self.root:SetSize(WIDTH, 134 + math.min(count, MOST) * ROW)
 end
 
@@ -112,12 +127,7 @@ end
 function OldRanks:Open()
     ns:RunOutOfCombat("oldRanks.open", function()
         if not self.root then self:Create() end
-        local theme = ns.Themes:GetActive()
-        self.title:SetTextColor(unpack(theme.colors.glow or theme.colors.accent))
         self.list = ns.SpellRanks:Old()
-        self:Paint()
-        self.plaque:Paint(theme, OPTIONS, 1)
-        self.plaque:SetShown(true)
-        self.root:Show()
+        self:Show()
     end)
 end

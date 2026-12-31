@@ -247,24 +247,24 @@ ns.SpellRanks = {Old=function() return old end, Replace=function(_, list)
 end}
 local ranks = ns.OldRanks
 ranks:Open()
-assert(ranks.root.shown and ranks.note.text == ns.L.ranksNone and not ranks.update.shown and UISpecialFrames[1])
+assert(ranks.root.shown and ranks.note.text == ns.L.ranksNone and not ranks.action.shown and UISpecialFrames[1])
 local function item(i) return {from="Spell " .. i .. " (Rank 1)", to="Spell " .. i .. " (Rank 2)", icon=i} end
 old = {item(1), item(2)} ranks:Open()
 assert(ranks.rows[2].shown and not ranks.rows[3].shown and ranks.rows[1].name.text == "Spell 1 (Rank 1)  >  Spell 1 (Rank 2)")
-ranks.rows[1].scripts.OnClick() assert(not ranks.rows[1].check.shown and ranks.update.on)
-ranks.rows[2].scripts.OnClick() assert(not ranks.update.on) ranks.rows[2].scripts.OnClick()
+ranks.rows[1].scripts.OnClick() assert(not ranks.rows[1].check.shown and ranks.action.on)
+ranks.rows[2].scripts.OnClick() assert(not ranks.action.on) ranks.rows[2].scripts.OnClick()
 assert(#replaced == 0) said = {}
 local both = old old = {both[1]}
-ranks.update.scripts.OnClick()
+ranks.action.scripts.OnClick()
 assert(#replaced == 1 and replaced[1] == both[2] and said[1] == ns.L.newRanks .. " Spell 2 (Rank 2)" and not ranks.root.shown)
 old = {item(3)} ranks:Open()
 -- In a fight: afterwards. With something on the cursor: nothing.
 said, replaced, combat = {}, {}, true
-ranks.update.scripts.OnClick() assert(#replaced == 0 and said[1] == ns.L.ranksLater and not ranks.root.shown)
+ranks.action.scripts.OnClick() assert(#replaced == 0 and said[1] == ns.L.ranksLater and not ranks.root.shown)
 combat = false waiting["oldRanks.update"]() assert(#replaced == 1)
-held = true ranks:Open() said = {} ranks.update.scripts.OnClick() assert(said[1] == ns.L.ranksHold)
+held = true ranks:Open() said = {} ranks.action.scripts.OnClick() assert(said[1] == ns.L.ranksHold)
 for i = 1, 14 do old[i] = item(i) end
 ranks:Open() assert(ranks.note.text:find("10 of 14", 1, true) and #ranks.rows == 10)
-held = false ranks.update.scripts.OnClick() assert(#replaced == 10 and ranks.root.shown)
+held = false ranks.action.scripts.OnClick() assert(#replaced == 10 and ranks.root.shown)
 ranks.close.scripts.OnClick() assert(not ranks.root.shown)
 for name in NAMES:gmatch("%S+") do _G[name] = kept[name] end

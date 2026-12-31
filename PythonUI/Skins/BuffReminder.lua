@@ -222,14 +222,6 @@ local function partOf(unit, token)
     return (MELEE[token] or MELEE[spec or false]) and "melee" or "caster"
 end
 
-local function called(unit, token)
-    local name = UnitName(unit)
-    if not (ns:Readable(name) and type(name) == "string") then return end
-    local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[token]
-    if not color then return name end
-    return ("|cff%02x%02x%02x%s|r"):format(color.r * 255, color.g * 255, color.b * 255, name)
-end
-
 -- { { spell =, name =, soon =, who = { names }, marks = { } }, ... }, and whether a member has to be looked at again.
 -- at once: also what was not missing a moment ago
 function Reminder:Party(now, atOnce)
@@ -243,7 +235,7 @@ function Reminder:Party(now, atOnce)
             if not refused and nearby(unit) and not (raid and ask(UnitIsUnit, unit, "player")) then buffs, hidden = readBuffs(unit) end
             if hidden then buffs = nil end
             local _, token = UnitClass(unit)
-            local guid, who = UnitGUID(unit), buffs and ns:Readable(token) and token and called(unit, token)
+            local guid, who = UnitGUID(unit), buffs and ns:Readable(token) and token and Skin.Named(unit, token)
             if who and ns:Readable(guid) and guid then
                 local part = partOf(unit, token)
                 for number, rule in ipairs(rules) do

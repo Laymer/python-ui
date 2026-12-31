@@ -80,12 +80,14 @@ local wide = root.w
 object.GetText, object.GetStringWidth = function(self) return self.text end, function(self) return 6 * #tostring(self.text or "") end
 object.SetTextColor = object.SetTextColor or function() end
 local plain, goal = root.w, { text = "Red Wool Bandana", have = 7, need = 10 }
-ns.Dungeon = { run = { id = 34, name = "The Stockade" } }
-ns.DungeonQuests = { Next = function() return goal end, List = function() return { { title = "The Color of Blood" } } end, Lines = function() return { { text = "Red Wool Bandana", value = "7/10" } } end }
+ns.Dungeon = { run = { id = 34, name = "The Stockade", bosses = { { name = "Hamhock" } } } } ns.QuestData = ns.QuestData or {}
+local asked = 0
+ns.DungeonQuests = { stamp = 1, Next = function() asked = asked + 1 return goal end, List = function() return { { title = "The Color of Blood" } } end, Lines = function() return { { text = "Red Wool Bandana", value = "7/10" } } end }
 root.scripts.OnUpdate(root, 1) assert(root.coords.text == "Red Wool Bandana" and root.count.text == "7/10" and root.count.shown and root.w > plain)
 root.scripts.OnEnter() assert(table.concat(lines, "|"):find("The Color of Blood|  Red Wool Bandana  7/10", 1, true))
-goal = { text = ("Very long name "):rep(5) } root.scripts.OnUpdate(root, 1) assert(root.w <= plain - 74 + 146 and not root.count.shown)
-goal = nil root.scripts.OnUpdate(root, 1) assert(root.coords.text == L.infoNoPlace and root.w == plain and not root.count.shown)
+local once = asked for _ = 1, 5 do root.scripts.OnUpdate(root, 1) end assert(asked == once and once > 0) ns.Dungeon.run.bosses[1].killed = 5 root.scripts.OnUpdate(root, 1) assert(asked == once + 1)
+ns.DungeonQuests.stamp = 2 goal = { text = ("Very long name "):rep(5) } root.scripts.OnUpdate(root, 1) assert(root.w <= plain - 74 + 146 and not root.count.shown)
+ns.DungeonQuests.stamp = 3 goal = nil root.scripts.OnUpdate(root, 1) assert(root.coords.text == L.infoNoPlace and root.w == plain and not root.count.shown)
 ns.Dungeon, ns.DungeonQuests = nil, nil
 db.coords = false info:ApplyTheme(theme) assert(root.w < wide and not root.coords.shown and gameCoords.alpha == 1 and not root.scripts.OnUpdate)
 db.gear, db.bags = false, false info:ApplyTheme(theme) assert(not root.shown and not next(watch.events))

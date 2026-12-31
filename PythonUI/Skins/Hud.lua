@@ -7,7 +7,6 @@ local Skin, Aura, Art = ns.Skin, ns.Aura, ns.WindowArt
 
 local LAYOUT_KEY = "hud.layout"
 local GONE = 0.001            -- an animation of the game sets the alpha of some pictures again, but never their scale
-local LINE = "Interface\\Buttons\\WHITE8X8"
 
 -- Quest tracker: size of the plate, room for the button at the right, how far the emblem lies outside, start of the text
 local TITLE, SECTION = 40, 34

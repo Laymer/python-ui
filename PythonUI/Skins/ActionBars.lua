@@ -329,11 +329,7 @@ end
 -- Main bar art
 ---------------------------------------------------------------------------
 
-local function HideRegion(region)
-	if not region then return end
-	ledger:Save(region, "alpha")
-	region:SetAlpha(0)
-end
+local function HideRegion(region) ledger:Hide(region) end
 
 local function HideDividers()
 	if not active then return end

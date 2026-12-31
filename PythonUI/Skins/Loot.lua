@@ -48,15 +48,7 @@ local items = setmetatable({}, { __mode = "k" })   -- row or window -> its decor
 -- Pieces
 ---------------------------------------------------------------------------
 
-local function Hide(region, hidden)
-	if not region then return end
-	if hidden then
-		ledger:Save(region, "alpha")
-		region:SetAlpha(0)
-	else
-		ledger:Restore(region)
-	end
-end
+local function Hide(region, hidden) ledger:Hide(region, hidden and true or false) end
 
 local function PaintSurround(entry)
 	local window, out = entry.window, entry.outset + Aura.Overhang(FRAME, artScale)

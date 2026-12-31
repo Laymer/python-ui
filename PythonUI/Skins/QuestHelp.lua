@@ -27,7 +27,7 @@ local AGAIN = 8                  -- seconds until the same quest is tried again:
 local TRIES, WAIT = 8, 0.4       -- the game may still be loading the items
 local ARROW, COIN = 17, 15       -- marks on a reward
 local WIDE, MOST, HIGH, GAP = 270, 420, 30, 2 -- the plates
-local GREEN, GOLD = { 0.42, 0.95, 0.45 }, { 1, 0.84, 0.36 }
+local GREEN = { 0.42, 0.95, 0.45 }
 local MONEY = "Interface\\MoneyFrame\\UI-GoldIcon"
 
 local db, theme, class, key
@@ -37,11 +37,7 @@ local marks = {}
 local tried = {}
 local visit = 0
 
-local function Read(fn, ...)
-	if type(fn) ~= "function" then return end
-	local ok, value = pcall(fn, ...)
-	if ok and ns:Readable(value) then return value end
-end
+local Read = Skin.Read
 
 local function Number(fn, ...)
 	local value = Read(fn, ...)

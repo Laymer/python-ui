@@ -168,12 +168,7 @@ for event in pairs(handlers) do pcall(events.RegisterEvent, events, event) end
 local page = setmetatable({ id = "xpTracker", title = L.xp, tab = "XP" }, { __index = base })
 ns.XpPage = page
 
-local function short(value)
-    value = math.floor(value + 0.5)
-    if value >= 10000 then return ("%.1fk"):format(value / 1000) end
-    if value >= 1000 then return ("%d,%03d"):format(math.floor(value / 1000), value % 1000) end
-    return tostring(value)
-end
+local short = ns.TrackerParts.short
 
 function Tracker:Redraw()
     self.dirty = false

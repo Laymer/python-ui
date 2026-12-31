@@ -148,11 +148,11 @@ function Gather:Update()
     if not panel then return end
     local rate = self:Rate()
     local _, worth = self:Groups()
-    panel.rate:SetText(rate and ns.Runs:Short(rate) or "--")
+    panel.rate:SetText(rate and ns.TrackerParts.short(rate) or "--")
     panel.unit:SetText(session.running and (rate and L.gatherHour or L.gatherSoon) or session.paused and L.gatherPaused
         or session.time > 0 and L.gatherWaits or L.gatherReady)
     panel.values[1]:SetText(Parts.clock(session.time))
-    panel.values[2]:SetText(ns.Runs:Short(session.gained))
+    panel.values[2]:SetText(ns.TrackerParts.short(session.gained))
     panel.values[3]:SetText(ns:Money(worth))
     panel.buttons[1]:SetText(session.running and L.goldPause or session.time > 0 and L.goldContinue or L.goldStart)
     panel.buttons[2]:SetText(L.goldReset)
@@ -170,7 +170,7 @@ function Gather:Draw(page)
         for at = 1, math.min(NAMES, #group.items) do names[at] = group.items[at].amount .. " " .. group.items[at].name end
         local text = table.concat(names, ", ")
         if #group.items > NAMES then text = L.andMore:format(text, #group.items - NAMES) end
-        page:Stat("+", L.gatherGroup:format(L.gatherKinds[group.kind], ns.Runs:Short(group.amount)),
+        page:Stat("+", L.gatherGroup:format(L.gatherKinds[group.kind], ns.TrackerParts.short(group.amount)),
             { { reason = text .. (group.worth > 0 and "  ·  " .. ns:Money(group.worth) or "") } }, i == 1 and 1 or 0.45)
     end
     page:Line(L.gatherNote, page.styles.note)

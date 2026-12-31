@@ -317,6 +317,15 @@ end
 local Parts = { clock = clock }
 ns.TrackerParts = Parts
 
+-- 9,999 / 12.3k / 1.2M
+function Parts.short(value)
+    value = math.floor(value + 0.5)
+    if value >= 999950 then return ("%.1fM"):format(value / 1000000) end
+    if value >= 10000 then return ("%.1fk"):format(value / 1000) end
+    if value >= 1000 then return ("%d,%03d"):format(math.floor(value / 1000), value % 1000) end
+    return tostring(value)
+end
+
 function Parts.Panel(owner, parent, labels)
     local width = ns.SpecWindow.CONTENT
     local panel = CreateFrame("Frame", nil, parent)
@@ -450,4 +459,99 @@ end
 
 function Tracker:ShowMini(shown, y)
     return Parts.Mini(self, shown and self:HasSession(), y, "goldFarms")
+end
+
+---------------------------------------------------------------------------
+-- The parts of a window that the player can move: quest tracker, dungeon and battleground window
+---------------------------------------------------------------------------
+
+local function share(value) return ns:Readable(value) and type(value) == "number" and value >= 0 and value <= 1 end
+
+-- The upper left corner on the screen for a window of this size. saved: where the player has put it. place: the right
+-- edge and the top without that. Both in parts of the screen.
+function Parts.Corner(saved, place, w, h)
+    local own = type(saved) == "table" and share(saved.x) and share(saved.y)
+    local at = own and saved or place
+    local width, height = UIParent:GetSize()
+    return math.max(0, math.min(at.x * width - (own and 0 or w), width - w)), math.max(0, math.min(at.y * height, height - h))
+end
+
+-- Ends the move of a window. Returns the place to save, nil if the game does not tell it.
+function Parts.Dropped(window)
+    window.dragging = false
+    window.root:StopMovingOrSizing()
+    local left, bottom, _, h = window.root:GetRect()
+    local width, height = UIParent:GetSize()
+    if ns:Readable(left) and ns:Readable(bottom) and left and bottom and width > 0 and height > 0 then
+        return { x = math.max(0, math.min(1, left * window.scale / width)),
+            y = math.max(0, math.min(1, (height - (bottom + h) * window.scale) / height)) }
+    end
+end
+
+-- The window itself: root, aura, panel, surface, header with banner, name and toggle, body. saved: its settings
+local HEAD, PLUS = 31, "Interface\\Buttons\\UI-PlusButton-Hilight"
+function Parts.Window(window, saved, width, rim)
+    local root = CreateFrame("Frame", nil, UIParent)
+    window.root = root
+    root:Hide()
+    root:SetSize(width, 120)
+    root:SetScale(window.scale)
+    root:SetMovable(true)
+    root:SetClampedToScreen(true)
+    if ns.Aura then
+        window.aura = ns.Aura.New(root, { smoke = 0.35, keep = true })
+        window.aura.frame:SetFrameLevel(root:GetFrameLevel())
+        window.aura.frame:SetPoint("TOPLEFT", root, "TOPLEFT", 14, -14)
+        window.aura.frame:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", -14, 14)
+    end
+    window.panel = CreateFrame("Frame", nil, root)
+    window.panel:SetScale(0.5)
+    window.panel:SetAllPoints()
+    window.surface = window.panel:CreateTexture(nil, "BACKGROUND")
+    window.surface:SetAllPoints()
+    local header = CreateFrame("Frame", nil, root)
+    header:SetSize(width, HEAD)
+    header:SetPoint("TOP", 0, -2)
+    header:EnableMouse(true)
+    header:RegisterForDrag("LeftButton")
+    header:SetScript("OnDragStart", function()
+        if saved.locked then return end
+        root:StartMoving()
+        window.dragging = true
+    end)
+    header:SetScript("OnDragStop", function() window:FinishDrag() end)
+    window.banner = header:CreateTexture(nil, "ARTWORK")
+    window.banner:SetAllPoints()
+    window.name = header:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    window.name:SetJustifyH("CENTER")
+    window.name:SetWordWrap(false)
+    window.name:SetPoint("CENTER")
+    window.name:SetWidth(width - 104)
+    window.toggle = CreateFrame("Button", nil, header)
+    window.toggle:SetSize(16, 16)
+    window.toggle:SetPoint("RIGHT", -32, 0)
+    window.toggle:SetHighlightTexture(PLUS, "ADD")
+    window.toggle:SetScript("OnClick", function()
+        saved.minimized = not saved.minimized
+        window:Draw()
+    end)
+    window.body = CreateFrame("Frame", nil, root)
+    window.body:SetPoint("TOPLEFT", rim, -HEAD - 6)
+    window.body:SetSize(width - 2 * rim, 1)
+end
+
+function Parts.PaintWindow(window, theme)
+    local neutral = theme == ns.Neutral
+    window.name:SetTextColor(unpack(theme.colors.text))
+    window.banner:SetTexture(theme.textures.windowHeader)
+    window.banner:SetVertexColor(unpack(neutral and theme.colors.primary or { 1, 1, 1, 1 }))
+    window.surface:SetTexture(theme.textures.windowPanel)
+    if neutral then
+        window.surface:ClearTextureSlice()
+        window.surface:SetVertexColor(unpack(theme.colors.secondary))
+    else
+        window.surface:SetTextureSliceMargins(48, 48, 48, 48)
+        window.surface:SetVertexColor(1, 1, 1, 1)
+    end
+    if window.aura and not neutral then window.aura:Paint(theme, { motion = true }) end
 end

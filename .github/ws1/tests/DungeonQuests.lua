@@ -203,6 +203,14 @@ look() host = W.inside.sources[1].host
 assert(host.shown and host.parent == art and not root.shown and not root.back.shown and says("The Color of Blood", W.card.root) and not says("Your way", W.card.root))
 assert(on("Hamhock").need.shown and not on("Hamhock").disc.shown and on("Hamhock").point[4] == math.floor(.74 * 900 + .5) and on("Red Wool Bandana").need.shown)
 for _, p in ipairs(host.pins) do assert(p.shown == false or p.info.name ~= "Dextren Ward" or not p.disc.shown) end
+-- The check mark of a dead boss lies above its icon, too. The name of an icon decides, not what stands near it.
+D:Pull(1, "Bazil Thredd") D:Fought(1, "Bazil Thredd", 1) look()
+local bazil = own.bosses["Bazil Thredd"][1] local dead = icon("Bazil Thredd", bazil[2], bazil[3]) dj.dungeonMapBossMarkers = { ham, ward, dead } look()
+assert(on("Bazil Thredd").check.shown and not on("Bazil Thredd").disc.shown and on("Bazil Thredd").level > host.level + 10)
+local kam = icon("Kam Deepfury", .782, .457) dj.dungeonMapBossMarkers = { kam } look() -- another boss on the place of Hamhock
+assert(on("Hamhock").need.shown and on("Hamhock").disc.shown and on("Kam Deepfury").point[4] == math.floor(.782 * 900 + .5) and not on("Kam Deepfury").disc.shown)
+local odd = icon("Hamhock the Ogre", .782, .457) dj.dungeonMapBossMarkers = {} look() dj.dungeonMapBossMarkers = { odd } look() assert(on("Hamhock").need.shown and not on("Hamhock").disc.shown) -- a name that we do not know
+dj.dungeonMapBossMarkers = { ham, ward } look()
 ham.questBadge = child(ham) look() assert(not on("Hamhock").need.shown) -- it has a sign of its own
 -- Its own copy of the picture: known by a boss that stands where we know it; a redrawn map stays without our marks.
 local real = dj.dungeonMapArtTiles[1].GetTextureFileID

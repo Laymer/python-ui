@@ -8,7 +8,6 @@ ns.QuestCleanup = Cleanup
 
 local NAME = "PythonUICleanupFrame" -- the game closes frames of this list with Escape
 local WIDTH, ROW, MOST = 400, 24, 12
-local OPTIONS = { design = "ornate", ornaments = true, sigil = true, crest = true, dark = 0.97 }
 local RANGE = 8 -- levels, if the game does not tell when a quest is gray
 
 local function text(parent, font, width, ...)
@@ -18,11 +17,7 @@ local function text(parent, font, width, ...)
     return line
 end
 
-local function read(fn, ...)
-    if type(fn) ~= "function" then return end
-    local ok, value = pcall(fn, ...)
-    if ok and ns:Readable(value) then return value end
-end
+local read = ns.Read
 
 -- { { id, title, level, zone, keep }, ... } The own class's quests and finished ones are kept unless the player says so.
 function Cleanup:Low()
@@ -69,22 +64,7 @@ function Cleanup:Drop(id)
 end
 
 function Cleanup:Create()
-    local root = CreateFrame("Frame", NAME, UIParent)
-    self.root = root
-    root:Hide()
-    root:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
-    root:SetFrameStrata("FULLSCREEN_DIALOG") -- in front of the settings, where its button is
-    root:EnableMouse(true)
-    if UISpecialFrames then table.insert(UISpecialFrames, NAME) end
-    self.plaque = ns.Plaque.New(root, { border = 0.36, smoke = 0.25, wrap = 0.2, sigil = 90, crest = 52, keep = true })
-    self.plaque.frame:SetAllPoints(root)
-    self.plaque.frame:SetFrameLevel(root:GetFrameLevel())
-    local host = CreateFrame("Frame", nil, root)
-    host:SetAllPoints(root)
-    host:SetFrameLevel(root:GetFrameLevel() + 4)
-    self.title = text(host, "GameFontNormalLarge", WIDTH - 40, "TOP", 0, -22)
-    self.title:SetText(L.cleanTitle)
-    self.note = text(host, "GameFontHighlightSmall", WIDTH - 50, "TOP", 0, -44)
+    local host = ns.OldRanks.Build(self, NAME, WIDTH, L.cleanTitle, 150)
     self.rows = {}
     for i = 1, MOST do
         local row = CreateFrame("Button", nil, host)
@@ -111,15 +91,7 @@ function Cleanup:Create()
         end)
         self.rows[i] = row
     end
-    self.drop = CreateFrame("Button", nil, host, "UIPanelButtonTemplate")
-    self.close = CreateFrame("Button", nil, host, "UIPanelButtonTemplate")
-    for i, button in ipairs({ self.drop, self.close }) do
-        button:SetSize(150, 22)
-        button:SetPoint("BOTTOM", i == 1 and -82 or 82, 20)
-    end
-    self.close:SetText(L.setupDone)
-    self.close:SetScript("OnClick", function() root:Hide() end)
-    self.drop:SetScript("OnClick", function() self:Press() end)
+    self.action:SetScript("OnClick", function() self:Press() end)
 end
 
 function Cleanup:Count()
@@ -142,9 +114,9 @@ function Cleanup:Paint()
         end
     end
     self.note:SetText(all == 0 and L.cleanNone or all > MOST and L.cleanMany:format(MOST, all) or L.cleanNote)
-    self.drop:SetShown(all > 0)
-    self.drop:SetEnabled(chosen > 0)
-    self.drop:SetText((self.sure and L.cleanSure or L.cleanDrop):format(chosen))
+    self.action:SetShown(all > 0)
+    self.action:SetEnabled(chosen > 0)
+    self.action:SetText((self.sure and L.cleanSure or L.cleanDrop):format(chosen))
     self.root:SetSize(WIDTH, 136 + math.min(all, MOST) * ROW)
 end
 
@@ -167,12 +139,7 @@ end
 function Cleanup:Open()
     ns:RunOutOfCombat("questCleanup.open", function()
         if not self.root then self:Create() end
-        local theme = ns.Themes:GetActive()
-        self.title:SetTextColor(unpack(theme.colors.glow or theme.colors.accent))
         self.list, self.sure = self:Low(), false
-        self:Paint()
-        self.plaque:Paint(theme, OPTIONS, 1)
-        self.plaque:SetShown(true)
-        self.root:Show()
+        ns.OldRanks.Show(self)
     end)
 end

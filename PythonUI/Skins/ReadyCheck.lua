@@ -55,11 +55,8 @@ local function Units()
 end
 
 local function Called(unit)
-	local name, _, class = UnitName(unit), UnitClass(unit)
-	if Skin.IsSecret(name) or type(name) ~= "string" then return end
-	local color = not Skin.IsSecret(class) and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
-	if not color then return name end
-	return ("|cff%02x%02x%02x%s|r"):format(color.r * 255, color.g * 255, color.b * 255, name)
+	local _, class = UnitClass(unit)
+	return Skin.Named(unit, class)
 end
 
 local function Named(list)

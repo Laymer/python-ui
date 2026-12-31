@@ -143,15 +143,7 @@ local tabs, spells = {}, {} -- the same for side tabs and profession spells
 local panes, rows, statsOn = {}, {}, false -- the stats and their lines
 local texts = {}   -- text -> the color of the game and ours
 
-local function Hide(region, hidden)
-	if not region then return end
-	if hidden then
-		ledger:Save(region, "alpha")
-		region:SetAlpha(0)
-	else
-		ledger:Restore(region)
-	end
-end
+local function Hide(region, hidden) ledger:Hide(region, hidden and true or false) end
 
 -- Gives a text the color of the theme, mixed with white. The game may color it again at any time: that color
 -- is then the one to bring back. golden: any other color of the game stays, because it means something.

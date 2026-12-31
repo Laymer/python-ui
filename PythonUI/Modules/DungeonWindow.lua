@@ -207,13 +207,13 @@ function window:Quests(run)
     self:Line(L.dungeonQuests, { font = "GameFontNormal", height = 18, color = { r, g, b } })
     local used = 0
     for i, quest in ipairs(list) do
-        local lines = ns.DungeonQuests:Lines(quest)
+        local lines = quest.done and {} or ns.DungeonQuests:Lines(quest) -- one line is enough for what is ready
         if used > 0 and used + 1 + #lines > QUESTS then
             self:Line(L.dungeonMore:format(#list - i + 1), { color = GRAY })
             break
         end
         used = used + 1 + #lines
-        self:Line(quest.title, { color = quest.done and GREEN or quest.failed and RED or GOLD })
+        self:Line(quest.title, { color = quest.done and GREEN or quest.failed and RED or GOLD, value = quest.done and L.dungeonQuestReady or nil })
         for _, line in ipairs(lines) do
             self:Line(line.text, { inset = 10, value = line.value, color = line.done and GREEN or line.group and GRAY or nil, height = ROW - 1 })
         end

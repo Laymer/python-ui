@@ -3,11 +3,12 @@
 -- dungeon or if they name one of its bosses. The dungeon window, the plate below the minimap and the map use it.
 --
 --   ns.DungeonQuests:List(id, name)  { { id, title, level, done, failed, objectives, bosses = { name, ... },
---                                    spots = { { name, floor, x, y }, ... } } }, id: number of the map of the dungeon
+--                                    spots = { { name, floor, x, y }, ... }, areas = { { name, floor, x, y, floor, x, y, ... } } } }, id: number of the map of the dungeon
 --   :Boss(id, name)                  "killed", "fight" or nil, and what this run knows about the boss
 --   :Needs(id, name, boss)           the quests that still need this boss
 --   :Next()                          what to do next where the player is: { quest, text, have, need, percent }
 --   :Missing(id, name)               bosses of this run whose place is not known
+--   quest.nowhere: something is left, but no place of it is known. spot.back: who takes the quest back
 --   .stamp                           another number after each change of the quest log
 local _, ns = ...
 local data = ns.QuestData
@@ -64,9 +65,13 @@ local function belongs(quest, id, name, names)
 end
 
 -- What is left of a quest: bosses and places. A part that is finished needs its boss no more.
-local function left(quest, known, names)
+local function left(quest, known, names, wide, ends)
     local result, spots, seen = {}, {}, {}
-    if quest.done or quest.failed then return result, spots end
+    -- Ready, or nothing to do but to talk: who takes it back, if that is inside
+    if not quest.failed and (quest.done or #quest.objectives == 0) then
+        for _, one in ipairs(ends or {}) do spots[#spots + 1] = { name = one[1], floor = one[2], x = one[3], y = one[4], back = true } end
+    end
+    if quest.done or quest.failed then return result, spots, {} end
     local function open(name)
         for _, part in ipairs(quest.objectives) do if about(part.text, name) then return not part.finished end end
         return true
@@ -76,12 +81,14 @@ local function left(quest, known, names)
         seen[name] = true
     end
     for _, one in ipairs(known) do
-        if type(one) == "string" then add(one) elseif open(one[1]) then spots[#spots + 1] = { name = one[1], floor = one[2], x = one[3], y = one[4] } end
+        if type(one) == "string" then add(one) elseif open(one[1]) then spots[#spots + 1] = { name = one[1] == "Place to reach" and ns.L.dungeonReach or one[1] == "Place to use" and ns.L.dungeonUse or one[1], floor = one[2], x = one[3], y = one[4] } end
     end
     for _, part in ipairs(quest.objectives) do
         if not part.finished then for _, boss in ipairs(names) do if has(part.text, boss) then add(boss) end end end
     end
-    return result, spots
+    local areas = {}
+    for _, area in ipairs(wide or {}) do if open(area[1]) then areas[#areas + 1] = area end end
+    return result, spots, areas
 end
 
 function quests:List(id, name)
@@ -94,9 +101,10 @@ function quests:List(id, name)
     for _, quest in ipairs(log) do
         local known = belongs(quest, id, name or now and now.name, names)
         if known then
-            local need, spots = left(quest, known, names)
+            local need, spots, areas = left(quest, known, names, (info(id).areas or {})[quest.id], (info(id).ends or {})[quest.id])
             list[#list + 1] = { id = quest.id, title = quest.title, level = quest.level, done = quest.done, failed = quest.failed,
-                objectives = quest.objectives, bosses = need, spots = spots }
+                objectives = quest.objectives, bosses = need, spots = spots, areas = areas,
+                nowhere = info(id).floors and not quest.done and not quest.failed and #quest.objectives > 0 and #need + #spots + #areas == 0 or nil }
         end
     end
     -- What can still be done comes first, otherwise the order of the quest log
@@ -177,6 +185,7 @@ function quests:Lines(quest)
         local value = part.need and (part.percent and math.floor(part.have) .. "%" or part.have .. "/" .. part.need) or nil
         lines[#lines + 1] = { text = data.Bare(part.text), value = value, done = part.finished }
     end
+    if quest.nowhere then lines[#lines + 1] = { text = ns.L.dungeonNoSpot, group = true } end
     local with = ns.QuestTracker and ns.QuestTracker:Mates(quest.id)
     if with then lines[#lines + 1] = { text = with, group = true } end
     return lines

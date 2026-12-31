@@ -14,7 +14,7 @@ local world = {
     defaults = { enabled = true, scale = 1, inside = true, route = true, area = true, whole = false, card = true, cardSize = 1, loot = true, folded = false, tidy = true,
         levels = true, flights = true, dungeons = true, coords = true, fade = true, move = true, mapSize = 1, smoke = true, motion = true },
     options = {
-        { type = "toggle", key = "inside", label = "Dungeon map with my quests", tooltip = "Inside a dungeon the map shows its bosses, a \"!\" where your quests need something, and what is done. With OpenMap the marks stand on its dungeon maps. The game does not tell where you are inside." },
+        { type = "toggle", key = "inside", label = "Dungeon map with my quests", tooltip = "Inside a dungeon the map shows its bosses, a \"!\" where your quests need something, a dot for each group of enemies you need, and what is done. With OpenMap or Dungeon Journal the marks stand on their dungeon maps. The game does not tell where you are inside." },
         { type = "toggle", key = "route", label = "Level route on the map", tooltip = "Where to quest at your level and where to go next. The arrows point straight at the next stop, not along the roads." },
         { type = "toggle", key = "area", label = "Area of the quest I click", tooltip = "It stays on the map in the color of your specialization, until you click another quest. The guide on the minimap leads you there." },
         { type = "toggle", key = "whole", label = "Show the whole route from level 1 to 60" },

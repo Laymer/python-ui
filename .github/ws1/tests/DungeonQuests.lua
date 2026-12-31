@@ -110,7 +110,7 @@ log[2].parts[1].finished, log[3].parts[1] = false, part("Red Wool Bandana: 7/10"
 ---------------------------------------------------------------------------
 local window = ns.DungeonWindow
 window:Draw()
-assert(says(L.dungeonQuests, window.root) and says("The Color of Blood", window.root) and says("7/10", window.root) and says(L.dungeonQuestDone, window.root) and not says("Crocolisks") and not says("Elsewhere", window.root))
+assert(says(L.dungeonQuests, window.root) and says("The Color of Blood", window.root) and says("7/10", window.root) and says(L.dungeonQuestReady, window.root) and not says("Crocolisks") and not says("Elsewhere", window.root))
 local function marked() local n = 0 for _, f in ipairs(shown("Interface\\GossipFrame\\AvailableQuestIcon")) do local up = f while up and up ~= window.root do up = up.parent end if up then n = n + 1 end end return n end
 assert(marked() == 1) -- Hamhock; Bazil Thredd is dead
 ns.Components:Set("dungeon", "quests", false) c:flush() window:Draw() assert(not says(L.dungeonQuests, window.root) and marked() == 0) ns.Components:Set("dungeon", "quests", true) c:flush()
@@ -124,10 +124,26 @@ map.shown = true look()
 local root = W.inside.root
 assert(root.shown and W.covered and not (W.layer and W.layer.shown) and root.tiles[1].path == 455959 and root.page.w == 1002 and math.abs(root.page.h - 668) < .01)
 assert(#shown(DISC) == 10 and not root.arrows[1].shown) -- three bosses with one place, two with several
+-- The bandanas drop all over the dungeon: a dot for each group, one "!" with the name, nothing once they are complete.
+local POINT, dots = "Interface\\AddOns\\PythonUI\\Media\\Shared\\MapDot.tga", 0
+dots = #shown(POINT) assert(dots > 5)
 local function pin(name) for _, p in ipairs(root.page.pins) do if p.shown ~= false and p.info.name == name then return p end end end
 assert(math.abs(pin("Hamhock").point[4] - .782 * 1002) < .01 and math.abs(pin("Hamhock").point[5] + .457 * 668) < .01)
 assert(pin("Hamhock").need.shown and not pin("Kam Deepfury").need.shown and pin("Bazil Thredd").check.shown and not pin("Bazil Thredd").need.shown)
 pin("Hamhock").scripts.OnEnter() assert(tells("Bring Me Hamhock") and tells(L.dungeonNeeded))
+assert(pin("Red Wool Bandana").need.shown and pin("Red Wool Bandana").label.shown) pin("Red Wool Bandana").scripts.OnEnter() assert(tells("7/10"))
+log[3].ready = true news() look() assert(#shown(POINT) == 0 and not pin("Red Wool Bandana")) log[3].ready = nil news() look() assert(#shown(POINT) == dots)
+-- A use place, who takes a quest back inside, and a quest whose place nobody knows
+local own = ns.DungeonMaps[34] own.quests[990010], own.quests[990011], own.quests[990012], own.ends = { { "Place to use", 1, .3, .8 } }, {}, {}, { [990011] = { { "The Warden", 1, .7, .8 } } }
+local size = #log
+log[size + 1] = { title = "Use It", questID = 990010, parts = { part("Banner planted: 0/1", 0, 1) } }
+log[size + 2] = { title = "Bring It Back", questID = 990011, ready = true, parts = { part("Letter: 1/1", 1, 1) } }
+log[size + 3] = { title = "Nobody Knows", questID = 990012, parts = { part("Riddle solved: 0/1", 0, 1) } }
+news() look()
+assert(pin(L.dungeonUse).need.shown and pin("The Warden").need.path == "Interface\\GossipFrame\\ActiveQuestIcon") pin("The Warden").scripts.OnEnter() assert(tells(L.dungeonHandIn))
+for _, quest in ipairs(Q:List(34, "The Stockade")) do assert((quest.nowhere == true) == (quest.id == 990012)) end
+assert(says(L.dungeonNoSpot, W.card.root))
+for i = 1, 3 do log[size + i], own.quests[990009 + i] = nil, nil end own.ends = nil news() look()
 pin("Targorr the Dread").scripts.OnEnter() assert(tells(L.dungeonOneOf:format(4)))
 pin("Bazil Thredd").scripts.OnEnter() assert(tells(L.dungeonKilledBoss))
 assert(says("The Color of Blood", W.card.root) and says("Somebody New", W.card.root) and says(L.dungeonNoYou, W.card.root) and not says("Your way", W.card.root))
@@ -166,7 +182,7 @@ theirs.page.GetWidth, theirs.page.GetHeight, theirs.page.GetLeft, theirs.page.Ge
 theirs.tiles[1].GetTexture = function() return 455959 end
 local boss = child(theirs.page) boss.GetCenter = function() return 50 + .782 * wide + 3, 1000 - .457 * wide * 2 / 3 end theirs.bossPins = { boss }
 map.shown = true look()
-local host = W.inside.host
+local host = W.inside.sources[2].host
 assert(not root.shown and host.shown and host.parent == theirs.page)
 local function on(name) for _, p in ipairs(host.pins) do if p.shown ~= false and p.info.name == name then return p end end end
 assert(on("Hamhock").need.shown and not on("Hamhock").disc.shown and on("Kam Deepfury").disc.shown and math.abs(on("Kam Deepfury").point[4] - .692 * wide) < .01)
@@ -175,6 +191,26 @@ local title, rows = ask({ instances = { { name = "The Stockade" } } })
 assert(title == L.dungeonQuests and table.concat(rows, "\n"):find("Red Wool Bandana  7/10", 1, true)) assert(ask({ instances = { { name = "Nowhere" } } }) == nil and ask(nil) == nil)
 theirs.tiles[1].GetTexture = function() return 12 end look() assert(not host.shown) theirs.tiles[1].GetTexture = function() return c.secret end look() assert(not host.shown)
 theirs.page, theirs.bossPins = nil, 5 look() OpenMapDungeonView = nil look()
+
+-- Dungeon Journal lays its map over the world map: the same marks there, the "!" on its own icons, and our card beside it.
+local dj = child(map) ForeverDungeonJournalFrame = dj
+local art = child(dj) dj.dungeonMapArtHolder, dj.dungeonMapArtTiles = art, { child(art) }
+art.GetWidth, art.GetHeight, art.GetLeft, art.GetTop = function() return 900 end, function() return 600 end, function() return 200 end, function() return 700 end
+dj.dungeonMapArtTiles[1].GetTextureFileID = function() return 455959 end
+local function icon(name, x, y) local f = child(art) f.bossName, f.GetCenter = name, function() return 200 + x * 900, 700 - y * 600 end return f end
+local ham, ward = icon("Hamhock", .74, .5), icon("Dextren Ward", .21, .26) dj.dungeonMapBossMarkers = { ham, ward }
+look() host = W.inside.sources[1].host
+assert(host.shown and host.parent == art and not root.shown and not root.back.shown and says("The Color of Blood", W.card.root) and not says("Your way", W.card.root))
+assert(on("Hamhock").need.shown and not on("Hamhock").disc.shown and on("Hamhock").point[4] == math.floor(.74 * 900 + .5) and on("Red Wool Bandana").need.shown)
+for _, p in ipairs(host.pins) do assert(p.shown == false or p.info.name ~= "Dextren Ward" or not p.disc.shown) end
+ham.questBadge = child(ham) look() assert(not on("Hamhock").need.shown) -- it has a sign of its own
+-- Its own copy of the picture: known by a boss that stands where we know it; a redrawn map stays without our marks.
+local real = dj.dungeonMapArtTiles[1].GetTextureFileID
+dj.dungeonMapArtTiles[1].GetTextureFileID = function() return 77 end look() assert(not host.shown) -- Hamhock stands elsewhere there
+local stood = ham.GetCenter ham.GetCenter = function() return 200 + .782 * 900, 700 - .457 * 600 end look() assert(host.shown and on("Hamhock"))
+ham.GetCenter, dj.dungeonMapArtTiles[1].GetTextureFileID = stood, real look() assert(host.shown)
+OpenMapAPI = nil look() assert(host.shown and not root.shown)
+dj.shown = false look() assert(root.shown) dj.dungeonMapArtHolder, dj.dungeonMapArtTiles, dj.dungeonMapBossMarkers = 5, 5, 5 look() ForeverDungeonJournalFrame = nil look()
 
 for name in pairs(_G) do if before[name] == nil then _G[name] = nil end end
 for name, value in pairs(before) do _G[name] = value end

@@ -64,6 +64,7 @@ function window:Place()
     local w, h = WIDTH * self.scale, self.root:GetHeight() * self.scale
     local x = math.max(0, math.min(place.x * width - (saved == place and 0 or w), width - w))
     local y = math.max(0, math.min(place.y * height, height - h))
+    if ns.QuestTracker then x, y = ns.QuestTracker:Beside(x, y, w, h) end
     self.root:ClearAllPoints()
     self.root:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x / self.scale, -y / self.scale)
 end

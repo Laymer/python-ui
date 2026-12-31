@@ -36,6 +36,7 @@ local TITLE, RIM, SHADE = 28, 10, 0.72     -- height of the title; free space ar
 local ZONE, QUEST, LINE, BAR, GAP = 20, 17, 13, 8, 4 -- heights
 local THICK = 4.6
 local SIDE = 52                            -- room at the right for numbers
+local APART = 10                           -- between the list and a window beside it
 local ITEM, ITEMS = 28, 6                  -- quest items: size and number of buttons
 local BUTTONS = "Interface\\Buttons\\UI-"
 local GOLD, GREEN, RED, WHITE, GRAY = { 1, 0.82, 0.24 }, { 0.36, 0.9, 0.4 }, { 1, 0.35, 0.3 }, { 0.96, 0.96, 0.96 }, { 0.7, 0.7, 0.7 }
@@ -65,6 +66,7 @@ function tracker:Place()
     self.root:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x / self.scale, -y / self.scale)
     self.x, self.y = x, y
     self:PlaceItems()
+    self:Tell()
 end
 
 function tracker:FinishDrag()
@@ -491,6 +493,7 @@ function tracker:Draw()
     if not self:Wanted() then
         if self.root then self.root:Hide() end
         self:Items()
+        self:Tell()
         return
     end
     resize()
@@ -537,6 +540,7 @@ function tracker:Draw()
     if not self.dragging then self:Place() end
     self.root:Show()
     self:Items()
+    self:Tell()
 end
 
 ---------------------------------------------------------------------------
@@ -689,6 +693,30 @@ function tracker:PlaceItems()
             button:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x, -y - (i - 1) * size)
         end
     end)
+end
+
+---------------------------------------------------------------------------
+-- The windows for dungeons and battlegrounds open at the same side of the screen. They ask here for their place and
+-- stand beside the list, never on it.
+---------------------------------------------------------------------------
+
+function tracker:Beside(x, y, w, h)
+    if not (self.root and self.root:IsShown() and self.x) then return x, y end
+    local wide, high = db.wide * self.scale, self.root:GetHeight() * self.scale
+    if x >= self.x + wide or x + w <= self.x or y >= self.y + high or y + h <= self.y then return x, y end
+    local width = UIParent:GetWidth()
+    local onRight = self.x > width / 2 -- then the quest items stand at the left of the list
+    local items = #shown > 0 and (ITEM + 10) * self.scale or 0
+    local left, right = self.x - APART - w - (onRight and items or 0), self.x + wide + APART + (onRight and 0 or items)
+    if left >= 0 and (onRight or right + w > width) then return left, y end
+    if right + w <= width then return right, y end
+    return x, y
+end
+
+function tracker:Tell()
+    for _, window in ipairs({ ns.DungeonWindow or false, ns.BattleWindow or false }) do
+        if window and window.root and window.root:IsShown() and not window.dragging then window:Place() end
+    end
 end
 
 ---------------------------------------------------------------------------

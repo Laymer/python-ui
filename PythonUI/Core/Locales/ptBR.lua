@@ -1235,4 +1235,12 @@ ns.Words = {
     ["What to do next for the quest you follow, and how far it is."] = "O que fazer a seguir na missão que você segue e a que distância está.",
     ["Arrow with the distance"] = "Seta com a distância",
     ["At the edge of the minimap. It points to the area of the quest you follow and tells how far its edge is. It is gone while you are in that area."] = "Na borda do minimapa. Ela aponta para a área da missão que você segue e diz a que distância está a borda dela. Some enquanto você está nessa área.",
+    ["Hearthstone"] = "Pedra de Regresso",
+    ["Circle on the ground"] = "Círculo no chão",
+    ["It turns around the middle of the screen while you cast."] = "Gira em torno do meio da tela enquanto você lança o feitiço.",
+    ["Pieces that fly around you"] = "Peças que voam ao seu redor",
+    ["Leaves, blades, embers or feathers: each specialization has its own."] = "Folhas, lâminas, brasas ou penas: cada especialização tem as suas.",
+    ["The dark opens on arrival"] = "O escuro se abre na chegada",
+    ["The world gets dark when you leave and opens again in a shape of your specialization. Your bars and windows stay in sight."] = "O mundo escurece quando você parte e se abre de novo em uma forma da sua especialização. Suas barras e janelas continuam visíveis.",
+    ["Hearthstone is switched off in the settings."] = "Pedra de Regresso está desativado nas configurações.",
 }

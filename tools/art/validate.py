@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 from lupa import lua51
 import monsters
+import homeward
 import resources
 import scene
 from build import WORKERS
@@ -22,7 +23,7 @@ SPECS = dict(WARRIOR='ARMS FURY PROTECTION', PALADIN='HOLY PROTECTION RETRIBUTIO
              ROGUE='ASSASSINATION COMBAT SUBTLETY', PRIEST='DISCIPLINE HOLY SHADOW', SHAMAN='ELEMENTAL ENHANCEMENT RESTORATION',
              MAGE='ARCANE FIRE FROST', WARLOCK='AFFLICTION DEMONOLOGY DESTRUCTION', DRUID='BALANCE FERAL RESTORATION')
 COLOR = .06
-SHARED = ('Halo', 'DragonGlow', 'BarsGap', 'BarsFade', 'PadGround', 'ButtonDepth', 'SmokeFill', 'BarGlow', 'QuestChevron', 'QuestNumber', 'QuestMark', 'QuestBar', 'QuestGround', 'MapStop', 'MapDot', 'MapGate', 'MapPlate', 'MapSigns', 'MapBar', 'RaidRing', 'RaidSigns')
+SHARED = ('Halo', 'DragonGlow', 'BarsGap', 'BarsFade', 'PadGround', 'ButtonDepth', 'SmokeFill', 'BarGlow', 'QuestChevron', 'QuestNumber', 'QuestMark', 'QuestBar', 'QuestGround', 'MapStop', 'MapDot', 'MapGate', 'MapPlate', 'MapSigns', 'MapBar', 'RaidRing', 'RaidSigns') + tuple(f'{k}{n}' for k in ('Open', 'Rim') for n in homeward.OPENINGS)
 STYLE = {'smoke', 'speed', 'sway', 'low', 'high', 'seconds', 'sigils', 'motes', 'add'}
 PREFIX = 'Interface\\AddOns\\PythonUI\\'
 
@@ -362,9 +363,14 @@ def main():
     for file in common:
         smoke = file.endswith('/SmokeFill.tga')
         gap = file.endswith(('/BarsGap.tga', '/BarsFade.tga'))  # solid at its edge, which goes on outside, and clear inside
-        expected = (64, 512, 4) if file.endswith('/BarGlow.tga') else (32, 128, 4) if file.endswith('/QuestBar.tga') else (64, 64, 4) if file.endswith(('/MapDot.tga', '/MapPlate.tga')) else (128, 128, 4) if '/Quest' in file or '/Map' in file or '/Raid' in file else (64, 128, 4) if gap else (128 if smoke else 256, 512 if smoke or file.endswith(('/PadGround.tga', '/ButtonDepth.tga')) else 256, 4)
+        opening = Path(file).name.startswith('Open')  # of the hearthstone effect: clear in the middle, and dark goes on outside of it
+        expected = (512, 512, 4) if opening else (64, 512, 4) if file.endswith('/BarGlow.tga') else (32, 128, 4) if file.endswith('/QuestBar.tga') else (64, 64, 4) if file.endswith(('/MapDot.tga', '/MapPlate.tga')) else (128, 128, 4) if '/Quest' in file or '/Map' in file or '/Raid' in file else (64, 128, 4) if gap else (128 if smoke else 256, 512 if smoke or file.endswith(('/PadGround.tga', '/ButtonDepth.tga')) else 256, 4)
         if decode(ROOT / file).shape != expected:
             bad.append(f'{file}: wrong size')
+        elif opening:
+            e = decode(ROOT / file)[..., 3]
+            if min(e[0].min(), e[-1].min(), e[:, 0].min(), e[:, -1].min()) < 1 or e[250:262, 250:262].any():
+                bad.append(f'{file}: closed in the middle or open at its edge')
         elif gap:
             e = decode(ROOT / file)[..., 3]
             if min(e[0].min(), e[-1].min(), e[:, 0].min(), e[:, -1].min()) < 1 or e[(q := 4 if 'Gap' in file else 12):-q, q:-q].any():
@@ -376,6 +382,14 @@ def main():
             bad.append('SmokeFill: visible seam')
     own = {p for p in have if p.startswith('Media/Resources/')}
     have -= own
+    home = {p for p in own if '/Homeward_' in p}
+    own -= home
+    if home != {f'Media/Resources/Homeward_{c}_{s}.tga' for c, v in SPECS.items() for s in v.split()}:
+        bad.append('wrong files for the hearthstone effect')
+    for name in home:  # four pieces, none of them reaches into the next cell
+        a = decode(ROOT / name)
+        if a.shape != (128, 512, 4) or any(c.max() < .9 or max(c[0].max(), c[-1].max(), c[:, 0].max(), c[:, -1].max()) > 0 for c in np.split(a[..., 3], 4, 1)):
+            bad.append(f'{name}: wrong size, or a piece is cut off or missing')
     if own != {f'Media/Resources/{n}.tga' for n in resources.JOBS}:
         bad.append(f'wrong resource files: {sorted(own)[:6]}')
     for name in resources.JOBS:
@@ -450,7 +464,7 @@ def main():
     code = (ROOT / 'Skins/Gamepad.lua').read_text('utf-8')
     if f'COVER_X, COVER_Y = {pad.COVER[0]} / {pad.BAR[0]}, {pad.COVER[1]} / {pad.BAR[1]}\n' not in code:
         bad.append('Gamepad.lua and pyart/pad.py disagree on the size of the art')
-    size = sum((ROOT / f).stat().st_size for f in have | common | enemies | own | alive | young | figures) / 1e6
+    size = sum((ROOT / f).stat().st_size for f in have | common | enemies | own | home | alive | young | figures) / 1e6
     if size > 95:
         bad.append(f'{size:.1f} MB is over 95 MB')
     print(f'{len(reg)} themes, {len(have)} theme + {len(common)} shared + {len(enemies)} monster + {len(own)} resource textures, {size:.1f} MB, lowest text contrast {min(d[1] for *_, d in res if d):.1f}:1')

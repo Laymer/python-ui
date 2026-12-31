@@ -1242,4 +1242,12 @@ ns.Words = {
     ["What to do next for the quest you follow, and how far it is."] = "你所跟隨任務的下一步，以及距離。",
     ["Arrow with the distance"] = "帶距離的箭頭",
     ["At the edge of the minimap. It points to the area of the quest you follow and tells how far its edge is. It is gone while you are in that area."] = "位於小地圖邊緣。它指向你所跟隨任務的區域，並顯示到區域邊緣的距離。你在該區域內時它會消失。",
+    ["Hearthstone"] = "爐石",
+    ["Circle on the ground"] = "地面上的法陣",
+    ["It turns around the middle of the screen while you cast."] = "施法時圍繞螢幕中央旋轉。",
+    ["Pieces that fly around you"] = "環繞你飛舞的碎片",
+    ["Leaves, blades, embers or feathers: each specialization has its own."] = "樹葉、刀刃、餘燼或羽毛：每個專精各不相同。",
+    ["The dark opens on arrival"] = "抵達時黑暗散開",
+    ["The world gets dark when you leave and opens again in a shape of your specialization. Your bars and windows stay in sight."] = "離開時世界變暗，抵達後以你專精獨有的形狀重新展開。快捷列和視窗始終可見。",
+    ["Hearthstone is switched off in the settings."] = "爐石效果已在設定中關閉。",
 }

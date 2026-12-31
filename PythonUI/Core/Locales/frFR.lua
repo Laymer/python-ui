@@ -1224,4 +1224,12 @@ ns.Words = {
     ["What to do next for the quest you follow, and how far it is."] = "La prochaine étape de la quête suivie, et sa distance.",
     ["Arrow with the distance"] = "Flèche avec la distance",
     ["At the edge of the minimap. It points to the area of the quest you follow and tells how far its edge is. It is gone while you are in that area."] = "Au bord de la minicarte. Elle pointe vers la zone de la quête suivie et indique la distance jusqu'à son bord. Elle disparaît tant que vous êtes dans cette zone.",
+    ["Hearthstone"] = "Pierre de foyer",
+    ["Circle on the ground"] = "Cercle au sol",
+    ["It turns around the middle of the screen while you cast."] = "Il tourne autour du centre de l'écran pendant l'incantation.",
+    ["Pieces that fly around you"] = "Éléments qui volent autour",
+    ["Leaves, blades, embers or feathers: each specialization has its own."] = "Feuilles, lames, braises ou plumes : chaque spécialisation a les siens.",
+    ["The dark opens on arrival"] = "L'ombre s'ouvre à l'arrivée",
+    ["The world gets dark when you leave and opens again in a shape of your specialization. Your bars and windows stay in sight."] = "Le monde s'assombrit au départ et se rouvre dans une forme propre à votre spécialisation. Vos barres et fenêtres restent visibles.",
+    ["Hearthstone is switched off in the settings."] = "Pierre de foyer est désactivé dans les options.",
 }

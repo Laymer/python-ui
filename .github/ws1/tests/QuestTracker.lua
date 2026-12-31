@@ -305,7 +305,7 @@ ns.Aura = { MEDIA = "M/" }
 local part
 local register = ns.Components.Register ns.Components.Register = function(_, p) part = p end
 assert(loadfile("PythonUI/Skins/QuestGuide.lua"))("PythonUI", ns) ns.Components.Register = register
-local options = {} for k, v in pairs(part.defaults) do options[k] = v end
+local options = {} for k, v in pairs(part.defaults) do options[k] = v end options.look = false -- the areas have a part of their own below
 part:OnInitialize(options) part:SetScale(1) part:ApplyTheme(ns.Neutral) assert(painted == 0) -- off: nothing is touched
 local look = { colors = {} }
 part:SetEnabled(true) part:ApplyTheme(look, "DRUID", "FERAL") c:flush() assert(painted == 0 and data.free) -- the areas of the game stay untouched
@@ -357,6 +357,89 @@ c.combat = true W.guide.scripts.OnClick() assert(not part:IsOn() and wrote.ways 
 W.guide.scripts.OnClick() c:flush() assert(part:IsOn() and root.shown and W.guide.icon.alpha == 1)
 part:SetEnabled(false) W:Draw() assert(W.guide.icon.alpha == 0.6) W.guide.scripts.OnClick() c:flush() assert(wrote.enabled and root.shown)
 ns.Components.Set = set
+---------------------------------------------------------------------------
+-- The areas of the quests: their outline is asked for, point by point, and drawn in the round map
+---------------------------------------------------------------------------
+do
+    local plain, whole, alphas, answers = CreateFrame, base.SetPoint, 0, true
+    local asked, drawnID, mapped, seen = 0, nil, nil, {}
+    -- 300 to 500 yards of an L, and a round part apart from it. In parts of the map, from the upper left
+    local function inside(x, y)
+        if x >= .55 and x <= .75 and y >= .45 and y <= .52 or x >= .55 and x <= .60 and y >= .45 and y <= .65 then return true end
+        return (x - .40) ^ 2 + (y - .40) ^ 2 < .03 ^ 2
+    end
+    local kind = "good"
+    CreateFrame = function(k, ...)
+        if k == nil then return plain() end
+        if k == "QuestPOIFrame" and kind == "missing" then error("no such frame") end
+        local f = plain(k, ...)
+        if k == "QuestPOIFrame" then
+            seen[#seen + 1] = f
+            f.GetRect = function() return 0, 0, 1002, 668 end
+            f.SetMapID = function(_, id) mapped = id end
+            f.DrawNone = function() drawnID = nil end
+            f.DrawBlob = function(_, id, on) assert(on and f.shown and mapped) drawnID = id end
+            f.UpdateMouseOverTooltip = function(_, x, y)
+                asked = asked + 1
+                if kind == "always" then return drawnID end
+                if kind == "secret" then return c.secret end
+                if kind == "good" and drawnID == 102 and mapped == 10 and inside(x, y) then return 102, 1 end
+            end
+        end
+        f.CreateLine = function(self) local l = child(self) l.isLine = true
+            l.SetStartPoint = function(_, _, _, x, y) l.x1, l.y1 = x, y end l.SetEndPoint = function(_, _, _, x, y) l.x2, l.y2 = x, y end
+            l.SetThickness = function(_, w) l.wide = w end return l end
+        return f
+    end
+    base.SetColorTexture = base.SetColorTexture or function() end
+    local function fresh(what)
+        kind, painted, asked, seen, mapped, made = what, 0, 0, {}, nil, made
+        local mine ns.Components.Register = function(_, p) mine = p end
+        assert(loadfile("PythonUI/Skins/QuestGuide.lua"))("PythonUI", ns) ns.Components.Register = register
+        local o = {} for k, v in pairs(mine.defaults) do o[k] = v end o.ways, o.chosen = false, false
+        local first = #made
+        mine:OnInitialize(o) mine:SetScale(1) mine:SetEnabled(true) mine:ApplyTheme(look, "DRUID", "FERAL") read()
+        local zone for i = first + 1, #made do if made[i].parent == Minimap and made[i].ground then zone = made[i] end end
+        return mine, zone, o
+    end
+    local function run(zone, frames) for _ = 1, frames do now = now + .02 zone.scripts.OnUpdate(zone, .04) end c:flush() end
+    onMap[10][1].x, onMap[10][1].y = .6, .5 facing = nil C_Minimap.GetViewRadius = function() return 200 end read()
+    local mine, zone, o = fresh("good")
+    assert(zone and painted == 0) run(zone, 3) assert(painted == 0 and zone.strokes == 0) -- blue until there is something else
+    run(zone, 400) assert(asked > 5000 and painted == 3 and blob.QuestOutside == 0 and zone.strokes > 8 and zone.stripes > 20, zone.strokes)
+    assert(seen[1].shown == false and drawnID == nil)
+    -- Every line lies on the outline (99 units are 200 yards) and within the ring, every stripe within the area.
+    local unit = 99 / 200
+    local function place(x, y) return .5 + x / unit / 1000, .5 - y / unit / 1000 end
+    local function near(x, y) local a, b = place(x, y) local yes, no
+        for i = 0, 15 do local w = i * math.pi / 8 if inside(a + math.cos(w) * .006, b + math.sin(w) * .006) then yes = true else no = true end end return yes and no end
+    for i = 1, zone.strokes do local l = zone.lines[i][2]
+        local mx, my = (l.x1 + l.x2) / 2, (l.y1 + l.y2) / 2
+        assert(near(mx, my), mx .. " " .. my) assert(math.sqrt(l.x1 ^ 2 + l.y1 ^ 2) < 99 and math.sqrt(l.x2 ^ 2 + l.y2 ^ 2) < 99 and l.shown) end
+    local sum = 0 for i = 1, zone.stripes do local t = zone.ground[i] assert(t.shown and inside(place(t.x + t.w / 2, t.y))) sum = sum + t.w * t.h end
+    local real = 0 for x = -97, 97 do for y = -97, 97 do if x * x + y * y < 97.5 ^ 2 and inside(place(x, y)) then real = real + 1 end end end
+    assert(math.abs(sum - real) < real * .06, sum .. " " .. real)
+    -- Nothing moves: nothing is asked or drawn. A turn of the map turns the picture. Out of sight: all hidden.
+    local before = asked run(zone, 50) assert(asked == before)
+    local x1, y1 = zone.lines[1][2].x1, zone.lines[1][2].y1
+    facing = math.pi / 2 run(zone, 2) local l = zone.lines[1][2] assert(math.abs(l.x1 - y1) < 1 and math.abs(l.y1 + x1) < 1) facing = nil
+    here[1] = 5 run(zone, 2) assert(zone.strokes == 0 and zone.stripes == 0 and zone.lines[1][1].shown == false and zone.ground[1].shown == false) here[1] = 500
+    -- In the middle of a large area: the ground fills the map, no outline.
+    C_Minimap.GetViewRadius = function() return 10 end here[1], here[2] = 520, 420 run(zone, 2) assert(zone.strokes == 0 and zone.stripes == 65) here[1], here[2] = 500, 500
+    C_Minimap.GetViewRadius = function() return c.secret end run(zone, 2) assert(zone.stripes == 0) C_Minimap.GetViewRadius = function() return 200 end run(zone, 2) assert(zone.stripes > 20)
+    -- A part of the quest is done and its area is gone.
+    kind = "none" for _, q in ipairs(log) do if q.questID == 102 then q.goals = { { text = "Gone", finished = true } } end end
+    read() run(zone, 400) assert(zone.strokes == 0) mine:SetEnabled(false) assert(zone.shown == false)
+    -- Whatever fails: the blue areas stay, the game is asked a few times only, and nothing is reported.
+    for _, what in ipairs({ "missing", "always", "secret", "none" }) do
+        mine, zone, o = fresh(what) run(zone, 400) now = now + 100 run(zone, 400) now = now + 100 run(zone, 400)
+        assert(painted == 0 and zone.strokes == 0 and #seen <= 1, what) mine:SetEnabled(false)
+    end
+    -- Off: no frame at all
+    mine, zone, o = fresh("good") o.look = false mine:ApplyTheme(look, "DRUID", "FERAL") assert(zone.shown == false and painted == 0) mine:SetEnabled(false)
+    CreateFrame = plain C_Minimap.GetViewRadius = function() return 60 end onMap[10][1].x, onMap[10][1].y = .8, .5 read()
+    part:SetEnabled(true) c:flush()
+end
 options.trail = false part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestChevron.tga") == 0 and #shown("QuestNumber.tga") == 3)
 options.numbers, options.distance = false, false part:ApplyTheme(ns.Neutral) assert(root.shown == false)
 options.numbers = true part:ApplyTheme(ns.Neutral) c:flush() assert(root.shown) part:SetEnabled(false) assert(root.shown == false)

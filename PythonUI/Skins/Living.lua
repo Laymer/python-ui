@@ -198,33 +198,46 @@ local function Move(place)
 end
 
 -- A part of the figure that swings, like a tail. It belongs to the picture: it is always there, and only rests.
+-- Its four corners are moved around the hook it hangs from. An animation of the game with an origin of its own threw it
+-- over the whole screen instead.
+local STEP = 1 / 40
+local function Turn(part, angle)
+	local texture, c, s = part.texture, math.cos(angle), math.sin(angle)
+	for i = 1, 4 do -- upper left, lower left, upper right, lower right
+		local x, y = i < 3 and part.left or part.right, i % 2 == 1 and part.up or part.down
+		texture:SetVertexOffset(i, x * c - y * s - x, x * s + y * c - y)
+	end
+end
+
+local function Swinging(frame, elapsed)
+	local part = frame.part
+	part.time, part.wait = (part.time + elapsed) % part.seconds, part.wait + elapsed
+	if part.wait < STEP then return end
+	part.wait = 0
+	Turn(part, part.angle * math.sin(2 * math.pi * part.time / part.seconds))
+end
+
 local function Swing(place)
 	local data, size = place.data, place.size
 	local info = data and data.sway
 	local part = place.part
 	if not (info and size and place.shown) then
 		if part then
-			part.group:Stop()
+			part.frame:SetScript("OnUpdate", nil)
 			part.texture:Hide()
 		end
 		return
 	end
 	if not part then
-		local texture = place.parent:CreateTexture(nil, place.layer, nil, place.sub - 1)
-		part = { texture = texture, group = texture:CreateAnimationGroup() }
-		part.group:SetLooping("REPEAT")
-		-- To one side, across to the other, and back to the middle.
-		for i, smoothing in ipairs({ "OUT", "IN_OUT", "IN" }) do
-			local turn = part.group:CreateAnimation("Rotation")
-			turn:SetOrder(i)
-			turn:SetSmoothing(smoothing)
-			part[i] = turn
-		end
+		part = {
+			texture = place.parent:CreateTexture(nil, place.layer, nil, place.sub - 1),
+			frame = CreateFrame("Frame", nil, place.parent), -- its clock, which stands still while the art is hidden
+		}
+		part.frame.part = part
 		place.part = part
 	end
 	local texture, side = part.texture, place.mirrored and -1 or 1
 	local corner = place.mirrored and "TOPRIGHT" or "TOPLEFT"
-	part.group:Stop()
 	texture:SetTexture(info.picture)
 	if place.mirrored then texture:SetTexCoord(1, 0, info.up, info.down) else texture:SetTexCoord(0, 1, info.up, info.down) end
 	texture:SetSize(info.w * size, info.h * size)
@@ -233,12 +246,13 @@ local function Swing(place)
 	texture:SetVertexColor(place.color[1], place.color[2], place.color[3], place.color[4] or 1)
 	texture:SetDesaturated(place.gray)
 	texture:Show()
-	for i, turn in ipairs(part) do
-		turn:SetOrigin(corner, side * info.ox * size, -info.oy * size)
-		turn:SetDegrees(side * info.degrees * (i == 2 and -2 or 1))
-		turn:SetDuration(info.time * (i == 2 and 0.5 or 0.25))
-	end
-	if enabled and db.motion and not fighting then part.group:Play() end
+	-- Where the edges lie, seen from the hook.
+	local before, after = info.ox * size, (info.w - info.ox) * size
+	part.left, part.right = -(place.mirrored and after or before), place.mirrored and before or after
+	part.up, part.down = info.oy * size, -(info.h - info.oy) * size
+	part.angle, part.seconds, part.time, part.wait = side * math.rad(info.degrees), info.time, 0, 0
+	Turn(part, 0)
+	part.frame:SetScript("OnUpdate", enabled and db.motion and not fighting and Swinging or nil)
 end
 
 ---------------------------------------------------------------------------

@@ -176,6 +176,16 @@ assert(v(1, 2) > v(1, 1) and v(1, 4) > v(1, 3)) assert(v(2, 1) > v(2, 2) and v(2
 assert(v(3, 1) > v(3, 3) and v(3, 2) > v(3, 4)) assert(v(4, 3) > v(4, 1) and v(4, 4) > v(4, 2))
 local at = smoke.textures[1].coords[1]
 smoke.scripts.OnUpdate(smoke, 1) assert(smoke.textures[1].coords[1] ~= at)
+-- It leans to and fro and never runs along the screen, and only the soft half of the picture is used.
+local least, most = {}, {}
+for _ = 1, 1200 do
+    smoke.scripts.OnUpdate(smoke, 0.05)
+    for i, t in ipairs(smoke.textures) do
+        least[i], most[i] = math.min(least[i] or 99, t.coords[1]), math.max(most[i] or -99, t.coords[1])
+        for n = 2, 8, 2 do assert(t.coords[n] >= 0 and t.coords[n] <= 0.5) end
+    end
+end
+for i = 1, 8 do assert(most[i] - least[i] > 0 and most[i] - least[i] < 0.07, most[i] - least[i]) end
 smoke:SetSize(1, 1) smoke.w = c.secret smoke.scripts.OnSizeChanged() smoke.w = 1600 smoke.h = 900
 db.motion = false part:SetScale(1) assert(smoke.scripts.OnUpdate == nil and smoke.shown)
 db.health = false part:SetScale(1) assert(not smoke.shown)

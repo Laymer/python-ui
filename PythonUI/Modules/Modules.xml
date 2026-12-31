@@ -29,6 +29,7 @@
     <Script file="BattleWindow.lua"/>
     <Script file="HonorTracker.lua"/>
     <Script file="MatchSummary.lua"/>
+    <Script file="QuestTracker.lua"/>
     <Script file="GearPage.lua"/>
     <Script file="Runs.lua"/>
     <Script file="RunSummary.lua"/>

@@ -1,0 +1,685 @@
+-- Component "questTracker": the quests of the player in a window in the art of the theme, instead of the list of the
+-- game and of Questie. Those two are only hidden and come back when this one is switched off. The smoke flows around
+-- the window, never behind its text. A click on a quest leads there (QuestData.lua), a right click opens it.
+--
+-- The window is our own and may change in combat. The buttons for quest items are protected: they stand beside it, on
+-- their own, and wait for the end of a fight.
+local _, ns = ...
+local L, data = ns.L, ns.QuestData
+
+local tracker = {
+    id = "questTracker", title = "Quest Tracker",
+    defaults = { enabled = true, scale = 1, locked = false, minimized = false, order = "tracked", most = 8, width = 230,
+        distance = true, items = true, battle = true, smoke = true, motion = true },
+    options = {
+        { type = "toggle", key = "locked", label = L.locked },
+        { type = "select", key = "order", label = "Which quests", tooltip = "Followed: what you have ticked in your quest log or in Questie.", choices = {
+            { value = "tracked", label = "Quests I follow" }, { value = "zone", label = "Quests in this zone" }, { value = "all", label = "All quests" },
+        } },
+        { type = "slider", key = "most", label = "Quests at the same time", min = 3, max = 20, step = 1, tooltip = "Turn the mouse wheel over the window to see the others." },
+        { type = "slider", key = "width", label = "Width", min = 190, max = 340, step = 10 },
+        { type = "toggle", key = "distance", label = "Distance in yards" },
+        { type = "toggle", key = "items", label = "Buttons for quest items", tooltip = "They stand beside the window. New ones appear after a fight." },
+        { type = "toggle", key = "battle", label = "Hide in battlegrounds" },
+        { type = "toggle", key = "smoke", label = "Smoke around the window" },
+        { type = "toggle", key = "motion", label = "Moving smoke" },
+    },
+}
+ns.QuestTracker = tracker
+
+local BAR_PICTURE = "Interface\\AddOns\\PythonUI\\Media\\Shared\\QuestBar.tga"
+local GROUND_PICTURE = "Interface\\AddOns\\PythonUI\\Media\\Shared\\QuestGround.tga"
+local NUMBER_PICTURE = "Interface\\AddOns\\PythonUI\\Media\\Shared\\QuestNumber.tga"
+local HEADER, RIM, SHADE = 34, 10, 0.72    -- free space around the list; strength of the dark ground
+local ZONE, QUEST, LINE, BAR, GAP = 20, 17, 13, 8, 4 -- heights
+local THICK = 4.6
+local SIDE = 52                            -- room at the right for numbers
+local ITEM, ITEMS = 28, 6                  -- quest items: size and number of buttons
+local BUTTONS = "Interface\\Buttons\\UI-"
+local GOLD, GREEN, RED, WHITE, GRAY = { 1, 0.82, 0.24 }, { 0.36, 0.9, 0.4 }, { 1, 0.35, 0.3 }, { 0.96, 0.96, 0.96 }, { 0.7, 0.7, 0.7 }
+local PLACE = { x = 0.985, y = 0.33 }      -- below the minimap, as in the game
+
+local db, theme, example
+local enabled = false
+local first = 0                            -- quests above the window, after the mouse wheel
+
+---------------------------------------------------------------------------
+-- Place
+---------------------------------------------------------------------------
+
+local function share(value) return ns:Readable(value) and type(value) == "number" and value >= 0 and value <= 1 end
+
+function tracker:Place()
+    local saved = db.place
+    local place = type(saved) == "table" and share(saved.x) and share(saved.y) and saved or PLACE
+    local width, height = UIParent:GetSize()
+    local w, h = db.width * self.scale, self.root:GetHeight() * self.scale
+    local x = math.max(0, math.min(place.x * width - (saved == place and 0 or w), width - w))
+    local y = math.max(0, math.min(place.y * height, height - h))
+    self.root:ClearAllPoints()
+    self.root:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x / self.scale, -y / self.scale)
+    self.x, self.y = x, y
+    self:PlaceItems()
+end
+
+function tracker:FinishDrag()
+    if not self.dragging then return end
+    self.dragging = false
+    self.root:StopMovingOrSizing()
+    local left, bottom, _, h = self.root:GetRect()
+    local width, height = UIParent:GetSize()
+    if ns:Readable(left) and ns:Readable(bottom) and left and bottom and width > 0 and height > 0 then
+        db.place = { x = math.max(0, math.min(1, left * self.scale / width)),
+            y = math.max(0, math.min(1, (height - (bottom + h) * self.scale) / height)) }
+    end
+    self:Place()
+end
+
+function tracker:Reset()
+    db.place = nil
+    if self.root then self:Place() end
+end
+
+---------------------------------------------------------------------------
+-- Parts. Every kind has a pool; begin() starts to use it from the first one again.
+---------------------------------------------------------------------------
+
+local pools = { zone = {}, quest = {}, line = {} }
+local used = {}
+
+local function begin() for kind in pairs(pools) do used[kind] = 0 end end
+
+local function finish()
+    for kind, pool in pairs(pools) do
+        for i = used[kind] + 1, #pool do pool[i].frame:Hide() end
+    end
+end
+
+local function take(kind, create, frameKind)
+    used[kind] = used[kind] + 1
+    local part = pools[kind][used[kind]]
+    if not part then
+        part = create(CreateFrame(frameKind or "Frame", nil, tracker.body))
+        pools[kind][used[kind]] = part
+    end
+    part.frame:Show()
+    return part
+end
+
+local function label(frame, font, size, align)
+    local text = frame:CreateFontString(nil, "OVERLAY", font)
+    local file = text.GetFont and text:GetFont()
+    if file then text:SetFont(file, size, "") end
+    text:SetJustifyH(align)
+    text:SetWordWrap(false)
+    return text
+end
+
+local function put(frame, x, y, width, height)
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", tracker.body, "TOPLEFT", x, -y)
+    frame:SetSize(width, height)
+end
+
+local function tint(text, color) text:SetTextColor(color[1], color[2], color[3]) end
+
+-- A bar with round ends: the ends of the picture keep their shape, only its middle gets longer.
+local function capsule(frame, layer)
+    local bar = {}
+    for i = 1, 3 do
+        local texture = frame:CreateTexture(nil, layer)
+        texture:SetTexture(BAR_PICTURE)
+        texture:SetTexCoord(i == 1 and 0 or i == 2 and 0.25 or 0.75, i == 1 and 0.25 or i == 2 and 0.75 or 1, 0, 1)
+        bar[i] = texture
+    end
+    return bar
+end
+
+local function fit(bar, frame, inset, width, height, r, g, b, alpha)
+    local ends = height -- each end of the picture is a square
+    width = math.max(2 * ends, width)
+    for i, texture in ipairs(bar) do
+        texture:ClearAllPoints()
+        texture:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", inset + (i == 1 and 0 or i == 2 and ends or width - ends), inset)
+        texture:SetSize(i == 2 and math.max(0.01, width - 2 * ends) or ends, height)
+        texture:SetVertexColor(r, g, b, alpha)
+    end
+end
+
+local function newZone(frame)
+    local part = { frame = frame, text = label(frame, "GameFontNormal", 12, "LEFT") }
+    part.text:SetPoint("TOPLEFT", 0, -1)
+    part.line = frame:CreateTexture(nil, "ARTWORK")
+    part.line:SetTexture("Interface\\Buttons\\WHITE8X8")
+    part.line:SetPoint("BOTTOMLEFT", 0, 4)
+    return part
+end
+
+local function newQuest(frame)
+    local part = { frame = frame, text = label(frame, "GameFontNormal", 11, "LEFT"), side = label(frame, "GameFontHighlightSmall", 10, "RIGHT") }
+    part.side:SetPoint("RIGHT", 0, 0)
+    part.disc = frame:CreateTexture(nil, "ARTWORK")
+    part.disc:SetTexture(NUMBER_PICTURE)
+    part.disc:SetSize(21, 21)
+    part.disc:SetPoint("CENTER", frame, "LEFT", 6, 0)
+    part.disc:SetRotation(-math.pi / 2) -- its tip points to the name
+    part.number = label(frame, "GameFontHighlightSmall", 9, "CENTER")
+    part.number:SetPoint("CENTER", part.disc, "CENTER", 0, 0)
+    frame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    frame:SetScript("OnClick", function(_, button) tracker:Click(part.quest, button) end)
+    frame:SetScript("OnEnter", function() tracker:Tip(part) end)
+    frame:SetScript("OnLeave", function() tracker:Leave() end)
+    return part
+end
+
+local function newLine(frame)
+    local part = { frame = frame, text = label(frame, "GameFontHighlightSmall", 10, "LEFT"), side = label(frame, "GameFontHighlightSmall", 10, "RIGHT") }
+    part.text:SetPoint("TOPLEFT", 0, 0)
+    part.side:SetPoint("TOPRIGHT", 0, 0)
+    part.trough, part.fill = capsule(frame, "BACKGROUND"), capsule(frame, "ARTWORK")
+    return part
+end
+
+---------------------------------------------------------------------------
+-- The list
+---------------------------------------------------------------------------
+
+local function light()
+    local color = theme.colors.glow or theme.colors.accent
+    return color[1], color[2], color[3]
+end
+
+function tracker:Zone(title)
+    local part, r, g, b = take("zone", newZone), light()
+    put(part.frame, 0, self.at, self.content, ZONE)
+    part.text:SetWidth(self.content)
+    part.text:SetText(title)
+    part.text:SetTextColor(r, g, b)
+    part.line:SetSize(self.content * 0.8, 1.6)
+    part.line:SetGradient("HORIZONTAL", CreateColor(r, g, b, 0.75), CreateColor(r, g, b, 0)) -- it thins out
+    self.at = self.at + ZONE
+end
+
+-- What moves with the player, without a new layout
+function tracker:Ways()
+    for i = 1, used.quest or 0 do
+        local part = pools.quest[i]
+        local quest = part.quest
+        local shown = quest.number ~= nil
+        part.disc:SetShown(shown)
+        part.number:SetText(shown and quest.number or "")
+        part.side:SetText(quest.done and "?" or db.distance and data:Yards(quest.distance) or "")
+        if part.below then part.below.side:SetText(db.distance and data:Yards(quest.distance) or "") end
+    end
+end
+
+function tracker:Line(info, color)
+    local part = take("line", newLine)
+    local bar = info.need and not info.finished
+    local width = self.content - 16
+    put(part.frame, 16, self.at, width, LINE + (bar and BAR or 0))
+    part.text:SetWidth(width - (info.side and SIDE or bar and 36 or 0))
+    part.text:SetText(info.text)
+    tint(part.text, color or info.finished and GREEN or WHITE)
+    part.side:SetText(bar and (info.percent and math.floor(info.have) .. "%" or info.have .. "/" .. info.need) or "")
+    for i = 1, 3 do
+        part.trough[i]:SetShown(bar and true or false)
+        part.fill[i]:SetShown(bar and info.have > 0 or false)
+    end
+    if bar then
+        local r, g, b = light()
+        fit(part.trough, part.frame, 0, width, THICK + 1.6, 0.04, 0.04, 0.05, 0.9)
+        fit(part.fill, part.frame, 0.8, (width - 1.6) * math.min(1, info.have / info.need), THICK, r, g, b, 1)
+    end
+    self.at = self.at + LINE + (bar and BAR or 0)
+    return part
+end
+
+function tracker:Quest(quest)
+    local part = take("quest", newQuest, "Button")
+    put(part.frame, 0, self.at, self.content, QUEST)
+    part.quest = quest
+    part.text:ClearAllPoints()
+    part.text:SetPoint("LEFT", 17, 0)
+    part.text:SetWidth(self.content - 17 - (quest.done and 16 or db.distance and SIDE or 0))
+    part.text:SetText((quest.level and "[" .. quest.level .. "] " or "") .. quest.title)
+    tint(part.text, quest.failed and RED or quest.done and GREEN or GOLD)
+    tint(part.side, quest.done and GOLD or GRAY)
+    local r, g, b = light()
+    part.disc:SetVertexColor(r, g, b)
+    part.below = nil
+    self.at = self.at + QUEST
+    if quest.failed then
+        self:Line({ text = L.questsFailed }, RED)
+    elseif quest.done then
+        local who = quest.spot and quest.spot.name
+        part.below = self:Line({ text = quest.auto and L.questsClick or who and L.questsTurnIn:format(who) or L.questsReady, side = true }, GREEN)
+    else
+        for _, info in ipairs(quest.objectives) do self:Line(info) end
+    end
+    self.at = self.at + GAP
+end
+
+local function quests() return example or data.list end
+
+function tracker:Create()
+    local root = CreateFrame("Frame", nil, UIParent)
+    self.root = root
+    root:Hide()
+    root:SetScale(self.scale)
+    root:SetMovable(true)
+    root:SetClampedToScreen(true)
+    root:EnableMouseWheel(true)
+    root:SetScript("OnMouseWheel", function(_, turn) self:Scroll(-turn) end)
+    if ns.Aura then
+        self.aura = ns.Aura.New(root, { smoke = 0.5, keep = true })
+        self.aura.frame:SetFrameLevel(root:GetFrameLevel())
+        self.aura.frame:SetPoint("TOPLEFT", root, "TOPLEFT", RIM - 2, -10)
+        self.aura.frame:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", -RIM + 2, 6)
+    end
+    -- Over the smoke, so that it is seen only around the edge.
+    self.panel = CreateFrame("Frame", nil, root)
+    self.panel:SetPoint("TOPLEFT", RIM - 12, -4)
+    self.panel:SetPoint("BOTTOMRIGHT", -RIM + 12, 0)
+    self.ground = self.panel:CreateTexture(nil, "BACKGROUND")
+    self.ground:SetAllPoints()
+    self.ground:SetTexture(GROUND_PICTURE)
+    self.ground:SetTextureSliceMargins(24, 24, 24, 24)
+
+    local header = CreateFrame("Frame", nil, root)
+    self.header = header
+    header:SetPoint("TOP", 0, 0)
+    header:EnableMouse(true)
+    header:RegisterForDrag("LeftButton")
+    header:SetScript("OnDragStart", function()
+        if db.locked then return end
+        root:StartMoving()
+        self.dragging = true
+    end)
+    header:SetScript("OnDragStop", function() self:FinishDrag() end)
+    self.banner = header:CreateTexture(nil, "ARTWORK")
+    self.banner:SetAllPoints()
+    self.name = label(header, "GameFontNormal", 12.5, "CENTER")
+    self.name:SetPoint("CENTER")
+    self.count = label(header, "GameFontHighlightSmall", 10, "RIGHT")
+    self.count:SetPoint("RIGHT", -20, 0)
+    self.toggle = CreateFrame("Button", nil, header)
+    self.toggle:SetSize(14, 14)
+    self.toggle:SetPoint("LEFT", 20, 0)
+    self.toggle:SetHighlightTexture(BUTTONS .. "PlusButton-Hilight", "ADD")
+    self.toggle:SetScript("OnClick", function()
+        db.minimized = not db.minimized
+        self:Draw()
+    end)
+    self.body = CreateFrame("Frame", nil, root)
+    self.body:SetPoint("TOPLEFT", RIM, -HEADER)
+    self.more = label(self.body, "GameFontHighlightSmall", 10, "CENTER")
+    if theme then self:Paint() end
+end
+
+function tracker:Paint()
+    local neutral = theme == ns.Neutral
+    self.name:SetTextColor(unpack(theme.colors.text))
+    self.banner:SetTexture(theme.textures.windowHeader)
+    self.banner:SetVertexColor(unpack(neutral and theme.colors.primary or { 1, 1, 1, 1 }))
+    self.ground:SetVertexColor(0.02, 0.02, 0.025, SHADE)
+    if self.aura and not neutral then self.aura:Paint(theme, { motion = db.motion, smoke = db.smoke }) end
+end
+
+function tracker:Scroll(turn)
+    first = math.max(0, math.min(first + turn, #quests() - db.most))
+    self:Draw()
+end
+
+local function inBattle()
+    local _, kind = GetInstanceInfo()
+    return ns:Readable(kind) and (kind == "pvp" or kind == "arena")
+end
+
+-- With a controller the game walks through its own list, which ours cannot offer.
+local function controller()
+    local ok, on = pcall(function() return InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() end)
+    return ok and ns:Readable(on) and on and true or false
+end
+
+function tracker:Wanted()
+    return enabled and theme ~= nil and not controller() and (example ~= nil or #data.list > 0 and not (db.battle and inBattle()))
+end
+
+function tracker:Draw()
+    if not db then return end
+    self:Others()
+    if not self:Wanted() then
+        if self.root then self.root:Hide() end
+        self:Items()
+        return
+    end
+    if not self.root then self:Create() end
+    local all, open = quests(), not db.minimized
+    self.content = db.width - 2 * RIM
+    self.header:SetSize(db.width - 8, (db.width - 8) / 8)
+    self.body:SetSize(self.content, 1)
+    self.name:SetText(L.questsTitle)
+    self.count:SetText(example and "4/25" or data.count .. "/" .. data.most)
+    local sign = open and "MinusButton-" or "PlusButton-"
+    self.toggle:SetNormalTexture(BUTTONS .. sign .. "Up")
+    self.toggle:SetPushedTexture(BUTTONS .. sign .. "Down")
+    self.panel:SetShown(open)
+    self.body:SetShown(open)
+    if self.aura then self.aura:SetShown(open and theme ~= ns.Neutral) end
+    begin()
+    self.at = 0
+    if open then
+        first = math.max(0, math.min(first, #all - db.most))
+        local zone
+        for i = first + 1, math.min(#all, first + db.most) do
+            local quest = all[i]
+            if quest.zone ~= zone then
+                zone = quest.zone
+                self:Zone(zone)
+            end
+            self:Quest(quest)
+        end
+        self:Ways()
+        local hidden = #all - db.most
+        self.more:SetShown(hidden > 0)
+        if hidden > 0 then
+            self.more:SetText(L.questsMore:format(hidden))
+            self.more:SetTextColor(unpack(GRAY))
+            self.more:ClearAllPoints()
+            self.more:SetPoint("TOPLEFT", self.body, "TOPLEFT", 0, -self.at)
+            self.more:SetWidth(self.content)
+            self.at = self.at + LINE
+        end
+    end
+    finish()
+    self.root:SetSize(db.width, open and HEADER + self.at + RIM or HEADER)
+    if not self.dragging then self:Place() end
+    self.root:Show()
+    self:Items()
+end
+
+---------------------------------------------------------------------------
+-- Mouse
+---------------------------------------------------------------------------
+
+local function openQuest(quest)
+    if quest.kind ~= "quest" then return end
+    if InCombatLockdown() then return ns:Report(L.questsLater) end
+    if QuestMapFrame_OpenToQuestDetails then QuestMapFrame_OpenToQuestDetails(quest.id) end
+end
+
+function tracker:Click(quest, button)
+    if example or not quest then return end
+    if IsShiftKeyDown and IsShiftKeyDown() then
+        data:Untrack(quest)
+    elseif button == "RightButton" then
+        ns:Try("quests.open", openQuest, quest)
+    elseif quest.done and quest.auto and ShowQuestComplete then
+        ns:Try("quests.done", ShowQuestComplete, quest.id)
+    elseif quest.kind == "quest" then
+        data:Focus(quest.id)
+    end
+end
+
+function tracker:Tip(part)
+    local quest = part.quest
+    data.held = true
+    if not quest or not GameTooltip then return end
+    GameTooltip:SetOwner(part.frame, (self.x or 0) > UIParent:GetWidth() / 2 and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
+    GameTooltip:SetText(quest.title, GOLD[1], GOLD[2], GOLD[3])
+    local done = quest.done and quest.index and GetQuestLogCompletionText and GetQuestLogCompletionText(quest.index)
+    if ns:Readable(done) and type(done) == "string" and done ~= "" then
+        GameTooltip:AddLine(done, GREEN[1], GREEN[2], GREEN[3], true)
+    elseif not quest.done then
+        for _, info in ipairs(quest.objectives) do
+            local color = info.finished and GREEN or WHITE
+            GameTooltip:AddLine((info.need and not info.percent and info.have .. "/" .. info.need .. " " or "") .. info.text, color[1], color[2], color[3], true)
+        end
+    end
+    if quest.spot and quest.spot.name then GameTooltip:AddLine(L.questsWhere:format(quest.spot.name), 1, 1, 1, true) end
+    if quest.kind == "quest" then
+        GameTooltip:AddLine(quest.id == data.focus and L.questsLeadOff or L.questsLead, unpack(GRAY))
+        GameTooltip:AddLine(L.questsOpen, unpack(GRAY))
+    end
+    if quest.kind ~= "quest" or db.order == "tracked" then GameTooltip:AddLine(L.questsUntrack, unpack(GRAY)) end
+    GameTooltip:Show()
+end
+
+function tracker:Leave()
+    data.held = nil
+    if GameTooltip then GameTooltip:Hide() end
+end
+
+---------------------------------------------------------------------------
+-- Quest items: protected buttons at fixed places of the screen, so that nothing of the window depends on them
+---------------------------------------------------------------------------
+
+local buttons, shown = {}, {}
+
+local function cooldown(button)
+    if not button.item or not button.item.id then return end
+    local ask = C_Item and C_Item.GetItemCooldown or C_Container and C_Container.GetItemCooldown or GetItemCooldown
+    if not ask then return end
+    local ok, start, length = pcall(ask, button.item.id)
+    if ok and ns:Readable(start) and ns:Readable(length) and type(start) == "number" and type(length) == "number" then
+        button.cooldown:SetCooldown(start, length)
+    end
+end
+
+local function newButton()
+    local button = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
+    button:Hide()
+    button:RegisterForClicks("AnyUp", "AnyDown")
+    button:SetAttribute("type", "item")
+    button.icon = button:CreateTexture(nil, "ARTWORK")
+    button.icon:SetAllPoints()
+    button.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    button.border = button:CreateTexture(nil, "OVERLAY")
+    button.border:SetPoint("CENTER")
+    button.cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
+    button.cooldown:SetAllPoints()
+    button:SetScript("OnEnter", function(self)
+        if not GameTooltip or not self.item then return end
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetHyperlink(self.item.link)
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    button:SetScript("OnEvent", cooldown)
+    button:RegisterEvent("BAG_UPDATE_COOLDOWN")
+    return button
+end
+
+local function wantedItems()
+    local list = {}
+    if not (db.items and tracker.root and tracker:Wanted()) or example or db.minimized then return list end
+    for _, quest in ipairs(data.list) do
+        if quest.item and quest.item.id and #list < ITEMS then list[#list + 1] = quest.item end
+    end
+    return list
+end
+
+local function setItems()
+    local list = wantedItems()
+    shown = list
+    for i = 1, math.max(#list, #buttons) do
+        local button, item = buttons[i], list[i]
+        if item and not button then
+            button = newButton()
+            buttons[i] = button
+        end
+        button.item = item
+        if item then
+            button:SetAttribute("item", "item:" .. item.id)
+            button.icon:SetTexture(item.icon)
+            button:SetSize(ITEM * tracker.scale, ITEM * tracker.scale)
+            button.border:SetSize(ITEM * tracker.scale * 128 / 104, ITEM * tracker.scale * 128 / 104)
+            button.border:SetTexture(theme.textures.buttonBorder)
+            cooldown(button)
+        end
+        button:SetShown(item ~= nil)
+    end
+    tracker.placed = nil
+    tracker:PlaceItems()
+end
+
+function tracker:Items()
+    if #buttons == 0 and #wantedItems() == 0 then return end
+    local list, same = wantedItems(), true
+    for i = 1, math.max(#list, #shown) do same = same and list[i] and shown[i] and list[i].id == shown[i].id end
+    if same and self.itemTheme == theme and self.itemScale == self.scale then return end
+    self.itemTheme, self.itemScale = theme, self.scale
+    ns:RunOutOfCombat("questTracker.items", setItems)
+end
+
+function tracker:PlaceItems()
+    if #buttons == 0 or not self.x then return end
+    local size = (ITEM + 6) * self.scale
+    local left = self.x > UIParent:GetWidth() / 2
+    local x = left and self.x - size - 4 or self.x + db.width * self.scale + 10
+    local y = self.y + HEADER * self.scale
+    local at = x .. ":" .. y
+    if at == self.placed then return end
+    ns:RunOutOfCombat("questTracker.itemPlace", function()
+        self.placed = at
+        for i, button in ipairs(buttons) do
+            button:ClearAllPoints()
+            button:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x, -y - (i - 1) * size)
+        end
+    end)
+end
+
+---------------------------------------------------------------------------
+-- The lists of the game and of Questie: hidden while ours is there. They are protected because of their item buttons.
+---------------------------------------------------------------------------
+
+local OURS = { "QuestObjectiveTracker", "CampaignQuestObjectiveTracker", "AchievementObjectiveTracker", "ProfessionsRecipeTracker" }
+local hiding, gone, hooked = false, {}, {}
+
+-- Something that ours does not show, such as the steps of a scenario
+local function hasMore(frame)
+    local own = {}
+    for _, name in ipairs(OURS) do if _G[name] then own[_G[name]] = true end end
+    for _, module in ipairs(type(frame.modules) == "table" and frame.modules or {}) do
+        if not own[module] and module.HasContents then
+            local ok, more = pcall(module.HasContents, module)
+            if ok and ns:Readable(more) and more then return true end
+        end
+    end
+    return false
+end
+
+local function fade(frame, alpha) if frame and frame.SetAlpha then frame:SetAlpha(alpha) end end
+
+local function hide(frame, key)
+    fade(frame, 0) -- at once, and after a fight for good
+    if not frame:IsShown() then return end
+    ns:RunOutOfCombat("questTracker." .. key, function()
+        if hiding and frame:IsShown() and not (key == "game" and hasMore(frame)) then
+            gone[key] = true
+            frame:Hide()
+        end
+    end)
+end
+
+local function back(frame, key)
+    fade(frame, 1)
+    if not gone[key] then return end
+    ns:RunOutOfCombat("questTracker." .. key, function()
+        gone[key] = nil
+        frame:Show()
+    end)
+end
+
+local function treat(frame, key)
+    if not frame then return end
+    if hiding and not hooked[key] then
+        hooked[key] = true
+        frame:HookScript("OnShow", function() if hiding then ns:Try("quests.others", treat, frame, key) end end)
+    end
+    if not hooked[key] then return end
+    if key == "game" then
+        local more = hiding and hasMore(frame)
+        for _, name in ipairs(OURS) do fade(_G[name], more and 0 or 1) end
+        if more then return back(frame, key) end
+    end
+    if hiding then return hide(frame, key) end
+    -- Questie hides the list of the game itself.
+    if key == "game" and data:Questie() and Questie.db and Questie.db.profile and Questie.db.profile.trackerEnabled then
+        gone[key] = nil
+        return
+    end
+    back(frame, key)
+end
+
+function tracker:Others()
+    hiding = enabled and theme ~= nil and not controller()
+    treat(ObjectiveTrackerFrame, "game")
+    treat(Questie_BaseFrame, "questie")
+end
+
+---------------------------------------------------------------------------
+-- An example, for everybody without a quest
+---------------------------------------------------------------------------
+
+local function sample()
+    return {
+        { kind = "quest", id = 1, title = "The Legend of Stalvan", level = 24, zone = "Duskwood", done = true, number = 1, distance = 240, objectives = {}, spot = { name = "Clerk Daltry" } },
+        { kind = "quest", id = 2, title = "Worgen in the Woods", level = 26, zone = "Duskwood", number = 2, distance = 385,
+            objectives = { { text = "Nightbane Worgen", have = 7, need = 10 } } },
+        { kind = "quest", id = 3, title = "Digging Through the Ooze", level = 25, zone = "Wetlands", number = 3, distance = 2100, objectives = { { text = "Sida's Bag" } } },
+        { kind = "quest", id = 4, title = "Ormer's Revenge", level = 27, zone = "Wetlands", distance = 2350,
+            objectives = { { text = "Mottled Raptor", have = 6, need = 10 }, { text = "Mottled Screecher", have = 10, need = 10, finished = true } } },
+    }
+end
+
+function tracker:Example()
+    if not enabled then return ns:Report(L.questsOff) end
+    if example then example = nil else example, db.minimized = sample(), false end
+    self:Draw()
+end
+
+tracker.actions = {
+    { title = tracker.title, label = L.questsExample, run = function() tracker:Example() end },
+    { title = tracker.title, label = L.reset, run = function() tracker:Reset() end },
+}
+
+---------------------------------------------------------------------------
+-- Component
+---------------------------------------------------------------------------
+
+local function changed(new)
+    if new then return tracker:Draw() end
+    tracker:Others()
+    if tracker.root and tracker:Wanted() and not db.minimized then tracker:Ways() end
+end
+
+function tracker:OnInitialize(saved)
+    db = saved
+    self.scale = db.scale
+end
+
+function tracker:SetScale(scale)
+    self.scale = scale
+    if not self.root then return end
+    self.root:SetScale(scale)
+    self:Draw()
+end
+
+function tracker:SetEnabled(on)
+    enabled = on and true or false
+    if not enabled then example = nil end
+    data:SetOrder(db.order)
+    data:Watch("tracker", enabled and changed or nil)
+    self:Draw()
+end
+
+function tracker:ApplyTheme(now)
+    theme = now
+    data:SetOrder(db.order)
+    if self.root then self:Paint() end
+    self:Draw()
+end
+
+ns.Components:Register(tracker)

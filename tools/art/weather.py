@@ -11,6 +11,7 @@ import struct
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 
@@ -42,6 +43,22 @@ def blp(a, alpha=True, small=False):
     fill = [0] * (16 - len(sizes))
     head = struct.pack('<4sI4B2I', b'BLP2', 1, 2, 8 if alpha else 0, 7 if alpha else 0, int(small), w, h)
     return head + struct.pack('<16I', *offset, *fill) + struct.pack('<16I', *sizes, *fill) + bytes(1024) + data
+
+
+def raw(v):
+    """White with that opacity as BLP2 without compression, for fine light next to the dark, which DXT turns into small squares."""
+    a = (np.asarray(v).clip(0, 1) * 255 + .5).astype(np.uint8)
+    data = np.dstack([np.full_like(a, 255)] * 3 + [a]).tobytes()
+    head = struct.pack('<4sI4B2I', b'BLP2', 1, 3, 8, 8, 0, a.shape[1], a.shape[0])
+    return head + struct.pack('<16I', 1172, *[0] * 15) + struct.pack('<16I', len(data), *[0] * 15) + bytes(1024) + data
+
+
+def opened(path):
+    """A BLP as an RGBA picture. Pillow does not know the ones without compression."""
+    b = Path(path).read_bytes()
+    if b[8] != 3: return Image.open(path).convert('RGBA')
+    w, h = struct.unpack('<2I', b[12:20])
+    return Image.frombytes('RGBA', (w, h), b[1172:1172 + w * h * 4], 'raw', 'BGRA')
 
 
 def noise(size, waves, seed, falloff=.5, octaves=6):
@@ -105,39 +122,39 @@ def ring(size):
 def halve(a): return a.reshape(a.shape[0] // 2, 2, a.shape[1] // 2, 2, *a.shape[2:]).mean((1, 3))
 
 
-def grey(v, a): return np.dstack([v, v, v, a])
+def white(a): return np.dstack([np.ones_like(a)] * 3 + [a])  # only its opacity counts: DXT5 keeps that smooth, colors it does not
 
 
-def smoke():
-    """Thick curling smoke that winds around an empty middle."""
-    n = SIZE * 2
-    y, x = drift(n, 34, 2.1, 4, 7, swirl=2.1, falloff=.42)
-    big = take(noise(n, 4, 21, .5, 3), y, x)
-    puffs = np.abs(take(noise(n, 6, 22, .5, 4), y, x)) * 2.6  # round clouds with folds between them
-    fine = take(noise(n, 18, 23, .5, 3), y, x)
-    thick = np.clip(.3 + 1.15 * big + .62 * puffs + .12 * fine, 0, 1.4)
+@lru_cache
+def cloud(kind):
+    """What winds around an empty middle: how much covers the ground, and how much of that is lit."""
+    n, thin = SIZE * 2, kind == 'Fog'
+    y, x = drift(n, 30, 2.2, 3, 41, swirl=1.7, falloff=.45) if thin else drift(n, 34, 2.1, 4, 7, swirl=2.1, falloff=.42)
+    big = take(noise(n, 3 if thin else 4, 51 if thin else 21, .5, 4 if thin else 3), y, x)
     r = ring(n)
-    edge = np.clip((r - .115 - .03 * big) / .11, 0, 1) ** 1.4 * np.clip((.49 - r + .05 * big) / .2, 0, 1) ** 1.2
-    thick = thick * edge * np.clip((.495 - r) / .04, 0, 1)
-    return blp(grey(lit(thick, 7, 6, .1), 1 - np.exp(-thick * 2.1)))  # it fills the screen: twice as fine as the rest
+    if thin:  # wide soft banks with torn edges
+        thick = np.clip(.45 + 1.0 * big + .42 * take(noise(n, 8, 52, .55, 5), y, x), 0, 1.3)
+        thick = thick * np.clip((r - .11 - .04 * big) / .16, 0, 1) ** 1.3 * np.clip((.49 - r) / .24, 0, 1) ** 1.1
+        cover, shine = 1 - np.exp(-thick * 1.35), lit(thick, 8, 7, .45)
+    else:  # round clouds with folds between them
+        puffs = np.abs(take(noise(n, 6, 22, .5, 4), y, x)) * 2.6
+        thick = np.clip(.3 + 1.15 * big + .62 * puffs + .12 * take(noise(n, 18, 23, .5, 3), y, x), 0, 1.4)
+        edge = np.clip((r - .115 - .03 * big) / .11, 0, 1) ** 1.4 * np.clip((.49 - r + .05 * big) / .2, 0, 1) ** 1.2
+        thick = thick * edge * np.clip((.495 - r) / .04, 0, 1)
+        cover, shine = 1 - np.exp(-thick * 2.1), lit(thick, 7, 6, .1)
+    return cover, ndi.gaussian_filter(cover * shine, 1.1)
 
 
-def fog():
-    """Fog: wide soft banks with torn edges, thinner than smoke."""
-    n = SIZE * 2
-    y, x = drift(n, 30, 2.2, 3, 41, swirl=1.7, falloff=.45)
-    big = take(noise(n, 3, 51, .5, 4), y, x)
-    wisps = take(noise(n, 8, 52, .55, 5), y, x)
-    thick = np.clip(.45 + 1.0 * big + .42 * wisps, 0, 1.3)
-    r = ring(n)
-    thick = thick * np.clip((r - .11 - .04 * big) / .16, 0, 1) ** 1.3 * np.clip((.49 - r) / .24, 0, 1) ** 1.1
-    return blp(halve(grey(lit(thick, 8, 7, .45), 1 - np.exp(-thick * 1.35))))
+def smoke(): return blp(white(halve(cloud('Smoke')[0])))
+def smoke_light(): return blp(white(cloud('Smoke')[1]))
+def fog(): return blp(white(halve(cloud('Fog')[0])))
+def fog_light(): return blp(white(cloud('Fog')[1]))
 
 
 def fire():
     """Sixteen moments of a fire: tongues of flame that rise, part and burn out. It repeats in time and from left to right."""
     n, keep = 512, 16
-    wide, fine, bend = noise(n, 4, 71, .5, 5), noise(n, 9, 72, .5, 4), noise(n, 3, 73, .5, 3)
+    wide, fine, bend = (noise(n, k, seed, .5, o) for k, seed, o in ((4, 71, 5), (9, 72, 4), (3, 73, 3)))
     y, x = np.mgrid[:n, :n].astype(np.float32)
     h = 1 - y / n  # above the ground
     out = []
@@ -156,7 +173,7 @@ def fire():
         ground = np.clip(1 - h / .16, 0, 1) * .8
         heat = np.clip(np.maximum(tongues, ground) * 1.05 + (rise - .62) * (.35 + 1.25 * h) , 0, 1.25)
         heat = heat * np.clip((1 - h) / .1, 0, 1) * np.clip(np.maximum(tongues, ground) * 5, 0, 1)
-        a = halve(heat)
+        a = ndi.gaussian_filter(heat, 1.2, mode=('constant', 'wrap'))
         out.append(np.dstack([np.clip(1.25 * a ** 1.15, 0, 1), np.clip(.95 * a ** 2.5, 0, 1), np.clip(.62 * a ** 6, 0, 1), np.ones_like(a)]))
     return blp(np.vstack([np.hstack(out[i:i + 4]) for i in range(0, keep, 4)]), False)
 
@@ -175,64 +192,65 @@ def scatter(size, count, seed, draw):
 def snow():
     """Falling snow: small sharp flakes, clumps, and a few near ones out of focus."""
     def flake(rng):
-        size = 1.3 + 8 * rng.random() ** 4
+        size = 1.6 + 9 * rng.random() ** 4
         m = int(size * 3) + 4
         y, x = np.mgrid[-m:m + 1, -m:m + 1].astype(np.float32)
         a, wide = np.arctan2(y, x), size * (1 + .07 * np.sin(4 * np.arctan2(y, x) + rng.uniform(0, 7)) + .05 * np.sin(7 * np.arctan2(y, x) + rng.uniform(0, 7)))
         r = np.hypot(x, y * rng.uniform(.8, 1.2)) / wide
         near = size > 5
         return (np.clip((1.15 - r) / (.55 if near else .8), 0, 1) ** 1.2 * (.42 if near else rng.uniform(.5, 1))).astype(np.float32)
-    return one(halve(scatter(SIZE * 2, 620, 5, flake)))
+    v = ndi.gaussian_filter(scatter(SIZE * 2, 620, 5, flake), .6, mode='wrap')
+    return one(v)
 
 
-def one(v): return blp(grey(v, np.ones_like(v)), False)
+def one(v): return blp(white(np.asarray(v, np.float32)))  # it is added to what is behind it
 
 
 def embers():
     """Sparks above a fire: short bent streaks with a hot end."""
     def spark(rng):
-        m = 34
+        m = 68
         y, x = np.mgrid[-m:m + 1, -m:m + 1].astype(np.float32)
-        out, long, bend, a, w = np.zeros_like(x), rng.uniform(2, 24), rng.uniform(-.05, .05), rng.uniform(-.7, .7), rng.uniform(.8, 2.0)
-        for t in np.linspace(0, 1, 26):
+        out, long, bend, a, w = np.zeros_like(x), rng.uniform(6, 48), rng.uniform(-.025, .025), rng.uniform(-.7, .7), rng.uniform(2.2, 4.2)
+        for t in np.linspace(0, 1, 34):
             py, px = -t * long, bend * (t * long) ** 2
             py, px = py * np.cos(a) - px * np.sin(a), py * np.sin(a) + px * np.cos(a)
             r2 = (y - py) ** 2 + (x - px) ** 2
             out = np.maximum(out, t ** 1.4 * np.exp(-r2 / (w * (.5 + .5 * t)) ** 2) + .16 * t * np.exp(-r2 / (w * 5) ** 2))
         return out * rng.uniform(.4, 1)
-    return one(halve(ndi.zoom(scatter(SIZE, 46, 8, spark), 2, order=3, mode='grid-wrap', grid_mode=True).clip(0, 1)))
+    return raw(halve(scatter(SIZE * 2, 46, 8, spark)))
 
 
 def dust():
     """Dust in the light: specks, most of them out of focus."""
     def speck(rng):
-        size = 1.1 + 6 * rng.random() ** 3
+        size = 2.6 + 12 * rng.random() ** 3
         m = int(size * 2.4) + 3
         y, x = np.mgrid[-m:m + 1, -m:m + 1].astype(np.float32)
         r = np.hypot(x, y) / size
         disc = np.clip((1.1 - r) / .35, 0, 1) * (.75 + .25 * np.clip(r, 0, 1) ** 4)  # a lens draws a brighter edge
-        return (disc if size > 3 else np.exp(-r ** 2 * 1.5)) * (rng.uniform(.1, .3) if size > 3 else rng.uniform(.4, 1))
-    return one(halve(ndi.zoom(scatter(SIZE, 90, 12, speck), 2, order=3, mode='grid-wrap', grid_mode=True).clip(0, 1)))
+        return (disc if size > 6 else np.exp(-r ** 2 * 1.5)) * (rng.uniform(.1, .3) if size > 6 else rng.uniform(.4, 1))
+    return one(halve(scatter(SIZE * 2, 90, 12, speck)))
 
 
 def rain():
     """Soft rain: thin long drops, a little slanted."""
     def drop(rng):
-        long, w = rng.uniform(18, 70), rng.uniform(.8, 1.7)
+        long, w = rng.uniform(40, 140), rng.uniform(2, 3.6)
         h = int(long) + 6
-        y, x = np.mgrid[:h, -8:9].astype(np.float32)
+        y, x = np.mgrid[:h, -16:17].astype(np.float32)
         t = np.clip((y - 3) / long, 0, 1)
         return np.exp(-((x - (t - .5) * long * .06) / w) ** 2) * np.sin(np.pi * t ** 1.8) * rng.uniform(.2, .85)
-    return one(halve(scatter(SIZE, 130, 15, drop)))
+    return one(halve(scatter(SIZE * 2, 130, 15, drop)))
 
 
 def light():
     """Beams of light that fall through haze from above."""
-    n = 512
+    n = SIZE * 2
     y, x = (np.mgrid[:n, :n] + .5) / n
     a = np.arctan2(x - .32, y + .42)
-    line = np.interp(((a * 3.4) % 1) * n, np.arange(n), ndi.gaussian_filter1d(noise(n, 7, 61, .5, 4)[0], 4, mode='wrap'))
-    thin = np.interp(((a * 3.4 + .5) % 1) * n, np.arange(n), ndi.gaussian_filter1d(noise(n, 19, 62, .5, 3)[3], 3, mode='wrap'))
+    line = np.interp(((a * 3.4) % 1) * n, np.arange(n), ndi.gaussian_filter1d(noise(n, 7, 61, .5, 4)[0], 8, mode='wrap'))
+    thin = np.interp(((a * 3.4 + .5) % 1) * n, np.arange(n), ndi.gaussian_filter1d(noise(n, 19, 62, .5, 3)[3], 6, mode='wrap'))
     v = np.clip(.18 + 1.1 * line + .45 * thin, 0, 1) ** 1.4
     haze = .72 + .5 * noise(n, 4, 63, .5, 5)
     v = v * haze * np.clip(1.15 - y * .95, 0, 1) ** 1.3 * np.clip(np.minimum(x, 1 - x) / .12, 0, 1)
@@ -270,12 +288,12 @@ def bolts():
         for _ in range(7):
             s = trunk[rng.integers(10, len(trunk) - 20)]
             draw(path(*s, s[0] + rng.uniform(70, 260), s[1] + rng.choice((-1, 1)) * rng.uniform(40, 110), .2), rng.uniform(.25, .55), *inside)
-    v = np.clip(ndi.gaussian_filter(out, 1.1) * 4.2, 0, 1) + np.clip(ndi.gaussian_filter(out, 5) * 5, 0, .5) + np.clip(ndi.gaussian_filter(out, 17) * 7, 0, .22)
+    v = np.clip(ndi.gaussian_filter(out, 1.8) * 6.4, 0, 1) + np.clip(ndi.gaussian_filter(out, 5) * 5, 0, .5) + np.clip(ndi.gaussian_filter(out, 17) * 7, 0, .22)
     x = (np.arange(n) % (n // 4)) / (n // 4)
-    return one(halve(v * np.clip(np.minimum(x, 1 - x) / .1, 0, 1)))
+    return raw(halve(v * np.clip(np.minimum(x, 1 - x) / .1, 0, 1)))
 
 
-def leaf(rng, shape, colors, size=256):
+def leaf(rng, shape, colors, size=512):
     """A fallen leaf: its blade bends and folds, veins run through it, and its color is uneven."""
     y, x = (np.mgrid[:size, :size] + .5) / size * 2 - 1
     x = x - .13 * np.sin(y * 2.3 + rng.uniform(-1, 1))  # it is bent
@@ -296,7 +314,7 @@ def leaf(rng, shape, colors, size=256):
     return np.dstack([np.where(stalk[..., None] > inside[..., None], np.array(colors[1]) * .55, c), a])
 
 
-def feather(rng, colors, size=256):
+def feather(rng, colors, size=512):
     """A feather: a thin shaft and fine barbs that part here and there."""
     y, x = (np.mgrid[:size, :size] + .5) / size * 2 - 1
     x = x - .16 * (y + .2) ** 2 + .05
@@ -321,14 +339,14 @@ def things():
              leaf(rng, (.38, .85, .75), ((.52, .13, .05), (.70, .30, .10))), leaf(rng, (.36, .8, .9), ((.36, .24, .12), (.55, .40, .20))),
              leaf(rng, (.40, 1.2, .62), ((.93, .62, .74), (.98, .86, .90))), feather(rng, ((.96, .96, .98), (.74, .77, .84), (.9, .88, .82))),
              feather(rng, ((.92, .72, .32), (.66, .42, .12), (.95, .85, .6))), feather(rng, ((.13, .13, .17), (.05, .05, .07), (.22, .22, .27)))]
-    cells = [np.stack([ndi.affine_transform(c[..., k], np.eye(2) / .7, 128 - 128 / .7, order=1) for k in range(4)], 2) for c in cells]  # room to turn
+    cells = [np.stack([ndi.affine_transform(c[..., k], np.eye(2) / .7, 256 - 256 / .7, order=1) for k in range(4)], 2) for c in cells]  # room to turn
     out = np.vstack([np.hstack(cells[:4]), np.hstack(cells[4:])])
     a = out[..., 3:]
     small = halve(np.dstack([out[..., :3] * a, a]))
-    return blp(np.dstack([np.where(small[..., 3:] > .01, small[..., :3] / np.maximum(small[..., 3:], .01), ndi.uniform_filter(small[..., :3], (9, 9, 1))), small[..., 3]]), small=True)
+    return blp(np.dstack([np.where(small[..., 3:] > .01, small[..., :3] / np.maximum(small[..., 3:], .01), ndi.uniform_filter(small[..., :3], (17, 17, 1))), small[..., 3]]), small=True)
 
 
-NAMES = {'Smoke': smoke, 'Fog': fog, 'Fire': fire, 'Snow': snow, 'Embers': embers, 'Dust': dust, 'Rain': rain, 'Light': light, 'Bolts': bolts, 'Things': things}
+NAMES = {'Smoke': smoke, 'SmokeLight': smoke_light, 'Fog': fog, 'FogLight': fog_light, 'Fire': fire, 'Snow': snow, 'Embers': embers, 'Dust': dust, 'Rain': rain, 'Light': light, 'Bolts': bolts, 'Things': things}
 
 
 def job(name):

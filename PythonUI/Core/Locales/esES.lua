@@ -1247,4 +1247,6 @@ ns.Words = {
     ["The sign of the hearth lights up in the portal when it has closed."] = "El signo del hogar se ilumina en el portal cuando se ha cerrado.",
     ["Wreath of your specialization"] = "Corona de especialización",
     ["A wreath of its shape turns slowly around the portal, like a carved circle of runes."] = "Una corona con su forma gira despacio alrededor del portal, como un círculo de runas tallado.",
+    ["Full detail"] = "Todo el detalle",
+    ["Off: fewer layers of smoke, snow and fire, for laptops and slower computers. When the game runs slowly, this happens by itself."] = "Desactivado: menos capas de humo, nieve y fuego, para portátiles y ordenadores más lentos. Si el juego va lento, ocurre por sí solo.",
 }

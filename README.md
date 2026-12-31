@@ -14,7 +14,7 @@ Every specialization has art of its own, drawn after its place in the lore of Wa
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 2.7.4 release notes](docs/release/2.7.4.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 2.7.5 release notes](docs/release/2.7.5.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 

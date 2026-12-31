@@ -21,7 +21,8 @@ local EMBLEM = { size = 58, x = -3, y = -46 }
 local DRESS_SHIFT = 28 / 256
 local GLOW, GLOW_PAD = "DragonGlow.tga", 56 / 256 -- light in the shape of that dragon, see dragon_glow() there
 local DRESSED_FIT = 1.06 -- smoke ends just outside of a decorated dragon
-local MELD_FIT = 1.17    -- the ornaments rise behind the dragon: larger, so that its back hides none of their figures
+local MELD_FIT = 1.12    -- the ornaments rise behind the dragon, close enough that their crest and boss hold it from the front
+local CLASP_SHADE = 0.5  -- of the shadow that these throw on the dragon
 
 local Portrait = {
 	id = "portrait",
@@ -59,6 +60,23 @@ local function CreateArt()
 	-- Below the overlays of the level, the rest and the PvP badge, which are on the same level.
 	result.dress = front:CreateTexture(nil, "ARTWORK", nil, 1)
 	result.dress:Hide()
+	-- The crest at the top and the boss at the bottom belong to the ring, but lie over the dragon: the same picture
+	-- once more, and a mask that leaves only them (tools/art/sources/2.0/frames/meld.py).
+	local mask, gap = front:CreateMaskTexture(), front:CreateMaskTexture()
+	mask:SetAllPoints(result.ring)
+	gap:SetTexture(ns.Aura.MEDIA .. "BarsGap.tga", "CLAMP", "CLAMP")
+	gap:SetAllPoints(result.bars.frame)
+	result.claspMask = mask
+	result.claspShade = front:CreateTexture(nil, "ARTWORK", nil, 2)
+	result.claspShade:SetVertexColor(0, 0, 0)
+	result.claspShade:SetAlpha(CLASP_SHADE)
+	result.claspShade:SetPoint("TOPLEFT", result.ring, "TOPLEFT", 0.8, -1.6)
+	result.claspShade:SetPoint("BOTTOMRIGHT", result.ring, "BOTTOMRIGHT", 0.8, -1.6)
+	result.claspShade:AddMaskTexture(gap)
+	result.clasp = front:CreateTexture(nil, "ARTWORK", nil, 3)
+	result.clasp:SetAllPoints(result.ring)
+	result.clasp:AddMaskTexture(mask)
+	result.clasp:AddMaskTexture(gap)
 	return result
 end
 
@@ -111,6 +129,19 @@ local function Dress(found)
 	return true
 end
 
+-- Only the art of a specialization has a mask for it.
+local function Clasp()
+	local ring = dressed and db.ornament and theme.textures.minimapCrest and Skin.Texture(theme, "portraitRing") or nil
+	local file, found = (ring or ""):gsub("PortraitRing", "PortraitClasp")
+	local on = found == 1
+	art.clasp:SetShown(on)
+	art.claspShade:SetShown(on)
+	if not on then return end
+	art.claspMask:SetTexture(file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	art.claspShade:SetTexture(file)
+	art.clasp:SetTexture(ring)
+end
+
 -- Everything sits around the middle of the portrait, wider around a dragon.
 local function Size()
 	art:Resize(artScale * (dressed and (db.ornament and MELD_FIT or DRESSED_FIT) or dragon and UnitArt.DRAGON_FIT or 1))
@@ -121,6 +152,7 @@ local function UpdateDragon(force)
 	if found == dragon and not force then return end
 	dragon = found
 	dressed = Dress(found)
+	Clasp()
 	local emblem = found ~= nil and db.dragon and db.ornament and not dressed -- the decorations have their own
 	art.emblem:SetShown(emblem)
 	art.front:SetShown(emblem or dressed)

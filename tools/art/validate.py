@@ -161,6 +161,10 @@ def check(item):
             steps.append(reach(a, fit))
             if decode(ROOT / theme['textures']['portraitDress'][len(PREFIX):].replace('\\', '/').replace('.tga', f'{level}.tga')).shape[:2] != (256, 256):
                 err.append(f'portraitDress{level}: wrong size')
+        for level in ('', 1, 20, 40):  # the mask for what lies in front of the dragon: clear at its edge, it would smear there
+            e = decode(ROOT / theme['textures']['portraitRing'][len(PREFIX):].replace('\\', '/').replace('PortraitRing.tga', f'PortraitClasp{level}.tga'))[..., 3]
+            if e.shape != (256, 256) or max(v.max() for v in (e[0], e[-1], e[:, 0], e[:, -1])) > 0 or not .004 < (e > .5).mean() < .2:
+                err.append(f'portraitClasp{level}: wrong size, not closed or empty')
         if not all(a > b for a, b in zip(steps, steps[1:])):
             err.append('the ring around the portrait does not grow: ' + ', '.join(f'{v:.0f}' for v in steps))
     # Decorations of the player's dragon: the face, the name and the bars stay clear.
@@ -405,6 +409,10 @@ def main():
     have -= young
     if len(young) != 27 * 6:
         bad.append(f'{len(young)} pictures for growing art')
+    clasps = {p for p in have if re.search(r'/PortraitClasp(1|20|40)?\.tga$', p)}  # Skins/Portrait.lua puts these names together
+    have -= clasps
+    if len(clasps) != 27 * 4:
+        bad.append(f'{len(clasps)} masks for the dragon')
     if alive != set(re.findall(r'(?:lids|picture) = "Interface/AddOns/PythonUI/([^"]+)"', code)) or len(alive) != 26:
         bad.append('wrong files for eyes and movement')
     for name in alive:

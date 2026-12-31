@@ -7,11 +7,12 @@ object.__index = object
 local function new(parent)
     return setmetatable({parent=parent, shown=true, level=1, scale=1, w=200, h=100, points={}, scripts={}, textures={}}, object)
 end
-for name in ([[EnableMouse SetAllPoints SetBlendMode SetLooping SetSmoothing SetFromAlpha SetToAlpha SetDuration
+for name in ([[EnableMouse SetBlendMode SetLooping SetSmoothing SetFromAlpha SetToAlpha SetDuration
     SetOrigin SetDegrees SetVertexColor SetDesaturated SetTextureSliceMargins SetTextureSliceMode SetGradient SetAlpha SetAtlas]]):gmatch("%S+") do
     object[name] = function() end
 end
-function object:CreateTexture() local t = new(self); self.textures[#self.textures+1] = t; return t end
+function object:CreateTexture(_, _, _, sub) local t = new(self); t.sub = sub; self.textures[#self.textures+1] = t; return t end
+function object:SetAllPoints(to) self.all = to end
 function object:CreateAnimationGroup() local g = new(self); self.groups = self.groups or {}; table.insert(self.groups, g); return g end
 function object:RegisterEvent(event) self.events = self.events or {}; self.events[event] = true end
 function object:RegisterUnitEvent(event, unit) self.events = self.events or {}; self.events[event] = unit end
@@ -226,8 +227,8 @@ local function look()
         end
     end
     local ring
-    for _, t in ipairs(own.textures) do if t.path == "portraitRing" then ring = t end end
-    assert(ring.shown == db.ornament and near(ring.w, 136 * (outline > 0 and 1.27 or dress and (db.ornament and 1.17 or 1.06) or ring.w / 136)))
+    for _, t in ipairs(own.textures) do if t.path == theme.textures.portraitRing then ring = t end end
+    assert(ring.shown == db.ornament and near(ring.w, 136 * (outline > 0 and 1.27 or dress and (db.ornament and 1.12 or 1.06) or ring.w / 136)))
     -- The light: round and behind the ring, or in the shape of a decorated dragon.
     local light
     for _, t in ipairs(own.textures) do if t.path and t.groups and #t.groups > 0 and (t.path:find("Halo") or t.path:find("DragonGlow")) then assert(not light) light = t end end
@@ -298,6 +299,31 @@ parts.portrait:ApplyTheme(theme)
 assert(look()) -- the light has the shape of the dragon
 db.ornament = true
 parts.portrait:ApplyTheme(theme)
+-- The crest and the boss of a specialization's frame lie over the dragon: its ring once more, in front, and a shadow.
+local function clasp()
+    look()
+    local ring, shade
+    for _, f in ipairs(frames) do
+        if f:IsVisible() and f.level == container.level + 1 then
+            for _, t in ipairs(f.textures) do
+                if t.shown and t.path == "M/PortraitRing20.tga" then ring = t end
+                if t.shown and t.path == "M/PortraitClasp20.tga" then shade = t end
+            end
+        end
+    end
+    assert((ring == nil) == (shade == nil))
+    return ring, shade
+end
+assert(not clasp())
+theme.textures.portraitRing, theme.textures.minimapCrest = "M/PortraitRing20.tga", "crest"
+parts.portrait:ApplyTheme(theme)
+local over, under = clasp()
+assert(over.all.path == over.path and over.all ~= over and over.masked == 2 and over.sub > under.sub and under.masked == 1)
+db.ornament = false parts.portrait:ApplyTheme(theme) assert(not clasp())
+db.ornament = true parts.portrait:ApplyTheme(theme) assert(clasp())
+red.shown = false assert(not clasp()) red.shown = true assert(clasp())
+theme.textures.minimapCrest = nil parts.portrait:ApplyTheme(theme) assert(not clasp()) -- a look without a specialization
+theme.textures.portraitRing = "portraitRing" parts.portrait:ApplyTheme(theme)
 assert(look())
 db.dress = false
 parts.portrait:ApplyTheme(theme)

@@ -12,12 +12,13 @@ local Skin, Aura, data = ns.Skin, ns.Aura, ns.QuestData
 local guide = {
 	id = "questGuide",
 	title = "Quest Guide",
-	defaults = { enabled = true, scale = 1, ways = true, trail = true, numbers = true, distance = true, look = true, hide = false, chosen = true },
+	defaults = { enabled = true, scale = 1, ways = true, trail = true, numbers = true, distance = true, look = true, hide = false, chosen = true, body = true },
 	options = {
 		{ key = "ways", label = "Show the guide on the minimap", type = "toggle", tooltip = "The same as the button in the title of the quest tracker." },
 		{ key = "trail", label = "Trail to the nearest quest", type = "toggle", tooltip = "Click a quest in the tracker to be led to that one." },
 		{ key = "numbers", label = "Numbers 1, 2, 3 for the nearest quests", type = "toggle" },
 		{ key = "distance", label = "Distance on the map", type = "toggle" },
+		{ key = "body", label = "Way to my body", type = "toggle", tooltip = "As a ghost: a skull, the trail and the distance to your body, even while the guide is off. Your quests are back when you live again." },
 		{ key = "look", label = "Quest areas in the look of my spec", type = "toggle", tooltip = "The areas where your nearest quests take place, in the color of your specialization instead of blue. To see the blue ones again, turn this off and type /reload." },
 		{ key = "hide", label = "Hide the quest areas of the game", type = "toggle", tooltip = "The blue areas where a quest takes place. To see them again, turn this off and type /reload." },
 		{ key = "chosen", label = "No white area for a chosen quest", type = "toggle",
@@ -33,6 +34,7 @@ local SPARE = 24                         -- it ends this far before a place on t
 local NUMBER, SIZE = 81, 32              -- numbers: way from the middle, size of the picture
 local EDGE = 76                          -- a place within this radius is on the map
 local TEXT, BESIDE = 60, 22              -- the distance: along the way and beside it
+local SKULL = 12                         -- in the place of the number
 local PIN = 13                           -- how high a number stands over its place
 local CREST, CREST_WIDE = 13, math.rad(28) -- room for the emblem at the top of the ring
 local APART = math.rad(13)               -- between two numbers
@@ -65,6 +67,9 @@ local function Create()
 		text:SetText(i)
 		root.numbers[i] = { disc = disc, text = text }
 	end
+	root.skull = Skin.Sign(root:CreateTexture(nil, "OVERLAY"), "skull")
+	root.skull:SetPoint("CENTER", root.numbers[1].disc, "CENTER", 0, 0)
+	root.skull:Hide()
 	root.distance = root:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 end
 
@@ -93,6 +98,7 @@ local function Clear()
 		number.disc:Hide()
 		number.text:Hide()
 	end
+	root.skull:Hide()
 	root.distance:Hide()
 end
 
@@ -113,7 +119,11 @@ local function Number(i, x, y, turn, s)
 	number.disc:SetSize(SIZE * s, SIZE * s)
 	number.disc:SetRotation(turn)
 	number.disc:Show()
-	number.text:Show()
+	number.text:SetShown(not data.body)
+	if data.body then
+		root.skull:SetSize(SKULL * s, SKULL * s)
+		root.skull:Show()
+	end
 end
 
 function guide:Draw()
@@ -137,6 +147,7 @@ function guide:Draw()
 	local k = width / 2 / RADIUS -- places
 	local s = k * scale          -- sizes
 	Clear()
+	local all = data.body ~= nil -- the way to the body is shown as a whole
 	for i, quest in ipairs(near) do
 		local up, right = quest.spot.north - north, west - quest.spot.west
 		local yards = math.sqrt(up * up + right * right)
@@ -145,7 +156,7 @@ function guide:Draw()
 		local inside = reach <= EDGE
 		order[i] = angle
 		if i == 1 and not quest.inside then
-			if db.trail then
+			if db.trail or all then
 				local ends = inside and reach - SPARE or TO
 				for n, texture in ipairs(root.trail) do
 					local r = FROM + (n - 1) * EACH
@@ -159,8 +170,12 @@ function guide:Draw()
 				end
 			end
 			local x, y = math.sin(angle) * reach * k, math.cos(angle) * reach * k
-			if db.distance then
-				root.distance:SetText(data:Yards(yards))
+			if db.distance or all then
+				local far = data:Yards(yards)
+				if root.far ~= far then -- it changes far less often than the picture
+					root.far = far
+					root.distance:SetText(far)
+				end
 				if inside then
 					Put(root.distance, x, y + (y > 0 and -1 or 1) * 24 * k) -- towards the middle: there is always room
 				else
@@ -169,7 +184,7 @@ function guide:Draw()
 				root.distance:Show()
 			end
 		end
-		if db.numbers then
+		if db.numbers or all then
 			if inside then
 				Number(i, math.sin(angle) * reach * k, math.cos(angle) * reach * k + PIN * s, math.pi, s)
 			else
@@ -405,20 +420,31 @@ local function State(quest)
 	return text
 end
 
-local function Nearer(a, b) return a.distance < b.distance end
+-- The one that the player has clicked comes first, wherever it is.
+local function Nearer(a, b)
+	if (a.id == data.focus) ~= (b.id == data.focus) then return a.id == data.focus end
+	return (a.distance or FAR) < (b.distance or FAR)
+end
 
 -- Which quests have an area on the map, and which of them the game is asked about next
+local forMap = false                     -- the world map shows the area of the quest that the player has clicked
+local nextLook = 0                       -- between two looks at what is still to do
+local IDLE = 0.25
 local function Want()
 	local list, logged = {}, {}
+	local looks = Looks()
 	for _, quest in ipairs(data.list) do
 		if quest.kind == "quest" then logged[quest.id] = true end
-		if quest.kind == "quest" and quest.distance and quest.distance < FAR and quest.game and quest.game.map then list[#list + 1] = quest end
+		if quest.kind == "quest" and quest.game and quest.game.map
+			and (quest.id == data.focus or looks and quest.distance and quest.distance < FAR) then list[#list + 1] = quest end
 	end
 	table.sort(list, Nearer)
 	for i = #list, MOST + 1, -1 do list[i] = nil end
+	local same = #list == #wanted
+	for i, quest in ipairs(list) do same = same and wanted[i].id == quest.id end
 	wanted = list
 	for id in pairs(areas) do if not logged[id] then areas[id] = nil end end
-	drawn.north = nil
+	if not same then drawn.north, nextLook = nil, 0 end -- otherwise the picture is still right
 end
 
 local function NextTrace()
@@ -443,7 +469,9 @@ end
 
 local function TraceStep()
 	if not tracer then
-		if asker == false then return end
+		local now = GetTime()
+		if asker == false or now < nextLook then return end
+		nextLook = now + IDLE
 		local quest, area = NextTrace()
 		if not quest or not Asker() then return end
 		tracer = { area = area, run = coroutine.create(Trace), id = quest.id, map = quest.game.map, spot = quest.game }
@@ -451,7 +479,8 @@ local function TraceStep()
 	local ok, loops = coroutine.resume(tracer.run, tracer.id, tracer.map, tracer.spot)
 	if ok and coroutine.status(tracer.run) ~= "dead" then return end
 	local area = tracer.area
-	tracer = nil
+	local world = tracer.spot.world
+	tracer, nextLook = nil, 0
 	pcall(asker.DrawNone, asker)
 	asker:Hide()
 	if not ok then
@@ -459,6 +488,7 @@ local function TraceStep()
 		error(loops, 0)
 	end
 	if loops then
+		loops.world = world
 		area.loops, area.tries = loops, TRIES
 		if not drawn.found then
 			drawn.found = true
@@ -633,14 +663,32 @@ local function RefreshAreas()
 	return true
 end
 
+-- The outline of an area for the world map, with the continent in loops.world. nil: not known yet, or it has none
+function guide:Loops(id) return areas[id] and areas[id].loops or nil end
+
+local pump -- finds outlines while the minimap itself shows none of them
+local function Pump(on)
+	if not pump then
+		if not on then return end
+		pump = CreateFrame("Frame")
+		if not pump.CreateLine then asker = false end
+		pump:SetScript("OnUpdate", function() ns:Try("questGuide.trace", TraceStep) end)
+	end
+	pump:SetShown(on)
+end
+
 local function Refresh()
 	ns:RunOutOfCombat("questGuide.area", HideArea)
 	data.free = enabled and db.chosen or nil
 	if not Minimap or not theme then return end
 	local on = enabled and db.ways and (db.trail or db.numbers or db.distance)
 	local zones = RefreshAreas()
-	if not root and not on then
-		data:Watch("guide", zones and Want or data.free and function() end or nil)
+	Pump(forMap and not zones)
+	local areasToo = zones or forMap
+	local body = enabled and db.body or false
+	data.wantsBody = body or nil
+	if not root and not on and not body then
+		data:Watch("guide", areasToo and Want or data.free and function() end or nil)
 		return
 	end
 	if not root then
@@ -649,12 +697,20 @@ local function Refresh()
 	end
 	last.north = nil
 	Paint()
-	data:Watch("guide", (on or zones or data.free) and function()
+	data:Watch("guide", (on or body or areasToo or data.free) and function()
 		last.north = nil
-		if zones then Want() end
-		root:SetShown(on and data.near[1] ~= nil and data.position ~= nil)
+		if areasToo then Want() end
+		root:SetShown((on or body and data.body ~= nil) and data.near[1] ~= nil and data.position ~= nil)
 	end or nil)
-	if not on then root:Hide() end
+	if not on and not (body and data.body) then root:Hide() end
+end
+
+-- The world map wants to show the area of the clicked quest, or no longer.
+function guide:ForMap(on)
+	on = on and true or false
+	if forMap == on then return end
+	forMap = on
+	if theme then Refresh() end
 end
 
 function guide:OnInitialize(saved) db = saved end

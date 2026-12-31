@@ -10,7 +10,7 @@ local L, data = ns.L, ns.QuestData
 local tracker = {
     id = "questTracker", title = "Quest Tracker",
     defaults = { enabled = true, scale = 1, locked = false, minimized = false, order = "tracked", most = 8, wide = 290, text = 1.2,
-        distance = true, items = true, battle = true, smoke = true, motion = true },
+        distance = true, items = true, party = true, battle = true, smoke = true, motion = true },
     options = {
         { type = "toggle", key = "locked", label = L.locked },
         { type = "select", key = "order", label = "Which quests", tooltip = "Followed: what you have ticked in your quest log or in Questie.", choices = {
@@ -21,6 +21,7 @@ local tracker = {
         { type = "slider", key = "text", label = "Text size", min = 0.8, max = 2, step = 0.05, percent = true, tooltip = "The rows grow with the text. Size changes the whole window." },
         { type = "toggle", key = "distance", label = "Distance in yards" },
         { type = "toggle", key = "items", label = "Buttons for quest items", tooltip = "They stand beside the window. New ones appear after a fight." },
+        { type = "toggle", key = "party", label = "Who in my party has the quest", tooltip = "Their names in the colors of their classes, with their progress as far as the game tells it." },
         { type = "toggle", key = "battle", label = "Hide in battlegrounds" },
         { type = "toggle", key = "smoke", label = "Smoke around the window" },
         { type = "toggle", key = "motion", label = "Moving smoke" },
@@ -246,6 +247,74 @@ function tracker:Line(info, color)
     return part
 end
 
+---------------------------------------------------------------------------
+-- The party: who has the same quest and how far they are
+---------------------------------------------------------------------------
+
+local PLAYER, OBJECTIVE = 18, 8              -- kinds of lines in what the game tells about a quest of the party
+local known = {}                             -- quest -> text, or false. Asked again after news
+
+local function ask(fn, ...)
+    if type(fn) ~= "function" then return end
+    local ok, value = pcall(fn, ...)
+    if ok and ns:Readable(value) then return value end
+end
+
+local function mates()
+    local list, found = {}, {}
+    if ask(IsInRaid) then return list, found end
+    for i = 1, 4 do
+        local unit = "party" .. i
+        local name = ask(UnitExists, unit) and ask(UnitName, unit)
+        if type(name) == "string" and name ~= "" then
+            local ok, _, class = pcall(UnitClass, unit)
+            local color = ok and ns:Readable(class) and class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+            list[#list + 1] = { name = name, unit = unit, color = color and color.colorStr }
+            found[name] = list[#list]
+        end
+    end
+    return list, found
+end
+
+-- "Kobold: 3/8", "3/8 Kobold" or "- Kobold"; a finished part may stand there without a number.
+local function count(who, text)
+    local have, need = text:match("(%d+)%s*/%s*(%d+)")
+    have, need = tonumber(have), tonumber(need)
+    if have and need and need > 0 then
+        who.have, who.need = (who.have or 0) + math.min(have, need), (who.need or 0) + need
+    end
+end
+
+function tracker:Mates(id)
+    if known[id] ~= nil then return known[id] end
+    known[id] = false
+    local list, found = mates()
+    if #list == 0 then return false end
+    local told = ask(C_TooltipInfo and C_TooltipInfo.GetQuestPartyProgress, id, true, true)
+    local who
+    for _, line in ipairs(type(told) == "table" and type(told.lines) == "table" and told.lines or {}) do
+        local text = line.leftText
+        if ns:Readable(line.type) and ns:Readable(text) and type(text) == "string" then
+            if line.type == PLAYER then
+                local plain = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                who = found[plain:match("^%s*(.-)%s*$")] or found[plain:match("^%s*([^%-]+)") or ""]
+                if who then who.has = true end
+            elseif line.type == OBJECTIVE and who then
+                count(who, text)
+            end
+        end
+    end
+    local parts = {}
+    for _, one in ipairs(list) do
+        if one.has or ask(C_QuestLog.IsUnitOnQuest, one.unit, id) then
+            local name = one.color and "|c" .. one.color .. one.name .. "|r" or one.name
+            parts[#parts + 1] = one.need and name .. " " .. (one.have >= one.need and L.questsPartyDone or one.have .. "/" .. one.need) or name
+        end
+    end
+    known[id] = #parts > 0 and L.questsParty:format(table.concat(parts, ", ")) or false
+    return known[id]
+end
+
 function tracker:Quest(quest)
     local part = take("quest", newQuest, "Button")
     put(part.frame, 0, self.at, self.content, QUEST * ts)
@@ -270,6 +339,8 @@ function tracker:Quest(quest)
     else
         for _, info in ipairs(quest.objectives) do self:Line(info) end
     end
+    local with = quest.with or db.party and quest.kind == "quest" and not example and self:Mates(quest.id)
+    if with then self:Line({ text = with }, GRAY) end
     self.at = self.at + GAP * ts
 end
 
@@ -697,7 +768,7 @@ local function sample()
     return {
         { kind = "quest", id = 1, title = "The Legend of Stalvan", level = 24, zone = "Duskwood", done = true, number = 1, distance = 240, objectives = {}, spot = { name = "Clerk Daltry" } },
         { kind = "quest", id = 2, title = "Worgen in the Woods", level = 26, zone = "Duskwood", number = 2, distance = 385,
-            objectives = { { text = "Nightbane Worgen", have = 7, need = 10 } } },
+            objectives = { { text = "Nightbane Worgen", have = 7, need = 10 } }, with = db.party and L.questsParty:format("|cffc69b6dToren|r 4/10, |cfffff468Mira|r " .. L.questsPartyDone) or nil },
         { kind = "quest", id = 3, title = "Digging Through the Ooze", level = 25, zone = "Wetlands", number = 3, distance = 2100, objectives = { { text = "Sida's Bag" } } },
         { kind = "quest", id = 4, title = "Ormer's Revenge", level = 27, zone = "Wetlands", distance = 2350,
             objectives = { { text = "Mottled Raptor", have = 6, need = 10 }, { text = "Mottled Screecher", have = 10, need = 10, finished = true } } },
@@ -719,8 +790,30 @@ tracker.actions = {
 -- Component
 ---------------------------------------------------------------------------
 
+local party
+local function partyNews(_, event, unit)
+    if event == "UNIT_QUEST_LOG_CHANGED" and (not ns:Readable(unit) or unit == "player") then return end
+    data:Soon() -- it may be a lot of news at once
+end
+
+local PARTY_EVENTS = { "UNIT_QUEST_LOG_CHANGED", "GROUP_ROSTER_UPDATE" }
+local function listen()
+    local on = enabled and db.party
+    if not party then
+        if not on then return end
+        party = CreateFrame("Frame")
+        party:SetScript("OnEvent", partyNews)
+    end
+    for _, event in ipairs(PARTY_EVENTS) do
+        if on then pcall(party.RegisterEvent, party, event) else party:UnregisterEvent(event) end
+    end
+end
+
 local function changed(new)
-    if new then return tracker:Draw() end
+    if new then
+        known = {}
+        return tracker:Draw()
+    end
     tracker:Others()
     if tracker.root and tracker:Wanted() and not db.minimized then tracker:Ways() end
 end
@@ -742,11 +835,14 @@ function tracker:SetEnabled(on)
     if not enabled then example = nil end
     data:SetOrder(db.order)
     data:Watch("tracker", enabled and changed or nil)
+    listen()
     self:Draw()
 end
 
 function tracker:ApplyTheme(now)
     theme = now
+    known = {}
+    listen()
     data:SetOrder(db.order)
     if self.root then self:Paint() end
     self:Draw()

@@ -45,6 +45,7 @@ local component = {
 		smoke = true,
 		motion = true,
 		fadeAddonButtons = true,
+		zoomBack = true,
 		force = false,
 	},
 	options = {
@@ -52,7 +53,8 @@ local component = {
 		{ key = "crown", label = "Large outer designs", type = "toggle" },
 		{ key = "smoke", label = "Smoke", type = "toggle" },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
-		{ key = "fadeAddonButtons", label = "Fade addon buttons", type = "toggle" },
+		{ key = "zoomBack", label = "Go back to my zoom by itself", type = "toggle", tooltip = "Turn the mouse wheel over the minimap to look closer or farther. After 15 seconds the map is back at the zoom it had before." },
+		{ key = "fadeAddonButtons", label = "Fade addon buttons", type = "toggle", tooltip = "Only while they are on the ring. In the Button Drawer they are always clear." },
 		{ key = "force", label = "Use even if another addon changes the minimap", type = "toggle" },
 	},
 }
@@ -66,6 +68,37 @@ local retries = 0
 local conflict -- nil: not checked yet, false: none
 local conflictReported = false
 local hooksInstalled = false
+
+-- For what hangs on the ring: the info plate and the button drawer
+ns.MinimapRing = { IsActive = function() return active end }
+
+-- The player turns the wheel, which presses these buttons, or presses one himself: the zoom from before comes back
+-- after a while. Inside of a building the game has another zoom of its own, that one is left alone.
+local ZOOM_BACK = 15
+local zoom = { turn = 0 }
+local function ZoomBack()
+	local from, last = zoom.from, zoom.last
+	zoom.from = nil
+	if not (enabled and db.zoomBack and from) or Minimap:GetZoom() ~= last then return end
+	Minimap:SetZoom(from)
+	if Minimap.GetZoomLevels then
+		Minimap.ZoomIn:SetEnabled(from ~= Minimap:GetZoomLevels() - 1)
+		Minimap.ZoomOut:SetEnabled(from ~= 0)
+	end
+end
+
+local function WatchZoom(button)
+	if not button then return end
+	button:HookScript("PreClick", function() zoom.before = Minimap:GetZoom() end)
+	button:HookScript("PostClick", function()
+		local now = Minimap:GetZoom()
+		if not (enabled and db.zoomBack) or Skin.IsSecret(now) or now == zoom.before then return end
+		if zoom.last ~= zoom.before then zoom.from = nil end -- in between somebody else has changed it
+		zoom.from, zoom.last, zoom.turn = zoom.from or zoom.before, now, zoom.turn + 1
+		local mine = zoom.turn
+		C_Timer.After(ZOOM_BACK, function() if mine == zoom.turn then ns:Try("minimap.zoom", ZoomBack) end end)
+	end)
+end
 
 -- What flows around the action bar flows around the map as well: one row behind the ring, one over it (Smoke.lua).
 -- Radius compared with the art: from the edge of the map to a little beyond the ring.
@@ -509,6 +542,8 @@ local function InstallHooks()
 			if active then HideHeaderHighlight(header) end
 		end)
 	end
+	WatchZoom(Minimap.ZoomIn)
+	WatchZoom(Minimap.ZoomOut)
 	if MiniMapMailIcon then hooksecurefunc(MiniMapMailIcon, "SetShown", UpdateMailRim) end
 end
 
@@ -565,6 +600,8 @@ local function Sync()
 		Deactivate()
 	end
 	if active then Layout() end
+	if ns.InfoPlate then ns.InfoPlate:Follow() end
+	if ns.Drawer then ns.Drawer:Follow() end
 end
 
 RequestLayout = Skin.Debounce(function()

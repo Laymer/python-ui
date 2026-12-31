@@ -11,10 +11,11 @@ local L, data = ns.L, ns.QuestData
 
 local world = {
     id = "worldMap", title = "World Map",
-    defaults = { enabled = true, scale = 1, route = true, whole = false, card = true, cardSize = 1, loot = true, folded = false, tidy = true,
+    defaults = { enabled = true, scale = 1, route = true, area = true, whole = false, card = true, cardSize = 1, loot = true, folded = false, tidy = true,
         levels = true, flights = true, dungeons = true, coords = true, fade = true, move = true, mapSize = 1, smoke = true, motion = true },
     options = {
         { type = "toggle", key = "route", label = "Level route on the map", tooltip = "Where to quest at your level and where to go next. The arrows point straight at the next stop, not along the roads." },
+        { type = "toggle", key = "area", label = "Area of the quest I click", tooltip = "It stays on the map in the color of your specialization, until you click another quest. The guide on the minimap leads you there." },
         { type = "toggle", key = "whole", label = "Show the whole route from level 1 to 60" },
         { type = "toggle", key = "card", label = "\"Your way\" beside the map", tooltip = "What to do in your zone, how to get to the next one, other zones and dungeons for your level." },
         { type = "slider", key = "cardSize", label = "Size of \"Your way\"", min = 0.7, max = 1.6, step = 0.05, percent = true },
@@ -134,6 +135,39 @@ local function highest(canvas, base)
     return top
 end
 
+-- The marks of quests on the map, the game's own and those of Questie: nothing of ours may cover them. Their places are
+-- kept as parts of the canvas, so that they are looked up only now and then while the map is moved.
+local QUESTS = { "QuestPinTemplate", "QuestOfferPinTemplate", "StorylineQuestPinTemplate", "QuestHubPinTemplate" }
+local QUESTIE = "HereBeDragonsPinsTemplateQuestie" -- one frame as large as the map, with all marks in it
+local PEOPLE = { available = true, complete = true } -- who has a quest or takes one back; Questie has hundreds of others
+local LARGE = 70                            -- more than this is no mark but an area
+local pins, pinsAt = {}, {}
+local function questMarks()
+    local now = GetTime()
+    if pinsAt.canvas == view.canvas and pinsAt.id == view.id and pinsAt.wide == view.wide and now - pinsAt.time < SCAN then return end
+    pinsAt.canvas, pinsAt.id, pinsAt.wide, pinsAt.time = view.canvas, view.id, view.wide, now
+    local found, sum = {}, 0
+    local function add(pin)
+        if #found >= 150 or not pin:IsVisible() then return end
+        local x, y, wide, high = box(pin)
+        if not x or wide > LARGE or high > LARGE then return end
+        local one = { (x + wide / 2 - view.left - view.x) / view.wide, (view.top - y + high / 2 - view.y) / view.high, wide / 2, high / 2 }
+        found[#found + 1] = one
+        sum = sum + math.floor(one[1] * 2000 + 0.5) + math.floor(one[2] * 2000 + 0.5) * 7 + math.floor(wide + 0.5) * 13
+    end
+    for _, template in ipairs(QUESTS) do
+        pcall(function() for pin in view.map:EnumeratePinsByTemplate(template) do add(pin) end end)
+    end
+    pcall(function()
+        for layer in view.map:EnumeratePinsByTemplate(QUESTIE) do
+            for _, icon in ipairs({ layer:GetChildren() }) do
+                if type(icon.data) == "table" and PEOPLE[icon.data.Type] then add(icon) end
+            end
+        end
+    end)
+    pins, view.pins = found, #found .. ":" .. sum
+end
+
 -- Where the map is now. nil: closed, or not a map for us
 function world:View()
     local map = WorldMapFrame
@@ -162,6 +196,9 @@ function world:View()
     view.map, view.scroll, view.canvas, view.api, view.id, view.strata, view.level = map, scroll, canvas, api, id, strata, math.min(level, 9400)
     view.left, view.top, view.width, view.height = left, top, width, height
     view.x, view.y, view.wide, view.high = x - left, top - y, wide, high
+    questMarks()
+    local quest, loops = self:AreaOf()
+    view.quest, view.loops, view.spot = quest and quest.id, loops, quest and not loops and quest.spot or nil
     -- Where the player stands matters only while he is led somewhere.
     local goal = data.goal
     view.goal, view.north, view.west, view.at = goal and goal.title or nil, nil, nil, nil
@@ -410,6 +447,28 @@ end
 
 local function on(x, y, room) return x > -room and y > -room and x < view.width + room and y < view.height + room end
 
+-- Does a mark of ours cover a quest?
+local function covers(x, y, half)
+    for _, one in ipairs(pins) do
+        if math.abs(view.x + one[1] * view.wide - x) < half + one[3] and math.abs(view.y + one[2] * view.high - y) < half + one[4] then return true end
+    end
+    return false
+end
+
+-- The nearest place beside the quests. In the middle of very many: where it belongs, but smaller
+local ASIDE, FAR_ASIDE = 9, 150             -- pixels between two tries, and as far as it goes
+local function aside(x, y, size)
+    if not covers(x, y, size / 2 + 2) then return x, y, size end
+    for away = ASIDE, FAR_ASIDE, ASIDE do
+        for turn = 0, 15 do
+            local angle = turn * math.pi / 8
+            local px, py = x + math.sin(angle) * away, y + math.cos(angle) * away
+            if on(px, py, -size / 2) and not covers(px, py, size / 2 + 2) then return px, py, size end
+        end
+    end
+    return x, y, size * 0.6
+end
+
 -- A bow from one stop to the next one. now: arrows, otherwise dots
 local function way(x1, y1, x2, y2, now, r, g, b, alpha, from, to, bow)
     local s = db.scale
@@ -430,7 +489,7 @@ local function way(x1, y1, x2, y2, now, r, g, b, alpha, from, to, bow)
             while at <= passed + piece and at <= length - to do
                 local k = piece > 0 and math.max(0, at - passed) / piece or 0
                 local x, y = a[1] + dx * k, a[2] + dy * k
-                if on(x, y, 20) and used.mark < MOST then
+                if on(x, y, 20) and used.mark < MOST and not covers(x, y, 5) then
                     local mark = take("mark", function() return layer:CreateTexture(nil, "ARTWORK") end)
                     mark:SetTexture(now and ARROW or POINT)
                     mark:SetRotation(now and -math.atan2(dx, -dy) or 0)
@@ -541,7 +600,11 @@ function world:Route()
     for i, stop in ipairs(self.stops) do
         if i >= first and i <= final and stop.spot then
             local x, y = self:At(stop.spot)
-            if x then shown[i] = { stop = stop, x = x, y = y, size = SIZES[stop.state] * s } end
+            if x then
+                local size = SIZES[stop.state] * s
+                if on(x, y, 0) then x, y, size = aside(x, y, size) end
+                shown[i] = { stop = stop, x = x, y = y, size = size }
+            end
         end
     end
     for i in ipairs(self.stops) do
@@ -673,13 +736,18 @@ function world:Draw()
     layer:SetFrameLevel(view.level)
     for kind in pairs(pools) do used[kind] = 0 end
     taken = {}
+    for i, one in ipairs(pins) do
+        local x, y = view.x + one[1] * view.wide, view.y + one[2] * view.high
+        taken[i] = { x - one[3], y - one[4], x + one[3], y + one[4] }
+    end
+    self:DrawArea(view)
     if data.goal then self:Goal() end
     if db.route and self:Level() < 60 then self:Route() end
     self:Extras()
     for kind, pool in pairs(pools) do for i = used[kind] + 1, #pool do pool[i]:Hide() end end
 end
 
-local WATCHED = { "id", "api", "strata", "level", "left", "top", "width", "height", "x", "y", "wide", "high", "goal", "north", "west", "at" }
+local WATCHED = { "id", "api", "strata", "level", "left", "top", "width", "height", "x", "y", "wide", "high", "goal", "north", "west", "at", "quest", "loops", "spot", "pins" }
 
 function world:Look()
     local shown = enabled and theme and self:View()
@@ -781,6 +849,7 @@ function world:Refresh()
     self.stops, last.id = nil, nil
     self:Stops()
     if self.card then self.card:Refresh(theme, enabled) end
+    if ns.QuestGuide and ns.QuestGuide.ForMap then ns.QuestGuide:ForMap(enabled and db.area) end
 end
 
 local function onEvent(_, event)

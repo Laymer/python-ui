@@ -362,6 +362,74 @@ Loot.Upgrades = upgrades
 assert(#said == 0, said[1])
 
 ns.Components:Set("worldMap", "enabled", false) c:flush()
+---------------------------------------------------------------------------
+-- Marks of quests in the town: the stop, its name and the arrows make room for them
+---------------------------------------------------------------------------
+do
+    map.shown, map.id, OpenMapAPI, W.dungeon = true, 1415, nil, nil
+    canvas.box = { -2650, 4090, 7200, 4800 }
+    for key, value in pairs({ enabled = true, route = true }) do ns.Components:Set("worldMap", key, value) end c:flush() W:Refresh() look()
+    local stop = stops()["Westfall"] local x, y = stop.point[4], stop.point[5] assert(x > 0 and x < 900 and y < 0)
+    local size, count = stop.w, #shown("MapPlate.tga")
+    local quests = {}
+    local function mark(px, py) local f = frames(canvas, 50) f.box = { 110 + px - 16, 750 + py + 16, 32, 32 } f.GetLeft = function() return f.box[1] end f.GetTop = function() return f.box[2] end f.GetWidth = function() return 32 end f.GetHeight = f.GetWidth quests[#quests + 1] = f end
+    map.EnumeratePinsByTemplate = function(_, name) local i = 0 return function() i = i + 1 return name == "QuestPinTemplate" and quests[i] or nil end end
+    look() assert(stops()["Westfall"].point[4] == x)
+    mark(x, y) mark(x - 34, y) mark(x + 20, y - 40)
+    look() stop = stops()["Westfall"]
+    assert(stop.w == size and (stop.point[4] ~= x or stop.point[5] ~= y) and math.abs(stop.point[4] - x) < 120 and math.abs(stop.point[5] - y) < 120)
+    local function clear(f) for _, q in ipairs(quests) do
+        local qx, qy = q.box[1] + 16 - 110, q.box[2] - 16 - 750
+        if math.abs(f.point[4] - qx) < f.w / 2 + 16 and math.abs(f.point[5] - qy) < (f.h or f.w) / 2 + 16 then return false end end return true end
+    assert(clear(stop)) for _, f in ipairs(shown("QuestChevron.tga")) do local w, h = f.w, f.h f.w, f.h = 10, 10 assert(clear(f)) f.w, f.h = w, h end
+    local named for _, f in ipairs(shown("MapPlate.tga")) do if f.parent.name and f.parent.name.text == "Westfall" then named = f.parent end end
+    assert(not named or clear(named))
+    -- Far too many: smaller, in its place. Gone again: back
+    for i = -6, 6 do for k = -6, 6 do mark(x + i * 30, y + k * 30) end end look() stop = stops()["Westfall"] assert(stop.point[4] == x and stop.w < size * .7)
+    quests = {} look() assert(stops()["Westfall"].point[4] == x and stops()["Westfall"].w == size)
+    -- Questie: one frame as large as the map with the marks in it. Only those of people count.
+    mark(x, y) local icon, large = quests[1], frames(canvas, 50) large.box = canvas.box
+    large.GetChildren = function() return icon end
+    map.EnumeratePinsByTemplate = function(_, name) local i = 0 return function() i = i + 1 return i == 1 and name == "HereBeDragonsPinsTemplateQuestie" and large or nil end end
+    icon.data = {Type="monster"} look() assert(stops()["Westfall"].point[4] == x)
+    icon.data = {Type="complete"} look() stop = stops()["Westfall"] assert(clear(stop) and stop.w == size)
+    map.EnumeratePinsByTemplate = nil look()
+end
+---------------------------------------------------------------------------
+-- The quest that the player has clicked keeps its area
+---------------------------------------------------------------------------
+do
+    map.shown, map.id, OpenMapAPI, W.dungeon = true, 1429, nil, nil
+    canvas.box = { 110, 750, 900, 600 }
+    for key, value in pairs({ enabled = true, area = true, route = false }) do ns.Components:Set("worldMap", key, value) end c:flush()
+    local wants, loops
+    ns.QuestGuide = { ForMap = function(_, on) wants = on end, Loops = function(_, id) return id == 7 and loops or nil end, IsOn = function() return true end }
+    W:Refresh() assert(wants == true)
+    look() assert(not W.area)
+    local kept = data.list
+    data.list, data.focus = { { kind = "quest", id = 7, title = "Kobolds", game = { north = -9000, west = 0, world = 0 }, spot = { north = -9000, west = 0, world = 0 }, objectives = {} } }, 7
+    look() local area = W.area assert(area and area.mark.shown ~= false and area.stripes == 0) -- not known yet: four corners
+    local plain = CreateFrame
+    area.CreateLine = function(self) local l = child(self) l.SetStartPoint = function(_, _, _, x, y) l.x1, l.y1 = x, y end l.SetEndPoint = function(_, _, _, x, y) l.x2, l.y2 = x, y end l.SetThickness = function() end l.SetColorTexture = function() end return l end
+    base.SetColorTexture = base.SetColorTexture or function() end
+    -- A square of 300 yards: 1535 to -1935 are 900 wide, -7939 to -10254 are 600 high
+    loops = { { { -8800, 200 }, { -8800, -100 }, { -9100, -100 }, { -9100, 200 } }, world = 0 }
+    look() assert(area.mark.shown == false and area.strokes == 4 and area.stripes > 30)
+    local left, right = (1535 - 200) / 3470 * 900, (1535 + 100) / 3470 * 900
+    for i = 1, area.stripes do local t = area.ground[i] assert(math.abs(t.point[4] - left) < .1 and math.abs(t.w - (right - left)) < .1 and t.point[5] < -(8800 - 7939) / 2315 * 600 + 3 and t.point[5] > -(9100 - 7939) / 2315 * 600 - 3) end
+    local first = area.lines[1][2] assert(first.shown ~= false and first.y1 < 0)
+    -- Nothing moves: nothing is drawn. Closer: larger, and only what is on the map.
+    local count, draws = area.stripes, 0 local draw = W.DrawArea W.DrawArea = function(...) draws = draws + 1 return draw(...) end
+    look() look() assert(draws == 0) canvas.box = { 110 - 3000, 750 + 2000, 9000, 6000 } look() assert(draws == 1)
+    for i = 1, area.stripes do local t = area.ground[i] assert(t.point[4] >= 0 and t.point[4] + t.w <= 900.01 and t.point[5] <= 0 and t.point[5] >= -600.01) end
+    canvas.box = { 110, 750, 900, 600 } look() assert(area.stripes == count)
+    map.EnumeratePinsByTemplate = function(_, name) assert(name == "QuestBlobPinTemplate") local done return function() if not done then done = true return frames(canvas, 40) end end end
+    canvas.box[1] = 111 look() assert(area.level == 40 and W.layer.level > 40) map.EnumeratePinsByTemplate, canvas.box[1] = nil, 110
+    data.focus = nil look() assert(area.stripes == 0 and area.strokes == 0 and first.shown == false and area.mark.shown == false)
+    data.focus = 7 look() assert(area.stripes == count) ns.Components:Set("worldMap", "area", false) c:flush() look() assert(wants == false and area.stripes == 0)
+    ns.Components:Set("worldMap", "area", true) ns.Components:Set("worldMap", "enabled", false) c:flush() assert(wants == false)
+    data.list, data.focus, W.DrawArea = kept, nil, draw ns.QuestGuide = nil
+end
 data.goal = nil
 for name in pairs(_G) do if globals[name] == nil then _G[name] = nil end end
 for name, value in pairs(globals) do _G[name] = value end

@@ -60,6 +60,22 @@ def shared():
     ImageDraw.Draw(m).rounded_rectangle([4, 4, 251, 251], 56, fill=255)
     a = np.asarray(m.resize((64, 64), Image.BOX), np.float32) / 255
     out['MapPlate'] = np.dstack([np.ones((64, 64, 3)), a])
+    # Four small signs: shield, bag, skull, arrow
+    def sign(x, y, layers):
+        k, x, y = 64 / 16, x * 64 + 32, y * 64 + 32
+        return [([(x + a * k, y + b * k) for a, b in p], light, edge * k) for p, light, edge in layers]
+    oval = lambda x, y, r: circle(x, y, r)
+    shield = [(-4.8, -5), (0, -6.6), (4.8, -5), (4.5, .8), (2.6, 4), (0, 6.2), (-2.6, 4), (-4.5, .8)]
+    sack = [(-5.2, -2), (-4.2, -3), (4.2, -3), (5.2, -2), (5.6, 4.6), (4.6, 5.8), (-4.6, 5.8), (-5.6, 4.6)]
+    strap = [(-3.3, -2.6), (-3.3, -4.6), (-2, -6.4), (2, -6.4), (3.3, -4.6), (3.3, -2.6), (1.7, -2.6), (1.7, -4), (1, -4.8), (-1, -4.8), (-1.7, -4), (-1.7, -2.6)]
+    jaw = [(-3, 1), (3, 1), (2.7, 6), (-2.7, 6)]
+    up = [(0, -6.6), (6, -.2), (2.5, -.2), (2.5, 5.8), (-2.5, 5.8), (-2.5, -.2), (-6, -.2)]
+    slit = lambda x: [(x - .35, 3.6), (x + .35, 3.6), (x + .35, 6), (x - .35, 6)]
+    out['MapSigns'] = picture(128, 128,
+        sign(0, 0, [(shield, .04, .9), (shield, 1, 0)])
+        + sign(1, 0, [(strap, .04, .8), (sack, .04, .9), (strap, 1, 0), (sack, 1, 0), ([(-5.2, .2), (5.2, .2), (5.2, .9), (-5.2, .9)], .3, 0)])
+        + sign(0, 1, [(oval(0, -1.2, 5.4), .04, .9), (jaw, .04, .9), (oval(0, -1.2, 5.4), 1, 0), (jaw, 1, 0), (oval(-2.2, -.9, 1.5), .05, 0), (oval(2.2, -.9, 1.5), .05, 0), (slit(-1), .1, 0), (slit(1), .1, 0)])
+        + sign(1, 1, [(up, .04, 1), (up, 1, 0)]))
     # A bar with round ends, lit from above
     y, x = np.mgrid[0:32, 0:128] + .5
     r = np.hypot(np.maximum(np.maximum(16 - x, x - 112), 0), y - 16)

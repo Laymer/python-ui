@@ -300,7 +300,7 @@ end end
 C_Minimap = { GetViewRadius = function() return 150 end }
 local facing = nil
 GetCVarBool = function() return facing ~= nil end GetPlayerFacing = function() return facing end
-ns.Skin = { IsSecret = function(v) return issecretvalue(v) end, Color = function() return 1, .5, .2 end, Clamp = function(v) return v end }
+ns.Skin = { IsSecret = function(v) return issecretvalue(v) end, Color = function() return 1, .5, .2 end, Clamp = function(v) return v end, Sign = function(t, name) t.sign = name return t end }
 ns.Aura = { MEDIA = "M/" }
 local part
 local register = ns.Components.Register ns.Components.Register = function(_, p) part = p end
@@ -448,7 +448,46 @@ do
 end
 options.trail = false part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestChevron.tga") == 0 and #shown("QuestNumber.tga") == 3)
 options.numbers, options.distance = false, false part:ApplyTheme(ns.Neutral) assert(root.shown == false)
-options.numbers = true part:ApplyTheme(ns.Neutral) c:flush() assert(root.shown) part:SetEnabled(false) assert(root.shown == false)
+options.numbers = true part:ApplyTheme(ns.Neutral) c:flush() assert(root.shown)
+-- As a ghost: only the way to the body, whole, even while the guide is off. The zone may not know it, the continent does.
+do
+    local ghost, corpse = true, { [20] = { x = .5, y = .8 } }
+    UnitIsGhost = function() return ghost end
+    C_DeathInfo = { GetCorpseMapPosition = function(map) return corpse[map] end }
+    C_Map.GetMapInfo = function(map) return { parentMapID = map == 10 and 20 or 0 } end
+    local skull for _, f in ipairs(made) do if f.sign == "skull" and f.parent == root then skull = f end end
+    options.ways = false part:ApplyTheme(ns.Neutral) data:Look() part:Draw()
+    assert(data.body and #data.near == 1 and math.abs(data.body.distance - 300) < .01 and root.shown and skull.shown)
+    assert(#shown("QuestNumber.tga") == 1 and #shown("QuestChevron.tga") == 7 and visible(root.distance or says("300 yd")) and says("300 yd"))
+    c.place = "pvp" data:Look() assert(not data.body and root.shown == false) c.place = nil
+    corpse[20] = nil data:Look() assert(not data.body) corpse[10] = { x = c.secret, y = 0 } data:Look() assert(not data.body) corpse[10] = { x = .5, y = .8 } data:Look() assert(data.body)
+    options.body = false part:ApplyTheme(ns.Neutral) data:Look() assert(not data.body and root.shown == false) options.body = true
+    options.ways = true part:ApplyTheme(ns.Neutral) data:Look() part:Draw() assert(data.body and root.shown)
+    ghost = false data:Look() part:Draw() assert(not data.body and #data.near == 3 and not skull.shown and #shown("QuestNumber.tga") == 3)
+    UnitIsGhost, C_DeathInfo = nil, nil
+end
+part:SetEnabled(false) assert(root.shown == false)
+-- The quest that was clicked is always there, also one that is not followed.
+watched[103] = nil read() assert(not byID(103)) data:Focus(103) read() assert(byID(103) and byID(103).number == 1) data:Focus(103) read() assert(not byID(103))
+-- The party: names and progress in one line, only names when the game tells no more, and nothing in a raid.
+do
+    local units, on, told, raid = { party1 = { "Toren", "WARRIOR" }, party2 = { "Mira", "ROGUE" }, party3 = { "Ilse", "MAGE" } }, { party3 = true }, nil, false
+    UnitExists = function(u) return units[u] ~= nil end UnitName = function(u) return units[u][1] end UnitClass = function(u) return units[u][2], units[u][2] end
+    IsInRaid = function() return raid end RAID_CLASS_COLORS = { ROGUE = { colorStr = "fffff468" } }
+    C_QuestLog.IsUnitOnQuest = function(u, id) return id == 101 and on[u] or false end
+    local asks = 0
+    C_TooltipInfo = { GetQuestPartyProgress = function(id) asks = asks + 1 if id == 101 then return told end end }
+    local news for _, f in ipairs(made) do if f.watched and f.watched.GROUP_ROSTER_UPDATE then news = f end end
+    read() assert(says(L.questsParty:format("Ilse")))
+    told = { lines = { { type = 17, leftText = "Worgen" }, { type = 18, leftText = "|cffffffffToren|r" }, { type = 8, leftText = " - Nightbane Worgen: 3/10" }, { type = 8, leftText = "Boss slain: 1/1" },
+        { type = 18, leftText = "Mira-Realm" }, { type = 8, leftText = "10/10 Nightbane Worgen" }, { type = 18, leftText = "Stranger" }, { type = 8, leftText = "1/9 x" }, { type = c.secret, leftText = c.secret } } }
+    news.scripts.OnEvent(news, "UNIT_QUEST_LOG_CHANGED", "party1") c:flush()
+    assert(says("Toren 4/11, |cfffff468Mira|r " .. L.questsPartyDone .. ", Ilse"))
+    asks = 0 W:Draw() W:Draw() assert(asks == 0) -- asked again only after news
+    raid = true read() assert(not says("Toren")) raid = false read() assert(says("Toren"))
+    db.party = false W:ApplyTheme(ns.Neutral) assert(not says("Toren")) db.party = true
+    UnitExists, C_TooltipInfo, IsInRaid = nil, nil, nil W:ApplyTheme(ns.Neutral)
+end
 -- Both off: nothing listens any more.
 W:SetEnabled(false) assert(#data.list == 0) data:Soon() assert(c:flush() == 0)
 ---------------------------------------------------------------------------

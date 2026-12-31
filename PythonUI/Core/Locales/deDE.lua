@@ -1222,8 +1222,8 @@ ns.Words = {
     ["Always while I lead"] = "Immer, wenn ich anführe",
     ["Anywhere else, /pythonui leader shows it and hides it again."] = "Überall sonst blendet /pythonui leader sie ein und wieder aus.",
     ["You do not lead a group."] = "Ihr führt keine Gruppe an.",
-    ["The quest you follow is lit. When it is off the map, its sign waits at the edge. Your mouse over a sign tells what is to do."] = "Die Quest, der Ihr folgt, leuchtet. Liegt sie außerhalb der Karte, wartet ihr Zeichen am Rand. Die Maus über einem Zeichen verrät, was zu tun ist.",
+    ["The quest you follow is lit. When it is off the map, its sign waits at the edge. Your mouse over a sign tells what is to do, a click follows that quest."] = "Die Quest, der Ihr folgt, leuchtet. Liegt sie außerhalb der Karte, wartet ihr Zeichen am Rand. Die Maus über einem Zeichen verrät, was zu tun ist, ein Klick folgt dieser Quest.",
     ["What to do next for the quest you follow, and how far it is."] = "Was bei der verfolgten Quest als Nächstes zu tun ist und wie weit es ist.",
     ["Arrow with the distance"] = "Pfeil mit Entfernung",
-    ["At the edge of the minimap. It always points to the quest you follow, on the map or not, until you are there."] = "Am Rand der Minikarte. Er zeigt immer zu der Quest, der Ihr folgt, ob auf der Karte oder nicht, bis Ihr dort seid.",
+    ["At the edge of the minimap. It points to the area of the quest you follow and tells how far its edge is. It is gone while you are in that area."] = "Am Rand der Minikarte. Er zeigt zum Gebiet der Quest, der Ihr folgt, und nennt die Entfernung bis zu dessen Rand. Im Gebiet selbst verschwindet er.",
 }

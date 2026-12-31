@@ -339,7 +339,7 @@ local function line() return root.line.shown and root.line.goal.text .. " | " ..
 -- The quest that is followed is lit and stands at its place. The others are off the map: nothing of them.
 local now102 = signs() assert(byID(102).number == 1 and #now102 == 1 and now102[1].lit and at(66, 0, now102[1]) and now102[1].quests[1] == byID(102))
 -- The arrow points there although the quest is on the map, and its distance stands clear of the sign.
-assert(root.arrow.shown and at(90, 0, root.arrow) and root.far.shown and root.far.text == "100 yd" and at(46, 0, root.far))
+assert(root.arrow.shown and at(90, 0, root.arrow) and root.far.shown and root.far.text == "100 yd" and at(50, 0, root.far))
 assert(#shown("QuestChevron.tga") == 1 and line():find("100 yd", 1, true), line())
 -- The map turns: the player looks to the east, and the quest is ahead of him.
 facing = -math.pi / 2 part:Draw() assert(at(0, 66, signs()[1]))
@@ -353,7 +353,7 @@ C_Minimap.GetViewRadius = function() return c.secret end part:Draw() assert(#sig
 C_Minimap.GetViewRadius = function() return 900 end part:Draw()
 do
     local lit = 0 for _, f in ipairs(signs()) do if f.lit then lit = lit + 1 end end
-    assert(#signs() >= 3 and lit == 1 and root.arrow.shown and #shown("QuestChevron.tga") == 1 and at(70, 0, root.far), #signs() .. " " .. lit .. tostring(root.arrow.shown) .. #shown("QuestChevron.tga") .. #data.list)
+    assert(#signs() >= 3 and lit == 1 and root.arrow.shown and #shown("QuestChevron.tga") == 1 and at(62, 0, root.far), #signs() .. " " .. lit .. tostring(root.arrow.shown) .. #shown("QuestChevron.tga") .. #data.list)
     C_Minimap.GetViewRadius = function() return 60 end options.arrow = false redraw() assert(not root.arrow.shown and not root.far.shown) options.arrow = true
     -- Once the player is there, it points to nothing.
     local was = here[2] here[2] = byID(102).spot.west + 10 data:Look() redraw() assert(not root.arrow.shown and not root.far.shown) here[2] = was data:Look()
@@ -361,16 +361,35 @@ do
     byID(102).objectives, was = { { text = "Pygmy Venom Web Spider slain", have = 9, need = 15 } }, byID(102).objectives local done = byID(102).done byID(102).done = nil redraw()
     assert(root.line.goal.text == "Pygmy Venom Web Spider slain" and root.line.distance.text == "9/15   100 yd", line()) byID(102).objectives, byID(102).done = was, done
     options.path = true redraw() assert(#shown("QuestChevron.tga") == 7, #shown("QuestChevron.tga")) -- six and the arrow
-    byID(102).inside = true redraw() assert(#shown("QuestChevron.tga") == 1 and line():find(L.questsHere, 1, true), #shown("QuestChevron.tga") .. tostring(line())) byID(102).inside = nil options.path = false
+    byID(102).inside = true redraw() assert(#shown("QuestChevron.tga") == 0 and line():find(L.questsHere, 1, true), #shown("QuestChevron.tga") .. tostring(line())) byID(102).inside = nil options.path = false
     -- The same place: one sign for all of them, and its tooltip tells about each
     local kept = {} for _, q in ipairs(data.list) do if q.spot then kept[q] = { q.spot.north, q.spot.west } q.spot.north, q.spot.west = here[1] + 30, here[2] end end
-    redraw() assert(#signs() == 1 and #signs()[1].quests >= 3 and signs()[1].alpha == 1)
-    for q in pairs(kept) do q.spot.north = here[1] + 4 end redraw() assert(signs()[1].alpha == 0.4) -- the player stays visible
+    redraw() assert(#signs() == 1 and #signs()[1].quests >= 3)
+    for q in pairs(kept) do q.spot.north = here[1] + 4 end redraw() -- close to the player: beside his arrow, never over it
+    assert(math.abs(math.sqrt(signs()[1].x ^ 2 + signs()[1].y ^ 2) - 20) < .01 and at(0, 20, signs()[1]))
+    -- The area counts, not a point in it: 100 to 200 yards to the east. The arrow and the line tell the way to its edge.
+    local function again() local mine = data.outline part:ApplyTheme(ns.Neutral) data.outline = mine part:Draw() end
+    local outline, lead = data.outline, data:First() local done, old = lead.done, here[2] lead.done = nil
+    local e = old data.outline = function(id) return id == lead.id and { { { here[1] - 50, e - 100 }, { here[1] - 50, e - 200 }, { here[1] + 50, e - 200 }, { here[1] + 50, e - 100 } }, world = here[4] } or nil end
+    for q in pairs(kept) do q.spot.north, q.spot.west = here[1], e - 150 end
+    data:Look() again() assert(math.abs(lead.distance - 100) < .01 and not lead.inside and root.arrow.shown and root.far.text == "100 yd" and at(90, 0, root.arrow) and line():find("100 yd", 1, true))
+    here[2] = e - 101 data:Look() again() assert(lead.inside and not root.arrow.shown and not root.far.shown and line():find(L.questsHere, 1, true))
+    here[2] = e - 95 data:Look() again() assert(lead.inside and not root.arrow.shown) -- at the edge nothing flickers
+    here[2] = e - 80 data:Look() again() assert(not lead.inside and root.arrow.shown and root.far.text == "20 yd")
+    here[2] = old data.outline, lead.done = outline, done data:Look()
+    for q in pairs(kept) do q.spot.north, q.spot.west = here[1] + 30, here[2] end redraw()
     local tip, told = GameTooltip, {}
     GameTooltip = setmetatable({ SetText = function(_, t) told[#told + 1] = t end, AddLine = function(_, t) told[#told + 1] = t end }, { __index = function() return function() end end })
     signs()[1].scripts.OnEnter() signs()[1].scripts.OnLeave() GameTooltip = tip
     local all = table.concat(told, "\n") assert(all:find("Worgen", 1, true) and all:find("yd", 1, true), all)
     for q, at in pairs(kept) do q.spot.north, q.spot.west = at[1], at[2] end
+    -- A click follows that quest, a second one the nearest again. At one place each click takes the next one.
+    local focus, sign = data.focus, signs()[1] data.focus = nil
+    local pair = { sign.quests[1], sign.quests[2] } sign.quests = { pair[1], pair[2] }
+    sign.scripts.OnClick() assert(data.focus == pair[1].id and data:First() == pair[1]) sign.quests = { pair[1], pair[2] }
+    sign.scripts.OnClick() assert(data.focus == pair[2].id) sign.quests = { pair[1], pair[2] }
+    sign.scripts.OnClick() assert(data.focus == nil) sign.quests = { { kind = "body", id = "body" } } sign.scripts.OnClick() assert(data.focus == nil)
+    data.focus = focus sign.quests = {} data:Look() redraw()
     -- The signs of the game, as soon as it has them
     C_Texture = { GetAtlasInfo = function(name) return { width = name:find("Icon") and 14 or 32, height = name:find("Icon") and 14 or 32 } end }
     local atlas = base.SetAtlas base.SetAtlas = function(self, name) self.atlas = name end

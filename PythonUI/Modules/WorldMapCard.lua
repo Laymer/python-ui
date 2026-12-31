@@ -8,7 +8,7 @@ world.card = card
 
 local GROUND = "Interface\\AddOns\\PythonUI\\Media\\Shared\\QuestGround.tga"
 local BUTTONS = "Interface\\Buttons\\UI-"
-local WIDE, RIM, TITLE, HEADER, SHADE = 250, 12, 31, 38, 0.86
+local WIDE, RIM, TITLE, HEADER, SHADE = 250, 12, 31, 38, 1 -- solid: it may stand over the quest tracker
 local GAP = 4                               -- between the map and the card
 local OTHERS, MANY = 3, 6                   -- so many other zones and dungeons; dungeons at level 60
 local NEAR, SCAN = 60, 0.5                  -- frames of others beside the map: so near to it; seconds between two looks
@@ -288,8 +288,8 @@ function card:Create()
         self.aura.frame:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", -RIM + 2, 6)
     end
     self.panel = CreateFrame("Frame", nil, root)
-    self.panel:SetPoint("TOPLEFT", RIM - 14, -4)
-    self.panel:SetPoint("BOTTOMRIGHT", -RIM + 14, -2)
+    self.panel:SetPoint("TOPLEFT", RIM - 20, -4)
+    self.panel:SetPoint("BOTTOMRIGHT", -RIM + 20, -8) -- the soft edge lies outside of the text
     self.ground = self.panel:CreateTexture(nil, "BACKGROUND")
     self.ground:SetAllPoints()
     self.ground:SetTexture(GROUND)

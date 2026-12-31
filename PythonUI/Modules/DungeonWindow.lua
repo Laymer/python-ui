@@ -49,6 +49,8 @@ function window:Place()
     if ns.QuestTracker then x, y = ns.QuestTracker:Beside(x, y, w, h) end
     self.root:ClearAllPoints()
     self.root:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x / self.scale, -y / self.scale)
+    self.box = { x, y, w, h }
+    ns.RaidPanel.Settle()
 end
 
 function window:FinishDrag()

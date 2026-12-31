@@ -8,9 +8,10 @@ ns.Menu = Menu
 
 Menu.GROUPS = {
     { key = "bars", "actionBars", "castBar", "procs", "resources", "wheel", "living" },
-    { key = "units", "portrait", "pet", "targetFrame", "targetOfTarget", "focusFrame", "targetCast", "party", "raid", "readyCheck" },
+    { key = "units", "portrait", "pet", "targetFrame", "targetOfTarget", "focusFrame", "targetCast", "party" },
+    { key = "raid", "raid", "dispels", "ownHeals", "healerMana", "tankTargets", "readyCheck", "raidCheck", "leaderBar" },
     { key = "screen", "minimap", "infoPlate", "drawer", "frames", "chatWindow", "chatBar", "chatHelp", "tooltip", "hud", "meters" },
-    { key = "quests", "questTracker", "questGuide", "worldMap", "questHelp" },
+    { key = "quests", "questTracker", "questGuide", "worldMap", "mapMates", "questHelp" },
     { key = "windows", "windows", "menus", "loot" },
     { key = "stats", "specWindow", "professions" },
     { key = "alerts", "combat", "buffReminder", "supplies", "town", "flight", "moments" },
@@ -107,6 +108,11 @@ Menu.SHORT = {
     focusFrame = { monsters = creatures, dragon = dragonArt, bars = whole, ornament = "Portrait ornaments", aggro = "Flash on aggro", room = "Move target of target" },
     targetCast = { target = "Target", focus = "Focus", monsters = creatures },
     raid = { emblem = "Faint class emblem" },
+    dispels = { ring = "Ring around the frame" },
+    healerMana = { outside = "Also in the open world", drinks = "Show who is drinking" },
+    tankTargets = { outside = "Also in the open world" },
+    raidCheck = { auto = "Open with a ready check" },
+    leaderBar = { party = "Also in a party of five", seconds = "Countdown in seconds" },
     minimap = { zoomBack = "Zoom goes back by itself", force = "Use with minimap addons" },
     questTracker = { battle = "Hide in battlegrounds", items = "Quest item buttons", party = "Quests of my party", smoke = "Smoke" },
     questGuide = { ways = "Show the guide", trail = "Trail to the nearest quest", numbers = "Numbers 1, 2 and 3", distance = "Distance on the map", look = "Areas in your spec's look", allAreas = "Areas of all near quests", hide = "Hide the blue quest areas", body = "Way to my body", chosen = "No white quest area" },
@@ -205,3 +211,5 @@ function Menu:Sections(entry)
     for _, list in ipairs(result) do list.title = list ~= top and table.remove(list, 1) or nil end
     return result
 end
+
+ns.SayAll(Menu.SHORT)

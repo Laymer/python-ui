@@ -84,6 +84,18 @@ ns.Buffs = {
     },
 }
 
+-- Raid Check (RaidCheck.lua): what everybody should have before the pull. class: somebody of it must be there.
+--   label    the name of the line, if it is not that of the first spell
+--   rare     a talent: only asked for once somebody has it
+ns.RaidBuffs = {
+    { class = "PRIEST", spells = FORTITUDE, auras = { 21562 } },
+    { class = "DRUID", spells = MARK, auras = { 21849 } },
+    { class = "MAGE", spells = INTELLECT, auras = { 23028 }, mana = true },
+    { class = "PRIEST", spells = SPIRIT, auras = { 27681 }, mana = true, rare = true },
+    { class = "PALADIN", spells = first(KINGS, MIGHT, WISDOM), auras = BLESSINGS, label = "blessing" },
+    { spells = { 19705 }, label = "food", icon = "Interface\\Icons\\Spell_Misc_Food" },
+}
+
 -- The buffs that a class casts on the other members of its party. Shouts, auras and totems reach the whole party on
 -- their own, so nobody has to be reminded of a member.
 --

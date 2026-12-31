@@ -115,6 +115,15 @@ assert(judge(listed, "WARRIOR", "ARMS") == "list" and judge(listed, "MAGE", "FIR
 items[60].name = "Item 12640"
 assert(judge(listed, "WARRIOR", "ARMS") == "sell")
 assert(judge(listed, "WARRIOR", "DEFAULT") == nil) -- no specialization, no opinion
+items[60].name = "Item 60"
+assert(judge(listed, "WARRIOR", "ARMS", 58) == "sell") -- while leveling the better one stays on
+
+-- Seen in the game: cloth gloves of a caster are nothing for a druid in cat or bear form
+worn[10] = item(4253, "INVTYPE_HAND", 4, 2, {[STR]=6, [AGI]=6, [STA]=3, RESISTANCE0_NAME=61})
+local mittens = item(2224, "INVTYPE_HAND", 4, 1, {[INT]=7, [mod("SPELL_POWER")]=3, RESISTANCE0_NAME=26})
+assert(judge(mittens, "DRUID", "FERAL", 27) == "sell")
+worn[10] = nil
+assert(judge(mittens, "DRUID", "FERAL", 27) ~= "upgrade")
 
 -- Junk, other goods, loading and hidden values
 assert(judge(item(70, "", 15, 0, {}, {quality=0}), "MAGE", "FIRE") == "sell")

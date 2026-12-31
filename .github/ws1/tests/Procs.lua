@@ -79,7 +79,7 @@ C_Spell = {GetSpellName=function(id) return "spell " .. id end, GetSpellTexture=
 local function flush() while #timers > 0 do table.remove(timers, 1)() end end
 
 local part
-local ns = {Neutral={}, L={procsOff="off", battlePreview="example", reset="reset"}, Components={Register=function(_, it) part = it end}, BarWrap={IsActive=function() return true end},
+local ns = {Say=function(text) return text end, Neutral={}, L={procsOff="off", battlePreview="example", reset="reset"}, Components={Register=function(_, it) part = it end}, BarWrap={IsActive=function() return true end},
     RunOutOfCombat=function(_, _, fn) if not combat then fn() end end, Report=function(_, a, b) said[#said + 1] = b or a end}
 function ns:Try(_, fn, ...) local ok, message = pcall(fn, ...) if not ok then error(message, 0) end return ok end
 function ns.BarWrap.ScreenRect(bar) local x, y, w, h = bar:GetRect() if x then return {x, y, x + w, y + h} end end
@@ -156,7 +156,7 @@ part:ApplyTheme(theme, "HUNTER", "SURVIVAL") flush() assert(count(slot("pet", "p
 part:ApplyTheme(theme, "PRIEST", "HOLY") flush() assert(slot("target", "friend").list[14893] and slot("target", "friend").filter == "HELPFUL|PLAYER")
 
 -- Data: every specialization has something of its own, nothing is named twice for one place
-local classes = {} assert(loadfile("PythonUI/Core/ClassSpecs.lua"))("PythonUI", classes)
+local classes = {SayAll=function() end} assert(loadfile("PythonUI/Core/ClassSpecs.lua"))("PythonUI", classes)
 local everyone = {}
 for class, specs in pairs(classes.Classes) do
     for i = 1, 3 do

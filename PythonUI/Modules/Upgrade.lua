@@ -4,7 +4,7 @@
 --   ns:JudgeLoot(link, class, key, level)
 --       { kind = "upgrade" }              clearly better, can be worn now
 --       { kind = "later", level = 24 }    the same, but a few levels too early
---       { kind = "list" }                 on the gear list of the specialization
+--       { kind = "list" }                 on the gear list of the specialization, and below 60 not worse than what is worn
 --       { kind = "sell", price = 1234 }   not better; what a vendor pays for one
 --       nil                               nothing certain to say
 --       nil, true                         the game is still loading the item, ask again
@@ -316,7 +316,8 @@ function ns:JudgeLoot(link, class, key, level)
         if usable then return { kind = "upgrade", gain = gain, base = base } end
         if item.least > level and item.least <= level + SOON then return { kind = "later", level = item.least, gain = gain, base = base } end
     end
-    if onList(item, class, key) then return { kind = "list" } end
+    -- While leveling, what is worn may be better than the list. At 60 the list knows more than an estimate: sets, for example.
+    if (verdict ~= "worse" or level >= 60) and onList(item, class, key) then return { kind = "list" } end
     if verdict == "worse" then return sell end
 end
 

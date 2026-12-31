@@ -58,3 +58,5 @@ ns.Classes = {
         { key = "RESTORATION", name = "Restoration", group = 11340, skill = 573 },
     },
 }
+
+ns.SayAll(ns.Classes)

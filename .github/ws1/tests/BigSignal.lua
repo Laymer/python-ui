@@ -22,7 +22,7 @@ GetActionTexture = function(action) return "picture" .. action end
 local function flush() while #timers > 0 do table.remove(timers, 1)() end end
 local part
 local theme = {textures={buttonBorder="b", buttonGlow="g"}, colors={}}
-local ns = {L=(function() local l = {} assert(loadfile("PythonUI/Core/Locale.lua"))("PythonUI", l) return l.L end)(),
+local ns = {Say=function(text) return text end, L=(function() local l = {} assert(loadfile("PythonUI/Core/Locale.lua"))("PythonUI", l) return l.L end)(),
     Components={Register=function(_, it) part = it end}, RunOutOfCombat=function(_, _, fn) fn() end, Try=function(_, _, fn, ...) fn(...) end,
     Report=function(_, a, b) said[#said + 1] = b or a end}
 for _, file in ipairs({"Util", "Smoke", "Outline", "Aura", "Movers", "BigSignal", "Combat"}) do assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", ns) end

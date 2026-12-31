@@ -32,7 +32,7 @@ local function flush() local due = timers timers = {} for _, t in ipairs(due) do
 local part, said, waiting = nil, {}, {}
 local textures = {frameBorder="f", windowPanel="p", windowCrest="c", windowWrap="w", buttonBorder="b", buttonGlow="g", barSmoke="s", minimapFlanks="m"}
 local theme = {textures=textures, colors={glow={.9, .1, .2, 1}, primary={.2, .2, .2, 1}}, style={smoke=.8, speed=1, sway=1, low=.3, high=.6, seconds=3}}
-local ns = {L=(function() local l = {} assert(loadfile("PythonUI/Core/Locale.lua"))("PythonUI", l) return l.L end)(),
+local ns = {Say=function(text) return text end, L=(function() local l = {} assert(loadfile("PythonUI/Core/Locale.lua"))("PythonUI", l) return l.L end)(),
     Components={Register=function(_, it) part = it end}, Themes={GetActive=function() return theme end},
     RunOutOfCombat=function(_, key, fn) if combat then waiting[key] = fn else fn() end end,
     Try=function(_, _, fn, ...) fn(...) end,

@@ -29,6 +29,7 @@ local function describe(c)
         if type(c[method]) ~= "function" then return end
     end
     if c.defaults ~= nil and type(c.defaults) ~= "table" then return end
+    ns.SayComponent(c)
     local defaults = c.defaults or {}
     local options = {
         { key = "enabled", type = "toggle", label = ns.L.enabled, default = true },

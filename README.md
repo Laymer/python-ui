@@ -14,12 +14,12 @@ Every specialization has art of its own, drawn after its place in the lore of Wa
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 2.5.2 release notes](docs/release/2.5.2.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 2.6.0 release notes](docs/release/2.6.0.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
 - Open **Settings → AddOns → Python UI** with `/pythonui`. Select Automatic, Class default or a specialization. The choice follows the current dual-spec slot. The action bars, minimap, player frame, damage meters, cast bar, controller main menu, window and the art around bags, menu, chat and experience bars each have their own page below it, where you adjust or disable them.
-- The settings have eight groups. The page of a group switches each part on or off and leads to its settings. Point at a short name to read the whole sentence, or type a word into the search field of the settings. See [the menu](tools/art/preview/ZD_settings.jpg). The whole settings window wears the look of your specialization, also on the pages of the game and of other addons (**Game menu and settings** on the page **Friends and Menus**). See [four looks](tools/art/preview/ZE_settings_look.jpg).
+- The settings are in groups. The page of a group switches each part on or off and leads to its settings. Point at a short name to read the whole sentence, or type a word into the search field of the settings. See [the menu](tools/art/preview/ZD_settings.jpg). The whole settings window wears the look of your specialization, also on the pages of the game and of other addons (**Game menu and settings** on the page **Friends and Menus**). See [four looks](tools/art/preview/ZE_settings_look.jpg).
 - On the first start a small window asks how much art you want: **Full**, **Calm** (nothing moves, no large ornaments) or **Minimal** (themed buttons and slim frames). New characters get the same choice. `/pythonui setup` opens it again, and **Art style** on the main settings page has the same three styles.
 - Party, pet and target of target frames come in three styles: **Slim**, **Medium** and **Full**. Party frames start as Medium, the others as Slim. A style sets the switches for ornaments, emblem, smoke, glow and movement, and you can change each of them afterwards. To see the party frames without a group, open the Edit Mode of the game and turn on its party frames. Raid frames and raid-style party frames keep the look of the game. See [all styles](tools/art/preview/K_small_frames.jpg).
 - **Glow and smoke brightness** on the main settings page dims or lifts both for the whole addon.
@@ -61,6 +61,9 @@ For manual installation, close WoW and copy the **PythonUI** directory into `_fo
 - The **Quest Helper** marks the best quest reward for your specialization and the one that sells for most. If you want, it also takes quests and gives them back by itself (both off at first), but it never picks a reward. `/pythonui cleanup` lists the quests in your log that are too low for you.
 - The **Flight Timer** counts down to your landing, and the minimap leads the way to your body.
 - **Town and Leveling** has the message about new spells at the trainer, selling gray items and repairing at vendors (both off at first), and a list of old spell ranks on your bars that you can update (`/pythonui ranks`).
+- **Raid and Healing** has six parts, each with a switch: a ring and sign for debuffs you can remove, your own heals with their seconds, **Healer Mana**, **Tanks and Targets**, the **Raid Check** (`/pythonui raidcheck`) and the **Raid Leader Bar**.
+- **Group on the Maps** draws party and raid members in the colors of their classes above all other marks, on the minimap and the world map.
+- The addon follows the language of the game: English, German, French, Spanish, Portuguese, Russian, Korean and Chinese. The long guides are in English.
 - **Raid Frames**, **Ready Check** and **Combat Signals** switch the art on raid frames, the list of who is not ready, the flash of a finished cooldown and its shortest cooldown, a big icon for long cooldowns, the smoke at low health and the strength of the red warning, and the art and size of the stun alert.
 - **Quests and Buffs** has a switch for the titles of the quest tracker, the frames around buffs and debuffs, the bars for breath and fatigue, and the messages for loot, achievements and a new level.
 - Unlock the Stat Window to drag its header outside combat. Reset position restores automatic placement. Component preferences and positions follow the character.

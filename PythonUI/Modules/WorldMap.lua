@@ -595,6 +595,18 @@ function world:Goal()
     plateOf(goal, x, y, size, goal.title, line)
 end
 
+-- Whether a zone fills much of the map. Then its mark and its name say nothing new, and would cover the town.
+local CLOSE = 0.4
+local TOWN = 62 -- the way begins and ends this far from the middle of a town then
+local function close(zone)
+    local map = ns.Places.maps[zone]
+    local a, b = map and data:World(map, 0, 0), map and data:World(map, 1, 1)
+    if not (a and b) then return false end
+    local x1 = world:At(a)
+    local x2 = world:At(b)
+    return x1 ~= nil and x2 ~= nil and math.abs(x2 - x1) > CLOSE * view.width
+end
+
 function world:Route()
     local s, r, g, b = db.scale, self:Color()
     local first, final = 1, #self.stops
@@ -606,9 +618,9 @@ function world:Route()
         if i >= first and i <= final and stop.spot then
             local x, y = self:At(stop.spot)
             if x then
-                local size = SIZES[stop.state] * s
-                if on(x, y, 0) then x, y, size = aside(x, y, size) end
-                shown[i] = { stop = stop, x = x, y = y, size = size }
+                local size, near = SIZES[stop.state] * s, close(stop.zone)
+                if not near and on(x, y, 0) then x, y, size = aside(x, y, size) end
+                shown[i] = { stop = stop, x = x, y = y, size = size, near = near }
             end
         end
     end
@@ -616,19 +628,19 @@ function world:Route()
         local a, c = shown[i], shown[i + 1]
         if a and c and not data.goal and wanted(a.stop, c.stop) then -- one way at a time
             local state = c.stop.state
-            local from, to = a.size / 2 + 8 * s, c.size / 2 + 6 * s
+            local from, to = a.near and TOWN * s or a.size / 2 + 8 * s, c.near and TOWN * s or c.size / 2 + 6 * s
             if state == "next" then
                 way(a.x, a.y, c.x, c.y, true, r, g, b, 1, from, to)
             elseif state == "later" then
-                if db.whole then way(a.x, a.y, c.x, c.y, false, r, g, b, 0.75, from, to) end
-            else
+                if db.whole and not (a.near or c.near) then way(a.x, a.y, c.x, c.y, false, r, g, b, 0.75, from, to) end
+            elseif not (a.near or c.near) then
                 way(a.x, a.y, c.x, c.y, false, 0.66, 0.66, 0.66, 0.8, from, to)
             end
         end
     end
     -- The most important ones first: they get the room for their names, and stand on top.
     local order = {}
-    for _, one in pairs(shown) do if on(one.x, one.y, one.size) then order[#order + 1] = one end end
+    for _, one in pairs(shown) do if not one.near and on(one.x, one.y, one.size) then order[#order + 1] = one end end
     local weight = { now = 1, next = 2, later = 3, done = 4 }
     table.sort(order, function(a, c)
         local one, two = weight[a.stop.state], weight[c.stop.state]
@@ -749,6 +761,7 @@ function world:Draw()
     if data.goal then self:Goal() end
     if db.route and self:Level() < 60 then self:Route() end
     self:Extras()
+    ns.MapMates:Attach(layer)
     for kind, pool in pairs(pools) do for i = used[kind] + 1, #pool do pool[i]:Hide() end end
 end
 

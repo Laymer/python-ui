@@ -30,7 +30,7 @@ TaxiGetNodeSlot = function(i, hop, source) assert(i == 4 and source == false) re
 TakeTaxiNode, TaxiRequestEarlyLanding = function() end, function() end
 local function load(database, character)
     local part
-    local ns = {L=(function() local l = {} assert(loadfile("PythonUI/Core/Locale.lua"))("PythonUI", l) return l.L end)(), database=database, character=character,
+    local ns = {Say=function(text) return text end, L=(function() local l = {} assert(loadfile("PythonUI/Core/Locale.lua"))("PythonUI", l) return l.L end)(), database=database, character=character,
         BarLook={DIM={}, LIFT={DRUID_FERAL=.2}}, Neutral={textures={}, colors={primary={1, 1, 1}, accent={1, 1, 1}, text={1, 1, 1}}},
         Components={Register=function(_, it) part = it end}, RunOutOfCombat=function(_, _, fn) fn() end, Try=function(_, _, fn, ...) fn(...) end,
         Report=function(_, a) said[#said + 1] = a end, Readable=function(_, v) return not rawequal(v, c.secret) end}

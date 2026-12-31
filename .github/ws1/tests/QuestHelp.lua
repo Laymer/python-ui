@@ -22,7 +22,7 @@ GetTime, IsShiftKeyDown = function() return now end, function() return shift end
 local part
 local ns = {L=(function() local l = {} assert(loadfile("PythonUI/Core/Locale.lua"))("PythonUI", l) return l.L end)(), Neutral={textures={}, colors={primary={1, 1, 1}}}, Classes=live.Classes,
     Components={Register=function(_, it) part = it end}, Try=function(_, _, fn, ...) fn(...) end, Readable=function(_, v) return not rawequal(v, c.secret) end,
-    JudgeRewards=function(_, ...) return live:JudgeRewards(...) end, Money=live.Money}
+    JudgeLoot=function(_, ...) return live:JudgeLoot(...) end, JudgeRewards=function(_, ...) return live:JudgeRewards(...) end, Money=live.Money}
 local L = ns.L
 for _, file in ipairs({"Util", "QuestHelp"}) do assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", ns) end
 local db = {} for k, v in pairs(part.defaults) do db[k] = v end
@@ -108,4 +108,15 @@ QuestFrame:Hide() DUIQuestFrame:Show() DUIQuestFrame.cx = 200 look() assert(plat
 GetQuestItemLink = function() return c.secret end look() assert(not plates.shown)
 GetQuestItemLink = function(_, i) return link(offer[i]) end on("QUEST_COMPLETE") events.scripts.OnEvent(events, "QUEST_FINISHED") flush() assert(not plates.shown)
 part:SetEnabled(false) assert(not next(events.events))
+-- DialogueUI asks which rewards are upgrades: once, never where Pawn answers, and nothing while the marks are off
+local answer, added = nil, 0
+DialogueUIAPI = {AddItemEvaluator=function(name, fn) assert(name == "Python UI") fn("item:1") answer, added = fn, added + 1 return true end}
+PawnShouldItemLinkHaveUpgradeArrow = function() end part:SetEnabled(true) assert(added == 0) PawnShouldItemLinkHaveUpgradeArrow = nil
+part:SetEnabled(true) part:SetEnabled(true) assert(added == 1)
+local function says(i) local up, ready = answer(link(i)) return up == true, ready == true end
+head = link(2)
+assert(says(3) == true and says(1) == false and says(4) == false and says(5) == false)
+items[3].loading = true assert(select(2, says(3)) == false) items[3].loading = nil
+db.reward = false assert(says(3) == false) db.reward = true
+part:SetEnabled(false) assert(says(3) == false) DialogueUIAPI = nil
 for name in NAMES:gmatch("%S+") do _G[name] = kept[name] end

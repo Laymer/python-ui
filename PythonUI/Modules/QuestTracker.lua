@@ -702,6 +702,15 @@ function tracker:Tell()
     for _, window in ipairs({ ns.DungeonWindow or false, ns.BattleWindow or false }) do
         if window and window.root and window.root:IsShown() and not window.dragging then window:Place() end
     end
+    ns.RaidPanel.Settle()
+end
+
+-- Where the list is, with its buttons: x, y, width, height
+function tracker:Box()
+    if not (self.root and self.root:IsShown() and self.x) then return end
+    local wide, items = db.wide * self.scale, #shown > 0 and (ITEM + 10) * self.scale or 0
+    local onRight = self.x > UIParent:GetWidth() / 2
+    return { self.x - (onRight and items or 0), self.y, wide + items, self.root:GetHeight() * self.scale }
 end
 
 ---------------------------------------------------------------------------

@@ -86,6 +86,20 @@ def shared():
         sign(0, 0, [(oval(-1.6, -1.6, 4.7), .04, .9), (grip, .04, .9), (grip, 1, 0), (oval(-1.6, -1.6, 4.7), 1, 0), (oval(-1.6, -1.6, 3), .1, 0)])
         + sign(1, 0, [(page, .04, .9), (page, 1, 0)])
         + sign(0, 1, [(p, .04, .6) for p in rings] + [(band, 1, 0), (box(-6, -2.2, 6, -1.7), .2, 0)] + [(p, 1, 0) for p in rings]))
+    # Raid frames: a ring for the whole frame, cut into nine, and a round sign for each kind of debuff
+    m = [Image.new('L', (512, 512)) for _ in range(2)]
+    for image, reach in zip(m, (8, 22)):
+        ImageDraw.Draw(image).rounded_rectangle([reach, reach, 511 - reach, 511 - reach], 60 - reach // 2, outline=255, width=76 if reach == 8 else 48)
+    whole, light = (np.asarray(i.resize((128, 128), Image.BOX), np.float32) / 255 for i in m)
+    out['RaidRing'] = np.dstack([light, light, light, whole])
+    star = [((5 if i % 2 == 0 else 1.8) * np.sin(i * np.pi / 4), -(5 if i % 2 == 0 else 1.8) * np.cos(i * np.pi / 4)) for i in range(8)]
+    dark = {
+        (0, 0): [(star, .05, 0)],
+        (1, 0): [([(-4, -3.7), (4, -3.7), (0, 4.8)], .05, 0)],
+        (0, 1): [(oval(a, b, 1.9), .05, 0) for a, b in ((0, -2.6), (-2.5, 1.7), (2.5, 1.7))],
+        (1, 1): [(oval(0, 1.6, 2.8), .05, 0), ([(-2.5, .6), (0, -5), (2.5, .6)], .05, 0)],
+    }
+    out['RaidSigns'] = picture(128, 128, sum((sign(x, y, [(oval(0, 0, 7), .04, .7), (oval(0, 0, 6.7), 1, 0)] + p) for (x, y), p in dark.items()), []))
     # A bar with round ends, lit from above
     y, x = np.mgrid[0:32, 0:128] + .5
     r = np.hypot(np.maximum(np.maximum(16 - x, x - 112), 0), y - 16)

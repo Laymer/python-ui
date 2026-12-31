@@ -3,6 +3,10 @@
 local _, ns = ...
 local L, Skin = ns.L, ns.Skin
 
+-- For RaidCheck.lua: how many are ready, and of how many. nil: no check is on the screen
+local count, total
+function ns.ReadyCount() return count, total end
+
 local ReadyCheck = {
 	id = "readyCheck",
 	title = "Ready Check",
@@ -88,6 +92,7 @@ local function Write(finished)
 		end
 	end
 	if all == 0 then return false end
+	count, total = ready, all
 	local lines = {}
 	if refused[1] then lines[1] = L.readyNot:format(Named(refused)) end
 	if waiting[1] then lines[#lines + 1] = (finished and L.readyAway or L.readyWait):format(Named(waiting)) end
@@ -109,7 +114,7 @@ local handlers = {}
 
 function handlers.READY_CHECK()
 	if not root then Create() end
-	answers = {}
+	answers, count, total = {}, nil, nil
 	for _, unit in ipairs(Units()) do
 		local status = GetReadyCheckStatus and GetReadyCheckStatus(unit)
 		if not Skin.IsSecret(status) and type(status) == "string" then answers[unit] = status end

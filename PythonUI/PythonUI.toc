@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Python UI
 ## Notes: Forever specialization themes and stat priorities
-## Version: 2.3.6
+## Version: 2.3.7
 ## SavedVariables: PythonUIDB
 
 Core/Core.xml

@@ -2,7 +2,7 @@
 
 ## The art of 2.0
 
-All pictures of the 27 specializations are drawn by code, from the recipes in [sources/2.0](sources/2.0/README.md) with the shapes and materials of `pyart`. Weapons, animals, buildings and signs follow the lore of Warcraft and are drawn from scratch. No picture of the game, of another addon or of the supplied Crownforged collections is read, and nothing was made with an image generator. The eyelids and moving parts (`EyeLids.tga`, `Living.tga`), the class resources and the fills of the cast bar (`Cast_*.tga`) and of the quest area on the minimap (`Area_*.tga`, `Fill_*.tga`) are drawn the same way.
+All pictures of the 27 specializations are drawn by code, from the recipes in [sources/2.0](sources/2.0/README.md) with the shapes and materials of `pyart`. Weapons, animals, buildings and signs follow the lore of Warcraft and are drawn from scratch. No picture of the game, of another addon or of the supplied Crownforged collections is read, and nothing was made with an image generator. The eyelids and moving parts (`EyeLids.tga`, `Living.tga`), the class resources and the fills of the cast bar (`Cast_*.tga`) are drawn the same way.
 
 The sections below describe the art up to 1.9. Of it, the addon still contains the class defaults, the enemies and the shared pictures. The Crownforged art of the three Warriors stays here as a source and is no longer part of the addon.
 

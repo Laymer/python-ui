@@ -2,8 +2,8 @@
 -- first quest, the numbers 1, 2 and 3 at the edge show where the nearest quests are. A quest within the map has its
 -- number at its place. In an area with many targets the way ends: only its number stays. The quests come from Core/QuestData.lua; the numbers are the same as in the quest tracker.
 --
--- The area of a quest is drawn by the game, which knows its shape. It gets pictures of ours: an outline and a ground in
--- the look of the specialization. Only the pictures change, never the strength: the game does not tell what it was.
+-- The area of a quest is drawn by the game, which knows its shape. Its pictures stay as they are: the minimap does not
+-- load pictures of an addon there, it paints the whole area bright green instead.
 -- The game has one more picture, white, for the quest that is chosen in it, and no way to change that one. So the
 -- guide takes such a quest over and lets go of the choice, see data.free in Core/QuestData.lua.
 local _, ns = ...
@@ -12,16 +12,14 @@ local Skin, Aura, data = ns.Skin, ns.Aura, ns.QuestData
 local guide = {
 	id = "questGuide",
 	title = "Quest Guide",
-	defaults = { enabled = true, scale = 1, ways = true, trail = true, numbers = true, distance = true, area = "spec", chosen = true },
+	defaults = { enabled = true, scale = 1, ways = true, trail = true, numbers = true, distance = true, hide = false, chosen = true },
 	options = {
 		{ key = "ways", label = "Show the guide on the minimap", type = "toggle", tooltip = "The same as the button in the title of the quest tracker." },
 		{ key = "trail", label = "Trail to the nearest quest", type = "toggle", tooltip = "Click a quest in the tracker to be led to that one." },
 		{ key = "numbers", label = "Numbers 1, 2, 3 for the nearest quests", type = "toggle" },
 		{ key = "distance", label = "Distance on the map", type = "toggle" },
-		{ key = "area", label = "Quest areas on the minimap", type = "select", choices = {
-			{ value = "spec", label = "In the look of my spec" }, { value = "game", label = "As the game has them" }, { value = "none", label = "Hidden" },
-		}, tooltip = "The whole area where a quest takes place." },
-		{ key = "chosen", label = "Also for the quest chosen in the game", type = "toggle",
+		{ key = "hide", label = "Hide the quest areas of the game", type = "toggle", tooltip = "The blue areas where a quest takes place. To see them again, turn this off and type /reload." },
+		{ key = "chosen", label = "No white area for a chosen quest", type = "toggle",
 			tooltip = "The game paints a chosen quest white and lets no addon change that. So the choice is taken off in the game, and the guide leads you there instead. Off: the choice stays, with the white area and the marker of the game in the world." },
 	},
 }
@@ -42,12 +40,10 @@ local TURN = 2 * math.pi
 
 local db, theme
 local enabled = false
-local class, key
 local scale = 1
 local last = {}                           -- what the picture was drawn for
 local root
 local order = {}
-local Styled
 
 local function Create()
 	root = CreateFrame("Frame", nil, Minimap)
@@ -193,40 +189,23 @@ local function Paint()
 	for _, number in ipairs(root.numbers) do number.disc:SetVertexColor(r, g, b) end
 end
 
--- The pictures of the game: ground, outline, and the ring around the player while he is inside.
-local AREAS = {
-	Quest = { Inside = "UI-QuestBlobMinimap-Inside", Outside = "UI-QuestBlobMinimap-Outside", Ring = "UI-QuestBlob-MinimapRing" },
-	Task = { Inside = "UI-BonusObjectiveBlob-Inside", Outside = "UI-BonusObjectiveBlob-Outside", Ring = "UI-BonusObjectiveBlob-MinimapRing" },
-}
-local OWN = "Interface\\AddOns\\PythonUI\\Media\\Resources\\"
-local NONE = OWN .. "AreaNone.tga"
-local AREA, GROUND = OWN .. "Area_%s_%s.tga", OWN .. "Fill_%s_%s.tga"
-local painted -- nil: nothing was changed yet
-
-function Styled()
-	return enabled and db.area == "spec" and class and key and key ~= "DEFAULT" and theme ~= nil and theme ~= ns.Neutral
-end
-
-local function PaintArea()
-	if not Minimap then return end
-	local look = Styled() and class .. "_" .. key or enabled and db.area == "none" and "none" or nil
-	if look == painted then return end
-	painted = look
-	for kind, pictures in pairs(AREAS) do
-		for part, picture in pairs(pictures) do
-			picture = "Interface\\Minimap\\" .. picture
-			if look == "none" or look and part == "Ring" then picture = NONE
-			elseif look then picture = (part == "Inside" and GROUND or AREA):format(class, key) end
-			local set = Minimap["Set" .. kind .. "Blob" .. part .. "Texture"]
+-- Once the strength was changed, the areas come back only with a reload: only for players who ask for it.
+local hidden = false
+local function HideArea()
+	if hidden or not Minimap or not (enabled and db.hide) then return end
+	hidden = true
+	for _, kind in ipairs({ "Quest", "Task" }) do
+		for _, part in ipairs({ "Inside", "Outside", "Ring" }) do
+			local set = Minimap["Set" .. kind .. "Blob" .. part .. "Alpha"]
 			-- Each in a call of its own: a client without one of them keeps the others.
-			if set then pcall(set, Minimap, picture) end
+			if set then pcall(set, Minimap, 0) end
 		end
 	end
 end
 
 local function Refresh()
-	ns:RunOutOfCombat("questGuide.area", PaintArea)
-	data.free = Styled() and db.chosen or nil
+	ns:RunOutOfCombat("questGuide.area", HideArea)
+	data.free = enabled and db.chosen or nil
 	if not Minimap or not theme then return end
 	local on = enabled and db.ways and (db.trail or db.numbers or db.distance)
 	if not root and not on then
@@ -267,8 +246,8 @@ function guide:Toggle()
 	Refresh() -- at once
 end
 
-function guide:ApplyTheme(now, newClass, newKey)
-	theme, class, key = now, newClass, newKey
+function guide:ApplyTheme(now)
+	theme = now
 	Refresh()
 end
 

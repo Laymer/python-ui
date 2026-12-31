@@ -381,21 +381,11 @@ def main():
     for name in resources.JOBS:
         a = decode(ROOT / f'Media/Resources/{name}.tga')
         e = a[..., 3]
-        if name == 'AreaNone':
-            if e.any():
-                bad.append('AreaNone shows something')
-            continue
         if a.shape[:2] != resources.size_of(name)[::-1] or e.max() < .3 or name.startswith('Power') and (e.max() > .6 or (e > .1).mean() < .1):
             bad.append(f'{name}: wrong size or strength')
         elif name.startswith('Cast_'):  # fills the whole bar
             if e.min() < .9:
                 bad.append(f'{name} has holes')
-        elif name.startswith('Area_'):  # the same all the way along the outline, and it runs out
-            if (a != a[:, :1]).any() or e[0].max() > .3 or e[-1].max() > .05:
-                bad.append(f'{name} would show steps')
-        elif name.startswith('Fill_'):
-            if e.min() < .2 or e.max() > .55 or any(np.abs(e.take(0, i) - e.take(-1, i)).max() > .1 for i in (0, 1)):
-                bad.append(f'{name}: too strong, or a seam')
         elif not name.startswith('Power'):
             cells = np.split(e, dict(Point=2, Totem=4).get(name[:5], 1), 1)
             if any(max(v.max() for v in (c[0], c[-1], c[:, 0], c[:, -1])) > .2 for c in cells):

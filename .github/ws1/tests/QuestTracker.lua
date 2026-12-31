@@ -294,8 +294,8 @@ local before = log log = {} read() assert(W.root.shown == false and #data.near =
 Minimap = frames("Frame") Minimap:SetSize(198, 198) Minimap.GetWidth = function(self) return self.w end
 local blob, painted = {}, 0
 for _, kind in ipairs({ "Quest", "Task" }) do for _, name in ipairs({ "Inside", "Outside", "Ring" }) do
-    Minimap["Set" .. kind .. "Blob" .. name .. "Texture"] = function(_, path) painted = painted + 1 blob[kind .. name] = path end
-    Minimap["Set" .. kind .. "Blob" .. name .. "Alpha"] = function() error("the strength cannot be brought back") end
+    Minimap["Set" .. kind .. "Blob" .. name .. "Texture"] = function() error("the minimap paints pictures of an addon green") end
+    Minimap["Set" .. kind .. "Blob" .. name .. "Alpha"] = function(_, a) painted = painted + 1 blob[kind .. name] = a end
 end end
 C_Minimap = { GetViewRadius = function() return 150 end }
 local facing = nil
@@ -307,13 +307,8 @@ local register = ns.Components.Register ns.Components.Register = function(_, p) 
 assert(loadfile("PythonUI/Skins/QuestGuide.lua"))("PythonUI", ns) ns.Components.Register = register
 local options = {} for k, v in pairs(part.defaults) do options[k] = v end
 part:OnInitialize(options) part:SetScale(1) part:ApplyTheme(ns.Neutral) assert(painted == 0) -- off: nothing is touched
-part:SetEnabled(true) c:flush() assert(painted == 0 and not data.free) -- no specialization: the areas of the game
-local look, mine = { colors = {} }, "Interface\\AddOns\\PythonUI\\Media\\Resources\\"
-part:ApplyTheme(look, "DRUID", "FERAL") c:flush()
-for _, kind in ipairs({ "Quest", "Task" }) do
-    assert(blob[kind .. "Inside"] == mine .. "Fill_DRUID_FERAL.tga" and blob[kind .. "Outside"] == mine .. "Area_DRUID_FERAL.tga" and blob[kind .. "Ring"] == mine .. "AreaNone.tga")
-end
-assert(painted == 6 and data.free) part:ApplyTheme(look, "DRUID", "FERAL") c:flush() assert(painted == 6)
+local look = { colors = {} }
+part:SetEnabled(true) part:ApplyTheme(look, "DRUID", "FERAL") c:flush() assert(painted == 0 and data.free) -- the areas of the game stay untouched
 -- A quest that is chosen in the game: the guide leads to it and the choice is let go, never in a fight, and not against who insists.
 local gone, focus = 0, data.focus
 C_SuperTrack.SetSuperTrackedQuestID = function(id) assert(id == 0 and not c.combat) gone, super = gone + 1, 0 end
@@ -328,9 +323,9 @@ assert(listens) now = now + 60 data.focus = nil super = 105
 listens.scripts.OnEvent(listens, "SUPER_TRACKING_CHANGED") data:Read() assert(super == 0 and data.focus == nil)
 c:flush() assert(data.focus == 105) listens.scripts.OnEvent(listens, "SUPER_TRACKING_CHANGED") c:flush() assert(data.focus == 105) gone = 6
 options.chosen = false part:ApplyTheme(look, "DRUID", "FERAL") assert(not data.free) choose(102) assert(gone == 6) super = 0 options.chosen = true
-options.area = "none" part:ApplyTheme(look, "DRUID", "FERAL") c:flush() assert(blob.QuestOutside == mine .. "AreaNone.tga" and blob.QuestInside == mine .. "AreaNone.tga" and not data.free)
-options.area = "game" part:ApplyTheme(look, "DRUID", "FERAL") c:flush() assert(blob.QuestOutside == "Interface\\Minimap\\UI-QuestBlobMinimap-Outside" and blob.TaskRing == "Interface\\Minimap\\UI-BonusObjectiveBlob-MinimapRing")
-options.area = "spec" data.focus = focus part:ApplyTheme(ns.Neutral) c:flush() read()
+options.hide = true part:ApplyTheme(look, "DRUID", "FERAL") c:flush() assert(painted == 6 and blob.QuestInside == 0 and blob.TaskRing == 0)
+part:ApplyTheme(look, "DRUID", "FERAL") c:flush() assert(painted == 6) options.hide = false
+data.focus = focus part:ApplyTheme(ns.Neutral) c:flush() read()
 local function shown(path) local t = {} for _, f in ipairs(made) do if f.path == "M/" .. path and f.shown then t[#t + 1] = f end end return t end
 local root = Minimap for _, f in ipairs(made) do if f.parent == Minimap then root = f end end
 -- North of the player is up, 100 yards to the east lies the first quest, on the map.

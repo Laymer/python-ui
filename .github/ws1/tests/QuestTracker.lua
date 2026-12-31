@@ -1,6 +1,8 @@
 -- The quest tracker and the guide on the minimap: the log of the game, places and distances, Questie with its list and
 -- its errors, the lists of the others that are hidden and come back, items after a fight, secret values, the drawing.
 local c, ns = ...
+local globals = {} -- the other suites run in the same game: nothing of this one may stay
+for name, value in pairs(_G) do globals[name] = value end
 local L, data, W = ns.L, ns.QuestData, ns.QuestTracker
 local said = {}
 local plainPrint = print
@@ -307,3 +309,5 @@ do
     end
 end
 print = plainPrint
+for name in pairs(_G) do if globals[name] == nil then _G[name] = nil end end
+for name, value in pairs(globals) do _G[name] = value end

@@ -1231,6 +1231,8 @@ ns.Words = {
     ["Always while I lead"] = "Sempre que eu liderar",
     ["Anywhere else, /pythonui leader shows it and hides it again."] = "Em qualquer outro lugar, /pythonui leader a mostra e a oculta.",
     ["You do not lead a group."] = "Você não lidera um grupo.",
-    ["The quest you follow is lit. When it is off the map, its sign waits at the edge with an arrow. Your mouse over a sign tells what is to do."] = "A missão que você segue fica acesa. Fora do mapa, o ícone dela espera na borda com uma seta. O mouse sobre um ícone diz o que falta fazer.",
+    ["The quest you follow is lit. When it is off the map, its sign waits at the edge. Your mouse over a sign tells what is to do."] = "A missão que você segue fica acesa. Fora do mapa, o ícone dela espera na borda. O mouse sobre um ícone diz o que falta fazer.",
     ["What to do next for the quest you follow, and how far it is."] = "O que fazer a seguir na missão que você segue e a que distância está.",
+    ["Arrow with the distance"] = "Seta com a distância",
+    ["At the edge of the minimap. It always points to the quest you follow, on the map or not, until you are there."] = "Na borda do minimapa. Ela sempre aponta para a missão que você segue, no mapa ou não, até você chegar.",
 }

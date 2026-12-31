@@ -182,7 +182,7 @@ def portrait(im, A, c, x, y, time=9, with_dragon=True, Z=Z, rage=False):
     # Blizzard's own frame behind the name and the bars.
     im[int(y + 24.5 * Z):int(y + 74.5 * Z), int(x + 70 * Z):int(x + 214.5 * Z)] = (.55, .47, .33)
     im[int(y + 27 * Z):int(y + 72 * Z), int(x + 70 * Z):int(x + 212 * Z)] = (.10, .09, .08)
-    fit = 1.17 if with_dragon else 1  # MELD_FIT in Portrait.lua
+    fit = 1.12 if with_dragon else 1  # MELD_FIT in Portrait.lua
     q = dict(A['style'], ring=A['style'].get('ring', 1) * fit, reach=A['style'].get('reach', 38) * fit)
     k = .62 * q['smoke']
     keep = np.s_[int(y + 24.5 * Z):int(y + 74.5 * Z), int(x + 68 * Z):int(x + 214.5 * Z)]  # BarsGap.tga in UnitArt.lua

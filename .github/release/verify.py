@@ -51,12 +51,12 @@ def check_install(root, version):
                     textures.add(root / f'Media/Resources/Power_{owner}_{key}.tga')
                     if key != 'DEFAULT':
                         textures.add(root / f'Media/Resources/Cast_{owner}_{key}.tga')
-                        textures.update(root / f'Media/{owner.title()}/{key.title()}/Portrait{part}{level}.tga' for part in ('Ring', 'Dress') for level in (1, 20, 40))
+                        textures.update(root / f'Media/{owner.title()}/{key.title()}/Portrait{part}{level}.tga' for part in ('Ring', 'Dress', 'Clasp') for level in ('', 1, 20, 40))
                     if owner in POINTS:
                         textures.add(root / f'Media/Resources/Point_{owner}_{key}.tga')
     actual = {p for p in root.rglob('*') if p.is_file()}
     require(actual == files | textures, f'Unexpected or missing installation files: {actual ^ (files | textures)}')
-    require(len(textures) == 1354, f'Unexpected texture count {len(textures)}')
+    require(len(textures) == 1462, f'Unexpected texture count {len(textures)}')
 
 
 def verify(path, ref):

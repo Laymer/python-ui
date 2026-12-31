@@ -9,7 +9,7 @@ local L, data = ns.L, ns.QuestData
 
 local tracker = {
     id = "questTracker", title = "Quest Tracker",
-    defaults = { enabled = true, scale = 1, locked = false, minimized = false, order = "tracked", most = 8, width = 230,
+    defaults = { enabled = true, scale = 1, locked = false, minimized = false, order = "tracked", most = 8, wide = 290, text = 1.2,
         distance = true, items = true, battle = true, smoke = true, motion = true },
     options = {
         { type = "toggle", key = "locked", label = L.locked },
@@ -17,7 +17,8 @@ local tracker = {
             { value = "tracked", label = "Quests I follow" }, { value = "zone", label = "Quests in this zone" }, { value = "all", label = "All quests" },
         } },
         { type = "slider", key = "most", label = "Quests at the same time", min = 3, max = 20, step = 1, tooltip = "Turn the mouse wheel over the window to see the others." },
-        { type = "slider", key = "width", label = "Width", min = 190, max = 340, step = 10 },
+        { type = "slider", key = "wide", label = "Width of the window", min = 200, max = 520, step = 10 },
+        { type = "slider", key = "text", label = "Text size", min = 0.8, max = 2, step = 0.05, percent = true, tooltip = "The rows grow with the text. Size changes the whole window." },
         { type = "toggle", key = "distance", label = "Distance in yards" },
         { type = "toggle", key = "items", label = "Buttons for quest items", tooltip = "They stand beside the window. New ones appear after a fight." },
         { type = "toggle", key = "battle", label = "Hide in battlegrounds" },
@@ -30,7 +31,7 @@ ns.QuestTracker = tracker
 local BAR_PICTURE = "Interface\\AddOns\\PythonUI\\Media\\Shared\\QuestBar.tga"
 local GROUND_PICTURE = "Interface\\AddOns\\PythonUI\\Media\\Shared\\QuestGround.tga"
 local NUMBER_PICTURE = "Interface\\AddOns\\PythonUI\\Media\\Shared\\QuestNumber.tga"
-local HEADER, RIM, SHADE = 34, 10, 0.72    -- free space around the list; strength of the dark ground
+local TITLE, RIM, SHADE = 28, 10, 0.72     -- height of the title; free space around the list; strength of the dark ground
 local ZONE, QUEST, LINE, BAR, GAP = 20, 17, 13, 8, 4 -- heights
 local THICK = 4.6
 local SIDE = 52                            -- room at the right for numbers
@@ -41,6 +42,9 @@ local PLACE = { x = 0.985, y = 0.33 }      -- below the minimap, as in the game
 
 local db, theme, example
 local enabled = false
+local ts = 1                               -- size of the text, and of the rows with it
+local HEADER = 34                          -- height of the title and the space below it
+local texts = {}
 local first = 0                            -- quests above the window, after the mouse wheel
 
 ---------------------------------------------------------------------------
@@ -53,7 +57,7 @@ function tracker:Place()
     local saved = db.place
     local place = type(saved) == "table" and share(saved.x) and share(saved.y) and saved or PLACE
     local width, height = UIParent:GetSize()
-    local w, h = db.width * self.scale, self.root:GetHeight() * self.scale
+    local w, h = db.wide * self.scale, self.root:GetHeight() * self.scale
     local x = math.max(0, math.min(place.x * width - (saved == place and 0 or w), width - w))
     local y = math.max(0, math.min(place.y * height, height - h))
     self.root:ClearAllPoints()
@@ -109,10 +113,19 @@ end
 local function label(frame, font, size, align)
     local text = frame:CreateFontString(nil, "OVERLAY", font)
     local file = text.GetFont and text:GetFont()
-    if file then text:SetFont(file, size, "") end
+    if file then
+        text:SetFont(file, size * ts, "")
+        texts[#texts + 1] = { text = text, file = file, size = size }
+    end
     text:SetJustifyH(align)
     text:SetWordWrap(false)
     return text
+end
+
+local function resize()
+    if ts == db.text then return end
+    ts = db.text
+    for _, one in ipairs(texts) do one.text:SetFont(one.file, one.size * ts, "") end
 end
 
 local function put(frame, x, y, width, height)
@@ -151,7 +164,7 @@ local function newZone(frame)
     part.text:SetPoint("TOPLEFT", 0, -1)
     part.line = frame:CreateTexture(nil, "ARTWORK")
     part.line:SetTexture("Interface\\Buttons\\WHITE8X8")
-    part.line:SetPoint("BOTTOMLEFT", 0, 4)
+    part.line:SetPoint("BOTTOMLEFT", 0, 3)
     return part
 end
 
@@ -160,8 +173,6 @@ local function newQuest(frame)
     part.side:SetPoint("RIGHT", 0, 0)
     part.disc = frame:CreateTexture(nil, "ARTWORK")
     part.disc:SetTexture(NUMBER_PICTURE)
-    part.disc:SetSize(21, 21)
-    part.disc:SetPoint("CENTER", frame, "LEFT", 6, 0)
     part.disc:SetRotation(-math.pi / 2) -- its tip points to the name
     part.number = label(frame, "GameFontHighlightSmall", 9, "CENTER")
     part.number:SetPoint("CENTER", part.disc, "CENTER", 0, 0)
@@ -191,13 +202,13 @@ end
 
 function tracker:Zone(title)
     local part, r, g, b = take("zone", newZone), light()
-    put(part.frame, 0, self.at, self.content, ZONE)
+    put(part.frame, 0, self.at, self.content, ZONE * ts)
     part.text:SetWidth(self.content)
     part.text:SetText(title)
     part.text:SetTextColor(r, g, b)
     part.line:SetSize(self.content * 0.8, 1.6)
     part.line:SetGradient("HORIZONTAL", CreateColor(r, g, b, 0.75), CreateColor(r, g, b, 0)) -- it thins out
-    self.at = self.at + ZONE
+    self.at = self.at + ZONE * ts
 end
 
 -- What moves with the player, without a new layout
@@ -208,17 +219,17 @@ function tracker:Ways()
         local shown = quest.number ~= nil
         part.disc:SetShown(shown)
         part.number:SetText(shown and quest.number or "")
-        part.side:SetText(quest.done and "?" or db.distance and data:Yards(quest.distance) or "")
-        if part.below then part.below.side:SetText(db.distance and data:Yards(quest.distance) or "") end
+        part.side:SetText(quest.done and "?" or db.distance and data:Way(quest) or "")
+        if part.below then part.below.side:SetText(db.distance and data:Way(quest) or "") end
     end
 end
 
 function tracker:Line(info, color)
     local part = take("line", newLine)
     local bar = info.need and not info.finished
-    local width = self.content - 16
-    put(part.frame, 16, self.at, width, LINE + (bar and BAR or 0))
-    part.text:SetWidth(width - (info.side and SIDE or bar and 36 or 0))
+    local width, height = self.content - 16 * ts, LINE * ts + (bar and BAR * ts or 0)
+    put(part.frame, 16 * ts, self.at, width, height)
+    part.text:SetWidth(width - (info.side and SIDE or bar and 36 or 0) * ts)
     part.text:SetText(info.text)
     tint(part.text, color or info.finished and GREEN or WHITE)
     part.side:SetText(bar and (info.percent and math.floor(info.have) .. "%" or info.have .. "/" .. info.need) or "")
@@ -228,27 +239,29 @@ function tracker:Line(info, color)
     end
     if bar then
         local r, g, b = light()
-        fit(part.trough, part.frame, 0, width, THICK + 1.6, 0.04, 0.04, 0.05, 0.9)
-        fit(part.fill, part.frame, 0.8, (width - 1.6) * math.min(1, info.have / info.need), THICK, r, g, b, 1)
+        fit(part.trough, part.frame, 0, width, THICK * ts + 1.6, 0.04, 0.04, 0.05, 0.9)
+        fit(part.fill, part.frame, 0.8, (width - 1.6) * math.min(1, info.have / info.need), THICK * ts, r, g, b, 1)
     end
-    self.at = self.at + LINE + (bar and BAR or 0)
+    self.at = self.at + height
     return part
 end
 
 function tracker:Quest(quest)
     local part = take("quest", newQuest, "Button")
-    put(part.frame, 0, self.at, self.content, QUEST)
+    put(part.frame, 0, self.at, self.content, QUEST * ts)
     part.quest = quest
     part.text:ClearAllPoints()
-    part.text:SetPoint("LEFT", 17, 0)
-    part.text:SetWidth(self.content - 17 - (quest.done and 16 or db.distance and SIDE or 0))
+    part.text:SetPoint("LEFT", 17 * ts, 0)
+    part.text:SetWidth(self.content - (17 + (quest.done and 16 or db.distance and SIDE or 0)) * ts)
     part.text:SetText((quest.level and "[" .. quest.level .. "] " or "") .. quest.title)
     tint(part.text, quest.failed and RED or quest.done and GREEN or GOLD)
     tint(part.side, quest.done and GOLD or GRAY)
     local r, g, b = light()
     part.disc:SetVertexColor(r, g, b)
+    part.disc:SetSize(21 * ts, 21 * ts)
+    part.disc:SetPoint("CENTER", part.frame, "LEFT", 6 * ts, 0)
     part.below = nil
-    self.at = self.at + QUEST
+    self.at = self.at + QUEST * ts
     if quest.failed then
         self:Line({ text = L.questsFailed }, RED)
     elseif quest.done then
@@ -257,7 +270,7 @@ function tracker:Quest(quest)
     else
         for _, info in ipairs(quest.objectives) do self:Line(info) end
     end
-    self.at = self.at + GAP
+    self.at = self.at + GAP * ts
 end
 
 local function quests() return example or data.list end
@@ -297,22 +310,24 @@ function tracker:Create()
         self.dragging = true
     end)
     header:SetScript("OnDragStop", function() self:FinishDrag() end)
-    self.banner = header:CreateTexture(nil, "ARTWORK")
-    self.banner:SetAllPoints()
+    self.banner = {} -- both ends keep their shape, however wide the window is
+    for i = 1, 3 do
+        self.banner[i] = header:CreateTexture(nil, "ARTWORK")
+        self.banner[i]:SetTexCoord(i == 1 and 0 or i == 2 and 0.25 or 0.75, i == 1 and 0.25 or i == 2 and 0.75 or 1, 0, 1)
+    end
+    self.banner[1]:SetPoint("TOPLEFT")
+    self.banner[2]:SetPoint("TOP")
+    self.banner[3]:SetPoint("TOPRIGHT")
     self.name = label(header, "GameFontNormal", 12.5, "CENTER")
     self.name:SetPoint("CENTER")
     self.count = label(header, "GameFontHighlightSmall", 10, "RIGHT")
-    self.count:SetPoint("RIGHT", -20, 0)
     self.toggle = CreateFrame("Button", nil, header)
-    self.toggle:SetSize(14, 14)
-    self.toggle:SetPoint("LEFT", 20, 0)
     self.toggle:SetHighlightTexture(BUTTONS .. "PlusButton-Hilight", "ADD")
     self.toggle:SetScript("OnClick", function()
         db.minimized = not db.minimized
         self:Draw()
     end)
     self.body = CreateFrame("Frame", nil, root)
-    self.body:SetPoint("TOPLEFT", RIM, -HEADER)
     self.more = label(self.body, "GameFontHighlightSmall", 10, "CENTER")
     if theme then self:Paint() end
 end
@@ -320,10 +335,27 @@ end
 function tracker:Paint()
     local neutral = theme == ns.Neutral
     self.name:SetTextColor(unpack(theme.colors.text))
-    self.banner:SetTexture(theme.textures.windowHeader)
-    self.banner:SetVertexColor(unpack(neutral and theme.colors.primary or { 1, 1, 1, 1 }))
+    for _, texture in ipairs(self.banner) do
+        texture:SetTexture(theme.textures.windowHeader)
+        texture:SetVertexColor(unpack(neutral and theme.colors.primary or { 1, 1, 1, 1 }))
+    end
     self.ground:SetVertexColor(0.02, 0.02, 0.025, SHADE)
     if self.aura and not neutral then self.aura:Paint(theme, { motion = db.motion, smoke = db.smoke }) end
+end
+
+function tracker:Title()
+    local width = db.wide - 8
+    local height = math.min(width / 8, TITLE * math.max(1, ts))
+    HEADER = height + 6
+    self.header:SetSize(width, height)
+    for i, texture in ipairs(self.banner) do texture:SetSize(i == 2 and width - 4 * height or 2 * height, height) end
+    self.count:ClearAllPoints()
+    self.count:SetPoint("RIGHT", -0.72 * height, 0)
+    self.toggle:SetSize(height / 2, height / 2)
+    self.toggle:ClearAllPoints()
+    self.toggle:SetPoint("LEFT", 1.2 * height, 0)
+    self.body:ClearAllPoints()
+    self.body:SetPoint("TOPLEFT", RIM, -HEADER)
 end
 
 function tracker:Scroll(turn)
@@ -354,10 +386,11 @@ function tracker:Draw()
         self:Items()
         return
     end
+    resize()
     if not self.root then self:Create() end
     local all, open = quests(), not db.minimized
-    self.content = db.width - 2 * RIM
-    self.header:SetSize(db.width - 8, (db.width - 8) / 8)
+    self.content = db.wide - 2 * RIM
+    self:Title()
     self.body:SetSize(self.content, 1)
     self.name:SetText(L.questsTitle)
     self.count:SetText(example and "4/25" or data.count .. "/" .. data.most)
@@ -389,11 +422,11 @@ function tracker:Draw()
             self.more:ClearAllPoints()
             self.more:SetPoint("TOPLEFT", self.body, "TOPLEFT", 0, -self.at)
             self.more:SetWidth(self.content)
-            self.at = self.at + LINE
+            self.at = self.at + LINE * ts
         end
     end
     finish()
-    self.root:SetSize(db.width, open and HEADER + self.at + RIM or HEADER)
+    self.root:SetSize(db.wide, open and HEADER + self.at + RIM or HEADER)
     if not self.dragging then self:Place() end
     self.root:Show()
     self:Items()
@@ -537,7 +570,7 @@ function tracker:PlaceItems()
     if #buttons == 0 or not self.x then return end
     local size = (ITEM + 6) * self.scale
     local left = self.x > UIParent:GetWidth() / 2
-    local x = left and self.x - size - 4 or self.x + db.width * self.scale + 10
+    local x = left and self.x - size - 4 or self.x + db.wide * self.scale + 10
     local y = self.y + HEADER * self.scale
     local at = x .. ":" .. y
     if at == self.placed then return end

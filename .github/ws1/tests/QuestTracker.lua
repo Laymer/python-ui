@@ -349,6 +349,27 @@ C_Minimap.GetViewRadius = function() return 60 end part:Draw() assert(#shown("Qu
 C_Minimap.GetViewRadius = function() return c.secret end part:Draw() assert(#shown("QuestNumber.tga") == 0) C_Minimap.GetViewRadius = function() return 60 end part:Draw()
 -- Numbers in the same direction stand side by side.
 onMap[10][1].x, onMap[10][1].y = .8, .5 read() part:Draw() discs = shown("QuestNumber.tga") assert(math.abs(discs[1].y - discs[2].y) > 15)
+-- On the map at the same place: one picture for both. The distance has a plate, and leaves the player alone.
+do
+    local spots = { byID(101).spot, byID(102).spot, byID(105).spot }
+    local before = {} for i, s in ipairs(spots) do before[i] = { s.north, s.west } end
+    local near = data.near local first = near[1].spot
+    C_Minimap.GetViewRadius = function() return 200 end
+    local kept = {} for i = 1, 3 do kept[i] = { near[i].spot.north, near[i].spot.west } end
+    local n, w = kept[1][1], kept[1][2]
+    near[2].spot.north, near[2].spot.west = n + 4, w - 4 part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestNumber.tga") == 2 and says("1-2"))
+    near[3].spot.north, near[3].spot.west = n, w + 4 here[1] = here[1] + 1 part:Draw() assert(#shown("QuestNumber.tga") == 1 and says("1-3")) here[1] = here[1] - 1
+    near[2].spot.north, near[2].spot.west = n + 120, w part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestNumber.tga") == 2 and says("1+"))
+    for i = 1, 3 do near[i].spot.north, near[i].spot.west = kept[i][1], kept[i][2] end
+    -- Close to the player, on every side of him
+    local plate = shown("MapPlate.tga") assert(#plate == 1)
+    for i = 0, 15 do
+        first.north, first.west = here[1] + math.cos(i * math.pi / 8) * 45, here[2] + math.sin(i * math.pi / 8) * 45
+        part:ApplyTheme(ns.Neutral) part:Draw()
+        assert(root.distance.shown and (math.abs(root.distance.y) >= 14 or math.abs(root.distance.x) > 40), i .. " " .. root.distance.x .. " " .. root.distance.y)
+    end
+    first.north, first.west = kept[1][1], kept[1][2] C_Minimap.GetViewRadius = function() return 60 end read() part:ApplyTheme(ns.Neutral) part:Draw()
+end
 -- The button in the title of the tracker: off and on again at once, also in a fight and after it was off in the settings.
 local set, wrote = ns.Components.Set, {}
 ns.Components.Set = function(_, id, key, value) assert(id == "questGuide") options[key], wrote[key] = value, value return true end

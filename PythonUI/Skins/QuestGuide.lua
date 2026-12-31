@@ -12,7 +12,7 @@ local Skin, Aura, data = ns.Skin, ns.Aura, ns.QuestData
 local guide = {
 	id = "questGuide",
 	title = "Quest Guide",
-	defaults = { enabled = true, scale = 1, ways = true, trail = true, numbers = true, distance = true, look = true, hide = false, chosen = true, body = true },
+	defaults = { enabled = true, scale = 1, ways = true, trail = true, numbers = true, distance = true, look = true, allAreas = false, hide = false, chosen = true, body = true },
 	options = {
 		{ key = "ways", label = "Show the guide on the minimap", type = "toggle", tooltip = "The same as the button in the title of the quest tracker." },
 		{ key = "trail", label = "Trail to the nearest quest", type = "toggle", tooltip = "Click a quest in the tracker to be led to that one." },
@@ -20,6 +20,7 @@ local guide = {
 		{ key = "distance", label = "Distance on the map", type = "toggle" },
 		{ key = "body", label = "Way to my body", type = "toggle", tooltip = "As a ghost: a skull, the trail and the distance to your body, even while the guide is off. Your quests are back when you live again." },
 		{ key = "look", label = "Quest areas in the look of my spec", type = "toggle", tooltip = "The areas where your nearest quests take place, in the color of your specialization instead of blue. To see the blue ones again, turn this off and type /reload." },
+		{ key = "allAreas", label = "Areas of all near quests", type = "toggle", tooltip = "Off: only the area of the quest you follow, and of those whose area you are in." },
 		{ key = "hide", label = "Hide the quest areas of the game", type = "toggle", tooltip = "The blue areas where a quest takes place. To see them again, turn this off and type /reload." },
 		{ key = "chosen", label = "No white area for a chosen quest", type = "toggle",
 			tooltip = "The game paints a chosen quest white and lets no addon change that. So the choice is taken off in the game, and the guide leads you there instead. Off: the choice stays, with the white area and the marker of the game in the world." },
@@ -39,6 +40,8 @@ local PIN = 13                           -- how high a number stands over its pl
 local CREST, CREST_WIDE = 13, math.rad(28) -- room for the emblem at the top of the ring
 local APART = math.rad(13)               -- between two numbers
 local TURN = 2 * math.pi
+local TOGETHER = 20                      -- nearer than this two numbers become one
+local ARROW = 26                         -- the middle of the map belongs to the player
 
 local db, theme
 local enabled = false
@@ -71,6 +74,13 @@ local function Create()
 	root.skull:SetPoint("CENTER", root.numbers[1].disc, "CENTER", 0, 0)
 	root.skull:Hide()
 	root.distance = root:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	root.plate = root:CreateTexture(nil, "ARTWORK", nil, 1) -- so that it can be read on every map
+	root.plate:SetTexture(Aura.MEDIA .. "MapPlate.tga")
+	root.plate:SetTextureSliceMargins(8, 8, 8, 8)
+	root.plate:SetVertexColor(0.04, 0.04, 0.05)
+	root.plate:SetPoint("TOPLEFT", root.distance, "TOPLEFT", -5, 3)
+	root.plate:SetPoint("BOTTOMRIGHT", root.distance, "BOTTOMRIGHT", 5, -3)
+	root.plate:SetAlpha(0.8)
 end
 
 local function Put(region, x, y)
@@ -100,6 +110,7 @@ local function Clear()
 	end
 	root.skull:Hide()
 	root.distance:Hide()
+	root.plate:Hide()
 end
 
 -- Two numbers side by side instead of one over the other: the later one gives way.
@@ -113,8 +124,35 @@ local function Spread(angle, before)
 	return angle
 end
 
-local function Number(i, x, y, turn, s)
+-- Quests at the same place share one number: "1-2" instead of one picture over the other.
+local pins = {}
+local function Shares(i, x, y)
+	for first = 1, i - 1 do
+		local pin = pins[first]
+		if pin and (pin[1] - x) ^ 2 + (pin[2] - y) ^ 2 < pin[3] ^ 2 then
+			pin.last = pin.last == i - 1 and i or pin.last
+			local text = pin.last > first and first .. "-" .. pin.last or first .. "+"
+			local number = root.numbers[first]
+			if number.said ~= text then
+				number.said = text
+				if number.text.SetTextScale then number.text:SetTextScale(0.8) end
+				number.text:SetText(text)
+			end
+			return true
+		end
+	end
+end
+
+-- inside: at its place on the map. At the edge they stand side by side already.
+local function Number(i, x, y, turn, s, inside)
 	local number = root.numbers[i]
+	if inside and Shares(i, x, y) then return end
+	pins[i] = inside and { x, y, TOGETHER * s, last = i } or nil
+	if number.said ~= i then
+		number.said = i
+		if number.text.SetTextScale then number.text:SetTextScale(1) end
+		number.text:SetText(i)
+	end
 	Put(number.disc, x, y)
 	number.disc:SetSize(SIZE * s, SIZE * s)
 	number.disc:SetRotation(turn)
@@ -147,6 +185,7 @@ function guide:Draw()
 	local k = width / 2 / RADIUS -- places
 	local s = k * scale          -- sizes
 	Clear()
+	for i = 1, 3 do pins[i] = nil end
 	local all = data.body ~= nil -- the way to the body is shown as a whole
 	for i, quest in ipairs(near) do
 		local up, right = quest.spot.north - north, west - quest.spot.west
@@ -177,16 +216,20 @@ function guide:Draw()
 					root.distance:SetText(far)
 				end
 				if inside then
-					Put(root.distance, x, y + (y > 0 and -1 or 1) * 24 * k) -- towards the middle: there is always room
+					-- Towards the middle, where there is always room, but not over the player and not into the number
+					local below = y > 0
+					if below and math.abs(x) < 2 * ARROW * k and y - 14 * k < ARROW * k then below = false end
+					Put(root.distance, x, y + (below and -14 or 13 * scale + PIN * scale + 12) * k)
 				else
 					Put(root.distance, (math.sin(angle) * TEXT + math.cos(angle) * BESIDE) * k, (math.cos(angle) * TEXT - math.sin(angle) * BESIDE) * k)
 				end
 				root.distance:Show()
+				root.plate:Show()
 			end
 		end
 		if db.numbers or all then
 			if inside then
-				Number(i, math.sin(angle) * reach * k, math.cos(angle) * reach * k + PIN * s, math.pi, s)
+				Number(i, math.sin(angle) * reach * k, math.cos(angle) * reach * k + PIN * s, math.pi, s, true)
 			else
 				angle = Spread(angle, i - 1)
 				order[i] = angle
@@ -219,7 +262,7 @@ local ROUGH = 1.5                        -- yards: a bend smaller than this is l
 local TRIES, AGAIN = 4, 20               -- the game may still be loading the areas after the login
 local MOST, FAR = 5, 2500                -- quests, yards
 local INNER, ROW = 97.5, 3                 -- the picture ends below the ring; height of a stripe of the ground
-local LINE, RIM = 3, 4.8               -- widths of the outline and of its dark edge
+local LINE, RIM = 1.6, 3               -- widths of the outline and of its dark edge
 local GROUND, DIM = 0.16, 0.76           -- strength of the ground; brightness of the colors
 local GLIDE = 1                          -- the finished picture moves along this far before it is drawn anew
 
@@ -440,8 +483,12 @@ local function Want()
 	end
 	table.sort(list, Nearer)
 	for i = #list, MOST + 1, -1 do list[i] = nil end
-	local same = #list == #wanted
-	for i, quest in ipairs(list) do same = same and wanted[i].id == quest.id end
+	local same, shows = #list == #wanted, ""
+	for i, quest in ipairs(list) do
+		same = same and wanted[i].id == quest.id
+		if quest.inside then shows = shows .. quest.id .. " " end
+	end
+	if shows ~= drawn.shows then drawn.north, drawn.shows = nil, shows end
 	wanted = list
 	for id in pairs(areas) do if not logged[id] then areas[id] = nil end end
 	if not same then drawn.north, nextLook = nil, 0 end -- otherwise the picture is still right
@@ -555,9 +602,11 @@ local function DrawAreas()
 		local radius, step, unit = INNER * k, ROW * k, width / 2 / view
 		local half = math.floor(radius / step)
 		local cos, sin = math.cos(heading), math.sin(heading)
+		local one = false -- the first one that has an area here, and those that the player is in
 		for _, quest in ipairs(wanted) do
 			local area = areas[quest.id]
-			if area and area.loops and quest.game.world == world then
+			if area and area.loops and quest.game.world == world and (db.allAreas or not one or quest.inside) then
+				one = true
 				for r = -half, half do sizes[r] = 0 end
 				for _, loop in ipairs(area.loops) do
 					local before = loop[#loop]

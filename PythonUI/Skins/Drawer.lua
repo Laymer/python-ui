@@ -7,16 +7,16 @@ local L, Skin = ns.L, ns.Skin
 local drawer = {
 	id = "drawer",
 	title = "Button Drawer",
-	defaults = { enabled = true, scale = 1, close = true },
+	defaults = { enabled = true, scale = 1, close = true, list = true },
 	options = {
 		{ key = "close", label = "Close it by itself", type = "toggle", tooltip = "A few seconds after your mouse has left it. Off: it stays open until you click the emblem again." },
+		{ key = "list", label = "Also the addon list of the game", type = "toggle", tooltip = "The small box with a number below the calendar." },
 	},
 }
 ns.Drawer = drawer
 
 local LIBRARY = "LibDBIcon-1.0"
 local ANGLE, RING = math.rad(-128), 512 / 368 -- clockwise from the top, as part of the map: where the emblem stands
-local INSIDE = 5
 local EMBLEM, CELL, EDGE = 36, 34, 11
 local COLUMNS, MANY = 3, 12        -- more buttons than this: one more column
 local PANEL = 0.42
@@ -27,6 +27,7 @@ local db, theme
 local enabled, scale, active = false, 1, false
 local opener, panel
 local taken = {}                   -- button -> what it was like
+local box                          -- the addon list of the game: where it was
 local hooked = setmetatable({}, { __mode = "k" })
 local placing, registered = false, false
 local Soon
@@ -52,7 +53,7 @@ local function Hook(button)
 	hooked[button] = true
 	hooksecurefunc(button, "SetPoint", function(self)
 		if placing or not taken[self] then return end
-		self:SetScript("OnDragStart", nil)
+		if not (box and box.list == self) then self:SetScript("OnDragStart", nil) end
 		Put(self)
 	end)
 	button:HookScript("OnShow", function(self) if taken[self] then Soon() end end)
@@ -73,7 +74,33 @@ local function Take(library, name)
 	button:SetFrameLevel(panel:GetFrameLevel() + 5)
 end
 
+-- The game lists addons without a button of their own in a box below the calendar.
+local function TakeList()
+	local list = AddonCompartmentFrame
+	if not (list and db.list) or taken[list] or list:IsProtected() then return end
+	box = { list = list }
+	for i = 1, list:GetNumPoints() do box[i] = { list:GetPoint(i) } end
+	Hook(list)
+	taken[list] = { name = "\255", parent = list:GetParent(), strata = list:GetFrameStrata(), level = list:GetFrameLevel() } -- the last one
+	list:SetParent(panel)
+	list:SetFrameStrata(panel:GetFrameStrata())
+	list:SetFrameLevel(panel:GetFrameLevel() + 5)
+end
+
+local function ReturnList()
+	local spot = box and taken[box.list]
+	if not spot then return end
+	local list, points = box.list, box
+	taken[list], box = nil, nil
+	list:SetParent(spot.parent)
+	list:SetFrameStrata(spot.strata)
+	list:SetFrameLevel(spot.level)
+	list:ClearAllPoints()
+	for _, point in ipairs(points) do list:SetPoint(unpack(point)) end
+end
+
 local function GiveBack()
+	ReturnList()
 	local library = Library()
 	for button, spot in pairs(taken) do
 		taken[button] = nil
@@ -117,7 +144,7 @@ local function Arrange()
 	panel:SetSize(2 * EDGE + math.max(1, columns) * CELL, 2 * EDGE + math.max(1, rows) * CELL)
 	local width = Minimap:GetWidth()
 	if Skin.IsSecret(width) then return end
-	local radius = ns.MinimapRing and ns.MinimapRing.IsActive() and width / 2 * RING - INSIDE or width / 2
+	local radius = ns.MinimapRing and ns.MinimapRing.IsActive() and width / 4 * (1 + RING) or width / 2 -- in the middle of the ring
 	local side = Side()
 	opener:SetScale(scale)
 	opener:ClearAllPoints()
@@ -184,7 +211,8 @@ local function Create()
 	panel.surface:SetAllPoints()
 	panel:SetScript("OnShow", function() panel.away = 0 end)
 	panel:SetScript("OnUpdate", function(_, elapsed)
-		if not db.close or panel:IsMouseOver() or opener:IsMouseOver() then
+		local menu = box and box.list.IsMenuOpen and box.list:IsMenuOpen()
+		if not db.close or menu or panel:IsMouseOver() or opener:IsMouseOver() then
 			panel.away = 0
 			return
 		end
@@ -198,8 +226,10 @@ end
 ---------------------------------------------------------------------------
 
 local function Collect()
-	local library = active and Library()
-	if not library then return end
+	if not active then return end
+	if db.list then TakeList() else ReturnList() end
+	local library = Library()
+	if not library then return Arrange() end
 	if not registered then
 		registered = true
 		library.RegisterCallback(drawer, "LibDBIcon_IconCreated", function() if active then Soon() end end)

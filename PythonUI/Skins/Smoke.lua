@@ -225,7 +225,7 @@ Ring.__index = Ring
 
 local PARTS = 36     -- pieces of one row
 local TURNS = 4      -- so often the picture lies around the circle, a whole number: no seam
-local BOLD = 1.45    -- around so small a circle it has to be stronger to be seen
+local BOLD = 1.16    -- around so small a circle it has to be stronger to be seen
 
 function Smoke.NewRing(frame, behind, over)
 	local pieces = {}

@@ -2,7 +2,8 @@
 --
 --   ready    a flash on an ability button when its cooldown is over, for longer cooldowns only
 --   big      the icon of that ability near the middle of the screen, off at first (BigSignal.lua)
---   health   smoke along the edges of the screen, together with the game's own warning for low health
+--   health   a thin rim of smoke along the edges of the screen, together with the game's own warning for low health
+--   red      strength of that warning: the game lays its red over everything, bars and windows too
 --   stun     a small dark panel with border and smoke around the game's stun alert; text, icon and time stay.
 --            The alert itself is smaller, too: stunSize, on top of the size in the Edit Mode
 --
@@ -18,7 +19,7 @@ local Combat = {
 	id = "combat",
 	title = "Combat Signals",
 	defaults = { enabled = true, scale = 1, ready = true, seconds = 20, big = false, bigSeconds = 120, bigSize = 56,
-		health = true, stun = true, stunSize = 70, motion = true, movable = true },
+		health = true, red = 50, stun = true, stunSize = 70, motion = true, movable = true },
 	options = {
 		{ key = "ready", label = "Flash when an ability is ready again", type = "toggle" },
 		{ key = "seconds", label = "Only for cooldowns of at least this many seconds", type = "slider", min = 5, max = 180, step = 5 },
@@ -28,6 +29,8 @@ local Combat = {
 		{ key = "bigSize", label = "Size of the big icon", type = "slider", min = 32, max = 96, step = 4 },
 		{ key = "health", label = "Smoke around the screen at low health", type = "toggle",
 			tooltip = "Comes and goes with the game's own red warning. If you have turned that off in the game, there is no smoke either." },
+		{ key = "red", label = "Strength of the red low health warning in percent", type = "slider", min = 20, max = 100, step = 10,
+			tooltip = "The game's own red flash lies over your bars and windows. 100 is as strong as the game shows it." },
 		{ key = "stun", label = "Art around the stun alert", type = "toggle", tooltip = "For stuns, fears, silences and everything else that takes the control from you." },
 		{ key = "stunSize", label = "Size of the stun alert in percent", type = "slider", min = 40, max = 120, step = 5 },
 		{ key = "motion", label = "Moving smoke", type = "toggle" },
@@ -198,11 +201,11 @@ end
 ---------------------------------------------------------------------------
 
 local PERIOD = 235                -- units of one repeat of barSmoke in its own size, as in Smoke.lua
-local DEEP, OWN_HEIGHT = 0.17, 58 -- how far the smoke reaches in, compared with the height of the screen
-local BEYOND = 0.12               -- this part of it lies outside, so that its roots touch the edge
+local DEEP, OWN_HEIGHT = 0.065, 58 -- how far the smoke reaches in, compared with the height of the screen
+local BEYOND = 0.2                -- this part of it lies outside, so that its roots touch the edge
 local STEP, FADE = 1 / 20, 0.6
 local GUARD = 6 / 256             -- empty border of each row of the picture
-local ROWS = { { row = 0, speed = 11, alpha = 0.7 }, { row = 1, speed = 21, alpha = 0.55 } }
+local ROWS = { { row = 0, speed = 11, alpha = 0.32 }, { row = 1, speed = 21, alpha = 0.2 } }
 -- Which corners of the picture go to upper left, lower left, upper right, lower right. Along: first and last,
 -- across: tip (1) and root (2). The roots are at the edge of the screen.
 local EDGES = {
@@ -212,6 +215,7 @@ local EDGES = {
 	{ "TOPRIGHT", "BOTTOMRIGHT", { 1, 1, 2, 1, 1, 2, 2, 2 }, x = 1, y = 0 },
 }
 local screen
+local redLedger = Skin.NewLedger()
 
 local function DrawSmoke()
 	local along, across = screen.along, screen.across
@@ -246,13 +250,17 @@ local function CreateScreen()
 	local frame = CreateFrame("Frame", nil, LowHealthFrame)
 	frame:SetAllPoints(LowHealthFrame)
 	frame:EnableMouse(false)
-	Skin.ToGround(frame) -- behind the action bars and everything else: they matter most now
+	-- Behind the action bars and everything else: they matter most now. The game raises its warning to the front,
+	-- and without a level of its own the smoke would come along, over our art and the chat.
+	Skin.ToGround(frame)
+	frame:SetFrameLevel(0)
+	if frame.SetFixedFrameLevel then frame:SetFixedFrameLevel(true) end
 	-- The red of the game beats fast. The smoke stays steady behind it.
 	frame:SetIgnoreParentAlpha(true)
 	screen = { frame = frame, pieces = {}, time = math.random() * 60, wait = 0, speed = 1, along = {}, across = {} }
 	for _, row in ipairs(ROWS) do
 		for number, edge in ipairs(EDGES) do
-			local texture = frame:CreateTexture(nil, "BACKGROUND", nil, row.row + 1)
+			local texture = frame:CreateTexture(nil, "BACKGROUND", nil, row.row - 8)
 			screen.pieces[#screen.pieces + 1] = { texture = texture, row = row, edge = edge, corners = edge[3],
 				from = number * 0.37, length = 1 }
 		end
@@ -269,7 +277,22 @@ local function CreateScreen()
 	end)
 end
 
+-- The game makes the whole frame beat. The strength of the picture in it is free.
+local function SoftenRed()
+	if not LowHealthFrame or not LowHealthFrame.GetRegions then return end
+	local part = Skin.Clamp(db.red, 20, 100, 50) / 100
+	for _, region in ipairs({ LowHealthFrame:GetRegions() }) do
+		if enabled and part < 1 then
+			redLedger:Save(region, "alpha")
+			region:SetAlpha(part)
+		else
+			redLedger:Restore(region)
+		end
+	end
+end
+
 local function LayoutScreen()
+	SoftenRed()
 	local path = enabled and db.health and Skin.Texture(theme, "barSmoke") or nil
 	if not LowHealthFrame or not path and not screen then return end
 	if not screen then CreateScreen() end

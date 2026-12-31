@@ -21,6 +21,10 @@ SlashCmdList.PYTHONUI = function(message)
         ns.OldRanks:Open()
     elseif message:lower():match("^%s*gallery%s*$") and ns.started then
         ns.Gallery:Open()
+    elseif message:lower():match("^%s*words?%s*$") and ns.started then
+        ns.ChatHelp:AskWords()
+    elseif message:lower():match("^%s*copy%s*$") and ns.started then
+        ns.ChatHelp:CopyChat()
     elseif message:lower():match("^%s*speed%s*$") and ns.started then
         ns.Speed:Toggle()
     elseif message:lower():match("^%s*battle%s*$") and ns.started then

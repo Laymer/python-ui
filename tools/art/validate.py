@@ -9,6 +9,8 @@ import numpy as np
 from lupa import lua51
 import monsters
 import homeward
+import weather
+from PIL import Image
 import resources
 import scene
 from build import WORKERS
@@ -358,14 +360,23 @@ def main():
             used.add(path[len(PREFIX):].replace('\\', '/'))
     have = {p.relative_to(ROOT).as_posix() for p in (ROOT / 'Media').rglob('*') if p.is_file()}
     have -= (common := {p for p in have if p.startswith('Media/Shared/')})
-    if common != {f'Media/Shared/{k}.tga' for k in SHARED}:
+    if common != {f'Media/Shared/{k}.tga' for k in SHARED} | {f'Media/Shared/Air{k}.blp' for k in weather.NAMES}:
         bad.append(f'wrong shared files: {sorted(common)}')
+    for name in weather.NAMES:  # the air of the hearthstone effect: BLP2 with DXT, without a cut at its edge
+        image = Image.open(ROOT / f'Media/Shared/Air{name}.blp').convert('RGBA')
+        a, wide = np.asarray(image) / 255, 1024 if name in ('Smoke', 'Fire') else 256 if name in ('Rain', 'Light') else 512
+        if image.size != (wide, wide // 2 if name == 'Things' else wide) or a[..., :3].max() < .5:
+            bad.append(f'Air{name}: wrong size, or empty')
+        if name in ('Smoke', 'Fog') and max(a[0, :, 3].max(), a[-1, :, 3].max(), a[:, 0, 3].max(), a[:, -1, 3].max(), a[wide // 2, wide // 2, 3]) > .02:
+            bad.append(f'Air{name}: cut off at its edge, or closed in the middle')
     for file in common:
+        if file.endswith('.blp'):
+            continue
         smoke = file.endswith('/SmokeFill.tga')
         gap = file.endswith(('/BarsGap.tga', '/BarsFade.tga'))  # solid at its edge, which goes on outside, and clear inside
         shape = Path(file).name.startswith('Sign')  # of the hearthstone effect: light, and nothing goes on outside
         portal = Path(file).name.startswith('Fold')  # clear in the middle, and nothing or the plain dark goes on outside
-        expected = (512, 512, 4) if shape or portal and 'Dark' not in file else (64, 512, 4) if file.endswith('/BarGlow.tga') else (32, 128, 4) if file.endswith('/QuestBar.tga') else (64, 64, 4) if file.endswith(('/MapDot.tga', '/MapPlate.tga')) else (128, 128, 4) if '/Quest' in file or '/Map' in file or '/Raid' in file else (64, 128, 4) if gap else (128 if smoke else 256, 512 if smoke or file.endswith(('/PadGround.tga', '/ButtonDepth.tga')) else 256, 4)
+        expected = (256, 256, 4) if shape else (512, 512, 4) if portal and 'Dark' not in file else (64, 512, 4) if file.endswith('/BarGlow.tga') else (32, 128, 4) if file.endswith('/QuestBar.tga') else (64, 64, 4) if file.endswith(('/MapDot.tga', '/MapPlate.tga')) else (128, 128, 4) if '/Quest' in file or '/Map' in file or '/Raid' in file else (64, 128, 4) if gap else (128 if smoke else 256, 512 if smoke or file.endswith(('/PadGround.tga', '/ButtonDepth.tga')) else 256, 4)
         if decode(ROOT / file).shape != expected:
             bad.append(f'{file}: wrong size')
         elif shape:
@@ -389,14 +400,6 @@ def main():
             bad.append('SmokeFill: visible seam')
     own = {p for p in have if p.startswith('Media/Resources/')}
     have -= own
-    home = {p for p in own if '/Homeward_' in p}
-    own -= home
-    if home != {f'Media/Resources/Homeward_{c}_{s}.tga' for c, v in SPECS.items() for s in v.split()}:
-        bad.append('wrong files for the hearthstone effect')
-    for name in home:  # four pieces, none of them reaches into the next cell
-        a = decode(ROOT / name)
-        if a.shape != (128, 512, 4) or any(c.max() < .9 or max(c[0].max(), c[-1].max(), c[:, 0].max(), c[:, -1].max()) > 0 for c in np.split(a[..., 3], 4, 1)):
-            bad.append(f'{name}: wrong size, or a piece is cut off or missing')
     if own != {f'Media/Resources/{n}.tga' for n in resources.JOBS}:
         bad.append(f'wrong resource files: {sorted(own)[:6]}')
     for name in resources.JOBS:
@@ -471,7 +474,7 @@ def main():
     code = (ROOT / 'Skins/Gamepad.lua').read_text('utf-8')
     if f'COVER_X, COVER_Y = {pad.COVER[0]} / {pad.BAR[0]}, {pad.COVER[1]} / {pad.BAR[1]}\n' not in code:
         bad.append('Gamepad.lua and pyart/pad.py disagree on the size of the art')
-    size = sum((ROOT / f).stat().st_size for f in have | common | enemies | own | home | alive | young | figures) / 1e6
+    size = sum((ROOT / f).stat().st_size for f in have | common | enemies | own | alive | young | figures) / 1e6
     if size > 95:
         bad.append(f'{size:.1f} MB is over 95 MB')
     print(f'{len(reg)} themes, {len(have)} theme + {len(common)} shared + {len(enemies)} monster + {len(own)} resource textures, {size:.1f} MB, lowest text contrast {min(d[1] for *_, d in res if d):.1f}:1')

@@ -9,8 +9,8 @@ LIST = Path(__file__).parent / 'sources/2.0/approved.sha256'
 
 
 def found():
-    files = [*ROOT.rglob('*.tga'), *(ROOT / 'Themes').glob('*'), ROOT / 'Skins/MonsterThemes.lua', ROOT / 'Skins/LivingData.lua']
-    text = lambda p: p.read_bytes() if p.suffix == '.tga' else p.read_bytes().replace(b'\r\n', b'\n')
+    files = [*ROOT.rglob('*.tga'), *ROOT.rglob('*.blp'), *(ROOT / 'Themes').glob('*'), ROOT / 'Skins/MonsterThemes.lua', ROOT / 'Skins/LivingData.lua']
+    text = lambda p: p.read_bytes() if p.suffix in ('.tga', '.blp') else p.read_bytes().replace(b'\r\n', b'\n')
     return {p.relative_to(ROOT).as_posix(): sha256(text(p)).hexdigest() for p in files}
 
 

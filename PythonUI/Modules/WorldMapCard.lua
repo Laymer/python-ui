@@ -261,7 +261,12 @@ end
 ---------------------------------------------------------------------------
 
 function card:Create()
-    local root = CreateFrame("Frame", nil, WorldMapFrame) -- lifted together with the map
+    -- Lifted together with the map, but not directly its child: Spoken Places takes each child at the side of the map
+    -- for a tab and puts its own tab below it, and then card and tab push each other around.
+    local holder = CreateFrame("Frame", nil, WorldMapFrame)
+    holder:SetSize(1, 1)
+    holder:SetPoint("CENTER")
+    local root = CreateFrame("Frame", nil, holder)
     self.root = root
     root:Hide()
     root:SetClampedToScreen(true)
@@ -317,8 +322,9 @@ function card:Paint()
     if self.aura and not neutral then self.aura:Paint(theme, { motion = db().motion, smoke = db().smoke }) end
 end
 
--- Tabs and panels of others at the right side of the map: the card stands beyond them.
-function card:Beyond(map, right, top)
+-- Tabs and panels of others at the right side of the map: the card stands beyond them. All that hangs anywhere at that
+-- side counts, so that the card keeps its place when it grows or shrinks.
+function card:Beyond(map, right, top, height)
     local now = GetTime()
     if self.looked and now - self.looked < SCAN and self.beyondOf == right then return self.beyond end
     self.looked, self.beyondOf = now, right
@@ -326,7 +332,7 @@ function card:Beyond(map, right, top)
     for _, parent in ipairs({ map, map.BorderFrame or false, QuestMapFrame or false }) do
         if parent then for _, child in ipairs(world.Children(parent)) do list[#list + 1] = child end end
     end
-    local edge, low = right, top - self.height * db().cardSize
+    local edge, low = right, top - height
     for _ = 1, 2 do -- a tab, and a panel behind it
         for _, frame in ipairs(list) do
             if frame and frame ~= self.root and world.Read(frame.IsVisible, frame) then
@@ -345,7 +351,7 @@ function card:Place(view)
     local left, top, width, height = world.Box(view.map)
     if not left then return end
     local all, tall = UIParent:GetWidth(), UIParent:GetHeight()
-    local edge = self:Beyond(view.map, left + width, top)
+    local edge = self:Beyond(view.map, left + width, top, height)
     local own = world.Number(world.Read(view.map.GetEffectiveScale, view.map)) or 1
     local level = world.Number(world.Read(view.map.GetFrameLevel, view.map)) or 1
     local key = table.concat({ left, top, width, height, size, all, tall, edge, own, level, view.left, view.top, view.width, view.level, view.strata }, ":")

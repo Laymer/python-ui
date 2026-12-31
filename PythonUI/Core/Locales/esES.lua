@@ -1243,4 +1243,6 @@ ns.Words = {
     ["The dark opens on arrival"] = "La sombra se abre al llegar",
     ["The world gets dark when you leave and opens again in a shape of your specialization. Your bars and windows stay in sight."] = "El mundo se oscurece al partir y vuelve a abrirse con una forma de tu especialización. Tus barras y ventanas siguen a la vista.",
     ["Hearthstone is switched off in the settings."] = "Piedra de hogar está desactivado en los ajustes.",
+    ["The world folds together"] = "El mundo se pliega",
+    ["In the last seconds of the cast, blades close from the edge of the screen and pull everything into the middle. Your bars and windows stay in sight."] = "En los últimos segundos del hechizo, unas cuchillas se cierran desde los bordes de la pantalla y lo arrastran todo al centro. Tus barras y ventanas siguen a la vista.",
 }

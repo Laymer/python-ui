@@ -175,12 +175,15 @@ local function Sign(quest, lit, x, y, s)
 		sign.skull:SetPoint("CENTER", 0, 0)
 		sign:EnableMouse(true)
 		sign:RegisterForClicks("LeftButtonUp")
-		-- The other buttons still belong to the map.
-		if sign.SetPassThroughButtons and not InCombatLockdown() then pcall(sign.SetPassThroughButtons, sign, "RightButton", "MiddleButton") end
 		sign:SetScript("OnClick", function() ns:Try("questGuide.click", Click, sign) end)
 		sign:SetScript("OnEnter", function() ns:Try("questGuide.tip", Tip, sign) end)
 		sign:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 		root.signs[root.count] = sign
+	end
+	-- The other buttons still belong to the map. The game allows that only outside of fights.
+	if not sign.passes and sign.SetPassThroughButtons and not InCombatLockdown() then
+		sign.passes = true
+		pcall(sign.SetPassThroughButtons, sign, "RightButton", "MiddleButton")
 	end
 	for i = #sign.quests, 1, -1 do sign.quests[i] = nil end
 	sign.quests[1] = quest

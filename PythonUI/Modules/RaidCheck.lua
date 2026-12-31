@@ -167,13 +167,13 @@ events:SetScript("OnEvent", function(_, event)
         elseif event == "READY_CHECK" then
             Check.checking = true
             if not Check.db.auto or InCombatLockdown() then return end
-            if not Check.open then Check.ticket = {} end -- it was not the player who opened it
+            if not Check.open or Check.ticket then Check.ticket = {} end -- it was not the player who opened it. A new one each time: the end of the last check no longer closes it
             Check.open = true
             Check:Draw()
         else
             local mine = Check.ticket
             C_Timer.After(STAY, function()
-                if mine and mine == Check.ticket then Check:Close() end
+                if mine and mine == Check.ticket then Check:Close() elseif not Check.open then Check.checking = false end
             end)
         end
     end)

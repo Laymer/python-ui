@@ -50,10 +50,15 @@ end
 local HEALING = { PRIEST = { DISCIPLINE = true, HOLY = true }, PALADIN = { HOLY = true }, SHAMAN = { RESTORATION = true }, DRUID = { RESTORATION = true } }
 
 -- In a fight the game may keep roles secret: what was true before still counts.
+-- Not if somebody else has that place in the group now.
 local function remembered(find)
-    local known = {}
+    local known, who = {}, {}
     return function(unit, ...)
-        if known[unit] == nil or not InCombatLockdown() then known[unit] = find(unit, ...) and true or false end
+        local guid = read(UnitGUID, unit)
+        if known[unit] == nil or not InCombatLockdown() or guid and who[unit] and guid ~= who[unit] then
+            known[unit] = find(unit, ...) and true or false
+            who[unit] = guid
+        end
         return known[unit]
     end
 end
@@ -76,7 +81,12 @@ Panel.Tanks = remembered(function(unit)
         or (role == nil or role == "NONE") and ns.Inspect and ns.Inspect:Spec(unit) == "PROTECTION"
 end)
 
-function Panel.Inside() return yes(IsInInstance) and yes(IsInGroup) end
+-- Battlegrounds are no dungeons.
+local INSIDE = { party = true, raid = true }
+function Panel.Inside()
+    local ok, inside, kind = pcall(IsInInstance)
+    return ok and ns:Readable(inside) and ns:Readable(kind) and inside and INSIDE[kind] and yes(IsInGroup) or false
+end
 
 ---------------------------------------------------------------------------
 -- Parts

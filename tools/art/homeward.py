@@ -5,6 +5,7 @@ homeward.py [--out DIR] [--sheet FILE] [NAME ...]      DIR defaults to the repos
 
 Media/Resources/Homeward_<theme>   four pieces side by side. Each stays within 0.34 of its cell: the addon turns them
 Media/Shared/Open<Shape>           a mask: the opening is empty, all around it is solid
+Media/Shared/Fold<Kind>            blades around a hole: they close from the edge of the screen before the player leaves
 Media/Shared/Rim<Shape>            the edge of that opening, white, the addon gives it the color of the specialization
 """
 import argparse
@@ -307,8 +308,33 @@ def opening(name):
     return ndi.gaussian_filter(d.astype(np.float32), 1.2).reshape(OPEN, 2, OPEN, 2).mean((1, 3)) / 2
 
 
+# --- the folds: blades around a hole, which the addon turns and shrinks from the edge of the screen into the middle ------
+# blades, how far they wind, how round the edge of the hole is, how torn it is
+FOLDS = {'Swirl': (9, 1.05, .1, 0), 'Blade': (8, .45, .2, 0), 'Torn': (11, .8, .16, .05), 'Dark': None}
+HOLE = .26  # its radius, as a part of the picture
+
+
+def fold(name):
+    if name == 'Dark':  # what lies behind all blades: a hole, and solid from there on over the whole screen
+        y, x = (np.mgrid[:RIM, :RIM] + .5) / RIM - .5
+        return flat((1, 1, 1), np.clip((np.hypot(x, y) / HOLE - 1) * HOLE * RIM / 4, 0, 1))
+    n, wind, step, torn = FOLDS[name]
+    y, x = (np.mgrid[:OPEN * 2, :OPEN * 2] + .5) / (OPEN * 2) - .5
+    r, a = np.hypot(x, y), np.arctan2(y, x)
+    noise = sum(np.sin(a * k + f + r * 40) / k for k, f in ((7, 1), (13, 4), (23, 2), (41, 5))) * torn * 3
+    turn = ((a + wind * np.log(np.maximum(r, .01) / HOLE) * 2 + noise * .6) * n / (2 * np.pi)) % 1  # 0 to 1 across each blade
+    solid = np.clip((r / HOLE - 1 - step * (turn - .5) - noise * .4) * HOLE * OPEN + .5, 0, 1)
+    near = np.clip((.5 - r) / (.5 - HOLE), 0, 1)  # nothing is left of it at the edge of the picture: the next ring shows there
+    inner = np.exp(-np.clip(r / HOLE - 1 - step * (turn - .5) - noise * .4, 0, None) * 26)
+    light = .1 + near ** .7 * (.5 * (1 - turn) ** 3 + .55 * np.exp(-turn * 26)) * np.clip((1 - turn) * 30, 0, 1) + .8 * inner
+    down = lambda v: v.reshape(OPEN, 2, OPEN, 2).mean((1, 3))
+    light = np.round(down(light).clip(0, 1) * 80) / 80
+    return flat((1, 1, 1), down(solid * np.clip(near * 4, 0, 1))) * np.dstack([light] * 3 + [np.ones_like(light)])
+
+
 def job(a):
     name, out = a
+    if name in FOLDS: return write(out / 'Media/Shared' / f'Fold{name}.tga', tga(fold(name), 0))
     if name in PIECES:
         a = np.asarray(soften(Image.fromarray(np.uint8(pieces(name).clip(0, 1) * 255 + .5), 'RGBA'), .88, .8, .9), np.float32) / 255
         write(out / 'Media/Resources' / f'Homeward_{name}.tga', tga(bleed(bold(a).astype(float))))
@@ -339,7 +365,7 @@ if __name__ == '__main__':
     ap.add_argument('--sheet', type=Path)
     ap.add_argument('names', nargs='*', help='only these pictures')
     o, t0 = ap.parse_args(), time.time()
-    names = o.names or [*PIECES, *OPENINGS]
+    names = o.names or [*PIECES, *OPENINGS, *FOLDS]
     with ProcessPoolExecutor(WORKERS) as pool:
         list(pool.map(job, [(n, o.out) for n in names]))
     if o.sheet: sheet(o.out, o.sheet)

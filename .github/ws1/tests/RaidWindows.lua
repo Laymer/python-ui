@@ -162,6 +162,19 @@ c.timers = {}
 check("READY_CHECK") assert(up(Check)) check("READY_CHECK_FINISHED") c:flush() assert(not up(Check))
 Check:Toggle() check("READY_CHECK") check("READY_CHECK_FINISHED") c:flush() assert(up(Check)) -- the player opened it: it stays
 check("PLAYER_REGEN_DISABLED") assert(not up(Check))
+-- A second ready check soon after the first: the end of the first one does not close the window of the second
+c.timers = {}
+check("READY_CHECK") check("READY_CHECK_FINISHED") check("READY_CHECK") c:flush() assert(up(Check))
+check("READY_CHECK_FINISHED") c:flush() assert(not up(Check))
+Check.db.auto = false check("READY_CHECK") assert(Check.checking and not up(Check)) check("READY_CHECK_FINISHED") c:flush() assert(not Check.checking) Check.db.auto = true
+-- In a fight what was known counts, but not for somebody else at the same place
+local guid = UnitGUID
+UnitGUID = function(unit) return units[unit] and units[unit].name end
+local healer = units.party1
+units.party1 = { name = "Healer", class = "PRIEST", role = "HEALER" } assert(ns.RaidPanel.Heals("party1", "PRIEST")) c.combat = true
+units.party1.role = nil assert(ns.RaidPanel.Heals("party1", "PRIEST"))
+units.party1 = { name = "Another", class = "PRIEST", role = "DAMAGER" } assert(not ns.RaidPanel.Heals("party1", "PRIEST"))
+units.party1, c.combat, UnitGUID = healer, false, guid ns.RaidPanel.Heals("party1", healer.class)
 SlashCmdList.PYTHONUI("raidcheck") assert(up(Check)) SlashCmdList.PYTHONUI("raidcheck") assert(not up(Check))
 
 -- The bar of the leader: only for who leads, and nothing of it changes in a fight
@@ -174,7 +187,7 @@ SlashCmdList.PYTHONUI("leader") c:flush() assert(up(Bar)) SlashCmdList.PYTHONUI(
 Bar:Toggle() c:flush() assert(up(Bar))
 for _, f in ipairs(c.made) do if f.watched and f.watched.PARTY_LEADER_CHANGED and f.scripts.OnEvent then f.scripts.OnEvent(f, "PLAYER_ENTERING_WORLD") end end c:flush() assert(not up(Bar))
 Bar.db.show = "always" Bar:SetScale(1) c:flush() assert(up(Bar)) Bar.db.show = "inside"
-inside, kind = true, "pvp" Bar:SetScale(1) c:flush() assert(not up(Bar)) kind = "party"
+inside, kind = true, "pvp" Bar:SetScale(1) c:flush() assert(not up(Bar)) Mana:Draw() Tanks:Draw() assert(not up(Mana) and not up(Tanks)) kind = "party"
 leader = false Bar:Toggle() assert(said == L.raidNoLead) leader = true Bar:SetScale(1) c:flush() assert(up(Bar))
 assert(Bar.buttons[1].attributes.macrotext == "/readycheck" and Bar.buttons[3].attributes.action == "clear-all")
 Bar.db.party = false Bar:SetScale(1) c:flush() assert(not up(Bar))

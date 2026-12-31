@@ -1250,4 +1250,6 @@ ns.Words = {
     ["The dark opens on arrival"] = "抵达时黑暗散开",
     ["The world gets dark when you leave and opens again in a shape of your specialization. Your bars and windows stay in sight."] = "离开时世界变暗，抵达后以你专精独有的形状重新展开。动作条和窗口始终可见。",
     ["Hearthstone is switched off in the settings."] = "炉石效果已在设置中关闭。",
+    ["The world folds together"] = "世界向中心折叠",
+    ["In the last seconds of the cast, blades close from the edge of the screen and pull everything into the middle. Your bars and windows stay in sight."] = "施法的最后几秒，利刃从屏幕边缘合拢，将一切拉向中央。动作条和窗口始终可见。",
 }

@@ -36,4 +36,4 @@ The patterns on the power bar, the combo points, soul shards and totem rings and
 
 All 33 other themes, the eleven looks of enemies in the target frame (`monsters.py`) and the six shared textures retain their procedural artwork from the shape and material recipes in this directory. The installation ZIP contains only the runtime addon, including finished TGA files.
 
-The pieces and openings of the hearthstone effect (`Media/Resources/Homeward_*`, `Media/Shared/Open*` and `Rim*`, drawn by `homeward.py`) are procedural for all 27 specializations.
+The pieces and openings of the hearthstone effect (`Media/Resources/Homeward_*`, `Media/Shared/Open*`, `Rim*` and `Fold*`, drawn by `homeward.py`) are procedural for all 27 specializations.

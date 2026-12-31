@@ -10,7 +10,6 @@ from lupa import lua51
 import monsters
 import homeward
 import weather
-from PIL import Image
 import resources
 import scene
 from build import WORKERS
@@ -25,7 +24,7 @@ SPECS = dict(WARRIOR='ARMS FURY PROTECTION', PALADIN='HOLY PROTECTION RETRIBUTIO
              ROGUE='ASSASSINATION COMBAT SUBTLETY', PRIEST='DISCIPLINE HOLY SHADOW', SHAMAN='ELEMENTAL ENHANCEMENT RESTORATION',
              MAGE='ARCANE FIRE FROST', WARLOCK='AFFLICTION DEMONOLOGY DESTRUCTION', DRUID='BALANCE FERAL RESTORATION')
 COLOR = .06
-SHARED = ('Halo', 'DragonGlow', 'BarsGap', 'BarsFade', 'PadGround', 'ButtonDepth', 'SmokeFill', 'BarGlow', 'QuestChevron', 'QuestNumber', 'QuestMark', 'QuestBar', 'QuestGround', 'MapStop', 'MapDot', 'MapGate', 'MapPlate', 'MapSigns', 'MapBar', 'RaidRing', 'RaidSigns') + tuple(f'Sign{n}' for n in homeward.OPENINGS) + tuple(f'Fold{n}' for n in homeward.FOLDS)
+SHARED = ('Halo', 'DragonGlow', 'BarsGap', 'BarsFade', 'PadGround', 'ButtonDepth', 'SmokeFill', 'BarGlow', 'QuestChevron', 'QuestNumber', 'QuestMark', 'QuestBar', 'QuestGround', 'MapStop', 'MapDot', 'MapGate', 'MapPlate', 'MapSigns', 'MapBar', 'RaidRing', 'RaidSigns') + tuple(f'Sign{n}' for n in homeward.OPENINGS) + tuple(f'Fold{n}' for n in homeward.FOLDS if n != 'Hearth')
 STYLE = {'smoke', 'speed', 'sway', 'low', 'high', 'seconds', 'sigils', 'motes', 'add'}
 PREFIX = 'Interface\\AddOns\\PythonUI\\'
 
@@ -360,14 +359,14 @@ def main():
             used.add(path[len(PREFIX):].replace('\\', '/'))
     have = {p.relative_to(ROOT).as_posix() for p in (ROOT / 'Media').rglob('*') if p.is_file()}
     have -= (common := {p for p in have if p.startswith('Media/Shared/')})
-    if common != {f'Media/Shared/{k}.tga' for k in SHARED} | {f'Media/Shared/Air{k}.blp' for k in weather.NAMES}:
+    if common != {f'Media/Shared/{k}.tga' for k in SHARED} | {f'Media/Shared/Air{k}.blp' for k in weather.NAMES} | {'Media/Shared/FoldHearth.blp'}:
         bad.append(f'wrong shared files: {sorted(common)}')
     for name in weather.NAMES:  # the air of the hearthstone effect: BLP2 with DXT, without a cut at its edge
-        image = Image.open(ROOT / f'Media/Shared/Air{name}.blp').convert('RGBA')
-        a, wide = np.asarray(image) / 255, 1024 if name in ('Smoke', 'Fire') else 256 if name in ('Rain', 'Light') else 512
-        if image.size != (wide, wide // 2 if name == 'Things' else wide) or a[..., :3].max() < .5:
+        image = weather.opened(ROOT / f'Media/Shared/Air{name}.blp')
+        a, wide = np.asarray(image) / 255, 2048 if name == 'Fire' else 1024 if name in ('SmokeLight', 'FogLight', 'Snow', 'Things') else 512
+        if image.size != (wide, wide // 2 if name == 'Things' else wide) or a[..., :3].max() * a[..., 3].max() < .4:
             bad.append(f'Air{name}: wrong size, or empty')
-        if name in ('Smoke', 'Fog') and max(a[0, :, 3].max(), a[-1, :, 3].max(), a[:, 0, 3].max(), a[:, -1, 3].max(), a[wide // 2, wide // 2, 3]) > .02:
+        if name[:3] in ('Smo', 'Fog') and max(a[0, :, 3].max(), a[-1, :, 3].max(), a[:, 0, 3].max(), a[:, -1, 3].max(), a[wide // 2, wide // 2, 3]) > .02:
             bad.append(f'Air{name}: cut off at its edge, or closed in the middle')
     for file in common:
         if file.endswith('.blp'):
@@ -376,7 +375,7 @@ def main():
         gap = file.endswith(('/BarsGap.tga', '/BarsFade.tga'))  # solid at its edge, which goes on outside, and clear inside
         shape = Path(file).name.startswith('Sign')  # of the hearthstone effect: light, and nothing goes on outside
         portal = Path(file).name.startswith('Fold')  # clear in the middle, and nothing or the plain dark goes on outside
-        expected = (256, 256, 4) if shape else (512, 512, 4) if portal and 'Dark' not in file else (64, 512, 4) if file.endswith('/BarGlow.tga') else (32, 128, 4) if file.endswith('/QuestBar.tga') else (64, 64, 4) if file.endswith(('/MapDot.tga', '/MapPlate.tga')) else (128, 128, 4) if '/Quest' in file or '/Map' in file or '/Raid' in file else (64, 128, 4) if gap else (128 if smoke else 256, 512 if smoke or file.endswith(('/PadGround.tga', '/ButtonDepth.tga')) else 256, 4)
+        expected = (512, 512, 4) if shape else (2048, 2048, 4) if 'FoldRunes' in file else (64, 512, 4) if file.endswith('/BarGlow.tga') else (32, 128, 4) if file.endswith('/QuestBar.tga') else (64, 64, 4) if file.endswith(('/MapDot.tga', '/MapPlate.tga')) else (128, 128, 4) if '/Quest' in file or '/Map' in file or '/Raid' in file else (64, 128, 4) if gap else (128 if smoke else 256, 512 if smoke or file.endswith(('/PadGround.tga', '/ButtonDepth.tga')) else 256, 4)
         if decode(ROOT / file).shape != expected:
             bad.append(f'{file}: wrong size')
         elif shape:
@@ -386,8 +385,8 @@ def main():
         elif portal:
             e = decode(ROOT / file)[..., 3]
             n, edge = len(e) // 2, np.concatenate([e[0], e[-1], e[:, 0], e[:, -1]])
-            middle = e[np.hypot(*(np.mgrid[:2 * n, :2 * n] + .5 - n)) < .22 * n]  # the sign of the hearth lies in it, the rest stays free
-            if middle.any() != ('Hearth' in file) or (edge.min() < .99 if 'Dark' in file else edge.max() > .05):
+            middle = e[np.hypot(*(np.mgrid[:2 * n, :2 * n] + .5 - n)) < .22 * n]  # it stays free
+            if middle.any() or (edge.min() < .99 if 'Dark' in file else edge.max() > .05):
                 bad.append(f'{file}: closed in the middle or wrong at its edge')
         elif gap:
             e = decode(ROOT / file)[..., 3]
@@ -475,8 +474,8 @@ def main():
     if f'COVER_X, COVER_Y = {pad.COVER[0]} / {pad.BAR[0]}, {pad.COVER[1]} / {pad.BAR[1]}\n' not in code:
         bad.append('Gamepad.lua and pyart/pad.py disagree on the size of the art')
     size = sum((ROOT / f).stat().st_size for f in have | common | enemies | own | alive | young | figures) / 1e6
-    if size > 95:
-        bad.append(f'{size:.1f} MB is over 95 MB')
+    if size > 150:
+        bad.append(f'{size:.1f} MB is over 150 MB')
     print(f'{len(reg)} themes, {len(have)} theme + {len(common)} shared + {len(enemies)} monster + {len(own)} resource textures, {size:.1f} MB, lowest text contrast {min(d[1] for *_, d in res if d):.1f}:1')
     print('\n'.join('FAIL ' + b for b in bad) or 'All checks passed.')
     return bool(bad)

@@ -1254,4 +1254,6 @@ ns.Words = {
     ["The sign of the hearth lights up in the portal when it has closed."] = "차원문이 닫히면 그 안에서 화로의 문양이 빛납니다.",
     ["Wreath of your specialization"] = "전문화 화환",
     ["A wreath of its shape turns slowly around the portal, like a carved circle of runes."] = "전문화의 문양으로 엮은 화환이 새겨진 룬 고리처럼 차원문 둘레를 천천히 돕니다.",
+    ["Full detail"] = "모든 세부 효과",
+    ["Off: fewer layers of smoke, snow and fire, for laptops and slower computers. When the game runs slowly, this happens by itself."] = "끄기: 노트북과 느린 컴퓨터를 위해 연기, 눈, 불의 층을 줄입니다. 게임이 느려지면 자동으로 줄어듭니다.",
 }

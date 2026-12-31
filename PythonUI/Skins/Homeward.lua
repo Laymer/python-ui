@@ -9,13 +9,14 @@ local L, Skin = ns.L, ns.Skin
 
 local Home = {
 	id = "homeward", title = "Hearthstone",
-	defaults = { enabled = true, scale = 1, pieces = true, fold = true, sign = true, light = true, arrive = true },
+	defaults = { enabled = true, scale = 1, pieces = true, fold = true, sign = true, light = true, arrive = true, rich = true },
 	options = {
 		{ key = "fold", label = "A portal closes around you", type = "toggle", tooltip = "While you cast, smoke, fog or fire winds calmly from the edges of the screen into the middle. Your bars and windows stay in sight." },
 		{ key = "sign", label = "Wreath of your specialization", type = "toggle", tooltip = "A wreath of its shape turns slowly around the portal, like a carved circle of runes." },
 		{ key = "pieces", label = "Snow, embers and leaves", type = "toggle", tooltip = "Snow, rain, embers, leaves or feathers drift through the air: each specialization has its own." },
 		{ key = "light", label = "Warm light of the hearth", type = "toggle", tooltip = "The sign of the hearth lights up in the portal when it has closed." },
 		{ key = "arrive", label = "The portal opens on arrival", type = "toggle", tooltip = "The world gets dark when you leave and a portal opens in it when you arrive. Your bars and windows stay in sight." },
+		{ key = "rich", label = "Full detail", type = "toggle", tooltip = "Off: fewer layers of smoke, snow and fire, for laptops and slower computers. When the game runs slowly, this happens by itself." },
 	},
 }
 
@@ -29,12 +30,14 @@ local LATE = 0.6                     -- so long after its end the game may still
 local OPENED = 3.2                   -- seconds in which it opens after the arrival
 local EXAMPLE = 7                    -- seconds of the example in the settings
 local SHUT, REOPEN = 1.1, 1.2        -- after the cast it closes; when it is broken off, it opens again
-local FLOWS = 5                      -- so many layers of smoke or fog, one follows the other
-local HOLES = { dark = 0.26, flow = 0.12, sign = 0.2 } -- how much of their picture the hole takes (tools/art)
+local FLOWS, FEWER = 5, 3            -- so many layers of smoke or fog, one follows the other, and so many with less detail
+local SLOW = 40                      -- pictures in a second: a game that runs slower gets less detail
+local HOLES = { dark = 0.26, flow = 0.12, runes = 0.2 } -- how much of their picture the hole takes (tools/art)
 local FIRST, FINAL = 0.47, 0.2       -- the opening, in heights of the screen: soon after the start, and at the end
 local COMES = 0.9                    -- seconds in which the dusk comes in from outside of the screen; it is to be seen at once
 local ROUND = 0.8                    -- so much of the way the opening follows the shape of the screen: it comes from all four edges
 local WREATH = 0.98                  -- how large the wreath stays when the opening gets smaller than it
+local SPAN = 252 / 190                -- a picture of a shape is so much larger than the shape: it can be turned in it
 local STREAM = 26                    -- leaves or feathers that drift in from the edge
 local KEEP = 0.3                     -- they are gone this far from the middle: that is where the character stands
 local TURN = 2 * math.pi
@@ -49,8 +52,20 @@ local SIGN = {
 	Bolt = "SignBolt.tga", Gust = "SignGust.tga", Diamond = "SignDiamond.tga", Flame = "SignFlame.tga", Flake = "SignFlake.tga",
 	Portal = "SignPortal.tga", Crack = "SignCrack.tga", Moon = "SignMoon.tga", Claws = "SignClaws.tga", Leaf = "SignLeaf.tga",
 }
-local AIR = { Smoke = "AirSmoke.blp", Fog = "AirFog.blp" }
-local HEARTH, BEHIND, RUNES = "FoldHearth.tga", "FoldDark.tga", "FoldRunes.tga"
+local COUNT = { Cut = 14, Cross = 14, Shield = 14, Gate = 14, Sun = 12, Star = 14, Arrow = 14, Iris = 12, Jaw = 12, Drop = 14, Wings = 12, Eye = 12, -- so many in a wreath
+	Bolt = 14, Gust = 12, Diamond = 14, Flame = 14, Flake = 13, Portal = 14, Crack = 12, Moon = 14, Claws = 13, Leaf = 14 }
+local ROUNDED = { Iris = true, Moon = true, Flake = true, Sun = true, Portal = true, Star = true, Gust = true, Crack = true } -- as wide as high: a little smaller
+-- The wreath, one that shows between its shapes, and a larger, fainter one behind. at: how far from the middle, high: how high a
+-- shape is, both in heights of the wreath. turn: how fast it turns; the large one turns against the others.
+local WREATHS = {
+	{ at = 0.335, high = 0.175, light = 0.5, turn = -0.07, size = 1 },
+	{ at = 0.330, high = 0.235, light = 0.16, turn = -0.07, size = 1, between = true },
+	{ at = 0.335, high = 0.175, light = 0.13, turn = 0.04, size = 1.72 },
+}
+local MOST = 14
+
+local AIR = { Smoke = { "AirSmoke.blp", "AirSmokeLight.blp" }, Fog = { "AirFog.blp", "AirFogLight.blp" } } -- what it covers, and its light
+local HEARTH, BEHIND, RUNES = "FoldHearth.blp", "FoldDark.tga", "FoldRunes.tga"
 local FIRE, LIGHT, BOLTS, THINGS = "AirFire.blp", "AirLight.blp", "AirBolts.blp", "AirThings.blp"
 -- What falls or rises, in three depths. fall: heights of the screen in a second, below 0 it rises. sway: from side to side.
 local WEATHER = {
@@ -59,7 +74,7 @@ local WEATHER = {
 	Embers = { file = "AirEmbers.blp", fall = -0.13, sway = 0.05, alpha = 1 },
 	Dust = { file = "AirDust.blp", fall = -0.018, sway = 0.06, alpha = 0.95 },
 }
-local DEPTH = { { 0.5, 0.55, 0.6 }, { 0.85, 0.8, 0.85 }, { 1.5, 1.3, 1 } } -- far, middle and near: size, speed, light
+local DEPTH = { { 0.32, 0.45, 0.65 }, { 0.56, 0.7, 0.85 }, { 0.93, 1.05, 1 } } -- far, middle and near: size, speed, light
 
 -- The wreath, the air in two colors, and what is in it. fire: its color, plain: without its own red. things: which of the
 -- pictures drift by: 1 green, 2 orange, 3 red and 4 withered leaf, 5 petal, 6 white, 7 golden and 8 black feather.
@@ -101,7 +116,7 @@ local LOOKS = {
 		FERAL = { "Claws", air = "Fog", { 0.72, 0.52, 0.32 }, { 0.42, 0.36, 0.26 }, weather = "Dust", color = { 1, 0.78, 0.46 }, things = { 2, 3, 3 } },
 		RESTORATION = { "Leaf", air = "Fog", { 0.40, 0.76, 0.52 }, { 0.22, 0.48, 0.38 }, weather = "Dust", color = { 0.66, 1, 0.74 }, light = { 0.26, 0.62, 0.38 }, things = { 1, 5, 5 } } },
 }
-Home.LOOKS, Home.SIGN, Home.AIR, Home.WEATHER = LOOKS, SIGN, AIR, WEATHER
+Home.LOOKS, Home.SIGN, Home.AIR, Home.WEATHER, Home.COUNT = LOOKS, SIGN, AIR, WEATHER, COUNT
 Home.OTHERS = { BEHIND, HEARTH, RUNES, FIRE, LIGHT, BOLTS, THINGS }
 
 local db, theme, look
@@ -115,6 +130,7 @@ local last, total = 0, 0             -- when it was drawn last, and for how long
 local from = 0                       -- how large the opening was when the phase began
 local opening, across = 1, 1         -- how large the opening is, in heights of the screen, and how much wider than high
 local stream, wreath = 0, 0          -- how far the air has flowed, and how much of the wreath is to be seen
+local lean = false                   -- less detail: for a slower computer
 local power = 0                      -- how strong the weather is, 0 to 1: it grows until you leave
 
 local function random(from, to) return from + math.random() * (to - from) end
@@ -135,20 +151,28 @@ function Home:Create()
 	root.dark:SetAllPoints(root)
 	root.behind = root:CreateTexture(nil, "BACKGROUND", nil, -8)
 	root.behind:SetAllPoints(root)
-	root.flows = {}
+	root.flows = {} -- each layer covers what is behind it, and its light lies on top of that
 	for i = 1, FLOWS do
-		-- two of them lie in front of the wreath: it stands in the smoke, not on it
-		root.flows[i] = root:CreateTexture(nil, i % 2 == 0 and "ARTWORK" or "BACKGROUND", nil, i - 8)
-		root.flows[i]:SetAllPoints(root)
+		local layer = i % 2 == 0 and "ARTWORK" or "BACKGROUND" -- two of them lie in front of the wreath: it stands in the smoke, not on it
+		root.flows[i] = {}
+		for part = 1, 2 do
+			root.flows[i][part] = root:CreateTexture(nil, layer, nil, i * 2 + part - 10)
+			root.flows[i][part]:SetAllPoints(root)
+		end
 	end
 	root.free = root:CreateMaskTexture() -- the opening of the portal: no weather is drawn over what is seen in it
 	root.free:SetPoint("CENTER", root, "CENTER", 0, 0)
-	root.signs = {} -- the wreath, the runes inside of it, and a larger, fainter wreath behind; each turns against the next one
-	for i = 1, 3 do
-		root.signs[i] = root:CreateTexture(nil, "BORDER", nil, 4 - i)
-		root.signs[i]:SetBlendMode("ADD")
+	root.signs = {}
+	for ring = 1, #WREATHS do
+		root.signs[ring] = {}
+		for i = 1, MOST do
+			root.signs[ring][i] = root:CreateTexture(nil, "BORDER", nil, 4 - ring)
+			root.signs[ring][i]:SetBlendMode("ADD")
+		end
 	end
-	root.hearth = root:CreateTexture(nil, "ARTWORK", nil, 0)
+	root.runes = root:CreateTexture(nil, "BORDER", nil, 4)
+	root.runes:SetBlendMode("ADD")
+	root.hearth = root:CreateTexture(nil, "ARTWORK", nil, 1)
 	root.hearth:SetBlendMode("ADD")
 	root.hearth:AddMaskTexture(root.free)
 	-- Light of the weather: it is added to what is behind it, and it is only outside of the opening.
@@ -159,13 +183,13 @@ function Home:Create()
 		if whole then texture:SetAllPoints(root) end
 		return texture
 	end
-	root.beams, root.bolts, root.air, root.fire = { shine(1, true), shine(1, true) }, {}, {}, {}
-	for i = 1, 2 do root.bolts[i] = { texture = shine(1), age = 0, wait = 0 } end
-	for i = 1, #DEPTH do root.air[i] = shine(1 + i, true) end
-	for i = 1, TILES * 4 do root.fire[i] = shine(6) end -- two rows, and in each of them two pictures that melt into each other
+	root.beams, root.bolts, root.air, root.fire = { shine(2, true), shine(2, true) }, {}, {}, {}
+	for i = 1, 2 do root.bolts[i] = { texture = shine(2), age = 0, wait = 0 } end
+	for i = 1, #DEPTH do root.air[i] = shine(2 + i, true) end
+	for i = 1, TILES * 4 do root.fire[i] = shine(7) end -- two rows, and in each of them two pictures that melt into each other
 	root.stream = {}
 	for i = 1, STREAM do
-		root.stream[i] = { texture = root:CreateTexture(nil, "ARTWORK", nil, 5) }
+		root.stream[i] = { texture = root:CreateTexture(nil, "ARTWORK", nil, 6) }
 		root.stream[i].texture:AddMaskTexture(root.free)
 	end
 	root:SetScript("OnUpdate", function() ns:Try("homeward", Home.Update, Home) end)
@@ -198,9 +222,11 @@ local function Hide()
 	root.dark:Hide()
 	root.behind:Hide()
 	root.hearth:Hide()
-	for _, list in ipairs({ root.flows, root.signs, root.beams, root.air, root.fire }) do
+	root.runes:Hide()
+	for _, list in ipairs({ root.beams, root.air, root.fire, unpack(root.signs) }) do
 		for _, texture in ipairs(list) do texture:Hide() end
 	end
+	for _, flow in ipairs(root.flows) do flow[1]:Hide() flow[2]:Hide() end
 	for _, bolt in ipairs(root.bolts) do bolt.texture:Hide() end
 	for _, piece in ipairs(root.stream) do piece.texture:Hide() end
 end
@@ -275,19 +301,30 @@ function Home:Portal(time, alpha, sign, warm)
 	local clear = math.max(1, front / HOLES.dark * high)
 	root.free:SetSize(clear * across, clear)
 	local calm = math.max(front, 0.1) -- it stays large when the opening has closed
-	for i, texture in ipairs(root.flows) do
-		local at = stream + i / FLOWS
+	local layers = lean and FEWER or FLOWS
+	for i = 1, layers do
+		local flow = root.flows[i]
+		local at = stream + i / layers
 		local t = at % 1
-		show(texture, HOLES.flow, calm * (0.85 + 1.75 * (1 - t) ^ 1.3), (1 - t) * 1.5 - math.floor(at) * 2.4 - i * 1.3 - time * 0.05,
-			math.sin(math.pi * t) ^ 0.8 * 0.95 * alpha)
+		for part = 1, 2 do show(flow[part], HOLES.flow, calm * (0.85 + 1.75 * (1 - t) ^ 1.3), (1 - t) * 1.5 - math.floor(at) * 2.4 - i * 1.3 - time * 0.05,
+			math.sin(math.pi * t) ^ 0.8 * 0.95 * alpha) end
 	end
 	-- The wreath is as large as the opening, but it does not get smaller than the screen
-	local size = math.max(front / HOLES.sign, WREATH * (1 + 0.012 * math.sin(time * 0.9))) * high
-	for i, texture in ipairs(root.signs) do
-		if not db.sign or sign <= 0 then texture:Hide() else
-			local own = size * (i < 3 and 1 or 1.72)
-			Wind(texture, (i == 1 and -0.07 or i == 2 and 0.05 or 0.04) * time)
-			Put(texture, 0, 0, own * across, own, sign * alpha * (i == 1 and 0.5 or i == 2 and 0.5 or 0.16))
+	local size = math.max(front / HOLES.runes, WREATH * (1 + 0.012 * math.sin(time * 0.9))) * high
+	local seen = db.sign and sign * alpha or 0
+	Wind(root.runes, 0.05 * time)
+	Put(root.runes, 0, 0, size * across, size, seen * 0.5)
+	local count, small = COUNT[look[1]], ROUNDED[look[1]] and 0.84 or 1
+	for ring = 1, lean and 1 or #WREATHS do
+		local kind = WREATHS[ring]
+		local far, own = kind.at * kind.size * size, kind.high * kind.size * small * SPAN * size
+		for i, texture in ipairs(root.signs[ring]) do
+			local angle = (i + (kind.between and 0.5 or 0)) / count * TURN - kind.turn * time -- from the top, as the clock goes
+			local x, y = math.sin(angle) * far * across, math.cos(angle) * far
+			if i > count or math.abs(x) > wide / 2 + own or math.abs(y) > high / 2 + own then texture:Hide() else
+				Wind(texture, -angle)
+				Put(texture, x, y, own * across, own, seen * kind.light * (0.8 + 0.2 * math.sin(angle * 3 + time * 0.5))) -- the smoke is not the same everywhere
+			end
 		end
 	end
 	if not db.light or warm <= 0 then root.hearth:Hide() else
@@ -303,8 +340,8 @@ local function Weather(dt, time, alpha)
 	if not (db.pieces and wide) then return end
 	local shape = wide / high
 	local kind = WEATHER[look.weather]
-	for i, texture in ipairs(root.air) do
-		local far = DEPTH[i]
+	for i = lean and 2 or 1, #DEPTH do
+		local texture, far = root.air[i], DEPTH[i]
 		local x = (i * 0.37 + kind.sway / far[1] * math.sin(time * 0.35 + i * 2)) % 1
 		local y = (i * 0.61 - time * kind.fall * far[2] / far[1]) % 1
 		texture:SetTexCoord(x - shape / 2 / far[1], x + shape / 2 / far[1], y, y + 1 / far[1])
@@ -312,7 +349,8 @@ local function Weather(dt, time, alpha)
 		texture:Show()
 	end
 	if look.light then
-		for i, texture in ipairs(root.beams) do -- the second one is turned over, and both get brighter and darker in turn
+		for i = 1, lean and 1 or 2 do -- the second one is turned over, and both get brighter and darker in turn
+			local texture = root.beams[i]
 			local move = 0.03 * math.sin(time * 0.22 + i)
 			texture:SetTexCoord(i == 1 and move or 1 + move, i == 1 and 1 + move or move, 0, 1)
 			texture:SetAlpha(alpha * (0.4 + 0.25 * power) * (0.62 + 0.38 * math.sin(time * 0.5 + i * math.pi)))
@@ -322,12 +360,13 @@ local function Weather(dt, time, alpha)
 	if look.fire then
 		local at = time * TIMES
 		local part = at % 1
-		for i, texture in ipairs(root.fire) do
+		for i = 1, TILES * (lean and 2 or 4) do
+			local texture = root.fire[i]
 			local back, late, n = i > TILES * 2, i % 2, math.floor((i - 1) % (TILES * 2) / 2)
 			local size = (back and 0.66 or 0.44) * high
 			local picture = (math.floor(at) + late + (back and 7 or 0)) % PICTURES
 			local u, v = picture % 4 / 4, math.floor(picture / 4) / 4
-			local edge = 0.5 / 1024 -- half a point: nothing of the next picture
+			local edge = 0.5 / 2048 -- half a point: nothing of the next picture
 			local left, right = u + edge, u + 0.25 - edge
 			if back then left, right = right, left end
 			texture:SetTexCoord(left, right, v + edge, v + 0.25 - edge)
@@ -360,7 +399,8 @@ local function Drift(dt, time, alpha, away)
 	local wide = Screen()
 	if not (db.pieces and look.things and wide) then return end
 	local reach = math.max(wide, 768) * 0.58 / scale
-	for _, piece in ipairs(root.stream) do
+	for i = 1, lean and STREAM / 2 or STREAM do
+		local piece = root.stream[i]
 		piece.t = piece.t + (away and -0.2 or 0.105) * piece.v * dt
 		if piece.t >= 1 then Fresh(piece) end
 		if piece.t <= 0 then piece.texture:Hide() else
@@ -497,11 +537,19 @@ end
 
 local function Fighting() return InCombatLockdown() and true or false end
 
+-- Whether this computer gets less detail: the player wants that, or the game runs slowly now.
+local function Lean()
+	if not db.rich then return true end
+	local ok, frames = pcall(GetFramerate)
+	return ok and ns:Readable(frames) and type(frames) == "number" and frames > 0 and frames < SLOW
+end
+
 function Home:Begin(seconds)
 	if not enabled or not look or Fighting() then return end
 	if not root then self:Create() end
 	self:Paint()
 	Hide()
+	lean = Lean()
 	for i, piece in ipairs(root.stream) do
 		Fresh(piece)
 		piece.t = i / STREAM * 0.7 -- they are everywhere along the way from the start
@@ -586,7 +634,11 @@ function Home:Paint()
 		texture:SetTexture(shared .. file, wrap or "CLAMP", wrap or "CLAMP")
 		texture:SetVertexColor(color[1], color[2], color[3])
 	end
-	for i, texture in ipairs(root.flows) do paint(texture, AIR[look.air], look[i > 2 and i % 2 == 1 and 3 or 2]) end -- the second color shows behind the first one
+	for i, flow in ipairs(root.flows) do
+		local own = look[i > 2 and i % 2 == 1 and 3 or 2] -- the second color shows behind the first one
+		paint(flow[1], AIR[look.air][1], { own[1] * 0.1, own[2] * 0.1, own[3] * 0.1 })
+		paint(flow[2], AIR[look.air][2], own)
+	end
 	for _, texture in ipairs(root.air) do paint(texture, WEATHER[look.weather].file, look.color, "REPEAT") end
 	for _, texture in ipairs(root.beams) do paint(texture, LIGHT, look.light or look.color) end
 	for _, bolt in ipairs(root.bolts) do paint(bolt.texture, BOLTS, look.bolts or look.color) end
@@ -595,10 +647,10 @@ function Home:Paint()
 		texture:SetDesaturated(look.plain or false)
 	end
 	for _, piece in ipairs(root.stream) do piece.texture:SetTexture(shared .. THINGS, "CLAMP", "CLAMP") end
-	for i, texture in ipairs(root.signs) do
-		texture:SetTexture(shared .. (i == 2 and RUNES or SIGN[look[1]]), "CLAMP", "CLAMP")
-		local pale = i < 3 and 0.3 or 0.1
-		texture:SetVertexColor(pale + r * (1 - pale), pale + g * (1 - pale), pale + b * (1 - pale))
+	local function pale(k) return { k + r * (1 - k), k + g * (1 - k), k + b * (1 - k) } end
+	paint(root.runes, RUNES, pale(0.3))
+	for ring, list in ipairs(root.signs) do
+		for _, texture in ipairs(list) do paint(texture, SIGN[look[1]], pale(ring < 3 and 0.3 or 0.1)) end
 	end
 	root.hearth:SetTexture(shared .. HEARTH, "CLAMP", "CLAMP")
 	root.hearth:SetVertexColor(1, 0.74, 0.4) -- the fire at home has the same color for everybody

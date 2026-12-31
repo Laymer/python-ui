@@ -1254,4 +1254,6 @@ ns.Words = {
     ["The sign of the hearth lights up in the portal when it has closed."] = "Знак очага загорается в портале, когда тот сомкнулся.",
     ["Wreath of your specialization"] = "Венок специализации",
     ["A wreath of its shape turns slowly around the portal, like a carved circle of runes."] = "Венок из ее знаков медленно вращается вокруг портала, как высеченный круг рун.",
+    ["Full detail"] = "Полная детализация",
+    ["Off: fewer layers of smoke, snow and fire, for laptops and slower computers. When the game runs slowly, this happens by itself."] = "Выкл.: меньше слоев дыма, снега и огня, для ноутбуков и медленных компьютеров. Если игра идет медленно, это происходит само.",
 }

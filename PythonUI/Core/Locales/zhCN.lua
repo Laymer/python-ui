@@ -1254,4 +1254,6 @@ ns.Words = {
     ["The sign of the hearth lights up in the portal when it has closed."] = "传送门合拢后，炉火的印记在其中亮起。",
     ["Wreath of your specialization"] = "专精花环",
     ["A wreath of its shape turns slowly around the portal, like a carved circle of runes."] = "由专精图形织成的花环绕着传送门缓缓转动，如同雕刻的符文之环。",
+    ["Full detail"] = "完整细节",
+    ["Off: fewer layers of smoke, snow and fire, for laptops and slower computers. When the game runs slowly, this happens by itself."] = "关闭：减少烟、雪和火焰的层数，适合笔记本和较慢的电脑。游戏运行缓慢时会自动减少。",
 }

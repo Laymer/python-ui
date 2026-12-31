@@ -4,7 +4,7 @@ wreath of its specialization around it. The smoke, snow and fire in it come from
 homeward.py [--out DIR] [NAME ...]      DIR defaults to the repository's PythonUI folder.
 
 Media/Shared/Fold<Kind>            the portal: its runes, the dark behind it and the sign of the hearth, all white
-Media/Shared/Sign<Shape>           the frame of the portal, a wreath of that shape, white, the addon colors it
+Media/Shared/Sign<Shape>           one shape of the wreath around the portal, white, the addon colors it
 """
 import argparse
 import math
@@ -18,7 +18,7 @@ from pyart.growth import *
 from pyart.kit import flat
 from pyart.render import Canvas
 from pyart.shapes import *
-from weather import noise
+from weather import blp, halve, white
 
 OPEN, RIM = 512, 256
 
@@ -58,56 +58,31 @@ OPENINGS = {
 }
 
 
-SMALL = {'Iris', 'Moon', 'Flake', 'Sun', 'Portal', 'Star', 'Gust', 'Crack'}  # as wide as high: fewer of them, and larger
-
-
-def distance(polys, size):
-    """How far each pixel lies outside of the shapes, in units of the finished picture."""
-    c = Canvas(size, size, 1)
-    inside = np.zeros((size, size), bool)
-    for q in polys: inside |= np.asarray(c.raster(Shape([q]))) > .5
-    inside = ndi.gaussian_filter(inside.astype(np.float32), 3) > .5  # no hard corners
-    d = ndi.distance_transform_edt(~inside) - ndi.distance_transform_edt(inside)
-    return ndi.gaussian_filter(d.astype(np.float32), 1) * OPEN / size
-
-
-def wreath(shapes, n, radius, high, size, lean=0):
-    """The shape n times around the middle, its top to the outside. radius, high: as a part of the picture."""
-    out = []
-    for i in range(n):
-        a = 2 * np.pi * (i + lean) / n
-        c, s_ = np.cos(a), np.sin(a)
-        for q in (q for polys in shapes for q in polys):
-            q = np.asarray(q, float) * high * size / 190
-            x, y = q[:, 0], q[:, 1] - radius * size
-            out.append(np.stack([x * c - y * s_, x * s_ + y * c], 1))
-    return distance(out, size)
+SPAN = 252  # so many units are as wide as the picture of a shape: it can be turned in it
 
 
 def sign(name):
-    """The frame of the portal: the shape of the specialization as a wreath that the smoke has formed: soft edges,
-    brighter at its rim, and uneven like the smoke itself. Its middle is empty."""
+    """One shape of the wreath as the smoke has formed it: a soft edge, brighter at its rim. The addon lays the wreath."""
     size = OPEN * 2
-    r, _ = polar(size)
-    width = np.ptp(np.concatenate([np.asarray(q, float) for polys in OPENINGS[name]() for q in polys])[:, 0]) / 190
-    v = np.zeros_like(r)
+    v = np.zeros((size, size), np.float32)
 
-    def lay(d, rim, fill):
+    def lay(polys, rim, fill):
         nonlocal v
-        art = np.where(d > 0, rim * np.exp(-(d / 1.7) ** 2), fill + (rim - fill) * np.exp(-(np.minimum(d, 0) / 4.5) ** 2))
+        c, inside = Canvas(size, size, 1), np.zeros((size, size), bool)
+        for q in polys: inside |= np.asarray(c.raster(Shape([np.asarray(q, float) * size / SPAN]))) > .5
+        inside = ndi.gaussian_filter(inside.astype(np.float32), 9) > .5  # no hard corners
+        d = ndi.gaussian_filter((ndi.distance_transform_edt(~inside) - ndi.distance_transform_edt(inside)).astype(np.float32), 2) * SPAN / size
+        art = np.where(d > 0, rim * np.exp(-(d / 3) ** 2), fill + (rim - fill) * np.exp(-(np.minimum(d, 0) / 9) ** 2))
         v = np.maximum(v * np.where(d < 0, .25, 1), art)
 
-    n = int(np.clip(round(2 * np.pi * .345 / (max(width, .36) * .185)), 8, 14))
-    lay(wreath(OPENINGS[name](), n, .33, .19 if name in SMALL else .235, size, .5), .3, .1)  # behind, between the others
-    lay(wreath(OPENINGS[name](), n, .335, .15 if name in SMALL else .175, size), .95, .34)
-    if name == 'Eye': lay(wreath([circle(0, 0, 30).polys], n, .335, .175, size), .95, .6)
-    v = v * np.clip(.78 + .75 * noise(size, 9, len(name) * 7 + ord(name[0]), .5, 4), .35, 1.1)
-    return v * np.clip((.497 - r) / .03, 0, 1)
+    lay([q for polys in OPENINGS[name]() for q in polys], .95, .34)
+    if name == 'Eye': lay(circle(0, 0, 30).polys, .95, .6)
+    return v
 
 
 def runes():
     """The circles of the portal with small runes between them. They turn against the wreath."""
-    r, u = polar()
+    r, u = polar(OPEN * 8)
     v = np.zeros_like(r)
 
     def ring(at, line, thick=.9):
@@ -159,16 +134,17 @@ def fold(name):
         r, _ = polar(RIM)
         t = np.clip((r / HOLE - 1) / .85, 0, 1)
         return flat((1, 1, 1), t * t * (3 - 2 * t))
-    v = hearth() if name == 'Hearth' else runes()
-    v = np.asarray(v, np.float32).clip(0, 1).reshape(OPEN, 2, OPEN, 2).mean((1, 3))
-    return flat((1, 1, 1), np.round(((v - .05) / .95).clip(0, 1) * (n := 60 if name == 'Hearth' else 24)) / n)
+    v = np.asarray(runes(), np.float32).clip(0, 1).reshape(OPEN * 4, 2, OPEN * 4, 2).mean((1, 3))
+    return flat((1, 1, 1), np.round(((v - .02) / .98).clip(0, 1) * 40) / 40)
 
 
 def job(a):
     name, out = a
-    if name in FOLDS: return write(out / 'Media/Shared' / f'Fold{name}.tga', tga(fold(name), 0))
-    v = np.asarray(sign(name), np.float32).clip(0, 1).reshape(RIM, 4, RIM, 4).mean((1, 3))
-    write(out / 'Media/Shared' / f'Sign{name}.tga', tga(flat((1, 1, 1), np.round(v * 28) / 28), 5))
+    path = out / 'Media/Shared'
+    if name == 'Hearth': return (path / 'FoldHearth.blp').write_bytes(blp(white(halve(hearth()))))
+    if name in FOLDS: return write(path / f'Fold{name}.tga', tga(fold(name), 0))
+    v = halve(np.asarray(sign(name), np.float32).clip(0, 1))
+    write(path / f'Sign{name}.tga', tga(flat((1, 1, 1), np.round(v * 40) / 40), 4))
 
 
 if __name__ == '__main__':

@@ -403,6 +403,7 @@ def stats(t, page=0, Z=Z, level=60):
     rt.globals().UnitLevel = lambda *a: level
     ns = rt.table(Stats=rt.table(), slot=rt.table(override='AUTO', variants=rt.table()), state=rt.table(), Readable=lambda *a: True)
     ns.Components = rt.table(Register=lambda *a: None)
+    ns.Read = rt.eval('function(fn, ...) if fn then return fn(...) end end')
     side = ('Alliance', 'NightElf') if t.token in ('PALADIN', 'DRUID', 'HUNTER') else ('Horde', 'Scourge')
     rt.globals().UnitFactionGroup = lambda *a: side[0]
     rt.globals().UnitRace = lambda *a: side

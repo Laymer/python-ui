@@ -7,7 +7,8 @@
 --   data.list                     { quest, ... } sorted by zone and distance, data.count of data.most in the log
 --   data.near                     the three nearest with a place, the focused one first; quest.number 1, 2 or 3
 --   quest                         id, title, level, zone, done, failed, auto, objectives, item, kind ("quest",
---                                 "achievement", "recipe"), spot { north, west, world, name }, distance in yards
+--                                 "achievement", "recipe"), spot { north, west, world, name, radius }, distance in
+--                                 yards. radius: an area with many targets around its middle. inside: the player is there
 --   data.position                 { north, west, world } or nil, as in dungeons, where the game keeps it for itself
 --   data:Focus(id)                leads there first, the same id again or nil: to the nearest one
 local _, ns = ...
@@ -21,12 +22,15 @@ local NEAR = 3
 local FAR = 400000           -- Questie: more than this is another continent
 local LINES = 4              -- of an achievement
 local CHOICE = 1.5         -- seconds in which the game chooses a quest by itself
+local AREA, MOST = 70, 240   -- radius of an area in yards; so many places of a quest are looked at
+local ARRIVE, LEAVE = 10, 25 -- yards beyond the area where the player counts as being in it, or no longer
+local BETTER = 60            -- another area has to be so much nearer to be the new goal
 local TRIES = 3              -- so often Questie may fail before its places are left alone
 
 local watchers = {}
 local frame
 local waiting, wait, sorted = false, 0, 0
-local corners, places, spots, asked = {}, {}, {}, {}
+local corners, places, spots, asked, areas = {}, {}, {}, {}, {}
 local failed, turn = 0, 0
 local chosen = 0
 
@@ -63,7 +67,102 @@ local function questieTracks(id)
     if type(tracks) == "boolean" then return tracks end
 end
 
--- The nearest place for what is left of a quest. Quests with hundreds of places are asked less often.
+-- Where the targets of a quest live, for each part of it that is not done. The nearest single one would be another one
+-- at every step: the goal would walk along with the player. So they are put together to areas, which stay where they are.
+local function targets(known, map)
+    local list, key = {}, known.Id or 0
+    for i, part in ipairs({ known.Objectives or {}, known.SpecialObjectives or {} }) do
+        for index, goal in pairs(part) do
+            if goal.spawnList and (not goal.Needed or goal.Needed ~= goal.Collected) then
+                for id, one in pairs(goal.spawnList) do
+                    list[#list + 1] = one
+                    key = key + (number(index) or 0) * 7919 * i + (number(id) or 1)
+                end
+            end
+        end
+    end
+    return list, key .. ":" .. #list .. ":" .. map
+end
+
+local function points(list, world, zones)
+    local all = {}
+    for _, one in ipairs(list) do
+        for area, spawns in pairs(one.Spawns or {}) do
+            local map = zones:GetUiMapIdByAreaId(area)
+            for _, at in pairs(spawns) do
+                if at[1] == -1 or at[2] == -1 then return end -- in a dungeon: Questie knows its entrance
+                local place = map and data:World(map, at[1] / 100, at[2] / 100)
+                if place and place.world == world then
+                    place.name = text(one.Name)
+                    all[#all + 1] = place
+                end
+            end
+        end
+    end
+    if #all <= MOST then return all end
+    local some = {}
+    for i = 1, MOST do some[i] = all[math.floor((i - 1) * #all / MOST) + 1] end
+    return some
+end
+
+local function apart(a, b) return math.sqrt((a.north - b.north) ^ 2 + (a.west - b.west) ^ 2) end
+
+-- The place with the most others around it is the first area, and so on with what is left.
+local function group(all)
+    local around, order = {}, {}
+    for i = 1, #all do around[i], order[i] = 0, i end
+    for i = 1, #all do
+        for k = i + 1, #all do
+            if apart(all[i], all[k]) <= AREA then around[i], around[k] = around[i] + 1, around[k] + 1 end
+        end
+    end
+    table.sort(order, function(a, b) if around[a] ~= around[b] then return around[a] > around[b] end return a < b end)
+    local result, taken, largest = {}, {}, 0
+    for _, i in ipairs(order) do
+        if not taken[i] then
+            local members, north, west = {}, 0, 0
+            for k = 1, #all do
+                if not taken[k] and apart(all[i], all[k]) <= AREA then
+                    taken[k], members[#members + 1] = true, all[k]
+                    north, west = north + all[k].north, west + all[k].west
+                end
+            end
+            local middle = { north = north / #members, west = west / #members }
+            local best = members[1] -- a real place: the middle itself may lie in a lake
+            for _, one in ipairs(members) do if apart(one, middle) < apart(best, middle) then best = one end end
+            local radius = 0
+            for _, one in ipairs(members) do radius = math.max(radius, apart(one, best)) end
+            largest = math.max(largest, #members)
+            result[#result + 1] = { north = best.north, west = best.west, world = best.world, name = best.name, count = #members,
+                radius = #members > 1 and math.min(AREA, radius) or nil }
+        end
+    end
+    -- A single stray one is no goal while there is a whole camp.
+    local good = {}
+    for _, area in ipairs(result) do if area.count * 5 >= largest then good[#good + 1] = area end end
+    return good
+end
+
+-- The nearest area. Once chosen it stays the goal, unless another one is clearly nearer.
+local function area(quest, known, zones)
+    local here = data.position
+    if quest.done or not here then return end
+    local list, key = targets(known, here.world)
+    local mine = areas[quest.id]
+    if not mine or mine.key ~= key then
+        local all = #list > 0 and points(list, here.world, zones)
+        mine = { key = key, list = all and group(all) or {} }
+        areas[quest.id] = mine
+    end
+    local best
+    for _, one in ipairs(mine.list) do if not best or apart(one, here) < apart(best, here) then best = one end end
+    local old = mine.goal
+    if old and (old.inside or apart(best, here) + BETTER > apart(old, here)) then best = old end
+    mine.goal = best
+    return best
+end
+
+-- The place for what is left of a quest. Quests with hundreds of places are asked less often.
 local function questieSpot(quest, now)
     local ways, base, zones = part("DistanceUtils"), part("QuestieDB"), part("ZoneDB")
     if not (ways and base and zones and ways.GetNearestSpawnForQuest and base.GetQuest) then return end
@@ -71,9 +170,11 @@ local function questieSpot(quest, now)
     local ok, spot = pcall(function()
         local known = base.GetQuest(quest.id)
         if not known then return end
-        local place, area, name, distance = ways.GetNearestSpawnForQuest(known)
+        local fixed = area(quest, known, zones)
+        if fixed then return fixed end
+        local place, zone, name, distance = ways.GetNearestSpawnForQuest(known)
         if type(place) ~= "table" or not number(distance) or distance > FAR then return end
-        local map = zones:GetUiMapIdByAreaId(area)
+        local map = zones:GetUiMapIdByAreaId(zone)
         local found = map and number(place[1]) and number(place[2]) and data:World(map, place[1] / 100, place[2] / 100)
         if found then found.name = text(name) end
         return found
@@ -152,9 +253,13 @@ end
 
 local function measure(quest)
     local here, spot = data.position, quest.spot
-    quest.distance = nil
+    quest.distance, quest.inside = nil, nil
     if here and spot and spot.world == here.world then
-        quest.distance = math.sqrt((spot.north - here.north) ^ 2 + (spot.west - here.west) ^ 2)
+        quest.distance = apart(spot, here)
+        if spot.radius then
+            spot.inside = quest.distance <= spot.radius + (spot.inside and LEAVE or ARRIVE)
+            quest.inside = spot.inside
+        end
     end
 end
 
@@ -275,7 +380,7 @@ end
 
 local function way(quest)
     if quest.id == data.focus and quest.kind == "quest" then return -1 end
-    return quest.distance or 1e9
+    return quest.inside and 0 or quest.distance or 1e9
 end
 
 local function nearer(a, b)
@@ -440,7 +545,7 @@ local function onEvent(_, event, id)
         return
     end
     if CHOOSES[event] then chosen = GetTime() end
-    if (event == "QUEST_REMOVED" or event == "QUEST_TURNED_IN") and number(id) then spots[id], asked[id] = nil, nil end
+    if (event == "QUEST_REMOVED" or event == "QUEST_TURNED_IN") and number(id) then spots[id], asked[id], areas[id] = nil, nil, nil end
     if event == "QUEST_LOG_UPDATE" then
         for quest in pairs(asked) do asked[quest] = math.min(asked[quest], GetTime() + 1) end -- another part may be next
     end
@@ -480,6 +585,10 @@ function data:Watch(key, fn)
         self.list, self.near = {}, {}
     end
     if fn then self:Soon() end
+end
+
+function data:Way(quest)
+    return quest.inside and L.questsHere or self:Yards(quest.distance)
 end
 
 function data:Yards(distance)

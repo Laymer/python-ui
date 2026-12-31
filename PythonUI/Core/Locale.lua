@@ -116,7 +116,7 @@ ns.L = {
     questMore = "Show the whole route", questLess = "Hide the whole route",
     questDone = "You are level 60", questDoneNote = "The route is done. Mount Hyjal opens for you now, through Darkwhisper Gorge in Winterspring.",
     questUnknown = "The game does not tell your faction or level yet.",
-    questsTitle = "Quests", questsOther = "Other", questsGoals = "Goals", questsYards = "%d yd", questsFar = "%.1fk yd",
+    questsTitle = "Quests", questsOther = "Other", questsGoals = "Goals", questsYards = "%d yd", questsHere = "here", questsFar = "%.1fk yd",
     questsFailed = "Failed", questsReady = "Ready to turn in", questsTurnIn = "Turn in: %s", questsClick = "Click here to complete it",
     questsMore = "+ %d more", questsWhere = "Next: %s", questsLead = "Click: lead me there", questsLeadOff = "Click: lead me to the nearest again",
     questsOpen = "Right click: open the quest", questsUntrack = "Shift and click: stop following",

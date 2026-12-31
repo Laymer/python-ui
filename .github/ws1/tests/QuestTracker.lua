@@ -229,6 +229,37 @@ assert(math.abs(byID(102).distance - 100) < .01) -- Questie knows nothing: the p
 spotFor[102] = { 1, 1, "x", 600000 } for _ = 1, 20 do now = now + 1 data:Look() end assert(math.abs(byID(102).distance - 100) < .01)
 data:Focus(102) assert(focus == 102) data:Focus(102) assert(focus == nil)
 data:Untrack(byID(103)) c:flush() assert(untracked[103] and not byID(103))
+-- A camp with 40 monsters, 200 yards to the south, and a stray one beside the player: the goal is the camp, and it stays
+-- where it is while the player walks to it, through it and out again.
+local camp = { Id = 101, Objectives = { { Needed = 10, Collected = 7, spawnList = { [1] = { Name = "Nightbane Worgen", Spawns = { [10] = { { 50, 51 } } } } } },
+    { Needed = 5, Collected = 5, spawnList = { [2] = { Name = "Boss", Spawns = { [10] = { { 50, 50 } } } } } } } }
+local places = camp.Objectives[1].spawnList[1].Spawns[10]
+for i = 0, 39 do places[#places + 1] = { 46 + i % 8, 68 + math.floor(i / 8) * 1.5 } end
+local plainQuest = modules.QuestieDB.GetQuest
+modules.QuestieDB.GetQuest = function(id) return id == 101 and camp or plainQuest(id) end
+local function look(n) for _ = 1, n do now = now + 1 data:Look() end end
+data:Focus(101) read() look(20)
+local goal = byID(101).spot
+assert(goal.name == "Nightbane Worgen" and goal.radius and goal.radius <= 70 and byID(101).distance > 180 and byID(101).distance < 240 and not byID(101).inside)
+local north, west, entered, left = goal.north, goal.west, nil, nil
+for step = 0, 110 do -- 5 yards at a time, with a turn to the side
+    here = { 500 - step * 5, 500 + math.sin(step / 3) * 15, 0, 1 }
+    look(3)
+    if step % 7 == 0 then read() look(8) end
+    local q = byID(101)
+    assert(q.spot.north == north and q.spot.west == west, "the goal has moved")
+    if q.inside then entered = entered or step assert(not left, "in and out") elseif entered then left = left or step end
+end
+assert(entered and left and left - entered > 15)
+here = { north, west, 0, 1 } look(6) assert(says(L.questsHere) and byID(101).number == 1)
+-- A second camp is a goal only when it is clearly nearer. A part that is done is none.
+for i = 0, 19 do places[#places + 1] = { 10 + i % 5, 70 + math.floor(i / 5) } end
+camp.Objectives[1].spawnList[3] = { Name = "Other", Spawns = {} } look(8)
+here = { 280, 500, 0, 1 } look(6) assert(byID(101).spot.north == north)
+here = { 280, 870, 0, 1 } look(12) assert(math.abs(byID(101).spot.west - 880) < 25 and byID(101).inside)
+camp.Objectives[1].Collected = 10 look(8) assert(byID(101).spot.name ~= "Nightbane Worgen")
+camp.Objectives[1].Collected = 7 places[1] = { -1, -1 } look(8) assert(byID(101).spot.name == "Nightbane Worgen" or byID(101).spot.name == "x" or byID(101).spot.north)
+modules.QuestieDB.GetQuest = plainQuest here = { 500, 500, 0, 1 } data:Focus(101) read() look(20)
 -- Something in Questie has changed: the places of the game, and nobody hears about it
 said = {} breaks = true for _ = 1, 40 do now = now + 1 data:Look() end assert(#said == 0 and math.abs(byID(101).distance - 200) < .01)
 modules.QuestieTracker.IsTrackedByQuestie = function() error("changed") end read() assert(#said == 0 and #data.list == 4)
@@ -238,6 +269,16 @@ ObjectiveTrackerFrame.shown = false
 W:SetEnabled(false) assert(Questie_BaseFrame.shown and Questie_BaseFrame.alpha == 1 and ObjectiveTrackerFrame.shown == false)
 W:SetEnabled(true) c:flush() assert(Questie_BaseFrame.shown == false)
 Questie, QuestieLoader = nil, nil read()
+
+---------------------------------------------------------------------------
+-- Sizes: the text, its rows and the window, with one title that keeps the shape of its ends
+---------------------------------------------------------------------------
+local function tall() return W.root.h end
+db.text, db.wide = 1, 230 W:ApplyTheme(ns.Neutral) local small, row = tall(), says("The Legend") assert(W.root.w == 230)
+db.text = 2 W:ApplyTheme(ns.Neutral) assert(tall() > small * 1.7 and W.root.w == 230)
+db.wide = 520 W:ApplyTheme(ns.Neutral) assert(W.root.w == 520 and W.header.h == 56)
+local total = 0 for i, t in ipairs(W.banner) do total = total + t.w assert(t.h == 56 and (i == 2 or t.w == 112)) end assert(total == W.header.w)
+db.text, db.wide = 1.2, 290 W:ApplyTheme(ns.Neutral)
 
 ---------------------------------------------------------------------------
 -- An example, dragging, and nothing left to do
@@ -278,13 +319,17 @@ assert(discs[2].y < -80 and math.abs(math.abs(discs[2].turned) - math.pi) < .001
 -- The map turns: the player looks to the east, and the quest is ahead of him.
 facing = -math.pi / 2 part:Draw() mark = shown("QuestMark.tga") assert(at(0, 66, mark[1]))
 facing = c.secret part:Draw() assert(#shown("QuestMark.tga") == 0 and #shown("QuestChevron.tga") == 0) facing = nil part:Draw() assert(#shown("QuestMark.tga") == 1)
+-- Without the corners its number stands at the place. Inside an area the way ends and only the number stays.
+options.mark = false part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestMark.tga") == 0 and #shown("QuestNumber.tga") == 3 and #shown("QuestChevron.tga") == 3)
+options.mark = true byID(102).inside = true part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestMark.tga") == 0 and #shown("QuestNumber.tga") == 3 and #shown("QuestChevron.tga") == 0)
+byID(102).inside = nil part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestMark.tga") == 1)
 -- Far away: the whole trail and three numbers
 C_Minimap.GetViewRadius = function() return 60 end part:Draw() assert(#shown("QuestMark.tga") == 0 and #shown("QuestNumber.tga") == 3 and #shown("QuestChevron.tga") == 7)
 C_Minimap.GetViewRadius = function() return c.secret end part:Draw() assert(#shown("QuestNumber.tga") == 0) C_Minimap.GetViewRadius = function() return 60 end part:Draw()
 -- Numbers in the same direction stand side by side.
 onMap[10][1].x, onMap[10][1].y = .8, .5 read() part:Draw() discs = shown("QuestNumber.tga") assert(math.abs(discs[1].y - discs[2].y) > 15)
 options.trail = false part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestChevron.tga") == 0 and #shown("QuestNumber.tga") == 3)
-options.numbers, options.distance = false, false part:ApplyTheme(ns.Neutral) assert(root.shown == false)
+options.numbers, options.distance, options.mark = false, false, false part:ApplyTheme(ns.Neutral) assert(root.shown == false)
 options.numbers = true part:ApplyTheme(ns.Neutral) c:flush() assert(root.shown) part:SetEnabled(false) assert(root.shown == false)
 -- Both off: nothing listens any more.
 W:SetEnabled(false) assert(#data.list == 0) data:Soon() assert(c:flush() == 0)

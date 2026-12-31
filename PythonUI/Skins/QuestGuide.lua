@@ -1,6 +1,6 @@
 -- Component "questGuide": the way to the quests on the minimap. A trail of small arrows leads from the player to the
 -- first quest, the numbers 1, 2 and 3 at the edge show where the nearest quests are. A quest within the map gets its
--- mark at its place. The quests come from Core/QuestData.lua; the numbers are the same as in the quest tracker.
+-- mark at its place. In an area with many targets the way ends: only its number stays. The quests come from Core/QuestData.lua; the numbers are the same as in the quest tracker.
 --
 -- The white area of the game around a quest is hidden, because it covers half of the map. The game has no way to ask
 -- for its strength, and once it was changed the areas come back only with a reload.
@@ -10,11 +10,12 @@ local Skin, Aura, data = ns.Skin, ns.Aura, ns.QuestData
 local guide = {
 	id = "questGuide",
 	title = "Quest Guide",
-	defaults = { enabled = true, scale = 1, trail = true, numbers = true, distance = true, plain = true },
+	defaults = { enabled = true, scale = 1, trail = true, numbers = true, distance = true, mark = true, plain = true },
 	options = {
 		{ key = "trail", label = "Trail to the nearest quest", type = "toggle", tooltip = "Click a quest in the tracker to be led to that one." },
 		{ key = "numbers", label = "Numbers 1, 2, 3 for the nearest quests", type = "toggle" },
 		{ key = "distance", label = "Distance on the map", type = "toggle" },
+		{ key = "mark", label = "Corners around the place of the quest", type = "toggle", tooltip = "Four corners show the place you are led to, once it is on the minimap. In a large area, such as a camp, they go away when you are inside." },
 		{ key = "plain", label = "Hide the white quest area of the game", type = "toggle", tooltip = "To see the area again, turn this off and type /reload." },
 	},
 }
@@ -145,7 +146,8 @@ function guide:Draw()
 		local reach = yards / view * RADIUS
 		local inside = reach <= EDGE
 		order[i] = angle
-		if i == 1 then
+		local marked = i == 1 and inside and db.mark and not quest.inside
+		if i == 1 and not quest.inside then
 			if db.trail then
 				local ends = inside and reach - SPARE or TO
 				for n, texture in ipairs(root.trail) do
@@ -160,7 +162,7 @@ function guide:Draw()
 				end
 			end
 			local x, y = math.sin(angle) * reach * k, math.cos(angle) * reach * k
-			if inside then
+			if marked then
 				Put(root.mark, x, y)
 				root.mark:SetSize(MARK * s, MARK * s)
 				root.mark:Show()
@@ -179,7 +181,7 @@ function guide:Draw()
 		end
 		if db.numbers then
 			if inside then
-				if i > 1 then Number(i, math.sin(angle) * reach * k, math.cos(angle) * reach * k + PIN * s, math.pi, s) end
+				if not marked then Number(i, math.sin(angle) * reach * k, math.cos(angle) * reach * k + PIN * s, math.pi, s) end
 			else
 				angle = Spread(angle, i - 1)
 				order[i] = angle
@@ -210,7 +212,7 @@ end
 local function Refresh()
 	ns:RunOutOfCombat("questGuide.area", HideArea)
 	if not Minimap or not theme then return end
-	local on = enabled and (db.trail or db.numbers or db.distance)
+	local on = enabled and (db.trail or db.numbers or db.distance or db.mark)
 	if not root and not on then return end
 	if not root then
 		Create()

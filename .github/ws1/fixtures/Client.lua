@@ -43,6 +43,8 @@ function frame:GetSize() return self.w,self.h end
 function frame:SetWidth(w) self.w=w end
 function frame:SetHeight(h) self.h=h end
 function frame:GetHeight() return self.h end
+function frame:IsShown() return self.shown ~= false end
+function frame:Raise() end
 function frame:SetVerticalScroll(v) self.scroll=v end
 function frame:GetVerticalScroll() return self.scroll or 0 end
 function frame:GetVerticalScrollRange() return 5000 end

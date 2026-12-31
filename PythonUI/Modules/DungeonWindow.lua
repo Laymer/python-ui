@@ -23,6 +23,7 @@ ns.DungeonWindow = window
 local WIDTH, RIM, HEADER = 250, 24, 31
 local CONTENT = WIDTH - 2 * RIM
 local PANEL_SCALE = 0.5
+local GROUND = 14 -- from the edge of the panel, under its rim
 local ROW, ITEM, ICON, DOT = 15, 29, 24, 8
 local ROWS, ITEMS = 14, 5  -- lines for bosses and for upgrades
 local BUTTONS = "Interface\\Buttons\\UI-"
@@ -50,6 +51,7 @@ function window:Place()
     local w, h = WIDTH * self.scale, self.root:GetHeight() * self.scale
     local x = math.max(0, math.min(place.x * width - (own and 0 or w), width - w))
     local y = math.max(0, math.min(place.y * height, height - h))
+    if ns.QuestTracker then x, y = ns.QuestTracker:Beside(x, y, w, h) end
     self.root:ClearAllPoints()
     self.root:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x / self.scale, -y / self.scale)
 end
@@ -267,6 +269,11 @@ function window:Create()
     self.panel = CreateFrame("Frame", nil, root)
     self.panel:SetScale(PANEL_SCALE)
     self.panel:SetAllPoints()
+    -- The panel lets a little of the world through: this ground does not.
+    self.ground = self.panel:CreateTexture(nil, "BACKGROUND", nil, -1)
+    self.ground:SetColorTexture(0.05, 0.045, 0.04, 1)
+    self.ground:SetPoint("TOPLEFT", GROUND, -GROUND)
+    self.ground:SetPoint("BOTTOMRIGHT", -GROUND, GROUND)
     self.surface = self.panel:CreateTexture(nil, "BACKGROUND")
     self.surface:SetAllPoints()
 
@@ -375,7 +382,9 @@ function window:Draw()
         self.root:SetHeight(height)
         if not self.dragging then self:Place() end
     end
+    local new = not self.root:IsShown()
     self.root:Show()
+    if new then self.root:Raise() end -- in front of what stands there
 end
 
 function window:Refresh()

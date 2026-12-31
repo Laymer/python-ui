@@ -40,6 +40,8 @@ local function child(parent)
     local f = make()
     f.parent = parent
     f.CreateFontString, f.CreateTexture = child, child
+    f.IsShown = function(self) return self.shown ~= false end
+    f.Raise = function(self) self.raised = (self.raised or 0) + 1 end
     f.GetRect = function() return unpack(rect or { 0, 0, 1, 1 }) end
     f.RegisterEvent = function(self, event) self.on = self.on or {}; self.on[event] = true end
     f.UnregisterEvent = function(self, event) if self.on then self.on[event] = nil end end
@@ -49,6 +51,7 @@ CreateFrame = function(_, _, parent) return child(parent) end
 UIParent = child()
 UIParent.GetSize = function() return 1000, 800 end
 UIParent.GetHeight = function() return 800 end
+UIParent.GetWidth = function() return 1000 end
 local D, W, Loot, L = ns.Dungeon, ns.DungeonWindow, ns.DungeonLoot, ns.L
 PythonUIDB = nil
 c:event("ADDON_LOADED", "PythonUI")
@@ -301,6 +304,22 @@ assert(db.place.x == 0.25 and db.place.y == 0.25)
 assert(ns.Profiles:Capture().at.dungeon.place.x == 0.25)
 db.locked = true header.scripts.OnDragStart() assert(not W.dragging) db.locked = false
 W:Reset() assert(not db.place)
+-- It stands beside the quest tracker, never on it, wherever both were put
+local Q, root, scale = ns.QuestTracker, W.root, W.scale
+local was = { root = Q.root, x = Q.x, y = Q.y, scale = Q.scale }
+local wide, put = ns.Components.byID.questTracker.db.wide, root.SetPoint
+local at root.SetPoint = function(_, _, _, _, x, y) at = { x * scale, -y * scale } end
+local function free() return at[1] + 250 * scale <= Q.x or at[1] >= Q.x + wide * Q.scale or at[2] + root:GetHeight() * scale <= Q.y or at[2] >= Q.y + Q.root:GetHeight() * Q.scale end
+Q.root, Q.scale = child(UIParent), 1 Q.root:SetSize(wide, 400)
+Q.x, Q.y = 985 - wide, 264 Q.root.shown = true W:Place() assert(free() and at[1] < Q.x and at[1] >= 0 and at[2] == .33 * 800, at[1])
+db.place = { x = (Q.x - 20) / 1000, y = .5 } W:Place() assert(free() and at[1] < Q.x and at[2] == 400) -- also from a place of the player
+Q.x = 10 db.place = { x = .1, y = .5 } W:Place() assert(free() and at[1] > Q.x) -- the list at the left side
+Q.x = 985 - wide db.place = { x = .1, y = .5 } W:Place() assert(at[1] == 100) -- not in the way: it stays
+db.place = nil Q.root.shown = false Q:Tell() assert(at[1] == 985 - 250 * scale) -- back when the list is gone
+Q.root.shown = true Q:Tell() assert(free())
+W.dragging = true at = nil Q:Tell() assert(not at) W.dragging = false
+Q.root, Q.x, Q.y, Q.scale = was.root, was.x, was.y, was.scale root.SetPoint = put
+assert(root.raised and root.raised >= 1)
 go(nil)
 SlashCmdList.PYTHONUI("dungeon")
 assert(W.root.shown and has("Edwin VanCleef") and has("3 of 7 bosses") and W.close.shown)

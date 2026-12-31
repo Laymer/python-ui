@@ -1,14 +1,13 @@
--- The area of the quest that the player has clicked, on the world map. The game shows it only for a quest that is chosen in
--- it, and the guide on the minimap lets go of that choice (Core/QuestData.lua). So it is drawn here, in the color
--- of the specialization, from the same outline as on the minimap (Skins/QuestGuide.lua). It stays until another quest is clicked.
+-- The quest that is followed, on the world map: its sign is lit and its area is shown, as the game does it for a quest that
+-- is chosen in it. The guide on the minimap lets go of that choice (Core/QuestData.lua), so both are drawn here: the lit
+-- sign over the one of the game, and the area in the color of the specialization, from the same outline as on the minimap.
 local _, ns = ...
 local world, data = ns.WorldMap, ns.QuestData
 
 local LINE, RIM, ROW = 3, 5.5, 2       -- widths of the outline and of its dark edge, height of a stripe of the ground
 local GROUND = 0.24
 local MOST = 700                      -- stripes: a very large area gets higher ones
-local CORNERS = "Interface\\AddOns\\PythonUI\\Media\\Shared\\QuestMark.tga"
-local MARK = 46
+local MARK = 20                       -- the sign, where the game has none to take the size from
 
 local area
 local rows, count = {}, {}
@@ -16,10 +15,9 @@ local rows, count = {}, {}
 -- The quest in question, its outline and the continent. nil: nothing to show
 function world:AreaOf()
     local db, guide = self.db, ns.QuestGuide
-    if not (db and db.area and guide and guide.Loops) or not data.focus then return end
-    for _, quest in ipairs(data.list) do
-        if quest.kind == "quest" and quest.id == data.focus then return quest, guide:Loops(quest.id) end
-    end
+    if not (db and db.area and guide and guide.Loops) then return end
+    local quest = data:First()
+    if quest then return quest, guide:Loops(quest.id) end
 end
 
 -- Below the marks of the quests, where the game has its own areas
@@ -62,8 +60,8 @@ function world:DrawArea(view)
         area:SetAllPoints(self.layer)
         area:EnableMouse(false)
         area.ground, area.lines = {}, {}
-        area.mark = area:CreateTexture(nil, "ARTWORK")
-        area.mark:SetTexture(CORNERS)
+        area.mark = data:NewIcon(self.layer)
+        area.mark:EnableMouse(false) -- the sign of the game below it keeps its tooltip and its click
         self.area = area
     end
     local stripes, strokes = 0, 0
@@ -71,7 +69,6 @@ function world:DrawArea(view)
     area.mark:Hide()
     if quest then
         area:SetFrameLevel(level(view))
-        local drawn = false
         if loops and area.CreateLine then
             local lines, low, high = {}, nil, nil
             for i, loop in ipairs(loops) do
@@ -124,7 +121,6 @@ function world:DrawArea(view)
                     end
                     before = point
                 end
-                drawn = true
             end
             for row = first, final do
                 for n = 1, count[row] - 1, 2 do
@@ -140,15 +136,15 @@ function world:DrawArea(view)
                 end
             end
         end
-        -- Without an outline, as for somebody who takes the quest back: four corners around the place
-        local spot = not drawn and (quest.spot or quest.game)
-        local x, y
+        -- Where the game has its sign, and as large as that one
+        local x, y, size = self:PinOf(quest.id)
+        local spot = not x and (quest.game or quest.spot)
         if spot then x, y = self:At(spot) end
         if x and x > 0 and y > 0 and x < view.width and y < view.height then
             area.mark:ClearAllPoints()
             area.mark:SetPoint("CENTER", area, "TOPLEFT", x, -y)
-            area.mark:SetSize(MARK * self.db.scale, MARK * self.db.scale)
-            area.mark:SetVertexColor(r, g, b)
+            area.mark:SetFrameLevel(view.level + 1)
+            data:Dress(area.mark, quest, true, size or MARK * self.db.scale, r, g, b)
             area.mark:Show()
         end
     end

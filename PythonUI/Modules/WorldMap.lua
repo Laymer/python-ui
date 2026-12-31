@@ -16,7 +16,7 @@ local world = {
     options = {
         { type = "toggle", key = "inside", label = "Dungeon map with my quests", tooltip = "Inside a dungeon the map shows its bosses, a \"!\" where your quests need something, a dot for each group of enemies you need, and what is done. With OpenMap or Dungeon Journal the marks stand on their dungeon maps. The game does not tell where you are inside." },
         { type = "toggle", key = "route", label = "Level route on the map", tooltip = "Where to quest at your level and where to go next. The arrows point straight at the next stop, not along the roads." },
-        { type = "toggle", key = "area", label = "Area of the quest I click", tooltip = "It stays on the map in the color of your specialization, until you click another quest. The guide on the minimap leads you there." },
+        { type = "toggle", key = "area", label = "Area of the quest I follow", tooltip = "Its sign is lit, and its area has the color of your specialization, as on the minimap. Click a quest to follow it. Otherwise it is the nearest one." },
         { type = "toggle", key = "whole", label = "Show the whole route from level 1 to 60" },
         { type = "toggle", key = "card", label = "\"Your way\" beside the map", tooltip = "What to do in your zone, how to get to the next one, other zones and dungeons for your level." },
         { type = "slider", key = "cardSize", label = "Size of \"Your way\"", min = 0.7, max = 1.6, step = 0.05, percent = true },
@@ -148,16 +148,16 @@ local function questMarks()
     if pinsAt.canvas == view.canvas and pinsAt.id == view.id and pinsAt.wide == view.wide and now - pinsAt.time < SCAN then return end
     pinsAt.canvas, pinsAt.id, pinsAt.wide, pinsAt.time = view.canvas, view.id, view.wide, now
     local found, sum = {}, 0
-    local function add(pin)
+    local function add(pin, quest)
         if #found >= 150 or not pin:IsVisible() then return end
         local x, y, wide, high = box(pin)
         if not x or wide > LARGE or high > LARGE then return end
-        local one = { (x + wide / 2 - view.left - view.x) / view.wide, (view.top - y + high / 2 - view.y) / view.high, wide / 2, high / 2 }
+        local one = { (x + wide / 2 - view.left - view.x) / view.wide, (view.top - y + high / 2 - view.y) / view.high, wide / 2, high / 2, quest = quest and number(pin.questID) }
         found[#found + 1] = one
         sum = sum + math.floor(one[1] * 2000 + 0.5) + math.floor(one[2] * 2000 + 0.5) * 7 + math.floor(wide + 0.5) * 13
     end
     for _, template in ipairs(QUESTS) do
-        pcall(function() for pin in view.map:EnumeratePinsByTemplate(template) do add(pin) end end)
+        pcall(function() for pin in view.map:EnumeratePinsByTemplate(template) do add(pin, true) end end)
     end
     pcall(function()
         for layer in view.map:EnumeratePinsByTemplate(QUESTIE) do
@@ -167,6 +167,14 @@ local function questMarks()
         end
     end)
     pins, view.pins = found, #found .. ":" .. sum
+end
+
+-- The game's own sign of a quest: its middle and its width on the layer
+function world:PinOf(id)
+    if not view.id or pinsAt.id ~= view.id then return end
+    for _, one in ipairs(pins) do
+        if one.quest == id then return view.x + one[1] * view.wide, view.y + one[2] * view.high, one[3] * 2 end
+    end
 end
 
 -- Where the map is now. nil: closed, or not a map for us
@@ -203,7 +211,8 @@ function world:View()
     end
     questMarks()
     local quest, loops = self:AreaOf()
-    view.quest, view.loops, view.spot = quest and quest.id, loops, quest and not loops and quest.spot or nil
+    view.quest, view.loops, view.spot = quest and quest.id, loops, quest and (quest.game or quest.spot) or nil
+    view.done = quest and quest.done or nil
     -- Where the player stands matters only while he is led somewhere.
     local goal = data.goal
     view.goal, view.north, view.west, view.at = goal and goal.title or nil, nil, nil, nil
@@ -474,8 +483,9 @@ local function aside(x, y, size)
     return x, y, size * 0.6
 end
 
--- A bow from one stop to the next one. now: arrows, otherwise dots
-local function way(x1, y1, x2, y2, now, r, g, b, alpha, from, to, bow)
+-- A bow from one stop to the next one. now: arrows, otherwise dots. band: only a few small ones, near the edge of the map
+local BAND, LITTLE = 100, 13
+local function way(x1, y1, x2, y2, now, r, g, b, alpha, from, to, bow, band)
     local s = db.scale
     bow = bow or BOW
     local cx, cy = (x1 + x2) / 2 - (y2 - y1) * bow, (y1 + y2) / 2 + (x2 - x1) * bow
@@ -494,13 +504,13 @@ local function way(x1, y1, x2, y2, now, r, g, b, alpha, from, to, bow)
             while at <= passed + piece and at <= length - to do
                 local k = piece > 0 and math.max(0, at - passed) / piece or 0
                 local x, y = a[1] + dx * k, a[2] + dy * k
-                if on(x, y, 20) and used.mark < MOST and not covers(x, y, 5) then
+                if on(x, y, 20) and used.mark < MOST and not covers(x, y, 5) and not (band and on(x, y, -BAND * s)) then
                     local mark = take("mark", function() return layer:CreateTexture(nil, "ARTWORK") end)
                     mark:SetTexture(now and ARROW or POINT)
                     mark:SetRotation(now and -math.atan2(dx, -dy) or 0)
                     mark:SetVertexColor(r, g, b, alpha)
                     mark.x, mark.y = x, y
-                    put(mark, x, y, (now and CHEVRON or DOT) * s)
+                    put(mark, x, y, (band and LITTLE or now and CHEVRON or DOT) * s)
                 end
                 at = at + step
             end
@@ -613,13 +623,14 @@ function world:Route()
     if not db.whole then
         first, final = (self.now or 0) - BEFORE, (self.now or -9) + 1 + AFTER
     end
-    local shown = {}
+    local shown, inside = {}, false -- inside: the map shows a single zone. Then only a hint which way it goes on
     for i, stop in ipairs(self.stops) do
         if i >= first and i <= final and stop.spot then
             local x, y = self:At(stop.spot)
             if x then
                 local size, near = SIZES[stop.state] * s, close(stop.zone)
                 if not near and on(x, y, 0) then x, y, size = aside(x, y, size) end
+                inside = inside or near and on(x, y, 0)
                 shown[i] = { stop = stop, x = x, y = y, size = size, near = near }
             end
         end
@@ -630,7 +641,9 @@ function world:Route()
             local state = c.stop.state
             local from, to = a.near and TOWN * s or a.size / 2 + 8 * s, c.near and TOWN * s or c.size / 2 + 6 * s
             if state == "next" then
-                way(a.x, a.y, c.x, c.y, true, r, g, b, 1, from, to)
+                way(a.x, a.y, c.x, c.y, true, r, g, b, inside and 0.85 or 1, from, to, nil, inside and not on(c.x, c.y, 0))
+            elseif inside then
+                state = nil -- no dots across the zone
             elseif state == "later" then
                 if db.whole and not (a.near or c.near) then way(a.x, a.y, c.x, c.y, false, r, g, b, 0.75, from, to) end
             elseif not (a.near or c.near) then
@@ -765,7 +778,7 @@ function world:Draw()
     for kind, pool in pairs(pools) do for i = used[kind] + 1, #pool do pool[i]:Hide() end end
 end
 
-local WATCHED = { "id", "api", "strata", "level", "left", "top", "width", "height", "x", "y", "wide", "high", "goal", "north", "west", "at", "quest", "loops", "spot", "pins" }
+local WATCHED = { "id", "api", "strata", "level", "left", "top", "width", "height", "x", "y", "wide", "high", "goal", "north", "west", "at", "quest", "loops", "spot", "done", "pins" }
 
 function world:Look()
     local shown = enabled and theme and self:View()

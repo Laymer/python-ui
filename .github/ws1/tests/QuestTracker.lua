@@ -333,43 +333,64 @@ local root = Minimap for _, f in ipairs(made) do if f.parent == Minimap then roo
 local function at(x, y, f) return math.abs(f.x - x) < 1 and math.abs(f.y - y) < 1 end
 base.SetPoint = base.SetPoint
 part:Draw()
-local discs, trail = shown("QuestNumber.tga"), shown("QuestChevron.tga")
-assert(byID(102).number == 1 and at(66, 13, discs[1]) and #discs == 3 and #trail == 3) table.remove(discs, 1)
-assert(math.abs(trail[1].turned + math.pi / 2) < .001 and trail[1].x > 16 and math.abs(trail[1].y) < 1)
--- The second one stands 200 yards to the north, outside: at the edge and a little lower, because of the emblem
-assert(discs[1].y > 60 and discs[1].y < 80 and math.abs(discs[1].x) < 1 and math.abs(discs[1].turned) < .001)
-assert(discs[2].y < -80 and math.abs(math.abs(discs[2].turned) - math.pi) < .001)
+local function signs() local t = {} for _, f in ipairs(root.signs) do if f.shown then t[#t + 1] = f end end return t end
+local function redraw() part:ApplyTheme(ns.Neutral) part:Draw() end
+local function line() return root.line.shown and root.line.goal.text .. " | " .. root.line.distance.text end
+-- The quest that is followed is lit and stands at its place. The others are off the map: nothing of them.
+local now102 = signs() assert(byID(102).number == 1 and #now102 == 1 and now102[1].lit and at(66, 0, now102[1]) and now102[1].quests[1] == byID(102) and not root.arrow.shown)
+assert(#shown("QuestChevron.tga") == 0 and line():find("100 yd", 1, true), line())
 -- The map turns: the player looks to the east, and the quest is ahead of him.
-facing = -math.pi / 2 part:Draw() assert(at(0, 79, shown("QuestNumber.tga")[1]))
-facing = c.secret part:Draw() assert(#shown("QuestNumber.tga") == 0 and #shown("QuestChevron.tga") == 0) facing = nil part:Draw() assert(#shown("QuestNumber.tga") == 3)
--- Inside an area the way ends and only the number stays.
-byID(102).inside = true part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestNumber.tga") == 3 and #shown("QuestChevron.tga") == 0)
-byID(102).inside = nil part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestChevron.tga") == 3)
--- Far away: the whole trail and three numbers
-C_Minimap.GetViewRadius = function() return 60 end part:Draw() assert(#shown("QuestNumber.tga") == 3 and #shown("QuestChevron.tga") == 7)
-C_Minimap.GetViewRadius = function() return c.secret end part:Draw() assert(#shown("QuestNumber.tga") == 0) C_Minimap.GetViewRadius = function() return 60 end part:Draw()
--- Numbers in the same direction stand side by side.
-onMap[10][1].x, onMap[10][1].y = .8, .5 read() part:Draw() discs = shown("QuestNumber.tga") assert(math.abs(discs[1].y - discs[2].y) > 15)
--- On the map at the same place: one picture for both. The distance has a plate, and leaves the player alone.
+facing = -math.pi / 2 part:Draw() assert(at(0, 66, signs()[1]))
+facing = c.secret part:Draw() assert(#signs() == 0) facing = nil part:Draw() assert(#signs() == 1)
+-- Off the map: at the edge with an arrow that points there, lower at the top because of the emblem.
+C_Minimap.GetViewRadius = function() return 60 end part:Draw()
+local one = signs()[1] assert(#signs() == 1 and at(72, 0, one) and root.arrow.shown and at(90, 0, root.arrow) and math.abs(root.arrow.turned + math.pi / 2) < .001)
+facing = -math.pi / 2 part:Draw() assert(at(0, 59, one) and at(0, 77, root.arrow) and math.abs(root.arrow.turned) < .001) facing = nil
+C_Minimap.GetViewRadius = function() return c.secret end part:Draw() assert(#signs() == 0 and not root.arrow.shown) C_Minimap.GetViewRadius = function() return 60 end part:Draw()
+-- A larger view: all of them at their places, only one lit. The trail is there only for who wants it.
+C_Minimap.GetViewRadius = function() return 900 end part:Draw()
 do
-    local spots = { byID(101).spot, byID(102).spot, byID(105).spot }
-    local before = {} for i, s in ipairs(spots) do before[i] = { s.north, s.west } end
-    local near = data.near local first = near[1].spot
-    C_Minimap.GetViewRadius = function() return 200 end
-    local kept = {} for i = 1, 3 do kept[i] = { near[i].spot.north, near[i].spot.west } end
-    local n, w = kept[1][1], kept[1][2]
-    near[2].spot.north, near[2].spot.west = n + 4, w - 4 part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestNumber.tga") == 2 and says("1-2"))
-    near[3].spot.north, near[3].spot.west = n, w + 4 here[1] = here[1] + 1 part:Draw() assert(#shown("QuestNumber.tga") == 1 and says("1-3")) here[1] = here[1] - 1
-    near[2].spot.north, near[2].spot.west = n + 120, w part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestNumber.tga") == 2 and says("1+"))
-    for i = 1, 3 do near[i].spot.north, near[i].spot.west = kept[i][1], kept[i][2] end
-    -- Close to the player, on every side of him
-    local plate = shown("MapPlate.tga") assert(#plate == 1)
-    for i = 0, 15 do
-        first.north, first.west = here[1] + math.cos(i * math.pi / 8) * 45, here[2] + math.sin(i * math.pi / 8) * 45
-        part:ApplyTheme(ns.Neutral) part:Draw()
-        assert(root.distance.shown and (math.abs(root.distance.y) >= 14 or math.abs(root.distance.x) > 40), i .. " " .. root.distance.x .. " " .. root.distance.y)
+    local lit = 0 for _, f in ipairs(signs()) do if f.lit then lit = lit + 1 end end
+    assert(#signs() >= 3 and lit == 1 and not root.arrow.shown and #shown("QuestChevron.tga") == 0, #signs() .. " " .. lit .. tostring(root.arrow.shown) .. #shown("QuestChevron.tga") .. #data.list)
+    C_Minimap.GetViewRadius = function() return 60 end options.path = true redraw() assert(#shown("QuestChevron.tga") == 7, #shown("QuestChevron.tga")) -- six and the arrow
+    byID(102).inside = true redraw() assert(#shown("QuestChevron.tga") == 1 and line():find(L.questsHere, 1, true), #shown("QuestChevron.tga") .. tostring(line())) byID(102).inside = nil options.path = false
+    -- The same place: one sign for all of them, and its tooltip tells about each
+    local kept = {} for _, q in ipairs(data.list) do if q.spot then kept[q] = { q.spot.north, q.spot.west } q.spot.north, q.spot.west = here[1] + 30, here[2] end end
+    redraw() assert(#signs() == 1 and #signs()[1].quests >= 3 and signs()[1].alpha == 1)
+    for q in pairs(kept) do q.spot.north = here[1] + 4 end redraw() assert(signs()[1].alpha == 0.4) -- the player stays visible
+    local tip, told = GameTooltip, {}
+    GameTooltip = setmetatable({ SetText = function(_, t) told[#told + 1] = t end, AddLine = function(_, t) told[#told + 1] = t end }, { __index = function() return function() end end })
+    signs()[1].scripts.OnEnter() signs()[1].scripts.OnLeave() GameTooltip = tip
+    local all = table.concat(told, "\n") assert(all:find("Worgen", 1, true) and all:find("yd", 1, true), all)
+    for q, at in pairs(kept) do q.spot.north, q.spot.west = at[1], at[2] end
+    -- The signs of the game, as soon as it has them
+    C_Texture = { GetAtlasInfo = function(name) return { width = name:find("Icon") and 14 or 32, height = name:find("Icon") and 14 or 32 } end }
+    local atlas = base.SetAtlas base.SetAtlas = function(self, name) self.atlas = name end
+    local icon = data:NewIcon(root) data:Dress(icon, { kind = "quest" }, true, 20) assert(icon.base.atlas == "UI-QuestPoi-QuestNumber-SuperTracked" and icon.sign.atlas == "Quest-In-Progress-Icon-Brown" and icon.base.w == 32 and icon.w == 20)
+    data:Dress(icon, { kind = "quest", done = true }, false, 10) assert(icon.base.atlas == "UI-QuestPoi-QuestNumber" and icon.sign.atlas == "UI-QuestIcon-TurnIn-Normal" and icon.base.w == 16 and icon.sign.shown)
+    C_Texture.GetAtlasInfo = function() return nil end data:Dress(icon, { kind = "quest", done = true }, true, 10) assert(icon.text.text == "?" and not icon.sign.shown)
+    C_Texture, base.SetAtlas = nil, atlas
+    -- The line stands below the plate, and inside the map where the tracker is in its way.
+    local info, box = ns.InfoPlate, W.Box
+    local under = CreateFrame("Frame") ns.InfoPlate = { Bottom = function() return under end }
+    root.line.GetWidth = function(self) return self.w end root.line.GetLeft, root.line.GetTop, root.line.GetEffectiveScale = function() return 500 end, function() return 300 end, function() return 1 end
+    local to, scaled, high = nil, rawget(UIParent, "GetEffectiveScale"), rawget(UIParent, "GetHeight") root.line.SetPoint = function(_, _, other) to = other end
+    UIParent.GetEffectiveScale, UIParent.GetHeight = function() return 1 end, function() return 768 end
+    W.Box = function() return nil end byID(102).title = "A" root.line.said = nil redraw() assert(to == under)
+    W.Box = function() return { 520, 470, 200, 200 } end root.line.said = nil redraw() assert(to == Minimap)
+    ns.InfoPlate, W.Box, UIParent.GetEffectiveScale, UIParent.GetHeight = info, box, scaled, high
+end
+C_Minimap.GetViewRadius = function() return 60 end read() redraw()
+-- The tracker has the same signs. A click on one follows that quest, a second click the nearest one again.
+do
+    local icons = {} for _, f in ipairs(made) do if f.kind and f.base and f.sign and f.scripts.OnClick and f.shown ~= false then icons[#icons + 1] = f end end
+    assert(#icons >= 3)
+    local before, hit = data.focus, false
+    for _, icon in ipairs(icons) do
+        icon.scripts.OnClick()
+        if data.focus and data.focus ~= before then hit = true assert(data:First().id == data.focus) data:Focus(data.focus) break end
     end
-    first.north, first.west = kept[1][1], kept[1][2] C_Minimap.GetViewRadius = function() return 60 end read() part:ApplyTheme(ns.Neutral) part:Draw()
+    assert(hit) data.focus = before read() redraw()
 end
 -- The button in the title of the tracker: off and on again at once, also in a fight and after it was off in the settings.
 local set, wrote = ns.Components.Set, {}
@@ -426,7 +447,8 @@ do
     end
     local function run(zone, frames) for _ = 1, frames do now = now + .02 zone.scripts.OnUpdate(zone, .04) end c:flush() end
     onMap[10][1].x, onMap[10][1].y = .6, .5 facing = nil C_Minimap.GetViewRadius = function() return 200 end read()
-    local mine, zone, o = fresh("good")
+    -- Only the area of the quest that is followed
+    data.focus = 102 local mine, zone, o = fresh("good")
     assert(zone and painted == 0) run(zone, 3) assert(painted == 0 and zone.strokes == 0) -- blue until there is something else
     run(zone, 400) assert(asked > 5000 and painted == 3 and blob.QuestOutside == 0 and zone.strokes > 8 and zone.stripes > 20, zone.strokes)
     assert(seen[1].shown == false and drawnID == nil)
@@ -465,11 +487,10 @@ do
     end
     -- Off: no frame at all
     mine, zone, o = fresh("good") o.look = false mine:ApplyTheme(look, "DRUID", "FERAL") assert(zone.shown == false and painted == 0) mine:SetEnabled(false)
-    CreateFrame = plain C_Minimap.GetViewRadius = function() return 60 end onMap[10][1].x, onMap[10][1].y = .8, .5 read()
+    data.focus = nil CreateFrame = plain C_Minimap.GetViewRadius = function() return 60 end onMap[10][1].x, onMap[10][1].y = .8, .5 read()
     part:SetEnabled(true) c:flush()
 end
-options.trail = false part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestChevron.tga") == 0 and #shown("QuestNumber.tga") == 3)
-options.numbers, options.distance = false, false part:ApplyTheme(ns.Neutral) assert(root.shown == false)
+options.numbers, options.distance, options.path = false, false, false part:ApplyTheme(ns.Neutral) assert(root.shown == false)
 options.numbers = true part:ApplyTheme(ns.Neutral) c:flush() assert(root.shown)
 -- As a ghost: only the way to the body, whole, even while the guide is off. The zone may not know it, the continent does.
 do
@@ -477,15 +498,14 @@ do
     UnitIsGhost = function() return ghost end
     C_DeathInfo = { GetCorpseMapPosition = function(map) return corpse[map] end }
     C_Map.GetMapInfo = function(map) return { parentMapID = map == 10 and 20 or 0 } end
-    local skull for _, f in ipairs(made) do if f.sign == "skull" and f.parent == root then skull = f end end
     options.ways = false part:ApplyTheme(ns.Neutral) data:Look() part:Draw()
-    assert(data.body and #data.near == 1 and math.abs(data.body.distance - 300) < .01 and root.shown and skull.shown)
-    assert(#shown("QuestNumber.tga") == 1 and #shown("QuestChevron.tga") == 7 and visible(root.distance or says("300 yd")) and says("300 yd"))
+    assert(data.body and #data.near == 1 and math.abs(data.body.distance - 300) < .01 and root.shown and signs()[1].skull.shown)
+    assert(#signs() == 1 and #shown("QuestChevron.tga") == 7 and line() == L.guideBody .. " | 300 yd", line())
     c.place = "pvp" data:Look() assert(not data.body and root.shown == false) c.place = nil
     corpse[20] = nil data:Look() assert(not data.body) corpse[10] = { x = c.secret, y = 0 } data:Look() assert(not data.body) corpse[10] = { x = .5, y = .8 } data:Look() assert(data.body)
     options.body = false part:ApplyTheme(ns.Neutral) data:Look() assert(not data.body and root.shown == false) options.body = true
     options.ways = true part:ApplyTheme(ns.Neutral) data:Look() part:Draw() assert(data.body and root.shown)
-    ghost = false data:Look() part:Draw() assert(not data.body and #data.near == 3 and not skull.shown and #shown("QuestNumber.tga") == 3)
+    ghost = false data:Look() part:Draw() assert(not data.body and #data.near == 3 and #signs() == 1 and not signs()[1].skull.shown)
     UnitIsGhost, C_DeathInfo = nil, nil
 end
 part:SetEnabled(false) assert(root.shown == false)

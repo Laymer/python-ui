@@ -3,7 +3,7 @@ import zlib
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-from . import dress, haze, pad
+from . import dress, haze, pad, quests
 from .render import Canvas, over, rgb
 from .shapes import Shape, T, poly
 from .theme import HALF, Pen, render_border
@@ -206,6 +206,7 @@ def shared():
     out['PadGround'] = pad.ground()
     out['SmokeFill'] = flat((1, 1, 1), haze.fill())
     out['ButtonDepth'] = pad.depth()
+    out.update(quests.shared())
     return out
 
 

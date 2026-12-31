@@ -1,0 +1,309 @@
+-- The quest tracker and the guide on the minimap: the log of the game, places and distances, Questie with its list and
+-- its errors, the lists of the others that are hidden and come back, items after a fight, secret values, the drawing.
+local c, ns = ...
+local L, data, W = ns.L, ns.QuestData, ns.QuestTracker
+local said = {}
+local plainPrint = print
+print = function(_, text) said[#said + 1] = text end
+local now = 100
+GetTime = function() return now end
+UIParent.GetWidth = function(self) return self.w end
+
+local made, base = {}, getmetatable(CreateFrame()).__index
+local function child(parent)
+    local f = CreateFrame()
+    f.parent, made[#made + 1] = parent, f
+    f.CreateTexture, f.CreateFontString = child, child
+    f.IsShown = function(self) return self.shown ~= false end
+    f.hooks = {}
+    f.HookScript = function(self, name, fn) self.hooks[name] = fn end
+    f.SetAlpha = function(self, a) self.alpha = a end
+    f.SetAttribute = function(self, k, v) assert(not c.combat, "protected") self.attributes = self.attributes or {} self.attributes[k] = v end
+    f.SetRotation = function(self, r) self.turned = r end
+    f.SetTexture = function(self, t) self.path = t end
+    f.SetVertexColor = function(self, r) self.red = r end
+    f.SetGradient, f.UnregisterEvent, f.SetSmoothing = base.RegisterDrag or function() end, function() end, function() end
+    f.EnableMouseWheel = function() end
+    return f
+end
+local plainFrame = CreateFrame
+local function frames(kind, _, parent, template)
+    local f = child(parent)
+    f.kind, f.template = kind, template
+    if template == "SecureActionButtonTemplate" then
+        for _, name in ipairs({ "SetPoint", "SetSize", "Show", "Hide", "SetShown", "ClearAllPoints" }) do
+            f[name] = function(self, ...) assert(not c.combat, "protected: " .. name) return base[name](self, ...) end
+        end
+    end
+    f.SetCooldown = function(self, a, b) self.cool = b end
+    return f
+end
+local source = plainFrame
+CreateFrame = function(...) if select("#", ...) == 0 then return source() end return frames(...) end
+CreateColor = function(...) return { ... } end
+
+-- The world: one map of 1000 x 1000 yards. North and west grow to the upper left.
+local here = { 500, 500, 0, 1 }
+UnitPosition = function() return unpack(here) end
+CreateVector2D = function(x, y) return { x = x, y = y } end
+C_Map = { GetBestMapForUnit = function() return 10 end,
+    GetWorldPosFromMapPos = function(map, at) return map == 30 and 2 or 1, { x = 1000 - at.y * 1000, y = 1000 - at.x * 1000 } end }
+local log, watched, onMap = {}, {}, {}
+local removed
+C_QuestLog = {
+    GetNumQuestLogEntries = function() return #log end, GetInfo = function(i) return log[i] end,
+    GetQuestObjectives = function(id) for _, q in ipairs(log) do if q.questID == id then return q.goals end end end,
+    IsComplete = function(id) for _, q in ipairs(log) do if q.questID == id then return q.complete or false end end end,
+    ReadyForTurnIn = function() return nil end, IsFailed = function() return false end,
+    GetQuestWatchType = function(id) return watched[id] end, RemoveQuestWatch = function(id) removed = id watched[id] = nil end,
+    GetQuestsOnMap = function(map) return onMap[map] end, GetNextWaypoint = function() end, GetMaxNumQuestsCanAccept = function() return 20 end,
+}
+local super = 0
+C_SuperTrack = { GetSuperTrackedQuestID = function() return super end }
+local items = {}
+GetQuestLogSpecialItemInfo = function(index) local it = items[index] if it then return it, 123, 1, false end end
+GetInstanceInfo = function() return "x", c.place or "none" end
+local function goal(text, have, need) return { text = text, type = "monster", finished = have >= need, numFulfilled = have, numRequired = need } end
+local function quest(id, title, more)
+    local q = { questID = id, title = title, difficultyLevel = 20 + id % 10, isHeader = false, isHidden = false, isBounty = false, isTask = false, isOnMap = true, isAutoComplete = false }
+    for k, v in pairs(more or {}) do q[k] = v end
+    return q
+end
+log = {
+    { isHeader = true, title = "Duskwood" },
+    quest(101, "Worgen in the Woods", { goals = { goal("7/10 Nightbane Worgen slain", 7, 10), goal("Boss slain: 1/1", 1, 1) } }),
+    quest(102, "The Legend", { complete = true, goals = {} }),
+    quest(103, "Not followed", { goals = {} }),
+    quest(104, "Hidden", { isHidden = true }),
+    { isHeader = true, title = "Wetlands" },
+    quest(105, "Ooze", { goals = { { text = "Fill it", type = "progressbar", finished = false, numFulfilled = 0, numRequired = 1 } } }),
+    quest(106, "Far away", { goals = {} }),
+}
+GetQuestProgressBarPercent = function() return 40 end
+watched = { [101] = 0, [102] = 0, [105] = 0, [106] = 0 }
+onMap = { [10] = { { questID = 101, x = 0.5, y = 0.3 }, { questID = 102, x = 0.6, y = 0.5 }, { questID = 105, x = 0.5, y = 0.9 }, { questID = 106, x = 0.5, y = 0.5, mapID = 30 },
+    { questID = 103, x = 0.5, y = 0.5 } } }
+
+ObjectiveTrackerFrame = frames("Frame")
+local scenario = { full = false, HasContents = function(self) return self.full end }
+QuestObjectiveTracker = frames("Frame")
+QuestObjectiveTracker.HasContents = function() return true end
+ObjectiveTrackerFrame.modules = { scenario, QuestObjectiveTracker }
+ObjectiveTrackerFrame.shown = true
+
+PythonUIDB = nil
+c:event("ADDON_LOADED", "PythonUI")
+c:event("PLAYER_LOGIN")
+c:flush()
+local function visible(f)
+    while f do if f.shown == false then return false end f = f.parent end
+    return true
+end
+local function says(text)
+    for _, f in ipairs(made) do if type(f.text) == "string" and f.text:find(text, 1, true) and visible(f) then return f end end
+end
+local function read() data:Soon() c:flush() end
+local function byID(id) for _, q in ipairs(data.list) do if q.id == id then return q end end end
+read()
+
+---------------------------------------------------------------------------
+-- The log of the game
+---------------------------------------------------------------------------
+assert(#data.list == 4 and data.count == 5 and data.most == 20)
+assert(math.abs(byID(101).distance - 200) < .01 and math.abs(byID(102).distance - 100) < .01 and math.abs(byID(105).distance - 400) < .01)
+assert(byID(106).spot and not byID(106).distance) -- another continent
+assert(byID(102).number == 1 and byID(101).number == 2 and byID(105).number == 3 and not byID(106).number)
+assert(data.list[1].id == 102 and data.list[2].id == 101 and data.list[3].zone == "Wetlands")
+assert(byID(101).objectives[1].text == "Nightbane Worgen slain" and byID(101).objectives[1].have == 7 and not byID(101).objectives[2].need)
+assert(byID(105).objectives[1].percent and byID(105).objectives[1].have == 40)
+assert(says("[21] Worgen in the Woods") and says("7/10") and says("40%") and says("Duskwood") and says(L.questsReady) and says("100 yd") and says("5/20"))
+assert(not says("Not followed") and not says("Hidden"))
+-- Far away in thousands
+assert(data:Yards(1234) == "1.2k yd" and data:Yards(99.6) == "100 yd" and data:Yards(nil) == "")
+
+-- What moves with the player: the ways, without a new list
+local frame = c.made[#c.made]
+here = { 500, 480, 0, 1 }
+data:Look()
+assert(says("120 yd") or says("80 yd"))
+here = { 110, 500, 0, 1 } data:Look()
+assert(byID(105).number == 1 and byID(102).number == 3 or byID(105).number == 1)
+assert(data.list[1].id == 102) -- not at once: the list must not jump
+now = now + 10 data.held = true data:Look() assert(data.list[1].id == 102) -- never below the mouse
+data.held = nil data:Look() assert(data.list[1].id == 105)
+-- A dungeon: no position, no numbers, no error
+here = {} data:Look() assert(#data.near == 0 and not byID(101).distance and says("Worgen in the Woods"))
+here = { c.secret, c.secret, c.secret, c.secret } data:Look() assert(#data.near == 0)
+here = { 500, 500, 0, 1 } data:Look()
+
+-- A click leads to a quest, a second one back to the nearest
+data:Focus(105) assert(byID(105).number == 1 and data.list[1].id == 105)
+data:Focus(105) assert(byID(102).number == 1 and not data.focus)
+-- On the map of the game, too; but not what the game chooses by itself when a quest is new
+local events
+for _, f in ipairs(made) do if f.scripts.OnEvent and f.watched and f.watched.QUEST_LOG_UPDATE and f.watched.TRACKED_RECIPE_UPDATE then events = f end end
+now = now + 10 super = 101 events.scripts.OnEvent(events, "SUPER_TRACKING_CHANGED") c:flush() assert(data.focus == 101 and byID(101).number == 1)
+super = 105 events.scripts.OnEvent(events, "SUPER_TRACKING_CHANGED") events.scripts.OnEvent(events, "QUEST_ACCEPTED", 105) c:flush() assert(data.focus == 101)
+now = now + 10 super = 0 events.scripts.OnEvent(events, "SUPER_TRACKING_CHANGED") c:flush() assert(not data.focus)
+
+-- Which quests
+W:ApplyTheme(ns.Neutral)
+local db = ns.Components.byID.questTracker.db
+db.order = "all" W:ApplyTheme(ns.Neutral) c:flush() assert(#data.list == 5 and says("Not followed"))
+db.order = "zone" W:ApplyTheme(ns.Neutral) c:flush() assert(#data.list == 5)
+db.order = "tracked" W:ApplyTheme(ns.Neutral) c:flush() assert(#data.list == 4)
+db.most = 3 W:Draw() assert(says("+ 1 more") and not says("Far away")) W:Scroll(1) assert(says("Far away") and not says("The Legend")) W:Scroll(5) W:Scroll(-9) assert(says("The Legend")) db.most = 8 W:Draw()
+db.minimized = true W:Draw() assert(not says("The Legend") and says("5/20")) db.minimized = false W:Draw()
+-- Shift and click
+IsShiftKeyDown = function() return true end W:Click(byID(105), "LeftButton") c:flush() assert(removed == 105 and not byID(105)) IsShiftKeyDown = nil watched[105] = 0 read()
+-- Right click opens the quest, never in a fight
+local opened QuestMapFrame_OpenToQuestDetails = function(id) opened = id end
+c.combat = true W:Click(byID(101), "RightButton") assert(not opened) c.combat = nil W:Click(byID(101), "RightButton") assert(opened == 101)
+-- What the game keeps secret or does not have costs nothing
+local kept = C_QuestLog.GetInfo C_QuestLog.GetInfo = function(i) if i == 2 then return c.secret end if i == 3 then return { questID = c.secret, title = "x" } end return kept(i) end
+read() assert(#data.list == 2) C_QuestLog.GetInfo = kept
+kept = onMap onMap = {} read() assert(#data.list == 4 and #data.near == 0) onMap = kept read() assert(#data.near == 3)
+-- A battleground hides it
+c.place = "pvp" W:Draw() assert(not says("The Legend") and W.root.shown == false) c.place = nil W:Draw() assert(says("The Legend"))
+
+---------------------------------------------------------------------------
+-- The list of the game
+---------------------------------------------------------------------------
+assert(ObjectiveTrackerFrame.shown == false and ObjectiveTrackerFrame.alpha == 0)
+ObjectiveTrackerFrame.shown = true c.combat = true ObjectiveTrackerFrame.hooks.OnShow() assert(ObjectiveTrackerFrame.shown and ObjectiveTrackerFrame.alpha == 0)
+c.combat = nil ns:Drain() assert(ObjectiveTrackerFrame.shown == false)
+scenario.full = true W:Draw() assert(ObjectiveTrackerFrame.shown and ObjectiveTrackerFrame.alpha == 1 and QuestObjectiveTracker.alpha == 0)
+scenario.full = false W:Draw() assert(ObjectiveTrackerFrame.shown == false and QuestObjectiveTracker.alpha == 1)
+W:SetEnabled(false) assert(ObjectiveTrackerFrame.shown and ObjectiveTrackerFrame.alpha == 1 and W.root.shown == false)
+W:SetEnabled(true) c:flush() assert(ObjectiveTrackerFrame.shown == false and says("The Legend"))
+-- With a controller the list of the game stays
+InputUtil = { IsGamepadUIEnabled = function() return true end } W:Draw() assert(ObjectiveTrackerFrame.shown and W.root.shown == false) InputUtil = nil W:Draw()
+
+---------------------------------------------------------------------------
+-- Quest items: protected, so only outside of a fight
+---------------------------------------------------------------------------
+local function buttons() local n = 0 for _, f in ipairs(made) do if f.template == "SecureActionButtonTemplate" and f.shown then n = n + 1 end end return n end
+assert(buttons() == 0)
+items[2] = "|Hitem:555|h" c.combat = true read() assert(buttons() == 0) c.combat = nil ns:Drain() assert(buttons() == 1)
+for _, f in ipairs(made) do if f.template == "SecureActionButtonTemplate" then assert(f.attributes.item == "item:555" and f.attributes.type == "item" and f.x and f.x > 0) end end
+c.combat = true W:SetScale(1.1) W:Reset() W:SetEnabled(false) assert(buttons() == 1) c.combat = nil ns:Drain() assert(buttons() == 0)
+items = {} W:SetScale(1) W:SetEnabled(true) c:flush()
+
+---------------------------------------------------------------------------
+-- Goals: achievements and recipes that the player follows
+---------------------------------------------------------------------------
+Enum.ContentTrackingType = { Achievement = 2 }
+C_ContentTracking = { GetTrackedIDs = function() return { 7, 8 } end }
+GetAchievementInfo = function(id) return id, "Explorer " .. id, 10, id == 8 end
+GetAchievementNumCriteria = function() return 2 end
+GetAchievementCriteriaInfo = function(_, i) return "Part " .. i, 0, i == 1, 3, 5 end
+C_TradeSkillUI = { GetRecipesTracked = function() return { 9 } end,
+    GetRecipeSchematic = function() return { name = "Strong Potion", reagentSlotSchematics = { { required = true, quantityRequired = 4, reagents = { { itemID = 77 } } }, { required = false } } } end }
+C_Item = { GetItemNameByID = function() return "Herb" end, GetItemCount = function() return 1 end }
+read() assert(#data.list == 6 and says("Explorer 7") and not says("Explorer 8") and says("Part 2") and says("3/5") and says("Strong Potion") and says("Herb") and says("1/4") and says(L.questsGoals))
+assert(data.list[5].kind ~= "quest" and data.list[6].kind ~= "quest")
+C_ContentTracking, C_TradeSkillUI = nil, nil read()
+
+---------------------------------------------------------------------------
+-- Questie
+---------------------------------------------------------------------------
+local untracked, focus, spotFor, breaks = {}, nil, {}, false
+local modules = {
+    QuestieTracker = { IsTrackedByQuestie = function(id) return not untracked[id] end, UntrackQuestId = function(_, id) untracked[id] = true end },
+    QuestieDB = { GetQuest = function(id) return { id = id } end },
+    ZoneDB = { GetUiMapIdByAreaId = function(_, area) return area end },
+    DistanceUtils = { GetNearestSpawnForQuest = function(q) if breaks then error("changed") end local s = spotFor[q.id] if s then return { s[1], s[2] }, 10, s[3], s[4] or 50 end return nil, nil, nil, 999999999 end },
+}
+QuestieLoader = { ImportModule = function(_, name) return modules[name] or {} end }
+Questie = { db = { char = {}, profile = { trackerEnabled = true } }, API = { isReady = false, SetFocusQuest = function(id) focus = id return true end, ClearFocusQuest = function() focus = nil end } }
+Questie_BaseFrame = frames("Frame") Questie_BaseFrame.shown = true
+W:Draw() assert(Questie_BaseFrame.shown == false and Questie_BaseFrame.alpha == 0)
+read() assert(#data.list == 4) -- not ready yet: as without it
+Questie.API.isReady = true read() assert(#data.list == 5 and byID(103)) -- follows all
+spotFor[101] = { 50, 45, "Nightbane Worgen" }
+for _ = 1, 20 do now = now + 1 data:Look() end
+assert(math.abs(byID(101).distance - 50) < .01 and byID(101).spot.name == "Nightbane Worgen" and byID(101).number == 2)
+assert(math.abs(byID(102).distance - 100) < .01) -- Questie knows nothing: the place of the game
+spotFor[102] = { 1, 1, "x", 600000 } for _ = 1, 20 do now = now + 1 data:Look() end assert(math.abs(byID(102).distance - 100) < .01)
+data:Focus(102) assert(focus == 102) data:Focus(102) assert(focus == nil)
+data:Untrack(byID(103)) c:flush() assert(untracked[103] and not byID(103))
+-- Something in Questie has changed: the places of the game, and nobody hears about it
+said = {} breaks = true for _ = 1, 40 do now = now + 1 data:Look() end assert(#said == 0 and math.abs(byID(101).distance - 200) < .01)
+modules.QuestieTracker.IsTrackedByQuestie = function() error("changed") end read() assert(#said == 0 and #data.list == 4)
+modules.QuestieTracker = nil read() assert(#data.list == 4)
+-- Both lists come back as they were: Questie hides the one of the game
+ObjectiveTrackerFrame.shown = false
+W:SetEnabled(false) assert(Questie_BaseFrame.shown and Questie_BaseFrame.alpha == 1 and ObjectiveTrackerFrame.shown == false)
+W:SetEnabled(true) c:flush() assert(Questie_BaseFrame.shown == false)
+Questie, QuestieLoader = nil, nil read()
+
+---------------------------------------------------------------------------
+-- An example, dragging, and nothing left to do
+---------------------------------------------------------------------------
+W:Example() assert(says("Digging Through the Ooze") and says("4/25") and not says("Worgen in the Woods slain")) W:Example() assert(not says("Digging Through the Ooze"))
+local head = W.header head.scripts.OnDragStart() assert(W.dragging) W.root.left, W.root.bottom = 200, 300 head.scripts.OnDragStop() assert(not W.dragging and db.place.x > 0.19 and db.place.x < 0.2)
+db.locked = true head.scripts.OnDragStart() assert(not W.dragging) W:Reset() assert(not db.place)
+local before = log log = {} read() assert(W.root.shown == false and #data.near == 0) log = before read()
+
+---------------------------------------------------------------------------
+-- The guide on the minimap
+---------------------------------------------------------------------------
+Minimap = frames("Frame") Minimap:SetSize(198, 198) Minimap.GetWidth = function(self) return self.w end
+local blob = {} for _, name in ipairs({ "Inside", "Outside" }) do Minimap["SetQuestBlob" .. name .. "Alpha"] = function(_, a) blob[name] = a end end
+C_Minimap = { GetViewRadius = function() return 150 end }
+local facing = nil
+GetCVarBool = function() return facing ~= nil end GetPlayerFacing = function() return facing end
+ns.Skin = { IsSecret = function(v) return issecretvalue(v) end, Color = function() return 1, .5, .2 end, Clamp = function(v) return v end }
+ns.Aura = { MEDIA = "M/" }
+local part
+local register = ns.Components.Register ns.Components.Register = function(_, p) part = p end
+assert(loadfile("PythonUI/Skins/QuestGuide.lua"))("PythonUI", ns) ns.Components.Register = register
+local options = {} for k, v in pairs(part.defaults) do options[k] = v end
+part:OnInitialize(options) part:SetScale(1) part:ApplyTheme(ns.Neutral) assert(#blob == 0 and blob.Inside == nil) -- off: nothing is touched
+part:SetEnabled(true) c:flush() assert(blob.Inside == 0 and blob.Outside == 0)
+local function shown(path) local t = {} for _, f in ipairs(made) do if f.path == "M/" .. path and f.shown then t[#t + 1] = f end end return t end
+local root = Minimap for _, f in ipairs(made) do if f.parent == Minimap then root = f end end
+-- North of the player is up, 100 yards to the east lies the first quest, on the map.
+local function at(x, y, f) return math.abs(f.x - x) < 1 and math.abs(f.y - y) < 1 end
+base.SetPoint = base.SetPoint
+part:Draw()
+local mark, discs, trail = shown("QuestMark.tga"), shown("QuestNumber.tga"), shown("QuestChevron.tga")
+assert(byID(102).number == 1 and #mark == 1 and at(66, 0, mark[1]) and #discs == 2 and #trail == 3)
+assert(math.abs(trail[1].turned + math.pi / 2) < .001 and trail[1].x > 16 and math.abs(trail[1].y) < 1)
+-- The second one stands 200 yards to the north, outside: at the edge and a little lower, because of the emblem
+assert(discs[1].y > 60 and discs[1].y < 80 and math.abs(discs[1].x) < 1 and math.abs(discs[1].turned) < .001)
+assert(discs[2].y < -80 and math.abs(math.abs(discs[2].turned) - math.pi) < .001)
+-- The map turns: the player looks to the east, and the quest is ahead of him.
+facing = -math.pi / 2 part:Draw() mark = shown("QuestMark.tga") assert(at(0, 66, mark[1]))
+facing = c.secret part:Draw() assert(#shown("QuestMark.tga") == 0 and #shown("QuestChevron.tga") == 0) facing = nil part:Draw() assert(#shown("QuestMark.tga") == 1)
+-- Far away: the whole trail and three numbers
+C_Minimap.GetViewRadius = function() return 60 end part:Draw() assert(#shown("QuestMark.tga") == 0 and #shown("QuestNumber.tga") == 3 and #shown("QuestChevron.tga") == 7)
+C_Minimap.GetViewRadius = function() return c.secret end part:Draw() assert(#shown("QuestNumber.tga") == 0) C_Minimap.GetViewRadius = function() return 60 end part:Draw()
+-- Numbers in the same direction stand side by side.
+onMap[10][1].x, onMap[10][1].y = .8, .5 read() part:Draw() discs = shown("QuestNumber.tga") assert(math.abs(discs[1].y - discs[2].y) > 15)
+options.trail = false part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestChevron.tga") == 0 and #shown("QuestNumber.tga") == 3)
+options.numbers, options.distance = false, false part:ApplyTheme(ns.Neutral) assert(root.shown == false)
+options.numbers = true part:ApplyTheme(ns.Neutral) c:flush() assert(root.shown) part:SetEnabled(false) assert(root.shown == false)
+-- Both off: nothing listens any more.
+W:SetEnabled(false) assert(#data.list == 0) data:Soon() assert(c:flush() == 0)
+---------------------------------------------------------------------------
+-- Every "local x = ns.Something" at the head of a file finds it: in the order in which the game loads the files.
+---------------------------------------------------------------------------
+do
+    local place, files, sets = {}, {}, {}
+    local function text(path) local f = assert(io.open("PythonUI/" .. path, "rb"), path) local all = f:read("*a"):gsub("\r", "") f:close() return all end
+    for xml in text("PythonUI.toc"):gmatch("\n([%w/]+%.xml)") do
+        local folder = xml:match("^(.*/)")
+        for file in text(xml):gmatch('<Script file="([^"]+)"') do files[#files + 1] = folder .. file place[folder .. file] = #files end
+    end
+    assert(#files > 100 and place["Core/QuestData.lua"] < place["Skins/QuestGuide.lua"])
+    for i, file in ipairs(files) do for name in text(file):gmatch("\nns%.(%u%w+) =") do sets[name] = math.min(sets[name] or 9999, i) end end
+    for i, file in ipairs(files) do
+        for left, right in ("\n" .. text(file)):gmatch("\nlocal ([%w_, ]+) = ([^\n]+)") do
+            if not right:find("function") and not right:find("%(") then
+                for name in right:gmatch("ns%.(%u%w+)") do assert(not sets[name] or sets[name] <= i, file .. " needs " .. name .. " before it is there") end
+            end
+        end
+    end
+end
+print = plainPrint

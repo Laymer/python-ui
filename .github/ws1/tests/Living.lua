@@ -153,6 +153,41 @@ local function tail() for _, t in ipairs(root.textures) do for _, p in pairs(t.p
 assert(tail().shown and tail().sub == 0 and tail().w > 50)
 ring:SetVertexColor(0.5, 0.5, 0.5, 1) assert(tail().color[1] == 0.5) ring:SetDesaturated(true) assert(tail().gray)
 fire("PLAYER_REGEN_DISABLED") assert(tail().shown) fire("PLAYER_REGEN_ENABLED")
+-- It turns around its hook, which itself stays where it is, and nothing ever leaves the frame: at every level, on both sides.
+local function clock(t) for _, f in ipairs(made) do if f.part and f.part.texture == t then return f end end end
+local function corners(t, info, size, flip)
+    local l, r, at = flip and info.ox - info.w or -info.ox, flip and info.ox or info.w - info.ox, {}
+    for i, p in ipairs({ { l, info.oy }, { l, info.oy - info.h }, { r, info.oy }, { r, info.oy - info.h } }) do
+        at[i] = { p[1] * size + t.corners[i][1], p[2] * size + t.corners[i][2], math.sqrt(p[1] ^ 2 + p[2] ^ 2) * size }
+    end
+    return at
+end
+local seen, twin = 0, art(true)
+twin:SetSize(180, 180) twin:SetShown(true)
+for path, data in pairs(ns.LivingData) do
+    if data.sway then
+        seen = seen + 1
+        for _, owner in ipairs({ ring, twin }) do
+            owner:SetTexture(path)
+            local t
+            for _, f in ipairs(made) do if f.part and f.part.texture.points[owner == twin and "TOPRIGHT" or "TOPLEFT"] and f.part.texture.points[owner == twin and "TOPRIGHT" or "TOPLEFT"][1] == owner then t = f.part.texture end end
+            local f, far, info = clock(t), 0, data.sway
+            for _ = 1, 400 do
+                f.scripts.OnUpdate(f, 0.03)
+                for i, p in ipairs(corners(t, info, 180, owner == twin)) do
+                    assert(math.abs(math.sqrt(p[1] ^ 2 + p[2] ^ 2) - p[3]) < 0.01, path) -- as far from the hook as ever
+                    local o = t.corners[i] far = math.max(far, math.sqrt(o[1] ^ 2 + o[2] ^ 2))
+                end
+            end
+            assert(far > 1 and far < 180 * 0.12, path .. far) -- it was the whole screen once
+            assert(math.abs(f.part.time) < info.time)
+        end
+    end
+end
+assert(seen == swings) twin:SetShown(false)
+ring:SetTexture(M .. "Druid/Feral/PortraitRing.tga")
+fire("PLAYER_REGEN_DISABLED") assert(not clock(tail()).scripts.OnUpdate) for i = 1, 4 do assert(tail().corners[i][1] == 0 and tail().corners[i][2] == 0) end
+fire("PLAYER_REGEN_ENABLED") assert(clock(tail()).scripts.OnUpdate)
 ring:SetTexture(M .. "Druid/Restoration/PortraitRing.tga") assert(not tail() or not tail().shown)
 ring:SetTexture(M .. "Druid/Feral/PortraitRing40.tga") assert(tail().shown and tail().coords[3] == 0.25) ring:SetTexture(c.secret) assert(not (tail() and tail().shown))
 db.motion = false part:ApplyTheme() run(20) assert(#layers(left) == 0)

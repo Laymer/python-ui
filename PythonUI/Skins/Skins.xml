@@ -38,6 +38,7 @@
 	<Script file="Wheel.lua"/>
 	<Script file="Plaque.lua"/>
 	<Script file="Scoreboard.lua"/>
+	<Script file="QuestGuide.lua"/>
 	<Script file="ChatBar.lua"/>
 	<Script file="Tooltip.lua"/>
 	<Script file="Notice.lua"/>

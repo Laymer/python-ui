@@ -1,0 +1,489 @@
+-- The quests of the player for the tracker (QuestTracker.lua) and the guide on the minimap (Skins/QuestGuide.lua):
+-- what is left to do, where it is and how far away. Everything comes from the game itself. With Questie installed the
+-- exact places come from there; if that ever fails, the places of the game are used again without a word.
+--
+--   ns.QuestData:Watch(key, fn)   fn(changed) while there are quests. changed: other quests or texts, not only ways
+--   ns.QuestData:Watch(key, nil)
+--   data.list                     { quest, ... } sorted by zone and distance, data.count of data.most in the log
+--   data.near                     the three nearest with a place, the focused one first; quest.number 1, 2 or 3
+--   quest                         id, title, level, zone, done, failed, auto, objectives, item, kind ("quest",
+--                                 "achievement", "recipe"), spot { north, west, world, name }, distance in yards
+--   data.position                 { north, west, world } or nil, as in dungeons, where the game keeps it for itself
+--   data:Focus(id)                leads there first, the same id again or nil: to the nearest one
+local _, ns = ...
+local L = ns.L
+
+local data = { list = {}, near = {}, count = 0, most = 25, order = "tracked" }
+ns.QuestData = data
+
+local SOON, STEP, SORT = 0.3, 0.5, 6 -- seconds: after news of the game, between two looks, between two sortings
+local NEAR = 3
+local FAR = 400000           -- Questie: more than this is another continent
+local LINES = 4              -- of an achievement
+local CHOICE = 1.5         -- seconds in which the game chooses a quest by itself
+local TRIES = 3              -- so often Questie may fail before its places are left alone
+
+local watchers = {}
+local frame
+local waiting, wait, sorted = false, 0, 0
+local corners, places, spots, asked = {}, {}, {}, {}
+local failed, turn = 0, 0
+local chosen = 0
+
+local function read(fn, ...)
+    if type(fn) ~= "function" then return end
+    local ok, a, b, c, d = pcall(fn, ...)
+    if ok and ns:Readable(a) and ns:Readable(b) and ns:Readable(c) and ns:Readable(d) then return a, b, c, d end
+end
+
+local function number(value) return ns:Readable(value) and type(value) == "number" and value or nil end
+local function text(value) return ns:Readable(value) and type(value) == "string" and value ~= "" and value or nil end
+local function yes(value) return ns:Readable(value) and value == true end
+local function list(value) return ns:Readable(value) and type(value) == "table" and value or {} end
+
+---------------------------------------------------------------------------
+-- Questie
+---------------------------------------------------------------------------
+
+local function part(name)
+    if type(QuestieLoader) ~= "table" then return end
+    local ok, module = pcall(QuestieLoader.ImportModule, QuestieLoader, name)
+    return ok and type(module) == "table" and module or nil
+end
+
+function data:Questie()
+    return type(Questie) == "table" and type(Questie.API) == "table" and Questie.API.isReady == true
+end
+
+-- true, false, or nil when Questie does not say
+local function questieTracks(id)
+    if not data:Questie() then return end
+    local tracker = part("QuestieTracker")
+    local tracks = read(tracker and tracker.IsTrackedByQuestie, id)
+    if type(tracks) == "boolean" then return tracks end
+end
+
+-- The nearest place for what is left of a quest. Quests with hundreds of places are asked less often.
+local function questieSpot(quest, now)
+    local ways, base, zones = part("DistanceUtils"), part("QuestieDB"), part("ZoneDB")
+    if not (ways and base and zones and ways.GetNearestSpawnForQuest and base.GetQuest) then return end
+    local start = debugprofilestop and debugprofilestop() or 0
+    local ok, spot = pcall(function()
+        local known = base.GetQuest(quest.id)
+        if not known then return end
+        local place, area, name, distance = ways.GetNearestSpawnForQuest(known)
+        if type(place) ~= "table" or not number(distance) or distance > FAR then return end
+        local map = zones:GetUiMapIdByAreaId(area)
+        local found = map and number(place[1]) and number(place[2]) and data:World(map, place[1] / 100, place[2] / 100)
+        if found then found.name = text(name) end
+        return found
+    end)
+    local cost = debugprofilestop and debugprofilestop() - start or 0
+    asked[quest.id] = now + math.min(20, 1 + cost)
+    if not ok then
+        failed = failed + 1
+        return
+    end
+    spots[quest.id] = spot or false
+end
+
+---------------------------------------------------------------------------
+-- Places
+---------------------------------------------------------------------------
+
+-- A place on a map, as parts of its size, in yards of the world
+function data:World(map, x, y)
+    local corner = corners[map]
+    if corner == nil then
+        corner = false
+        if C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D then
+            local world, first = read(C_Map.GetWorldPosFromMapPos, map, CreateVector2D(0, 0))
+            local _, last = read(C_Map.GetWorldPosFromMapPos, map, CreateVector2D(1, 1))
+            if number(world) and first and last and number(first.x) and number(first.y) and number(last.x) and number(last.y) then
+                corner = { world = world, north = first.x, west = first.y, down = last.x - first.x, right = last.y - first.y }
+            end
+        end
+        corners[map] = corner
+    end
+    if not corner then return end
+    return { north = corner.north + corner.down * y, west = corner.west + corner.right * x, world = corner.world }
+end
+
+local function readPosition()
+    local north, west, _, world = read(UnitPosition, "player")
+    if not (number(north) and number(west) and number(world)) then return end
+    local here = data.here or {}
+    data.here = here
+    here.north, here.west, here.world = north, west, world
+    return here
+end
+
+-- What the game marks on a map: the middle of the area, or who takes the quest when it is done
+local function onMap(map)
+    local known = places[map]
+    if known then return known end
+    known = {}
+    places[map] = known
+    for _, info in ipairs(list(read(C_QuestLog.GetQuestsOnMap, map))) do
+        if type(info) == "table" then
+            local id, x, y = number(info.questID), number(info.x), number(info.y)
+            if id and x and y and not yes(info.isQuestStart) then known[id] = data:World(number(info.mapID) or map, x, y) end
+        end
+    end
+    return known
+end
+
+local function gameSpot(quest)
+    local map = number(read(C_Map and C_Map.GetBestMapForUnit, "player"))
+    local spot = map and onMap(map)[quest.id]
+    if spot then return spot end
+    local other = number(read(GetQuestUiMapID, quest.id))
+    if other and other > 0 and other ~= map then spot = onMap(other)[quest.id] end
+    if spot then return spot end
+    local way, x, y = read(C_QuestLog.GetNextWaypoint, quest.id)
+    if number(way) and number(x) and number(y) then return data:World(way, x, y) end
+end
+
+local function findSpot(quest)
+    if quest.kind ~= "quest" then return end
+    local exact = data:Questie() and failed < TRIES and spots[quest.id]
+    quest.spot = exact or quest.game
+end
+
+local function measure(quest)
+    local here, spot = data.position, quest.spot
+    quest.distance = nil
+    if here and spot and spot.world == here.world then
+        quest.distance = math.sqrt((spot.north - here.north) ^ 2 + (spot.west - here.west) ^ 2)
+    end
+end
+
+---------------------------------------------------------------------------
+-- The log
+---------------------------------------------------------------------------
+
+-- "7/10 Boars slain" and "Boars slain: 7/10" without the numbers, which stand beside it
+local function bare(line)
+    local short = line:gsub("^%s*%d+%s*/%s*%d+%s+", ""):gsub("%s*[:：]?%s*%d+%s*/%s*%d+%s*$", "")
+    return short ~= "" and short or line
+end
+
+local function objectives(id)
+    local result = {}
+    for _, info in ipairs(list(read(C_QuestLog.GetQuestObjectives, id))) do
+        local line = type(info) == "table" and text(info.text)
+        if line then
+            local have, need = number(info.numFulfilled), number(info.numRequired)
+            local one = { text = line, finished = yes(info.finished) }
+            if text(info.type) == "progressbar" then
+                one.have, one.need, one.percent = number(read(GetQuestProgressBarPercent, id)) or 0, 100, true
+            elseif have and need and need > 1 then
+                one.text, one.have, one.need = bare(line), math.min(have, need), need
+            end
+            result[#result + 1] = one
+        end
+    end
+    return result
+end
+
+local function item(index, done)
+    local link, icon, _, whenDone = read(GetQuestLogSpecialItemInfo, index)
+    if text(link) and icon and (not done or whenDone) then return { link = link, icon = icon, id = tonumber(link:match("item:(%d+)")) } end
+end
+
+local function wanted(quest, map)
+    if data.order == "all" then return true end
+    if data.order == "zone" then return quest.id == data.focus or quest.onMap or map and onMap(map)[quest.id] ~= nil end
+    local tracks = questieTracks(quest.id)
+    if tracks ~= nil then return tracks end
+    return read(C_QuestLog.GetQuestWatchType, quest.id) ~= nil
+end
+
+local function readLog()
+    local result, zone, count = {}, nil, 0
+    local map = number(read(C_Map and C_Map.GetBestMapForUnit, "player"))
+    for index = 1, number(read(C_QuestLog.GetNumQuestLogEntries)) or 0 do
+        local info = read(C_QuestLog.GetInfo, index)
+        if type(info) == "table" then
+            local id, title = number(info.questID), text(info.title)
+            if yes(info.isHeader) then
+                zone = title
+            elseif id and title and not (yes(info.isHidden) or yes(info.isBounty) or yes(info.isTask)) then
+                count = count + 1
+                local quest = { kind = "quest", id = id, title = title, level = number(info.difficultyLevel) or number(info.level), zone = zone or L.questsOther,
+                    onMap = yes(info.isOnMap), auto = yes(info.isAutoComplete), index = index }
+                if wanted(quest, map) then
+                    quest.done = yes(read(C_QuestLog.IsComplete, id)) or yes(read(C_QuestLog.ReadyForTurnIn, id))
+                    quest.failed = yes(read(C_QuestLog.IsFailed, id))
+                    quest.objectives = objectives(id)
+                    quest.item = item(index, quest.done)
+                    quest.game = gameSpot(quest)
+                    result[#result + 1] = quest
+                end
+            end
+        end
+    end
+    data.count, data.most = count, number(read(C_QuestLog.GetMaxNumQuestsCanAccept)) or 25
+    return result
+end
+
+-- Achievements and recipes that the player follows: they stand in the same list of the game.
+local function readGoals(result)
+    local kinds = Enum and Enum.ContentTrackingType
+    if kinds and C_ContentTracking and C_ContentTracking.GetTrackedIDs then
+        for _, id in ipairs(list(read(C_ContentTracking.GetTrackedIDs, kinds.Achievement))) do
+            local _, title, _, earned = read(GetAchievementInfo, id)
+            if text(title) and not earned then
+                local goal = { kind = "achievement", id = id, title = title, zone = L.questsGoals, objectives = {} }
+                for i = 1, number(read(GetAchievementNumCriteria, id)) or 0 do
+                    local ok, name, _, finished, have, need = pcall(GetAchievementCriteriaInfo, id, i)
+                    if ok and text(name) and ns:Readable(finished) and not finished and #goal.objectives < LINES then
+                        have, need = number(have), number(need)
+                        local bar = have and need and need > 1
+                        goal.objectives[#goal.objectives + 1] = { text = name, have = bar and math.min(have, need) or nil, need = bar and need or nil }
+                    end
+                end
+                result[#result + 1] = goal
+            end
+        end
+    end
+    local craft = C_TradeSkillUI
+    for _, id in ipairs(craft and list(read(craft.GetRecipesTracked, false)) or {}) do
+        local recipe = read(craft.GetRecipeSchematic, id, false)
+        local title = type(recipe) == "table" and text(recipe.name)
+        if title then
+            local goal = { kind = "recipe", id = id, title = title, zone = L.questsGoals, objectives = {} }
+            for _, slot in ipairs(list(recipe.reagentSlotSchematics)) do
+                local first = type(slot.reagents) == "table" and slot.reagents[1]
+                local need, thing = number(slot.quantityRequired), first and number(first.itemID)
+                if yes(slot.required) and thing and need then
+                    local name = text(read(C_Item and C_Item.GetItemNameByID, thing))
+                    local have = number(read(C_Item and C_Item.GetItemCount, thing, true)) or 0
+                    if name then
+                        goal.objectives[#goal.objectives + 1] = { text = name, have = math.min(have, need), need = need, finished = have >= need }
+                    end
+                end
+            end
+            result[#result + 1] = goal
+        end
+    end
+end
+
+---------------------------------------------------------------------------
+-- Order
+---------------------------------------------------------------------------
+
+local function way(quest)
+    if quest.id == data.focus and quest.kind == "quest" then return -1 end
+    return quest.distance or 1e9
+end
+
+local function nearer(a, b)
+    local first, second = way(a), way(b)
+    if first ~= second then return first < second end
+    if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) < (b.level or 0) end
+    return a.id < b.id
+end
+
+local function sort()
+    local zones = {}
+    for _, quest in ipairs(data.list) do
+        local best = zones[quest.zone]
+        if not best or nearer(quest, best) then zones[quest.zone] = quest end
+    end
+    table.sort(data.list, function(a, b)
+        if (a.kind == "quest") ~= (b.kind == "quest") then return a.kind == "quest" end
+        if a.zone ~= b.zone then return nearer(zones[a.zone], zones[b.zone]) end
+        return nearer(a, b)
+    end)
+end
+
+local function rank()
+    local changed, near = false, {}
+    for _, quest in ipairs(data.list) do
+        if quest.distance and not quest.failed then near[#near + 1] = quest end
+    end
+    table.sort(near, nearer)
+    for i = #near, NEAR + 1, -1 do near[i] = nil end
+    for _, quest in ipairs(data.list) do
+        local now
+        for i, other in ipairs(near) do if other == quest then now = i end end
+        if quest.number ~= now then quest.number, changed = now, true end
+    end
+    data.near = near
+    return changed
+end
+
+---------------------------------------------------------------------------
+-- Work
+---------------------------------------------------------------------------
+
+local function tell(changed)
+    for key, fn in pairs(watchers) do ns:Try("quests." .. key, fn, changed) end
+end
+
+local function locate()
+    data.position = readPosition()
+    for _, quest in ipairs(data.list) do
+        findSpot(quest)
+        measure(quest)
+    end
+end
+
+function data:Read()
+    waiting = false
+    if not next(watchers) then return end
+    places = {}
+    local result = readLog()
+    readGoals(result)
+    self.list = result
+    local still
+    for _, quest in ipairs(result) do still = still or quest.kind == "quest" and quest.id == self.focus end
+    if not still then self.focus = nil end
+    locate()
+    sort()
+    rank()
+    sorted = GetTime()
+    tell(true)
+end
+
+function data:Soon()
+    if not C_QuestLog then return end
+    if waiting or not next(watchers) then return end
+    waiting = true
+    C_Timer.After(SOON, function() ns:Try("quests.read", self.Read, self) end)
+end
+
+-- One quest at each step, the first one as often as all others together
+local function askQuestie(now)
+    if failed >= TRIES or not data:Questie() then return end
+    turn = turn + 1
+    local first = data.near[1]
+    if turn % 2 == 0 and first and now >= (asked[first.id] or 0) then return questieSpot(first, now) end
+    local oldest
+    for _, quest in ipairs(data.list) do
+        local at = quest.kind == "quest" and (asked[quest.id] or 0)
+        if at and at <= now and (not oldest or at < (asked[oldest.id] or 0)) then oldest = quest end
+    end
+    if oldest then questieSpot(oldest, now) end
+end
+
+function data:Look()
+    local now = GetTime()
+    askQuestie(now)
+    locate()
+    local changed = rank()
+    if now - sorted >= SORT and not self.held then -- not below the mouse of the player
+        sorted = now
+        local before = {}
+        for i, quest in ipairs(self.list) do before[i] = quest end
+        sort()
+        for i, quest in ipairs(self.list) do changed = changed or before[i] ~= quest end
+    end
+    tell(changed)
+end
+
+function data:Focus(id)
+    if id == self.focus then id = nil end
+    self.focus = id
+    if self:Questie() then
+        if id then read(Questie.API.SetFocusQuest, id) else read(Questie.API.ClearFocusQuest) end
+        self.focus = id -- the game tells about it in between
+    end
+    sort()
+    rank()
+    tell(true)
+end
+
+function data:Untrack(quest)
+    if quest.kind == "achievement" then
+        read(C_ContentTracking.StopTracking, Enum.ContentTrackingType.Achievement, quest.id, Enum.ContentTrackingStopType and Enum.ContentTrackingStopType.Manual)
+    elseif quest.kind == "recipe" then
+        read(C_TradeSkillUI.SetRecipeTracked, quest.id, false, false)
+    else
+        local tracker = questieTracks(quest.id) and part("QuestieTracker")
+        if tracker and tracker.UntrackQuestId then
+            read(tracker.UntrackQuestId, tracker, quest.id)
+        else
+            read(C_QuestLog.RemoveQuestWatch, quest.id)
+        end
+    end
+    self:Soon()
+end
+
+function data:SetOrder(order)
+    if self.order == order then return end
+    self.order = order
+    self:Soon()
+end
+
+-- The player may choose a quest on the map of the game, too. After a quest was taken or given back the game chooses one
+-- itself, sometimes before it tells about the quest: that does not count.
+local function superTracked()
+    if GetTime() - chosen < CHOICE then return end
+    local id = number(read(C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID))
+    if id == 0 then id = nil end
+    if id == data.focus then return end
+    data.focus = id
+    data:Soon()
+end
+
+local EVENTS = { "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN", "QUEST_POI_UPDATE",
+    "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "PLAYER_ENTERING_WORLD", "SUPER_TRACKING_CHANGED", "CONTENT_TRACKING_UPDATE",
+    "TRACKED_ACHIEVEMENT_UPDATE", "TRACKED_RECIPE_UPDATE", "BAG_UPDATE_DELAYED" }
+
+local CHOOSES = { QUEST_ACCEPTED = true, QUEST_REMOVED = true, QUEST_TURNED_IN = true, PLAYER_ENTERING_WORLD = true }
+
+local function onEvent(_, event, id)
+    if event == "SUPER_TRACKING_CHANGED" then
+        C_Timer.After(CHOICE / 3, function() ns:Try("quests.focus", superTracked) end)
+        return
+    end
+    if CHOOSES[event] then chosen = GetTime() end
+    if (event == "QUEST_REMOVED" or event == "QUEST_TURNED_IN") and number(id) then spots[id], asked[id] = nil, nil end
+    if event == "QUEST_LOG_UPDATE" then
+        for quest in pairs(asked) do asked[quest] = math.min(asked[quest], GetTime() + 1) end -- another part may be next
+    end
+    data:Soon()
+end
+
+-- Questie needs a while after the login. It knows then which quest was in focus the last time.
+local function ready()
+    local db = Questie.db
+    data.focus = data.focus or number(db and db.char and db.char.TrackerFocus)
+    data:Soon()
+end
+
+function data:Watch(key, fn)
+    local before = next(watchers) ~= nil
+    watchers[key] = fn
+    local now = next(watchers) ~= nil
+    if now and not frame then
+        frame = CreateFrame("Frame")
+        frame:SetScript("OnEvent", onEvent)
+        if type(Questie) == "table" and type(Questie.API) == "table" then
+            pcall(Questie.API.RegisterOnReady, function() ns:Try("quests.questie", ready) end)
+        end
+    end
+    if now and not before then
+        for _, event in ipairs(EVENTS) do pcall(frame.RegisterEvent, frame, event) end
+        frame:SetScript("OnUpdate", function(_, elapsed)
+            wait = wait + elapsed
+            if wait < STEP then return end
+            wait = 0
+            ns:Try("quests.look", self.Look, self)
+        end)
+        frame:Show()
+    elseif before and not now then
+        for _, event in ipairs(EVENTS) do pcall(frame.UnregisterEvent, frame, event) end
+        frame:SetScript("OnUpdate", nil)
+        self.list, self.near = {}, {}
+    end
+    if fn then self:Soon() end
+end
+
+function data:Yards(distance)
+    if not distance then return "" end
+    if distance >= 1000 then return L.questsFar:format(distance / 1000) end
+    return L.questsYards:format(math.floor(distance + 0.5))
+end

@@ -16,4 +16,5 @@
     <Script file="Commands.lua"/>
     <Script file="Events.lua"/>
     <Script file="Profiles.lua"/>
+    <Script file="QuestData.lua"/>
 </Ui>

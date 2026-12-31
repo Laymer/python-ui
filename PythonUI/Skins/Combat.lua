@@ -205,7 +205,9 @@ local DEEP, OWN_HEIGHT = 0.065, 58 -- how far the smoke reaches in, compared wit
 local BEYOND = 0.2                -- this part of it lies outside, so that its roots touch the edge
 local STEP, FADE = 1 / 20, 0.6
 local GUARD = 6 / 256             -- empty border of each row of the picture
-local ROWS = { { row = 0, speed = 11, alpha = 0.32 }, { row = 1, speed = 21, alpha = 0.2 } }
+-- Only the soft half of the picture, twice. The other half holds the designs: claws, runes, leaves. It must not run
+-- along the screen either: it sways this part of a repeat to both sides, in so many seconds.
+local ROWS = { { sway = 0.02, seconds = 9, alpha = 0.32, from = 0 }, { sway = -0.03, seconds = 7, alpha = 0.2, from = 0.45 } }
 -- Which corners of the picture go to upper left, lower left, upper right, lower right. Along: first and last,
 -- across: tip (1) and root (2). The roots are at the edge of the screen.
 local EDGES = {
@@ -221,9 +223,9 @@ local function DrawSmoke()
 	local along, across = screen.along, screen.across
 	for _, piece in ipairs(screen.pieces) do
 		local corner, row = piece.corners, piece.row
-		along[1] = piece.from - (screen.time * row.speed * screen.speed / PERIOD) % 1
+		along[1] = piece.from + row.from + row.sway * math.sin(2 * math.pi * screen.time / row.seconds)
 		along[2] = along[1] + piece.length
-		across[1], across[2] = row.row / 2 + GUARD, (row.row + 1) / 2 - GUARD
+		across[1], across[2] = GUARD, 0.5 - GUARD
 		piece.texture:SetTexCoord(along[corner[1]], across[corner[2]], along[corner[3]], across[corner[4]],
 			along[corner[5]], across[corner[6]], along[corner[7]], across[corner[8]])
 	end
@@ -257,10 +259,10 @@ local function CreateScreen()
 	if frame.SetFixedFrameLevel then frame:SetFixedFrameLevel(true) end
 	-- The red of the game beats fast. The smoke stays steady behind it.
 	frame:SetIgnoreParentAlpha(true)
-	screen = { frame = frame, pieces = {}, time = math.random() * 60, wait = 0, speed = 1, along = {}, across = {} }
-	for _, row in ipairs(ROWS) do
+	screen = { frame = frame, pieces = {}, time = math.random() * 60, wait = 0, along = {}, across = {} }
+	for i, row in ipairs(ROWS) do
 		for number, edge in ipairs(EDGES) do
-			local texture = frame:CreateTexture(nil, "BACKGROUND", nil, row.row - 8)
+			local texture = frame:CreateTexture(nil, "BACKGROUND", nil, i - 9)
 			screen.pieces[#screen.pieces + 1] = { texture = texture, row = row, edge = edge, corners = edge[3],
 				from = number * 0.37, length = 1 }
 		end
@@ -299,7 +301,6 @@ local function LayoutScreen()
 	screen.frame:SetShown(path ~= nil)
 	if not path then return end
 	local style = Skin.Style(theme)
-	screen.speed = style.speed
 	for _, piece in ipairs(screen.pieces) do
 		piece.texture:SetTexture(path, "REPEAT", "CLAMP")
 		piece.texture:SetBlendMode(style.add and "ADD" or "BLEND")

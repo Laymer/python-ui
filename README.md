@@ -14,7 +14,7 @@ Every specialization has art of its own, drawn after its place in the lore of Wa
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 2.0.6 release notes](docs/release/2.0.6.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 2.1.0 release notes](docs/release/2.1.0.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
@@ -30,6 +30,7 @@ For manual installation, close WoW and copy the **PythonUI** directory into `_fo
 - **Big Moments** shows a banner for a new level, an epic or better item, a dungeon or raid boss, a won battleground and a new rank. Never in combat and without sound. Each kind has a switch, and the banner can be moved.
 - **Art that grows with you** on the main settings page (off at first) starts with a portrait frame, small figures and an emblem, and all of it gets larger and richer at level 20, 40 and 60.
 - **Profiles** on the same page (or `/pythonui profiles`) saves your setup under a name for all your characters, copies the setup of another character, switches by itself between open world, dungeons and battlegrounds, and turns a setup into one line of text for others. See [the window](tools/art/preview/X_profiles.jpg).
+- **Quests** has its own [quest tracker and a guide on the minimap](tools/art/preview/ZG_quests_2.1.jpg): your quests by zone with progress and distance, a trail to the nearest one and numbers for the next two. Click a quest and the trail leads there, right click opens it, Shift and click stops following it. It works on the data of the game alone; if you have Questie, it takes the exact places from there. Every part can be switched off, and then the tracker of the game or of Questie is back.
 - **Disable borders during PvP** on the same page (off at first) fades out the art around bars, unit frames, chat, cast bar and meters in battlegrounds and arenas, and while you fight another player anywhere else. Button frames, the minimap ring, windows and tooltips stay.
 - **Chat Text Bar** and **Tooltips** each have a page with four designs (**Slim**, **Classic**, **Ornate**, **Royal**), a switch for each part of them, and the strength of the background. Smoke of your specialization drifts through the chat text bar (off: one plain color), and it also has the size and color of your text. See [examples](tools/art/preview/R_text_bar_and_tooltips.jpg).
 - In combat the art around the action bars turns darker and its smoke fainter, so that the buttons stand out. **Calmer in combat** in the action bar settings switches that off. See [a comparison](tools/art/preview/L_combat.jpg).

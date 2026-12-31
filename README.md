@@ -14,7 +14,7 @@ Every specialization has art of its own, drawn after its place in the lore of Wa
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 2.3.6 release notes](docs/release/2.3.6.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 2.3.7 release notes](docs/release/2.3.7.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
@@ -31,7 +31,7 @@ For manual installation, close WoW and copy the **PythonUI** directory into `_fo
 - **Art that grows with you** on the main settings page (off at first) starts with a portrait frame, small figures and an emblem, and all of it gets larger and richer at level 20, 40 and 60.
 - **Profiles** on the same page (or `/pythonui profiles`) saves your setup under a name for all your characters, copies the setup of another character, switches by itself between open world, dungeons and battlegrounds, and turns a setup into one line of text for others. See [the window](tools/art/preview/X_profiles.jpg).
 - **Quests** has its own [quest tracker and a guide on the minimap](tools/art/preview/ZG_quests_2.1.jpg): your quests by zone with progress and distance, a trail to the nearest one and numbers for the next two. Click a quest and the trail leads there, right click opens it, Shift and click stops following it. It works on the data of the game alone; if you have Questie, it takes the exact places from there. Every part can be switched off, and then the tracker of the game or of Questie is back.
-- **Quest areas** on the minimap show the whole place of a quest, filled and outlined [in the look of your specialization](tools/art/preview/ZK_quest_area_2.3.6.jpg). The page **Quest Guide** also has the look of the game, or no areas at all.
+- **Quest areas** on the minimap are the blue ones of the game, without the white one for a chosen quest. The page **Quest Guide** can hide them.
 - **World Map** draws the leveling route for your level on the map, and "Your way" beside it tells you what to do now, how to get to the next zone, and which dungeons fit. It works on the map of the game and in OpenMap. Without OpenMap the map also gets flight points, dungeon entrances, zone levels, coordinates, fading while you walk, and a window you can move and resize. One switch turns all of it off.
 - **Proc Timers** shows [one row of timers](tools/art/preview/ZI_procs_2.3.jpg) on top of the action bars: procs of your abilities at the left, your effect on the target in the middle, weapon and gear at the right. Three at most, or one or six if you like, and nothing at all while nothing is running. **Bars and Casting** has its switches, and the row can be moved.
 - **Disable borders during PvP** on the main settings page (off at first) fades out the art around bars, unit frames, chat, cast bar and meters in battlegrounds and arenas, and while you fight another player anywhere else. Button frames, the minimap ring, windows and tooltips stay.

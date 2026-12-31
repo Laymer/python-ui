@@ -5,9 +5,6 @@ resources.py [--out DIR]      DIR defaults to the repository's PythonUI folder.
 Power_<theme>   relief on the player's bar of mana, rage or energy, light and shade only, so the bar keeps its color
 Point_<theme>   a combo point (rogues, druids) or a soul shard (warlocks): full on the left, empty on the right
 Cast_<theme>    the fill of the own cast bar
-Area_<theme>    the edge of the quest area on the minimap: the game lays it along the outline, the same all the way
-Fill_<theme>    the ground of that area, which repeats
-AreaNone        nothing, where the area is hidden
 Totems          rings around the totems of a shaman: fire, earth, water, air, in the order of the game's slots
 RollNeed/Greed  rings of light in the outline of the dice and of the coin
 """
@@ -486,34 +483,6 @@ def cast(tid):
     return np.dstack([a.clip(0, 1), np.ones(CAST[::-1])])
 
 
-# --- quest area on the minimap -----------------------------------------------------------
-AREA, FILL = (16, 64), (64, 64)
-
-
-def area_edge(tid):
-    """From the outline inwards: a dark rim, a clear line, a dark rim, then the color runs out. No glow."""
-    mid, hi = (np.array(rgb(c)) for c in FILLS[tid][2:])
-    line = mid * .45 + hi * .55
-    line = line * max(1, .92 / line.max())
-    y = (np.arange(AREA[1]) + .5) / AREA[1]
-    at = lambda *stops: np.interp(y, *zip(*stops))
-    bright = at((.1, 0), (.15, 1), (.4, 1), (.46, 0))[:, None]
-    alpha = at((0, 0), (.05, .85), (.5, .9), (.58, .5), (1, 0))
-    under = mid * at((0, .08), (.5, .1), (.6, .8), (1, .9))[:, None]
-    a = np.dstack([(under * (1 - bright) + line * bright)[:, None], alpha[:, None, None]])
-    return np.repeat(a, AREA[0], 1).clip(0, 1)
-
-
-def area_fill(tid):
-    kind, _, mid, hi = FILLS[tid]
-    v = ndi.gaussian_filter(matter(kind, sum(map(ord, tid))), .9)
-    v = v[:, :v.shape[0]]
-    v = np.block([[v, v[:, ::-1]], [v[::-1], v[::-1, ::-1]]])  # mirrored, so that it repeats without a seam
-    v = np.asarray(Image.fromarray(np.float32(v)).resize(FILL, Image.BOX)).clip(0, 1)[..., None]
-    mid, hi = np.array(rgb(mid)), np.array(rgb(hi))
-    return np.dstack([mid * (.8 + .2 * v) + (hi - mid) * .45 * v, .3 + .16 * v]).clip(0, 1)
-
-
 # --- totems ---------------------------------------------------------------------------
 def totem_ring(kind):
     c = Canvas(128, 128, 4, kind)
@@ -569,21 +538,20 @@ def roll_ring(name):
     return flat((1, 1, 1), np.maximum(rim, glow) * np.clip((9.6 - d) / 3, 0, 1))
 
 
-JOBS = {f'Cast_{i}': (cast, i) for i in FILLS} | {f'Area_{i}': (area_edge, i) for i in FILLS} | {f'Fill_{i}': (area_fill, i) for i in FILLS} | {f'Power_{i}': (power, i) for i in RELIEF} | {f'Point_{i}': (point, i) for i in POINTS} | {
-    'AreaNone': (lambda _: np.zeros((*FILL, 4)), None),
+JOBS = {f'Cast_{i}': (cast, i) for i in FILLS} | {f'Power_{i}': (power, i) for i in RELIEF} | {f'Point_{i}': (point, i) for i in POINTS} | {
     'Totems': (lambda _: np.concatenate([totem_ring(k) for k in ('fire', 'earth', 'water', 'air')], 1), None),
     'RollNeed': (roll_ring, 'RollNeed'), 'RollGreed': (roll_ring, 'RollGreed')}
-size_of = lambda name: CAST if name.startswith('Cast') else AREA if name.startswith('Area_') else FILL if name.startswith(('Fill_', 'AreaNone')) else POWER if name.startswith('Power') else POINT if name.startswith('Point') else TOTEMS if name == 'Totems' else ROLL
+size_of = lambda name: CAST if name.startswith('Cast') else POWER if name.startswith('Power') else POINT if name.startswith('Point') else TOTEMS if name == 'Totems' else ROLL
 
 
 def job(a):
     name, out = a
     fn, arg = JOBS[name]
     a = fn(arg)
-    if not name.startswith(('Cast', 'Area', 'Fill')):  # drawn soft already
+    if not name.startswith('Cast'):  # drawn soft already
         a = np.asarray(soften(Image.fromarray(np.uint8(a.clip(0, 1) * 255 + .5), 'RGBA'), .88, .8, .9), np.float32) / 255
         a = bold(a).astype(float)  # sharp, with the colors of the other 2.0 art
-    write(out / FOLDER / f'{name}.tga', tga(a if name.startswith(('Roll', 'Cast', 'Area', 'Fill')) else bleed(a), 0 if name.startswith('Roll') else 8))
+    write(out / FOLDER / f'{name}.tga', tga(a if name.startswith(('Roll', 'Cast')) else bleed(a), 0 if name.startswith('Roll') else 8))
 
 
 if __name__ == '__main__':

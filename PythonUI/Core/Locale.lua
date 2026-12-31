@@ -91,6 +91,7 @@ ns.L = {
     goldCraftNone = "Nothing you can make brings a profit right now.", goldCraftOpen = "Open each profession once, so that your recipes are known.",
     goldCraftNote = "For one craft, after the auction fee. Prices from Auctionator. Check the auction house before you craft many.",
     goldCraftScan = "For real profits, scan the auction house with Auctionator.", goldCraftAddon = "With the addon Auctionator you see real profits here.",
+    procsOff = "Proc Timers is switched off in the settings.",
     bigOff = "Switch on the big icon for long cooldowns first.",
     menuGroups = {
         bars = "Bars and Casting", units = "Unit Frames", screen = "Minimap and Chat", quests = "Quests",

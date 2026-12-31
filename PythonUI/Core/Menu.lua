@@ -7,7 +7,7 @@ local Menu = {}
 ns.Menu = Menu
 
 Menu.GROUPS = {
-    { key = "bars", "actionBars", "castBar", "resources", "wheel", "living" },
+    { key = "bars", "actionBars", "castBar", "procs", "resources", "wheel", "living" },
     { key = "units", "portrait", "pet", "targetFrame", "targetOfTarget", "focusFrame", "targetCast", "party", "raid", "readyCheck" },
     { key = "screen", "minimap", "frames", "chatBar", "tooltip", "hud", "meters" },
     { key = "quests", "questTracker", "questGuide", "worldMap" },
@@ -87,6 +87,7 @@ Menu.SHORT = {
         force = "Use with other bar addons",
     },
     castBar = { fill = "Bar in your spec's style" },
+    procs = { own = "Abilities and talents", target = "Effects on my target", gear = "Weapons, enchants and gear", amount = "Timers at the same time" },
     resources = { power = "Mana, rage or energy bar", points = "Combo points", totems = "Totem rings", shards = "Soul shard counter" },
     wheel = { crown = "Large ornaments", highlight = "Selection in spec color", smoke = "Smoke" },
     portrait = { bars = whole, ornament = "Portrait ornaments", dragon = "Dragon outline and emblem", dress = "Mytikas dragon decorations" },

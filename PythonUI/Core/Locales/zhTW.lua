@@ -1233,4 +1233,9 @@ ns.Words = {
     ["Group on the Maps"] = "地圖上的隊友",
     ["On the minimap"] = "顯示在小地圖上",
     ["On the world map"] = "顯示在世界地圖上",
+    ["When it shows"] = "何時顯示",
+    ["In dungeons and raids"] = "在地城和團隊副本中",
+    ["Always while I lead"] = "我帶隊時始終顯示",
+    ["Anywhere else, /pythonui leader shows it and hides it again."] = "在其他地方，用 /pythonui leader 顯示或隱藏。",
+    ["You do not lead a group."] = "你沒有帶領隊伍。",
 }

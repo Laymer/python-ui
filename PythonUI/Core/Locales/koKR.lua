@@ -1233,4 +1233,9 @@ ns.Words = {
     ["Group on the Maps"] = "지도의 파티원",
     ["On the minimap"] = "미니맵에 표시",
     ["On the world map"] = "세계 지도에 표시",
+    ["When it shows"] = "표시 시점",
+    ["In dungeons and raids"] = "던전과 공격대에서",
+    ["Always while I lead"] = "내가 이끌 때 항상",
+    ["Anywhere else, /pythonui leader shows it and hides it again."] = "다른 곳에서는 /pythonui leader 명령으로 표시하고 숨깁니다.",
+    ["You do not lead a group."] = "파티를 이끌고 있지 않습니다.",
 }

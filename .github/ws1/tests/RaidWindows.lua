@@ -9,10 +9,10 @@ local kept = {}
 for _, name in ipairs(names) do kept[name] = _G[name] end
 
 local units, raid, group, inside, secret, said = {}, false, true, true, false, nil
-local leader, assistant = false, false
+local leader, assistant, kind = false, false, "party"
 local function flag(key, other) return function(unit) local u = units[unit] if not u then return nil end if u[key] == nil then return other end return u[key] end end
 local function hide(fn) return function(...) local value = fn(...) if secret then return c.secret end return value end end
-IsInRaid, IsInGroup, IsInInstance = function() return raid end, function() return group end, function() return inside end
+IsInRaid, IsInGroup, IsInInstance = function() return raid end, function() return group end, function() return inside, inside and kind or "none" end
 UnitExists = function(unit) return units[unit] ~= nil end
 UnitClass = function(unit) return "", units[unit] and units[unit].class end
 UnitName = hide(flag("name"))
@@ -168,6 +168,14 @@ SlashCmdList.PYTHONUI("raidcheck") assert(up(Check)) SlashCmdList.PYTHONUI("raid
 assert(not up(Bar))
 leader = true Bar:ApplyTheme(Bar.theme) c:flush() assert(up(Bar))
 assert(Bar.buttons[2].attributes.macrotext1 == "/countdown 10" and Bar.buttons[2].attributes.macrotext2 == "/countdown 0")
+-- Only in dungeons and raids. Elsewhere the command brings it, until the player goes somewhere else.
+inside = false Bar:SetScale(1) c:flush() assert(not up(Bar))
+SlashCmdList.PYTHONUI("leader") c:flush() assert(up(Bar)) SlashCmdList.PYTHONUI("leader") c:flush() assert(not up(Bar))
+Bar:Toggle() c:flush() assert(up(Bar))
+for _, f in ipairs(c.made) do if f.watched and f.watched.PARTY_LEADER_CHANGED and f.scripts.OnEvent then f.scripts.OnEvent(f, "PLAYER_ENTERING_WORLD") end end c:flush() assert(not up(Bar))
+Bar.db.show = "always" Bar:SetScale(1) c:flush() assert(up(Bar)) Bar.db.show = "inside"
+inside, kind = true, "pvp" Bar:SetScale(1) c:flush() assert(not up(Bar)) kind = "party"
+leader = false Bar:Toggle() assert(said == L.raidNoLead) leader = true Bar:SetScale(1) c:flush() assert(up(Bar))
 assert(Bar.buttons[1].attributes.macrotext == "/readycheck" and Bar.buttons[3].attributes.action == "clear-all")
 Bar.db.party = false Bar:SetScale(1) c:flush() assert(not up(Bar))
 raid, assistant, leader = true, true, false Bar:SetScale(1) c:flush() assert(up(Bar))

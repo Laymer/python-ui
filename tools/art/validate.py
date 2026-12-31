@@ -22,7 +22,7 @@ SPECS = dict(WARRIOR='ARMS FURY PROTECTION', PALADIN='HOLY PROTECTION RETRIBUTIO
              ROGUE='ASSASSINATION COMBAT SUBTLETY', PRIEST='DISCIPLINE HOLY SHADOW', SHAMAN='ELEMENTAL ENHANCEMENT RESTORATION',
              MAGE='ARCANE FIRE FROST', WARLOCK='AFFLICTION DEMONOLOGY DESTRUCTION', DRUID='BALANCE FERAL RESTORATION')
 COLOR = .06
-SHARED = ('Halo', 'DragonGlow', 'BarsGap', 'BarsFade', 'PadGround', 'ButtonDepth', 'SmokeFill', 'BarGlow', 'QuestChevron', 'QuestNumber', 'QuestMark', 'QuestBar', 'QuestGround', 'MapStop', 'MapDot', 'MapGate', 'MapPlate')
+SHARED = ('Halo', 'DragonGlow', 'BarsGap', 'BarsFade', 'PadGround', 'ButtonDepth', 'SmokeFill', 'BarGlow', 'QuestChevron', 'QuestNumber', 'QuestMark', 'QuestBar', 'QuestGround', 'MapStop', 'MapDot', 'MapGate', 'MapPlate', 'MapSigns')
 STYLE = {'smoke', 'speed', 'sway', 'low', 'high', 'seconds', 'sigils', 'motes', 'add'}
 PREFIX = 'Interface\\AddOns\\PythonUI\\'
 

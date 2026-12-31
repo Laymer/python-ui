@@ -30,6 +30,8 @@ local DIM = { PRIEST_HOLY = 0.6, PALADIN_HOLY = 0.62, MAGE_FIRE = 0.72, MAGE_FRO
 	PALADIN_PROTECTION = 0.78, ROGUE_COMBAT = 0.76, MAGE_ARCANE = 0.76, SHAMAN_RESTORATION = 0.8, SHAMAN_ELEMENTAL = 0.78, WARRIOR_ARMS = 0.76, HUNTER_MARKSMANSHIP = 0.8,
 	WARLOCK_DEMONOLOGY = 0.78, ROGUE_ASSASSINATION = 0.8 }
 
+ns.BarLook = { LIFT = LIFT, DIM = DIM } -- also for the bar of a flight
+
 local Procs = {
 	id = "procs",
 	title = "Proc Timers",

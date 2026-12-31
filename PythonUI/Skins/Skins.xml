@@ -15,6 +15,8 @@
 	<Script file="ActionBars.lua"/>
 	<Script file="Minimap.lua"/>
 	<Script file="MinimapButtons.lua"/>
+	<Script file="InfoPlate.lua"/>
+	<Script file="Drawer.lua"/>
 	<Script file="UnitArt.lua"/>
 	<Script file="Portrait.lua"/>
 	<Script file="MonsterThemes.lua"/>
@@ -50,4 +52,6 @@
 	<Script file="Combat.lua"/>
 	<Script file="ProcData.lua"/>
 	<Script file="Procs.lua"/>
+	<Script file="FlightTimer.lua"/>
+	<Script file="QuestHelp.lua"/>
 </Ui>

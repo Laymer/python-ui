@@ -14,7 +14,7 @@ Every specialization has art of its own, drawn after its place in the lore of Wa
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 2.3.9 release notes](docs/release/2.3.9.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 2.4.0 release notes](docs/release/2.4.0.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
@@ -57,6 +57,9 @@ For manual installation, close WoW and copy the **PythonUI** directory into `_fo
 - The **Battleground Window** opens in Warsong Gulch, Arathi Basin, Alterac Valley and the Darkspear Islands with the owners of all bases, flags, timers and who wins when. Drag it by its title. `/pythonui battle` shows [an example](tools/art/preview/U_battlegrounds.jpg), and its settings page has a switch for each battleground and each kind of timer. `/pythonui record` writes down one match for each map to check the timers, without names of players or chat.
 - The Quests page shows the stop of a leveling route for your race and level, the next one, other zones and dungeons that fit. See [the new pages and the art on the screen](tools/art/preview/T_gold_quests_hud.jpg).
 - The bar for mana, rage or energy carries a pattern of your specialization and keeps its color. Combo points of rogues and druids stand in a row above the name of the target. They, active totems of shamans and the soul shards of warlocks have art of their own. The page **Class Resources** has a switch for each.
+- The **Info Plate** below the minimap shows coordinates, the state of your gear and free bag space, and the **Button Drawer** keeps the minimap buttons of other addons behind one emblem.
+- The **Quest Helper** marks the best quest reward for your specialization and the one that sells for most. If you want, it also takes quests and gives them back by itself (both off at first), but it never picks a reward. `/pythonui cleanup` lists the quests in your log that are too low for you.
+- The **Flight Timer** counts down to your landing, and the minimap leads the way to your body.
 - **Town and Leveling** has the message about new spells at the trainer, selling gray items and repairing at vendors (both off at first), and a list of old spell ranks on your bars that you can update (`/pythonui ranks`).
 - **Raid Frames**, **Ready Check** and **Combat Signals** switch the art on raid frames, the list of who is not ready, the flash of a finished cooldown and its shortest cooldown, a big icon for long cooldowns, the smoke at low health and the strength of the red warning, and the art and size of the stun alert.
 - **Quests and Buffs** has a switch for the titles of the quest tracker, the frames around buffs and debuffs, the bars for breath and fatigue, and the messages for loot, achievements and a new level.

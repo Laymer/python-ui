@@ -43,6 +43,7 @@
     <Script file="EnchantPage.lua"/>
     <Script file="QuestPage.lua"/>
     <Script file="WorldMap.lua"/>
+    <Script file="WorldMapArea.lua"/>
     <Script file="WorldMapCard.lua"/>
     <Script file="WorldMapMore.lua"/>
     <Script file="Gather.lua"/>
@@ -52,6 +53,7 @@
     <Script file="Upgrade.lua"/>
     <Script file="SpellRanks.lua"/>
     <Script file="OldRanks.lua"/>
+    <Script file="QuestCleanup.lua"/>
     <Script file="Gallery.lua"/>
     <Script file="GoldGoal.lua"/>
     <Script file="Town.lua"/>

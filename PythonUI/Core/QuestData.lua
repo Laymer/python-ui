@@ -10,6 +10,7 @@
 --                                 "achievement", "recipe"), spot { north, west, world, name, radius }, distance in
 --                                 yards. radius: an area with many targets around its middle. inside: the player is there
 --   data.position                 { north, west, world } or nil, as in dungeons, where the game keeps it for itself
+--   data.body                     as a ghost: { title, spot, distance } of the body, then it is the only one in data.near
 --   data:Lead(goal)               leads to a place that is no quest, { title, spot }, until the player is there. nil: no more
 --   data:Focus(id)                leads there first, the same id again or nil: to the nearest one
 local _, ns = ...
@@ -310,8 +311,8 @@ local function item(index, done)
 end
 
 local function wanted(quest, map)
-    if data.order == "all" then return true end
-    if data.order == "zone" then return quest.id == data.focus or quest.onMap or map and onMap(map)[quest.id] ~= nil end
+    if data.order == "all" or quest.id == data.focus then return true end
+    if data.order == "zone" then return quest.onMap or map and onMap(map)[quest.id] ~= nil end
     local tracks = questieTracks(quest.id)
     if tracks ~= nil then return tracks end
     return read(C_QuestLog.GetQuestWatchType, quest.id) ~= nil
@@ -416,8 +417,29 @@ local function sort()
     end)
 end
 
+-- As a ghost: where the body lies. In a battleground everybody is brought back anyway.
+local function body()
+    if not data.wantsBody or not yes(read(UnitIsGhost, "player")) then return end
+    local _, kind = read(GetInstanceInfo)
+    if kind == "pvp" or kind == "arena" then return end
+    local map = number(read(C_Map and C_Map.GetBestMapForUnit, "player"))
+    for _ = 1, 3 do -- the zone, the continent, the world
+        if not map or map == 0 then return end
+        local at = read(C_DeathInfo and C_DeathInfo.GetCorpseMapPosition, map)
+        local x, y = type(at) == "table" and number(at.x), type(at) == "table" and number(at.y)
+        local spot = x and y and (x ~= 0 or y ~= 0) and data:World(map, x, y)
+        if spot then return { kind = "body", id = "body", title = L.guideBody, spot = spot, objectives = {} } end
+        local info = read(C_Map.GetMapInfo, map)
+        map = type(info) == "table" and number(info.parentMapID)
+    end
+end
+
 local function rank()
     local changed, near = false, {}
+    local now = body()
+    if (now ~= nil) ~= (data.body ~= nil) then changed = true end
+    data.body = now
+    if now then measure(now) end
     for _, quest in ipairs(data.list) do
         if quest.distance and not quest.failed then near[#near + 1] = quest end
     end
@@ -430,6 +452,7 @@ local function rank()
             table.insert(near, 1, data.goal)
         end
     end
+    if now and now.distance then near = { now } end
     for i = #near, NEAR + 1, -1 do near[i] = nil end
     for _, quest in ipairs(data.list) do
         local now

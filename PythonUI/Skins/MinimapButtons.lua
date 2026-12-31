@@ -9,6 +9,7 @@ local DEFAULT_RADIUS = 5
 
 local applied = false
 local wantedRadius, wantedFade
+local suspended = false -- while the buttons are in the drawer (Drawer.lua)
 local previousRadius
 local callbackRegistered = false
 local faded = setmetatable({}, { __mode = "k" }) -- button -> name, only those we changed
@@ -55,7 +56,7 @@ local function UnfadeAll(library)
 end
 
 local function OnIconCreated(_, button, name)
-	if applied and wantedFade then FadeButton(GetLibrary(), button, name) end
+	if applied and wantedFade and not suspended then FadeButton(GetLibrary(), button, name) end
 end
 
 local function RegisterCallback(library)
@@ -69,7 +70,7 @@ local function Update()
 	if not library then return false end
 	RegisterCallback(library)
 	SetRadius(library)
-	if wantedFade then FadeAll(library) else UnfadeAll(library) end
+	if wantedFade and not suspended then FadeAll(library) else UnfadeAll(library) end
 	return true
 end
 
@@ -91,6 +92,11 @@ function MinimapButtonSkin.Apply(radiusOffset, fade)
 	wantedRadius = radiusOffset
 	wantedFade = fade and true or false
 	if not Update() then WatchForLibrary() end
+end
+
+function MinimapButtonSkin.Suspend(value)
+	suspended = value and true or false
+	if applied then Update() end
 end
 
 function MinimapButtonSkin.Restore()

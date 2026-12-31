@@ -1,13 +1,16 @@
 -- The banner for big moments: what counts, never in a fight, one after the other, and old news is dropped.
 local c = ...
 local object, new = dofile(".github/ws1/fixtures/Objects.lua")
-local NAMES = [[CreateFrame UIParent C_Timer InCombatLockdown UnitAffectingCombat GetTime C_Item ITEM_QUALITY_COLORS LOOT_ITEM_SELF LOOT_ITEM_SELF_MULTIPLE LOOT_ITEM_PUSHED_SELF LOOT_ITEM_CREATED_SELF]]
+local NAMES = [[CreateFrame UIParent C_Timer InCombatLockdown UnitAffectingCombat GetTime C_Item ITEM_QUALITY_COLORS LOOT_ITEM_SELF LOOT_ITEM_SELF_MULTIPLE LOOT_ITEM_PUSHED_SELF LOOT_ITEM_CREATED_SELF
+    C_QuestLog C_Map UnitLevel UnitOnTaxi GetRealZoneText ZoneTextFrame]]
 local kept = {}
 for name in NAMES:gmatch("%S+") do kept[name] = _G[name] end
-for name in ([[SetOrder SetToFinalAlpha SetMovable SetClampedToScreen StartMoving StopMovingOrSizing RegisterForDrag SetWidth SetWordWrap SetJustifyH]]):gmatch("%S+") do object[name] = function() end end
+for name in ([[SetOrder SetToFinalAlpha SetMovable SetClampedToScreen StartMoving StopMovingOrSizing RegisterForDrag SetWordWrap SetJustifyH]]):gmatch("%S+") do object[name] = function() end end
 function object:SetText(t) self.text = t end
 function object:CreateFontString() return new(self, "text") end
 function object:GetHeight() return self.h end
+function object:GetStringWidth() return #(self.text or "") * 8 end
+function object:SetWidth(w) self.w = w end
 local combat, now, timers, made, said = false, 0, {}, {}, {}
 CreateFrame = function(kind, _, parent) local f = new(parent, kind) made[#made + 1] = f return f end
 UIParent = new(nil, "Frame") UIParent:SetSize(1000, 600)
@@ -30,6 +33,8 @@ local ns = {L=(function() local l = {} assert(loadfile("PythonUI/Core/Locale.lua
     Growing=function() return grows end, Components={Register=function(_, it) part = it end}, RunOutOfCombat=function(_, _, fn) fn() end, Try=function(_, _, fn, ...) fn(...) end,
     Report=function(_, a, b) said[#said + 1] = b or a end, Readable=function(_, v) return not rawequal(v, c.secret) end,
     Plaque={New=function(root) return {frame=new(root), Paint=function() end, SetShown=function() end} end},
+    Aura={New=function(root) return {frame=new(root), Paint=function() end, SetShown=function() end} end}, Quests={zones={Duskwood={18, 30}, Elwynn={1, 10}, Stranglethorn={30, 45}}},
+    WorldMap={Name=function(_, map) return ({[1]="Duskwood", [2]="Elwynn", [3]="Stranglethorn"})[map] end}, QuestData={list={}, Yards=function(_, d) return d .. " yd" end},
     LootPattern=function(text) return "^" .. text:gsub("%.", "%%."):gsub("%%s", "(.+)"):gsub("%%d", "(%%d+)") .. "$" end}
 for _, file in ipairs({"Util", "Movers", "Moments"}) do assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", ns) end
 local db, L = {}, ns.L
@@ -75,10 +80,43 @@ grows = true on("PLAYER_LEVEL_UP", 40) assert(part.text.text == L.momentGrown[40
 -- Switches, the example, moving it, off
 db.level = false on("PLAYER_LEVEL_UP", 41) assert(not shown()) db.level = true
 local titles = {}
-for _ = 1, 4 do part.actions[1].run() titles[shown()] = true end
-assert(titles["Level 40"] and titles[L.momentEpic] and titles[L.momentBoss] and titles[L.momentWon])
+for _ = 1, 6 do part.actions[1].run() titles[part.slim.shown and part.slim.heading.text or shown()] = true end
+assert(titles["Level 40"] and titles[L.momentEpic] and titles[L.momentBoss] and titles[L.momentWon] and titles["Duskwood"] and titles["The Legend of Stalvan"])
+over()
 db.position = {x=.25, y=.5} part:ApplyTheme(theme) assert(part.root.points.CENTER[1] ~= UIParent)
 part:SetEnabled(false) assert(not shown() and not next(watch.events)) flush()
 on("PLAYER_LEVEL_UP", 42) part.actions[1].run() assert(not shown() and said[1] == L.momentsOff)
 part:SetEnabled(true) on("PLAYER_LEVEL_UP", 43) assert(shown() == "Level 43")
+over() flush()
+
+-- A quest gets ready: only news, with the way to go, and not when it is already turned in
+local slim = part.slim
+local function small() return part.root.shown and slim.shown and not part.heading.shown and slim.heading.text or nil end
+local quests = {{isHeader=true, title="Duskwood"}, {questID=5, title="Raven Hill", isHidden=false, isHeader=false}, {questID=6, title="Done before", isHidden=false, isHeader=false}, {questID=7, title="Gone", isHidden=false, isHeader=false}}
+local ready = {[6]=true}
+C_QuestLog = {GetNumQuestLogEntries=function() return #quests end, GetInfo=function(i) return quests[i] end, IsComplete=function(id) return ready[id] or false end}
+for _, q in ipairs(quests) do q.isHeader = q.isHeader or false end
+on("PLAYER_ENTERING_WORLD") on("QUEST_LOG_UPDATE") assert(#timers == 1) flush() assert(not small())
+ns.QuestData.list = {{kind="quest", id=5, distance=240}}
+ready[5] = true on("QUEST_LOG_UPDATE") on("QUEST_LOG_UPDATE") flush()
+assert(small() == "Raven Hill" and slim.text.text == L.momentQuestFar:format("240 yd") and slim.check.shown and slim.w == 300)
+quests[#quests + 1] = {questID=8, title="At once", isHidden=false, isHeader=false} ready[8] = true on("QUEST_LOG_UPDATE") flush() over() assert(not small())
+combat = true ready[7] = true on("QUEST_LOG_UPDATE") flush() table.remove(quests, 4) on("QUEST_LOG_UPDATE") flush() combat = false on("PLAYER_REGEN_ENABLED") flush() assert(not small())
+quests[2].title = c.secret ready[5] = false on("QUEST_LOG_UPDATE") flush() ready[5] = true on("QUEST_LOG_UPDATE") flush() assert(not small())
+db.quest = false quests[2].title = "Raven Hill" ready[5] = false on("QUEST_LOG_UPDATE") flush() ready[5] = true on("QUEST_LOG_UPDATE") flush() assert(not small()) db.quest = true
+
+-- A new zone, in the color of its danger
+local map, level, flying = 2, 20, false
+C_Map = {GetBestMapForUnit=function() return map end} UnitLevel = function() return level end UnitOnTaxi = function() return flying end GetRealZoneText = function() return "Local name" end
+ZoneTextFrame = new(nil, "Frame")
+now = 1000 on("PLAYER_ENTERING_WORLD") flush() assert(not small())
+map = 1 on("ZONE_CHANGED_NEW_AREA") assert(small() == "Local name" and slim.text.text == L.momentZoneText:format(18, 30, L.momentZone.right) and not slim.check.shown and not ZoneTextFrame.shown and slim.heading.ink[2] > .9)
+over() on("ZONE_CHANGED_NEW_AREA") assert(not small())
+map = 3 on("ZONE_CHANGED_NEW_AREA") assert(slim.text.text:find(L.momentZone.danger, 1, true) and slim.heading.ink[1] == 1) over()
+map = 1 on("ZONE_CHANGED_NEW_AREA") assert(not small()) -- it was here a moment ago
+now = 1300 map = 2 on("ZONE_CHANGED_NEW_AREA") assert(slim.text.text:find(L.momentZone.low, 1, true)) over()
+flying = true map = 3 on("ZONE_CHANGED_NEW_AREA") map = 1 on("ZONE_CHANGED_NEW_AREA") assert(not small()) flying = false on("PLAYER_CONTROL_GAINED") assert(not small())
+now = 1600 combat = true map = 3 on("ZONE_CHANGED_NEW_AREA") map = 1 on("ZONE_CHANGED_NEW_AREA") assert(#part.queue == 1) now = 1640 combat = false on("PLAYER_REGEN_ENABLED") flush() assert(not small()) -- old news
+map = 99 on("ZONE_CHANGED_NEW_AREA") map = c.secret on("ZONE_CHANGED_NEW_AREA") assert(not small())
+on("PLAYER_LEVEL_UP", 44) assert(shown() == "Level 44" and part.heading.shown and not slim.shown)
 for name in NAMES:gmatch("%S+") do _G[name] = kept[name] end

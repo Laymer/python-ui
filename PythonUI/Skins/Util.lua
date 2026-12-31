@@ -242,6 +242,49 @@ function Skin.FindConflict(entries)
 	end
 end
 
+-- A slim plate, as wide as wanted: the right end of the header of a window, and the same mirrored at the left. Its
+-- middle gets longer, the ends keep their shape.
+--
+--   local strip = Skin.NewStrip(frame)       fills the frame
+--   strip:Fit(width, height), strip:Paint(theme)
+local Strip = {}
+Strip.__index = Strip
+
+function Skin.NewStrip(frame, layer)
+	local strip = setmetatable({}, Strip)
+	for i = 1, 3 do
+		strip[i] = frame:CreateTexture(nil, layer or "BACKGROUND", nil, 2)
+		strip[i]:SetPoint(i == 1 and "LEFT" or i == 2 and "CENTER" or "RIGHT", frame, i == 1 and "LEFT" or i == 2 and "CENTER" or "RIGHT", 0, 0)
+	end
+	strip[1]:SetTexCoord(1, 0.75, 0, 1)
+	strip[2]:SetTexCoord(0.5, 0.75, 0, 1)
+	strip[3]:SetTexCoord(0.75, 1, 0, 1)
+	return strip
+end
+
+function Strip:Fit(width, height)
+	local ends = math.min(2 * height, width / 2 - 1)
+	for i = 1, 3 do self[i]:SetSize(i == 2 and width - 2 * ends or ends, height) end
+end
+
+function Strip:Paint(theme)
+	local r, g, b = 1, 1, 1
+	if theme == ns.Neutral then r, g, b = Skin.Color(theme, "primary") end
+	for i = 1, 3 do
+		self[i]:SetTexture(Skin.Texture(theme, "windowHeader"))
+		self[i]:SetVertexColor(r, g, b)
+	end
+end
+
+-- Small white signs in one picture, colored by whoever uses them
+Skin.SIGNS = "Interface\\AddOns\\PythonUI\\Media\\Shared\\MapSigns.tga"
+local SIGN = { shield = { 0, 0.5, 0, 0.5 }, bag = { 0.5, 1, 0, 0.5 }, skull = { 0, 0.5, 0.5, 1 }, up = { 0.5, 1, 0.5, 1 } }
+function Skin.Sign(texture, name)
+	texture:SetTexture(Skin.SIGNS)
+	texture:SetTexCoord(unpack(SIGN[name]))
+	return texture
+end
+
 function Skin.Print(message)
 	print("|cffd0a040Python UI:|r " .. message)
 end

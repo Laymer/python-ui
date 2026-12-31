@@ -216,6 +216,7 @@ local function worn(place, weights, class, key)
 end
 
 -- "better", "worse" or nil if that would be a guess
+-- and then by how much it is better, and what is worn is worth
 local function compare(item, weights, class, key)
     local places = PLACES[item.where]
     if not places or item.where == "INVTYPE_TRINKET" or item.where == "INVTYPE_RELIC" then return end
@@ -248,7 +249,7 @@ local function compare(item, weights, class, key)
     if not best then return end
     if best >= math.max(1, base * CLEAR) then
         if against and effect(against.link) then return end
-        return "better"
+        return "better", best, base
     end
     if best <= 0 and not item.odd and not effect(item.link) then return "worse" end
 end
@@ -309,13 +310,41 @@ function ns:JudgeLoot(link, class, key, level)
     if fits == false and not usable then return sell end
 
     local weights = self:StatWeights(class, key, level)
-    local verdict = weights and compare(item, weights, class, key)
+    local verdict, gain, base
+    if weights then verdict, gain, base = compare(item, weights, class, key) end
     if verdict == "better" and fits then
-        if usable then return { kind = "upgrade" } end
-        if item.least > level and item.least <= level + SOON then return { kind = "later", level = item.least } end
+        if usable then return { kind = "upgrade", gain = gain, base = base } end
+        if item.least > level and item.least <= level + SOON then return { kind = "later", level = item.least, gain = gain, base = base } end
     end
     if onList(item, class, key) then return { kind = "list" } end
     if verdict == "worse" then return sell end
+end
+
+-- The rewards of a quest to choose from: { { link=, count= } or false, ... }
+--   { index, gain = percent or nil for an empty place, level = when it can be worn, if not now }, or nil
+--   { index, price } for the one that a vendor pays most for, nil when they are all worth the same or nothing
+--   true: the game is still loading one of them
+function ns:JudgeRewards(list, class, key, level)
+    local best, sell, wait, least = nil, nil, false, nil
+    for i, reward in ipairs(list) do
+        if reward then
+            local verdict, more = self:JudgeLoot(reward.link, class, key, level)
+            local item, loading = info(reward.link)
+            wait = wait or more == true or loading == true
+            if verdict and verdict.gain then
+                local now = verdict.kind == "upgrade"
+                if not best or now and not best.now or now == best.now and verdict.gain > best.by then
+                    best = { index = i, now = now, by = verdict.gain, level = not now and verdict.level or nil,
+                        gain = verdict.base >= 1 and math.min(999, math.floor(verdict.gain / verdict.base * 100 + 0.5)) or nil }
+                end
+            end
+            local price = item and item.price * (reward.count or 1) or 0
+            if item then least = math.min(least or price, price) end
+            if price > 0 and (not sell or price > sell.price) then sell = { index = i, price = price } end
+        end
+    end
+    if sell and least == sell.price then sell = nil end
+    return best, sell, wait
 end
 
 -- 12345 -> "1g 23s"

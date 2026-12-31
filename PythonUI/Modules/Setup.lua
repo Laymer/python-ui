@@ -13,7 +13,7 @@ local CHANGES = {
         portrait = STILL, targetFrame = STILL, focusFrame = STILL, frames = STILL, meters = STILL, loot = STILL,
         castBar = STILL, targetCast = STILL, scoreboard = STILL, matchSummary = STILL, runSummary = STILL, hud = STILL, wheel = { motion = false, crown = false }, buffReminder = STILL,
         party = STILL, pet = STILL, targetOfTarget = STILL, windows = { wrap = false, crest = false },
-        chatBar = STILL, chatWindow = { news = false }, tooltip = STILL, combat = STILL, moments = STILL, homeward = { arrive = false },
+        chatBar = STILL, chatWindow = { news = false }, tooltip = STILL, combat = STILL, moments = STILL, homeward = { arrive = false, light = false },
     },
     minimal = {
         living = { blink = false, sleep = false, motion = false },

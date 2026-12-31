@@ -23,7 +23,7 @@ SPECS = dict(WARRIOR='ARMS FURY PROTECTION', PALADIN='HOLY PROTECTION RETRIBUTIO
              ROGUE='ASSASSINATION COMBAT SUBTLETY', PRIEST='DISCIPLINE HOLY SHADOW', SHAMAN='ELEMENTAL ENHANCEMENT RESTORATION',
              MAGE='ARCANE FIRE FROST', WARLOCK='AFFLICTION DEMONOLOGY DESTRUCTION', DRUID='BALANCE FERAL RESTORATION')
 COLOR = .06
-SHARED = ('Halo', 'DragonGlow', 'BarsGap', 'BarsFade', 'PadGround', 'ButtonDepth', 'SmokeFill', 'BarGlow', 'QuestChevron', 'QuestNumber', 'QuestMark', 'QuestBar', 'QuestGround', 'MapStop', 'MapDot', 'MapGate', 'MapPlate', 'MapSigns', 'MapBar', 'RaidRing', 'RaidSigns') + tuple(f'{k}{n}' for k in ('Open', 'Rim') for n in homeward.OPENINGS) + tuple(f'Fold{n}' for n in homeward.FOLDS)
+SHARED = ('Halo', 'DragonGlow', 'BarsGap', 'BarsFade', 'PadGround', 'ButtonDepth', 'SmokeFill', 'BarGlow', 'QuestChevron', 'QuestNumber', 'QuestMark', 'QuestBar', 'QuestGround', 'MapStop', 'MapDot', 'MapGate', 'MapPlate', 'MapSigns', 'MapBar', 'RaidRing', 'RaidSigns') + tuple(f'Burst{n}' for n in homeward.OPENINGS) + tuple(f'Fold{n}' for n in homeward.FOLDS)
 STYLE = {'smoke', 'speed', 'sway', 'low', 'high', 'seconds', 'sigils', 'motes', 'add'}
 PREFIX = 'Interface\\AddOns\\PythonUI\\'
 
@@ -363,19 +363,19 @@ def main():
     for file in common:
         smoke = file.endswith('/SmokeFill.tga')
         gap = file.endswith(('/BarsGap.tga', '/BarsFade.tga'))  # solid at its edge, which goes on outside, and clear inside
-        opening = Path(file).name.startswith('Open')  # of the hearthstone effect: clear in the middle, and dark goes on outside of it
-        blades = Path(file).name.startswith('Fold')  # clear in the middle, and nothing or the plain dark goes on outside
-        expected = (512, 512, 4) if opening or blades and 'Dark' not in file else (64, 512, 4) if file.endswith('/BarGlow.tga') else (32, 128, 4) if file.endswith('/QuestBar.tga') else (64, 64, 4) if file.endswith(('/MapDot.tga', '/MapPlate.tga')) else (128, 128, 4) if '/Quest' in file or '/Map' in file or '/Raid' in file else (64, 128, 4) if gap else (128 if smoke else 256, 512 if smoke or file.endswith(('/PadGround.tga', '/ButtonDepth.tga')) else 256, 4)
+        shape = Path(file).name.startswith('Burst')  # of the hearthstone effect: light, and nothing goes on outside
+        portal = Path(file).name.startswith('Fold')  # clear in the middle, and nothing or the plain dark goes on outside
+        expected = (512, 512, 4) if shape or portal and 'Dark' not in file else (64, 512, 4) if file.endswith('/BarGlow.tga') else (32, 128, 4) if file.endswith('/QuestBar.tga') else (64, 64, 4) if file.endswith(('/MapDot.tga', '/MapPlate.tga')) else (128, 128, 4) if '/Quest' in file or '/Map' in file or '/Raid' in file else (64, 128, 4) if gap else (128 if smoke else 256, 512 if smoke or file.endswith(('/PadGround.tga', '/ButtonDepth.tga')) else 256, 4)
         if decode(ROOT / file).shape != expected:
             bad.append(f'{file}: wrong size')
-        elif opening:
+        elif shape:
             e = decode(ROOT / file)[..., 3]
-            if min(e[0].min(), e[-1].min(), e[:, 0].min(), e[:, -1].min()) < 1 or e[250:262, 250:262].any():
-                bad.append(f'{file}: closed in the middle or open at its edge')
-        elif blades:
+            if max(e[0].max(), e[-1].max(), e[:, 0].max(), e[:, -1].max()) > .02 or e.max() < .9:
+                bad.append(f'{file}: cut off at its edge, or empty')
+        elif portal:
             e = decode(ROOT / file)[..., 3]
             n, edge = len(e) // 2, np.concatenate([e[0], e[-1], e[:, 0], e[:, -1]])
-            if e[n - n // 4:n + n // 4, n - n // 4:n + n // 4].any() or (edge.min() < 1 if 'Dark' in file else edge.max() > .05):
+            if e[np.hypot(*(np.mgrid[:2 * n, :2 * n] + .5 - n)) < .22 * n].any() or (edge.min() < 1 if 'Dark' in file else edge.max() > .05):
                 bad.append(f'{file}: closed in the middle or wrong at its edge')
         elif gap:
             e = decode(ROOT / file)[..., 3]

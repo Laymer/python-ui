@@ -1,5 +1,5 @@
-"""Art for the way home (Skins/Homeward.lua): what flies around the player while the hearthstone is cast, and the shapes
-in which the dark opens after the arrival.
+"""Art for the way home (Skins/Homeward.lua): the blades that close over the screen while the hearthstone is
+cast, the pieces they pull in, and the shapes in which the dark closes and opens.
 
 homeward.py [--out DIR] [--sheet FILE] [NAME ...]      DIR defaults to the repository's PythonUI folder.
 

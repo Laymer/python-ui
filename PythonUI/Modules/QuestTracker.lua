@@ -53,15 +53,9 @@ local first = 0                            -- quests above the window, after the
 -- Place
 ---------------------------------------------------------------------------
 
-local function share(value) return ns:Readable(value) and type(value) == "number" and value >= 0 and value <= 1 end
-
 function tracker:Place()
-    local saved = db.place
-    local place = type(saved) == "table" and share(saved.x) and share(saved.y) and saved or PLACE
-    local width, height = UIParent:GetSize()
     local w, h = db.wide * self.scale, self.root:GetHeight() * self.scale
-    local x = math.max(0, math.min(place.x * width - (saved == place and 0 or w), width - w))
-    local y = math.max(0, math.min(place.y * height, height - h))
+    local x, y = ns.TrackerParts.Corner(db.place, PLACE, w, h)
     self.root:ClearAllPoints()
     self.root:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x / self.scale, -y / self.scale)
     self.x, self.y = x, y
@@ -71,14 +65,7 @@ end
 
 function tracker:FinishDrag()
     if not self.dragging then return end
-    self.dragging = false
-    self.root:StopMovingOrSizing()
-    local left, bottom, _, h = self.root:GetRect()
-    local width, height = UIParent:GetSize()
-    if ns:Readable(left) and ns:Readable(bottom) and left and bottom and width > 0 and height > 0 then
-        db.place = { x = math.max(0, math.min(1, left * self.scale / width)),
-            y = math.max(0, math.min(1, (height - (bottom + h) * self.scale) / height)) }
-    end
+    db.place = ns.TrackerParts.Dropped(self) or db.place
     self:Place()
 end
 
@@ -256,11 +243,7 @@ end
 local PLAYER, OBJECTIVE = 18, 8              -- kinds of lines in what the game tells about a quest of the party
 local known = {}                             -- quest -> text, or false. Asked again after news
 
-local function ask(fn, ...)
-    if type(fn) ~= "function" then return end
-    local ok, value = pcall(fn, ...)
-    if ok and ns:Readable(value) then return value end
-end
+local ask = ns.Read
 
 local function mates()
     local list, found = {}, {}

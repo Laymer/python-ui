@@ -10,6 +10,22 @@ function Skin.IsSecret(value)
 	return issecretvalue ~= nil and issecretvalue(value)
 end
 
+-- The first result of a function of the game, nil if there is no such function, it fails or the value is secret.
+function Skin.Read(fn, ...)
+	if type(fn) ~= "function" then return end
+	local ok, value = pcall(fn, ...)
+	if ok and ns:Readable(value) then return value end
+end
+
+-- The name of a unit in the color of its class, nil if the game keeps it secret
+function Skin.Named(unit, class)
+	local name = UnitName(unit)
+	if Skin.IsSecret(name) or type(name) ~= "string" then return end
+	local color = not Skin.IsSecret(class) and class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+	if not color then return name end
+	return ("|cff%02x%02x%02x%s|r"):format(color.r * 255, color.g * 255, color.b * 255, name)
+end
+
 function Skin.Clamp(value, low, high, default)
 	if type(value) ~= "number" then return default end
 	return math.max(low, math.min(high, value))
@@ -209,6 +225,14 @@ function Ledger:Restore(region)
 		local entry = saved[property]
 		if entry then handlers[property].set(region, entry.value) end
 	end
+end
+
+-- Makes a part of the game invisible. hidden false: gives it back
+function Ledger:Hide(region, hidden)
+	if not region then return end
+	if hidden == false then return self:Restore(region) end
+	self:Save(region, "alpha")
+	region:SetAlpha(0)
 end
 
 function Ledger:RestoreAll()

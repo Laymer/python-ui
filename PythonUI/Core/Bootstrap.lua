@@ -6,6 +6,13 @@ function ns:Readable(value)
         and (not canaccessvalue or canaccessvalue(value))
 end
 
+-- The first result of a function of the game, nil if there is no such function, it fails or the value is secret.
+function ns.Read(fn, ...)
+    if type(fn) ~= "function" then return end
+    local ok, value = pcall(fn, ...)
+    if ok and ns:Readable(value) then return value end
+end
+
 local told = {}
 
 function ns:Report(context, detail)

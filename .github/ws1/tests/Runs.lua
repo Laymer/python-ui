@@ -91,7 +91,7 @@ pass(300) go(nil)
 assert(open() and S.heading.text == "The Deadmines  ·  " .. L.runOver, S.heading.text)
 assert(value("time") == "20:00" and value("bosses") == "2" and value("deaths") == "0" and value("xp") == "1,200" and value("gold") == "3s", value("gold"))
 assert(note("xp") == "3,600 an hour" and note("gold") == "9s an hour" and note("deaths") == "", note("gold"))
-assert(S.best.text == L.runFirst:format("Sneed") and #R:List() == 1)
+assert(S.foot.text == L.runFirst:format("Sneed") and #R:List() == 1)
 late() assert(not open()) -- it leaves by itself
 
 -- Back in and out: one entry, and nothing new to tell
@@ -121,12 +121,12 @@ assert(open()) late() assert(not open())
 time = time + 3600
 -- Faster and slower than before
 go(MINES) kill("Sneed", 100) kill("Edwin VanCleef", 100)
-assert(S.best.text == L.runNew:format("Edwin VanCleef", "25:02"), S.best.text)
+assert(S.foot.text == L.runNew:format("Edwin VanCleef", "25:02"), S.foot.text)
 S.close.scripts.OnClick() assert(not open()) pass(5) assert(not open())
 go(nil) assert(not open()) -- the player has closed it
 time = time + 3600
 go(MINES) kill("Sneed", 900) kill("Edwin VanCleef", 100)
-assert(S.best.text == L.runBest:format("Edwin VanCleef", "3:20") and not R:IsBest(R:List()[1]) and R:IsBest(R:List()[2]))
+assert(S.foot.text == L.runBest:format("Edwin VanCleef", "3:20") and not R:IsBest(R:List()[1]) and R:IsBest(R:List()[2]))
 go(KEEP) assert(not open()) -- the next dungeon at once
 locks = nil go(nil) time = time + 3600
 
@@ -136,7 +136,7 @@ go(KEEP) assert(not open())
 kill("Arugal", 10) assert(not open())
 locks[2][2], locks[3][2] = true, true
 for _ = 1, 10 do pass(1) end
-assert(open() and value("bosses") == "3 of 3" and value("time") == "0:18" and S.best.text == "" and S.root.h == 92, value("time"))
+assert(open() and value("bosses") == "3 of 3" and value("time") == "0:18" and S.foot.text == "" and S.root.h == 92, value("time"))
 assert(R:List()[1].late and not R:Best(R:List()[1]))
 locks = nil go(nil) late() time = time + 3600
 -- A dungeon that is empty when the player comes
@@ -187,7 +187,7 @@ for _, bad in ipairs({ 5, { 1, {}, { id = 1, name = "x" }, { id = 1, name = "x",
     assert(open() and #R:List() == 1 and value("xp") == "--" and value("gold") == "--") late()
 end
 ns.character.best = { ["36:Sneed"] = { seconds = "x" } }
-time = time + 3600 go(MINES) kill("Sneed", 60) go(nil) assert(S.best.text == L.runFirst:format("Sneed")) late()
+time = time + 3600 go(MINES) kill("Sneed", 60) go(nil) assert(S.foot.text == L.runFirst:format("Sneed")) late()
 
 -- Neither is ever in a profile
 local function holds(t, key) for k, v in pairs(t) do if k == key or type(v) == "table" and holds(v, key) then return true end end return false end
@@ -196,7 +196,7 @@ assert(not holds(ns.Profiles:Capture(), "runs") and not holds(ns.Profiles:Captur
 -- Settings, the example, moving it
 for _, action in ipairs(S.actions) do assert(action.label and action.title == S.title) end
 S.actions[1].run() assert(open() and value("bosses") == "7 of 7" and value("gold") == "63s 50c" and S.root.h == 106, value("gold"))
-ns.Components:Set("runSummary", "best", false) c:flush() assert(S.root.h == 92 and S.best.shown == false)
+ns.Components:Set("runSummary", "best", false) c:flush() assert(S.root.h == 92 and S.foot.shown == false)
 ns.Components:Set("runSummary", "hourly", false) c:flush() assert(note("xp") == "" and S.cells.deaths.note.shown ~= false)
 ns.Components:Set("runSummary", "best", true) ns.Components:Set("runSummary", "hourly", true) c:flush()
 S.root.StartMoving, S.root.StopMovingOrSizing = function() end, function() end

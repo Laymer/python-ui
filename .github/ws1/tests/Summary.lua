@@ -44,7 +44,7 @@ local function finish()
     H:Note(8)
 end
 local function value(key) return S.cells[key].value.text end
-local function place(key) return S.cells[key].place.text end
+local function place(key) return S.cells[key].note.text end
 
 -- The other side does not count. Equal numbers share a place, and nobody has a place for nothing.
 list = { player("a", 1, 40, 60000, 0), player("b", 0, 99, 999999, 999999), player(c.guid, 1, 31, 48300, 0), player("d", 1, 31, 1000, 5) }
@@ -81,8 +81,8 @@ mine = player(c.guid, 1, 3, 4, 5) finish() assert(S.root.shown and place("kills"
 -- Settings, the example, moving it
 ns.Battle.map = nil H:Enter(nil)
 for _, action in ipairs(S.actions) do assert(action.label and action.title == S.title) end
-S.actions[1].run() assert(S.root.shown and place("damage") == "#2 of 15" and S.cells.damage.place.shown ~= false)
-ns.Components:Set("matchSummary", "places", false) c:flush() S:Draw() assert(S.cells.damage.place.shown == false)
+S.actions[1].run() assert(S.root.shown and place("damage") == "#2 of 15" and S.cells.damage.note.shown ~= false)
+ns.Components:Set("matchSummary", "places", false) c:flush() S:Draw() assert(S.cells.damage.note.shown == false)
 ns.Components:Set("matchSummary", "places", true) c:flush() S:Draw()
 S.root.StartMoving, S.root.StopMovingOrSizing = function() end, function() end
 rect = { 100, 500, 520, 100 }

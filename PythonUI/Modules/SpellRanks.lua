@@ -19,11 +19,7 @@ local failed = {}   -- slot -> a spell that the game did not put there
 local ready, planned = false, false
 local entered = 0
 
-local function read(fn, ...)
-    if not fn then return end
-    local value = fn(...)
-    if ns:Readable(value) then return value end
-end
+local read = ns.Read
 
 local function wanted()
     local entry = ns.Components.byID.actionBars

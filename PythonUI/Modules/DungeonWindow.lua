@@ -24,7 +24,6 @@ ns.DungeonWindow = window
 
 local WIDTH, RIM, HEADER = 250, 24, 31
 local CONTENT = WIDTH - 2 * RIM
-local PANEL_SCALE = 0.5
 local GROUND = 14 -- from the edge of the panel, under its rim
 local ROW, ITEM, ICON, DOT, MARK = 15, 29, 24, 8, 13
 local ROWS, ITEMS, QUESTS = 14, 5, 9  -- lines for bosses, upgrades and quests
@@ -43,16 +42,10 @@ local function model() return preview or ns.Dungeon end
 -- Place
 ---------------------------------------------------------------------------
 
-local function part(value) return ns:Readable(value) and type(value) == "number" and value >= 0 and value <= 1 end
 
 function window:Place()
-    local saved = db.place
-    local own = type(saved) == "table" and part(saved.x) and part(saved.y)
-    local place = own and saved or PLACE
-    local width, height = UIParent:GetSize()
     local w, h = WIDTH * self.scale, self.root:GetHeight() * self.scale
-    local x = math.max(0, math.min(place.x * width - (own and 0 or w), width - w))
-    local y = math.max(0, math.min(place.y * height, height - h))
+    local x, y = ns.TrackerParts.Corner(db.place, PLACE, w, h)
     if ns.QuestTracker then x, y = ns.QuestTracker:Beside(x, y, w, h) end
     self.root:ClearAllPoints()
     self.root:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x / self.scale, -y / self.scale)
@@ -60,14 +53,7 @@ end
 
 function window:FinishDrag()
     if not self.dragging then return end
-    self.dragging = false
-    self.root:StopMovingOrSizing()
-    local left, bottom, _, h = self.root:GetRect()
-    local width, height = UIParent:GetSize()
-    if ns:Readable(left) and ns:Readable(bottom) and left and bottom and width > 0 and height > 0 then
-        db.place = { x = math.max(0, math.min(1, left * self.scale / width)),
-            y = math.max(0, math.min(1, (height - (bottom + h) * self.scale) / height)) }
-    end
+    db.place = ns.TrackerParts.Dropped(self) or db.place
     self:Place()
 end
 
@@ -283,59 +269,12 @@ end
 ---------------------------------------------------------------------------
 
 function window:Create()
-    local root = CreateFrame("Frame", nil, UIParent)
-    self.root = root
-    root:Hide()
-    root:SetSize(WIDTH, 120)
-    root:SetScale(self.scale)
-    root:SetMovable(true)
-    root:SetClampedToScreen(true)
-    if ns.Aura then
-        self.aura = ns.Aura.New(root, { smoke = 0.35, keep = true })
-        self.aura.frame:SetFrameLevel(root:GetFrameLevel())
-        self.aura.frame:SetPoint("TOPLEFT", root, "TOPLEFT", 14, -14)
-        self.aura.frame:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", -14, 14)
-    end
-    self.panel = CreateFrame("Frame", nil, root)
-    self.panel:SetScale(PANEL_SCALE)
-    self.panel:SetAllPoints()
+    ns.TrackerParts.Window(self, db, WIDTH, RIM)
     -- The panel lets a little of the world through: this ground does not.
     self.ground = self.panel:CreateTexture(nil, "BACKGROUND", nil, -1)
     self.ground:SetColorTexture(0.05, 0.045, 0.04, 1)
     self.ground:SetPoint("TOPLEFT", GROUND, -GROUND)
     self.ground:SetPoint("BOTTOMRIGHT", -GROUND, GROUND)
-    self.surface = self.panel:CreateTexture(nil, "BACKGROUND")
-    self.surface:SetAllPoints()
-
-    local header = CreateFrame("Frame", nil, root)
-    header:SetSize(WIDTH, HEADER)
-    header:SetPoint("TOP", 0, -2)
-    header:EnableMouse(true)
-    header:RegisterForDrag("LeftButton")
-    header:SetScript("OnDragStart", function()
-        if db.locked or InCombatLockdown() then return end
-        root:StartMoving()
-        self.dragging = true
-    end)
-    header:SetScript("OnDragStop", function() self:FinishDrag() end)
-    header:RegisterEvent("PLAYER_REGEN_DISABLED")
-    header:SetScript("OnEvent", function() self:FinishDrag() end)
-    self.banner = header:CreateTexture(nil, "ARTWORK")
-    self.banner:SetAllPoints()
-    self.name = label(header, "GameFontNormal", "CENTER")
-    self.name:SetPoint("CENTER")
-    self.name:SetWidth(WIDTH - 104)
-    self.toggle = CreateFrame("Button", nil, header)
-    self.toggle:SetSize(16, 16)
-    self.toggle:SetPoint("RIGHT", -32, 0)
-    self.toggle:SetHighlightTexture(BUTTONS .. "PlusButton-Hilight", "ADD")
-    self.toggle:SetScript("OnClick", function()
-        db.minimized = not db.minimized
-        self:Draw()
-    end)
-    self.body = CreateFrame("Frame", nil, root)
-    self.body:SetPoint("TOPLEFT", RIM, -HEADER - 6)
-    self.body:SetSize(CONTENT, 1)
     self.close = CreateFrame("Button", nil, self.body, "UIPanelButtonTemplate") -- only for the example
     self.close:SetSize(CONTENT / 2, 20)
     self.close:SetText(L.setupDone)
@@ -343,21 +282,7 @@ function window:Create()
     if theme then self:Paint() end
 end
 
-function window:Paint()
-    local neutral = theme == ns.Neutral
-    self.name:SetTextColor(unpack(theme.colors.text))
-    self.banner:SetTexture(theme.textures.windowHeader)
-    self.banner:SetVertexColor(unpack(neutral and theme.colors.primary or { 1, 1, 1, 1 }))
-    self.surface:SetTexture(theme.textures.windowPanel)
-    if neutral then
-        self.surface:ClearTextureSlice()
-        self.surface:SetVertexColor(unpack(theme.colors.secondary))
-    else
-        self.surface:SetTextureSliceMargins(48, 48, 48, 48)
-        self.surface:SetVertexColor(1, 1, 1, 1)
-    end
-    if self.aura and not neutral then self.aura:Paint(theme, { motion = true }) end
-end
+function window:Paint() ns.TrackerParts.PaintWindow(self, theme) end
 
 function window:Draw()
     if not (db and theme) then return end

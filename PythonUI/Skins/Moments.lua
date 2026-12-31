@@ -42,7 +42,7 @@ local TRIES, AGAIN = 5, 1
 
 local db, theme
 local enabled, scale = false, 1
-local showing = false
+local showing, turn = false, 0       -- turn: counts the banners
 local seen = {}                      -- items of this session
 
 local mover = Skin.NewMover({ key = "position", title = "Big Moments", width = WIDTH, height = HEIGHT, x = 0.5, y = TOP,
@@ -161,7 +161,9 @@ end
 
 function Moments:Over()
 	self.root:Hide()
+	local mine = turn
 	C_Timer.After(PAUSE, function()
+		if mine ~= turn then return end -- an example has begun in the meantime
 		showing = false
 		ns:Try("moments", Moments.Next, Moments)
 	end)
@@ -180,7 +182,7 @@ function Moments:Next()
 		moment = table.remove(self.queue, 1)
 	until not moment or GetTime() - moment.at < (moment.kind == "zone" and FRESH or OLD) and (not moment.still or moment.still())
 	if not moment then return end
-	showing = true
+	showing, turn = true, turn + 1
 	if not self.root then self:Create() end
 	self:Paint()
 	mover:Arrange()
@@ -279,11 +281,7 @@ end
 local log                            -- quest -> done
 local reading = false
 
-local function Call(fn, ...)
-	if type(fn) ~= "function" then return end
-	local ok, value = pcall(fn, ...)
-	if ok and ns:Readable(value) then return value end
-end
+local Call = Skin.Read
 
 local function Done(id) return Call(C_QuestLog.IsComplete, id) == true or Call(C_QuestLog.ReadyForTurnIn, id) == true end
 
@@ -326,15 +324,16 @@ local function Danger(first, final, level)
 	return L.momentZone.low, { 0.72, 0.72, 0.72 }
 end
 
+local LANDED = 1
 local zone, zoneSeen = nil, {}
 function Moments:Zone(silent)
 	local map = Call(C_Map and C_Map.GetBestMapForUnit, "player")
 	local name = type(map) == "number" and ns.WorldMap and ns.WorldMap:Name(map) or nil
-	if name == zone then return end
+	if name == zone or not silent and Call(UnitOnTaxi, "player") then return end -- in the air: the landing counts
 	zone = name
 	local levels = name and ns.Quests and ns.Quests.zones[name]
 	local level = Call(UnitLevel, "player")
-	if silent or not levels or type(level) ~= "number" or Call(UnitOnTaxi, "player") then return end
+	if silent or not levels or type(level) ~= "number" then return end
 	local now = GetTime()
 	if zoneSeen[name] and now - zoneSeen[name] < AGAIN_ZONE then return end
 	zoneSeen[name] = now
@@ -347,7 +346,8 @@ end
 local handlers = {
 	QUEST_LOG_UPDATE = ReadLog,
 	ZONE_CHANGED_NEW_AREA = function(self) self:Zone() end,
-	PLAYER_CONTROL_GAINED = function(self) self:Zone() end, -- the end of a flight
+	-- The end of a flight. For a moment the game still says that the player flies.
+	PLAYER_CONTROL_GAINED = function() C_Timer.After(LANDED, function() ns:Try("moments.zone", Moments.Zone, Moments) end) end,
 	PLAYER_ENTERING_WORLD = function(self)
 		log = nil
 		self:Zone(true)

@@ -119,16 +119,10 @@ local function Attach(bar)
 	return art
 end
 
-local function Hide(region, ledger)
-	if not region then return end
-	ledger:Save(region, "alpha")
-	region:SetAlpha(0)
-end
-
 local function Paint(bar)
 	local art = Attach(bar)
-	Hide(bar.Border, art.ledger)
-	Hide(bar.TextBorder, art.ledger)
+	art.ledger:Hide(bar.Border)
+	art.ledger:Hide(bar.TextBorder)
 	art.aura.style.smoke = SMOKE * artScale
 	art.aura:Paint(theme, { motion = db.motion, smoke = db.smoke, flanks = db.emblems })
 	-- The flash at the end of a cast is gold.

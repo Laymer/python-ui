@@ -40,6 +40,7 @@ end
 
 local broken = {}                           -- pictures that this installation of the game does not have
 local function floors(id) return not broken[id] and ns.DungeonQuests:Info(id).floors or nil end
+inside.Floors = floors
 
 -- All marks of one floor
 local function marks(id, name, floor)
@@ -148,17 +149,21 @@ end
 
 -- place: the frame of the marks with .pins, as large as the picture. others: { x, y } of bosses that somebody else shows
 local function put(place, list, width, height, others)
-    local boxes, given = {}, {}
+    local boxes, given, bosses = {}, {}, {}
     local r, g, b = world:Color()
+    for _, one in ipairs(list) do if one.kind == "boss" then bosses[one.name:lower()] = true end end
     for _, one in ipairs(list) do
         local size = one.kind == "dot" and DOT or one.kind == "spot" and SPOT or one.many > 1 and BOSS * 0.8 or BOSS
         one.size, one.px, one.py = size, one.x * width, one.y * height
         one.doubled, one.again = nil, nil
         if others and one.kind == "boss" then
-            local nearest, best
+            local nearest, best, sure
             for _, other in ipairs(others) do
                 local x, y = math.abs(other[1] - one.px), math.abs(other[2] - one.py)
-                if (other.name == one.name:lower() or x < TAKEN and y < TAKEN) and (not best or x + y < best) then nearest, best = other, x + y end
+                -- The name decides. The place only counts if the mark does not belong to another boss of ours.
+                local same = other.name == one.name:lower()
+                if same and not sure then best, sure = nil, true end
+                if (same or not sure and not bosses[other.name or ""] and x < TAKEN and y < TAKEN) and (not best or x + y < best) then nearest, best = other, x + y end
             end
             if nearest then -- our sign goes to its mark, once
                 one.px, one.py, one.doubled, one.again = nearest[1], nearest[2], true, given[nearest] or nearest.badge
@@ -180,7 +185,7 @@ local function put(place, list, width, height, others)
         pin:ClearAllPoints()
         pin:SetPoint("CENTER", place, "TOPLEFT", one.px, -one.py)
         pin:SetSize(one.size, one.size)
-        pin:SetFrameLevel(place:GetFrameLevel() + (dot and 1 or needed and 24 or killed and 2 or 4))
+        pin:SetFrameLevel(place:GetFrameLevel() + (dot and 1 or needed and 24 or doubled and 23 or killed and 2 or 4))
         pin:EnableMouse(not doubled)
         pin.disc:SetTexture(dot and POINT or DISC)
         pin.disc:SetShown(dot or boss and not doubled)
@@ -534,8 +539,6 @@ function world:DungeonLook(view)
 end
 
 ---------------------------------------------------------------------------
-inside.Floors = floors
-
 -- The card beside the map: the quests instead of the way to level 60
 ---------------------------------------------------------------------------
 

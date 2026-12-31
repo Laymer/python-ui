@@ -105,15 +105,7 @@ local function AddBorder(button, group, inset)
 	end
 end
 
-local function HideArt(region, hidden)
-	if not region then return end
-	if hidden then
-		ledger:Save(region, "alpha")
-		region:SetAlpha(0)
-	else
-		ledger:Restore(region)
-	end
-end
+local function HideArt(region, hidden) ledger:Hide(region, hidden and true or false) end
 
 local function HideDividers()
 	if not BagsBar then return end

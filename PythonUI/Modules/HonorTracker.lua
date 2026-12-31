@@ -6,7 +6,6 @@
 -- match runs, so kills and deaths of a battleground are read when it is over.
 local _, ns = ...
 local L, Parts = ns.L, ns.TrackerParts
-local base = ns.StatPriority
 
 -- Only its functions: the panel, the bar and the times are our own.
 local Tracker = {}
@@ -173,12 +172,7 @@ end
 -- What the player sees
 ---------------------------------------------------------------------------
 
-local function short(value)
-    value = math.floor(value + 0.5)
-    if value >= 10000 then return ("%.1fk"):format(value / 1000) end
-    if value >= 1000 then return ("%d,%03d"):format(math.floor(value / 1000), value % 1000) end
-    return tostring(value)
-end
+local short = Parts.short
 
 function Tracker:Redraw()
     self.dirty = false

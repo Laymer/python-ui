@@ -30,11 +30,7 @@ local visit = 0         -- a new number for every vendor
 local open = false
 local reading, hinted = false, false
 
-local function read(fn, ...)
-    if not fn then return end
-    local value = fn(...)
-    if ns:Readable(value) then return value end
-end
+local read = ns.Read
 
 ---------------------------------------------------------------------------
 -- Trainer

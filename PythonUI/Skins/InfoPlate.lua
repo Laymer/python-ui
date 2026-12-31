@@ -30,6 +30,7 @@ local EACH = 0.2                 -- seconds between two looks at the place
 local SLOTS = 18
 local FINE, WORN, BAD = { 0.45, 0.82, 0.45 }, { 1, 0.84, 0.3 }, { 1, 0.35, 0.3 }
 local SACK = { 0.8, 0.64, 0.42 }
+local WHITE, GRAY = { 1, 1, 1 }, { 0.72, 0.72, 0.72 }
 local FEW = 3
 
 local db, theme
@@ -92,11 +93,23 @@ local function Tint(region, color) region:SetVertexColor(color[1], color[2], col
 
 local Arrange
 
--- In a dungeon there is no place to tell, but a goal.
+-- In a dungeon there is no place to tell, but a goal. It is only worked out again after news.
+local known = {}
 local function Goal()
-	local goal = db.goal and ns.Dungeon and ns.Dungeon.run and ns.DungeonQuests:Next()
-	if not goal then return end
-	return goal.text, goal.need and (goal.percent and math.floor(goal.have) .. "%" or goal.have .. "/" .. goal.need) or nil
+	local run = db.goal and ns.Dungeon and ns.Dungeon.run
+	if not run then
+		known.run = nil
+		return
+	end
+	local stamp, focus, killed = ns.DungeonQuests.stamp, ns.QuestData.focus, 0
+	for _, boss in ipairs(run.bosses) do if boss.killed then killed = killed + 1 end end
+	if known.run ~= run or known.stamp ~= stamp or known.focus ~= focus or known.killed ~= killed or known.bosses ~= #run.bosses then
+		known.run, known.stamp, known.focus, known.killed, known.bosses = run, stamp, focus, killed, #run.bosses
+		local goal = ns.DungeonQuests:Next()
+		known.text = goal and goal.text
+		known.value = goal and goal.need and (goal.percent and math.floor(goal.have) .. "%" or goal.have .. "/" .. goal.need) or nil
+	end
+	return known.text, known.value
 end
 
 local function Coords()
@@ -138,7 +151,7 @@ local function Tip()
 		for _, quest in ipairs(ns.DungeonQuests:List(run.id, run.name)) do
 			GameTooltip:AddLine(quest.title, 1, 0.82, 0.24)
 			for _, line in ipairs(ns.DungeonQuests:Lines(quest)) do
-				local tone = line.done and FINE or { 1, 1, 1 }
+				local tone = line.done and FINE or line.group and GRAY or WHITE
 				GameTooltip:AddLine("  " .. line.text .. (line.value and "  " .. line.value or ""), tone[1], tone[2], tone[3])
 			end
 		end

@@ -22,8 +22,8 @@ assert(table.concat(names, ",") == "Lower,Low,My class*,Done*", table.concat(nam
 chosen = 3
 c.combat = true SlashCmdList.PYTHONUI("cleanup") assert(not W.root, "in combat") c.combat = false ns:Drain() assert(W.root, "none") assert(W.root.shown ~= false, "hidden")
 W.rows[2].scripts.OnClick() assert(W:Count() == 1) W.rows[2].scripts.OnClick() assert(W:Count() == 2)
-W.drop.scripts.OnClick() assert(#dropped == 0 and W.sure) W.rows[2].scripts.OnClick() assert(not W.sure) W.rows[2].scripts.OnClick() -- another choice: asked again
-W.drop.scripts.OnClick() assert(#dropped == 0) W.drop.scripts.OnClick()
+W.action.scripts.OnClick() assert(#dropped == 0 and W.sure) W.rows[2].scripts.OnClick() assert(not W.sure) W.rows[2].scripts.OnClick() -- another choice: asked again
+W.action.scripts.OnClick() assert(#dropped == 0) W.action.scripts.OnClick()
 assert(table.concat(dropped, ",") == "2,1" and chosen == 3 and W.root.shown == false and said[#said]:find("Lower, Low", 1, true))
 -- The game means another quest: nothing is dropped
 C_QuestLog.GetAbandonQuest = function() return 99 end assert(W:Drop(10) == false and #dropped == 2)

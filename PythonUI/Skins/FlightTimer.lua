@@ -33,11 +33,7 @@ local now                           -- { key, back, legs, to, asked, start, whol
 local example
 local Update
 
-local function Read(fn, ...)
-	if type(fn) ~= "function" then return end
-	local ok, value = pcall(fn, ...)
-	if ok and ns:Readable(value) then return value end
-end
+local Read = Skin.Read
 
 local function Known()
 	local all = ns.database

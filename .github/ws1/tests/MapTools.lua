@@ -1,6 +1,7 @@
 -- The info plate, the drawer for addon buttons and the zoom of the minimap that goes back.
 local c = ...
 local object, new = dofile(".github/ws1/fixtures/Objects.lua")
+local made = {}
 local NAMES = [[CreateFrame UIParent C_Timer Minimap MinimapCluster GetInventoryItemDurability GetInventoryItemLink C_Container NUM_BAG_SLOTS C_Map UnitPosition GameTooltip LibStub hooksecurefunc]]
 local kept = {}
 for name in NAMES:gmatch("%S+") do kept[name] = _G[name] end
@@ -14,10 +15,16 @@ function object:GetScript(name) return self.scripts[name] end
 function object:SetParent(p) self.parent = p end
 function object:GetFrameStrata() return self.strata or "MEDIUM" end
 function object:SetFrameStrata(s) self.strata = s end
+-- As in the game: children go along with the level of their parent, unless theirs is fixed.
+function object:SetFrameLevel(v)
+    local by = v - self.level
+    self.level = v
+    for _, f in ipairs(made) do if f.parent == self and not f.fixed then f:SetFrameLevel(f.level + by) end end
+end
 function object:IsMouseOver() return self.over or false end
 function object:IsProtected() return self.guarded or false end
 function object:UnregisterAllEvents() self.events = {} end
-local timers, made, lines = {}, {}, {}
+local timers, lines = {}, {}
 CreateFrame = function(kind, _, parent) local f = new(parent, kind) made[#made + 1] = f return f end
 hooksecurefunc = function(of, name, fn) local old = of[name] of[name] = function(...) old(...) fn(...) end end
 UIParent = new(nil, "Frame")
@@ -85,6 +92,7 @@ function library:ShowOnEnter(name, v) buttons[name].showOnMouseover = v end
 function library.RegisterCallback(who, _, fn) library.callbacks[who] = fn end
 local function add(name)
     local b = new(Minimap, "Button") b:SetSize(31, 31) b:SetScript("OnDragStart", print) b:SetPoint("CENTER", Minimap, "CENTER", 80, 0)
+    b.fixed, b.level = true, 8 made[#made + 1] = b -- the library does that
     buttons[name], order[#order + 1] = b, name
     for _, fn in pairs(library.callbacks) do fn(library, b, name) end
     return b
@@ -102,6 +110,12 @@ assert(panel ~= Minimap and opener.shown and not panel.shown and drawer.count ==
 assert(buttons.auctionator.points.CENTER[1] == panel and buttons.auctionator.points.CENTER[2] < buttons.Baganator.points.CENTER[2] and buttons.Baganator.points.CENTER[2] < buttons.Questie.points.CENTER[2])
 assert(not buttons.Questie.scripts.OnDragStart and not buttons.Baganator.showOnMouseover and opener.points.CENTER[2] < -90 and panel.points.RIGHT)
 opener.scripts.OnClick() assert(panel.shown)
+-- Every button lies in front of the window, also after the map was raised: otherwise the window takes the clicks.
+local function front() for _, f in ipairs(made) do if f.parent == panel and f ~= panel then
+    if f.scripts.OnDragStart == nil and f.fixed then assert(f.strata == "HIGH" and f.level > panel.level + 2, f.level .. " " .. panel.level) end end end end
+front()
+Minimap:SetFrameLevel(60) panel.scripts.OnUpdate(panel, .1) front() panel:Hide() Minimap:SetFrameLevel(90) panel:Show() front()
+Minimap:SetFrameLevel(3) drawer:Follow() flush() front()
 opener.scripts.OnEnter() assert(lines[1] == L.drawerClose) opener.scripts.OnLeave()
 -- The library puts a button back on the ring: it stays in the drawer
 buttons.Questie:SetScript("OnDragStart", print) buttons.Questie:SetPoint("CENTER", Minimap, "CENTER", 80, 0)
@@ -125,7 +139,7 @@ do
     local cluster = new(UIParent, "Frame") local list = new(cluster, "Button") list:SetSize(18, 18) list:SetPoint("TOP", cluster, "BOTTOM", 0, -3)
     local menu = false list.IsMenuOpen = function() return menu end
     AddonCompartmentFrame = list
-    local n = drawer.count drawer:Follow() flush() assert(list.parent == panel and drawer.count == n + 1 and list.points.CENTER[1] == panel)
+    local n = drawer.count drawer:Follow() flush() for _, b in pairs(buttons) do if b.parent == panel and b.shown then local p, q = b.points.CENTER, list.points.CENTER assert(p[3] > q[3] or p[3] == q[3] and p[2] < q[2]) end end assert(list.parent == panel and drawer.count == n + 1 and list.points.CENTER[1] == panel)
     list:SetPoint("TOP", cluster, "BOTTOM", 0, -3) assert(list.points.CENTER[1] == panel and not list.points.TOP) -- the game lays out its header again
     panel:Show() menu = true panel.scripts.OnUpdate(panel, 9) assert(panel.shown) menu = false panel.scripts.OnUpdate(panel, 9) assert(not panel.shown)
     drawerDB.list = false drawer:Follow() flush() assert(list.parent == cluster and list.points.TOP[1] == cluster and drawer.count == n)

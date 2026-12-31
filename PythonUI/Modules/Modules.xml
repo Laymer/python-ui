@@ -12,6 +12,7 @@
     <Script file="Data/Pvp.lua"/>
     <Script file="Data/Gold.lua"/>
     <Script file="Data/Quests.lua"/>
+    <Script file="Data/Places.lua"/>
     <Script file="Data/Gear.lua"/>
     <Script file="Data/Leveling.lua"/>
     <Script file="Data/Enchants.lua"/>
@@ -41,6 +42,9 @@
     <Script file="DungeonWindow.lua"/>
     <Script file="EnchantPage.lua"/>
     <Script file="QuestPage.lua"/>
+    <Script file="WorldMap.lua"/>
+    <Script file="WorldMapCard.lua"/>
+    <Script file="WorldMapMore.lua"/>
     <Script file="Gather.lua"/>
     <Script file="Data/Recipes.lua"/>
     <Script file="GoldCrafts.lua"/>

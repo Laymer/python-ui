@@ -11,20 +11,21 @@ local inside = { floors = {} }
 world.inside = inside
 
 local DISC = "Interface\\AddOns\\PythonUI\\Media\\Shared\\MapStop.tga"
+local POINT = "Interface\\AddOns\\PythonUI\\Media\\Shared\\MapDot.tga"
 local PLATE = "Interface\\AddOns\\PythonUI\\Media\\Shared\\MapPlate.tga"
 local NEEDED = "Interface\\GossipFrame\\AvailableQuestIcon"
+local BACK = "Interface\\GossipFrame\\ActiveQuestIcon"
 local CHECK = "Interface\\Buttons\\UI-CheckBox-Check"
 local ARROWS = "Interface\\Buttons\\UI-SpellbookIcon-"
 local PIC_W, PIC_H, TILE = 1002, 668, 256   -- the picture and one of its 4 x 3 pieces
 local BAR = 28
-local BOSS, SPOT = 30, 20                   -- sizes of the marks
+local BOSS, SPOT, DOT = 30, 20, 13                   -- sizes of the marks
 local MOST = 10                             -- quests in the card
 local TAKEN = 24                            -- so near stands a boss of OpenMap: it is the same one
 local SETTLE = 0.6                          -- seconds after opening in which the game itself may still change the map
 local GOLD, GREEN, RED, GRAY, WHITE = world.GOLD, { 0.45, 0.9, 0.5 }, { 1, 0.5, 0.45 }, { 0.72, 0.72, 0.72 }, { 1, 1, 1 }
 
 local root                                  -- our own map
-local host                                  -- the marks on OpenMap's
 local away, opened, mapAt                   -- the player looks at the world; when and with which map it was opened
 
 ---------------------------------------------------------------------------
@@ -52,11 +53,23 @@ local function marks(id, name, floor)
     end
     for _, quest in ipairs(quests:List(id, name)) do
         for _, spot in ipairs(quest.spots) do
-            if spot.floor == floor then list[#list + 1] = { kind = "spot", name = spot.name, x = spot.x, y = spot.y, needs = { quest } } end
+            if spot.floor == floor then list[#list + 1] = { kind = "spot", back = spot.back, name = spot.name, x = spot.x, y = spot.y, needs = { quest } } end
+        end
+    end
+    -- Enemies all over the dungeon: a dot for each group, and the "!" with the name at the largest one of this floor
+    for _, quest in ipairs(quests:List(id, name)) do
+        for _, area in ipairs(quest.areas) do
+            local main = true
+            for i = 2, #area, 3 do
+                if area[i] == floor then
+                    list[#list + 1] = { kind = main and "spot" or "dot", name = area[1], x = area[i + 1], y = area[i + 2], needs = { quest } }
+                    main = false
+                end
+            end
         end
     end
     -- What is needed lies on top and gets its name first.
-    local function weight(one) return one.state == "killed" and 0 or #one.needs == 0 and 1 or one.kind == "spot" and 2 or 3 end
+    local function weight(one) return one.kind == "dot" and -1 or one.state == "killed" and 0 or #one.needs == 0 and 1 or one.kind == "spot" and 2 or 3 end
     table.sort(list, function(a, b)
         local x, y = weight(a), weight(b)
         if x ~= y then return x > y end
@@ -78,7 +91,7 @@ local function tip(pin)
     if info.state == "killed" then GameTooltip:AddLine(L.dungeonKilledBoss, unpack(GREEN)) end
     if info.many and info.many > 1 and info.state ~= "killed" then GameTooltip:AddLine(L.dungeonOneOf:format(info.many), unpack(GRAY)) end
     if #info.needs > 0 then
-        GameTooltip:AddLine(info.kind == "boss" and L.dungeonNeeded or L.dungeonTarget, world:Color())
+        GameTooltip:AddLine(info.kind == "boss" and L.dungeonNeeded or info.back and L.dungeonHandIn or L.dungeonTarget, world:Color())
         for _, quest in ipairs(info.needs) do
             GameTooltip:AddLine(quest.title, unpack(GOLD))
             for _, line in ipairs(ns.DungeonQuests:Lines(quest)) do
@@ -135,12 +148,24 @@ end
 
 -- place: the frame of the marks with .pins, as large as the picture. others: { x, y } of bosses that somebody else shows
 local function put(place, list, width, height, others)
-    local boxes = {}
+    local boxes, given = {}, {}
     local r, g, b = world:Color()
     for _, one in ipairs(list) do
-        local size = one.kind == "spot" and SPOT or one.many > 1 and BOSS * 0.8 or BOSS
+        local size = one.kind == "dot" and DOT or one.kind == "spot" and SPOT or one.many > 1 and BOSS * 0.8 or BOSS
         one.size, one.px, one.py = size, one.x * width, one.y * height
-        boxes[#boxes + 1] = { one.px - size / 2, one.py - size / 2, one.px + size / 2, one.py + size / 2 }
+        one.doubled, one.again = nil, nil
+        if others and one.kind == "boss" then
+            local nearest, best
+            for _, other in ipairs(others) do
+                local x, y = math.abs(other[1] - one.px), math.abs(other[2] - one.py)
+                if (other.name == one.name:lower() or x < TAKEN and y < TAKEN) and (not best or x + y < best) then nearest, best = other, x + y end
+            end
+            if nearest then -- our sign goes to its mark, once
+                one.px, one.py, one.doubled, one.again = nearest[1], nearest[2], true, given[nearest] or nearest.badge
+                given[nearest] = true
+            end
+        end
+        if one.kind ~= "dot" then boxes[#boxes + 1] = { one.px - size / 2, one.py - size / 2, one.px + size / 2, one.py + size / 2 } end
     end
     local named = {}
     for i, one in ipairs(list) do
@@ -149,18 +174,16 @@ local function put(place, list, width, height, others)
             pin = newPin(place)
             place.pins[i] = pin
         end
-        local boss, killed, needed = one.kind == "boss", one.state == "killed", #one.needs > 0 and one.state ~= "killed"
-        local doubled = false
-        for _, other in ipairs(others or {}) do
-            doubled = doubled or boss and math.abs(other[1] - one.px) < TAKEN and math.abs(other[2] - one.py) < TAKEN
-        end
+        local boss, dot, killed, needed = one.kind == "boss", one.kind == "dot", one.state == "killed", #one.needs > 0 and one.state ~= "killed"
+        local doubled = one.doubled
         pin.info = one
         pin:ClearAllPoints()
         pin:SetPoint("CENTER", place, "TOPLEFT", one.px, -one.py)
         pin:SetSize(one.size, one.size)
-        pin:SetFrameLevel(place:GetFrameLevel() + (needed and 6 or killed and 2 or 4))
+        pin:SetFrameLevel(place:GetFrameLevel() + (dot and 1 or needed and 24 or killed and 2 or 4))
         pin:EnableMouse(not doubled)
-        pin.disc:SetShown(boss and not doubled)
+        pin.disc:SetTexture(dot and POINT or DISC)
+        pin.disc:SetShown(dot or boss and not doubled)
         pin.skull:SetShown(boss and not doubled)
         pin.skull:SetSize(one.size * 0.56, one.size * 0.56)
         if killed then
@@ -173,16 +196,17 @@ local function put(place, list, width, height, others)
             pin.disc:SetVertexColor(r, g, b)
             pin.skull:SetVertexColor(1, 1, 1)
         end
-        pin.check:SetShown(killed)
+        pin.check:SetShown(killed and not one.again)
         pin.check:SetSize(one.size * 0.9, one.size * 0.9)
-        pin.need:SetShown(needed)
+        pin.need:SetShown(needed and not dot and not one.again)
+        pin.need:SetTexture(one.back and BACK or NEEDED)
         pin.need:ClearAllPoints()
         pin.need:SetPoint("CENTER", boss and one.size * 0.42 or 0, boss and one.size * 0.42 or 0)
         pin.need:SetSize(boss and one.size * 0.62 or one.size, boss and one.size * 0.62 or one.size)
         pin.label:SetText(one.name)
         pin.label:SetTextColor(unpack(killed and GRAY or needed and GOLD or WHITE))
         -- One name for several places of the same
-        local side = not doubled and not named[one.name] and room(boxes, one.px, one.py, one.size / 2, number(read(pin.label.GetStringWidth, pin.label)) or 60, width, height)
+        local side = not dot and not doubled and not named[one.name] and room(boxes, one.px, one.py, one.size / 2, number(read(pin.label.GetStringWidth, pin.label)) or 60, width, height)
         pin.label:SetShown(side and true or false)
         pin.plate:SetShown(side and true or false)
         if side then
@@ -279,7 +303,8 @@ local function first(run, count)
             local places = (ns.DungeonQuests:Info(run.id).bosses or {})[boss]
             if places and ns.DungeonQuests:Boss(run.id, boss) ~= "killed" then return math.min(count, places[1][1]) end
         end
-        if quest.spots[1] then return math.min(count, quest.spots[1].floor) end
+        local some = quest.spots[1] and quest.spots[1].floor or quest.areas[1] and quest.areas[1][2]
+        if some then return math.min(count, some) end
     end
     return 1
 end
@@ -336,38 +361,90 @@ local function known(piece)
     return pictures[piece]
 end
 
--- Its page shows a dungeon that we know: our marks lie on it and move with it.
-local function overlay()
+-- A picture that is not one of the game (an addon draws its own copy): the bosses on it tell which one it is, if one of
+-- them stands where we know it. taken: { x, y, name = } in the units of the page.
+local function guess(taken, width, height)
+    local best, most
+    for id, one in pairs(ns.DungeonMaps) do
+        for at in ipairs(one.floors or {}) do
+            local count, fits = 0, false
+            for name, places in pairs(one.bosses or {}) do
+                for _, place in ipairs(places) do
+                    for _, other in ipairs(place[1] == at and taken or {}) do
+                        if other.name == name:lower() then
+                            count = count + 1
+                            fits = fits or math.abs(other[1] / width - place[2]) < 0.04 and math.abs(other[2] / height - place[3]) < 0.04
+                        end
+                    end
+                end
+            end
+            if fits and count > (most or 0) then best, most = { id, at }, count end
+        end
+    end
+    return best
+end
+
+-- The page of an addon with its first piece and the marks of bosses that it shows itself. OpenMap; and Dungeon Journal,
+-- which lays its map over the world map as well, also over the one of OpenMap.
+local function openMap()
     local theirs = OpenMapDungeonView
-    local page = type(theirs) == "table" and theirs.page
-    local tile = page and type(theirs.tiles) == "table" and theirs.tiles[1]
-    local open = tile and world:IsOn("inside") and read(page.IsVisible, page) and read(tile.IsShown, tile)
-    local found = open and known(number(read(tile.GetTextureFileID, tile)) or number(read(tile.GetTexture, tile)))
+    if type(theirs) ~= "table" then return end
+    return theirs.page, type(theirs.tiles) == "table" and theirs.tiles[1], theirs.bossPins, "name"
+end
+
+local function journal()
+    local theirs = ForeverDungeonJournalFrame
+    if type(theirs) ~= "table" then return end
+    return theirs.dungeonMapArtHolder, type(theirs.dungeonMapArtTiles) == "table" and theirs.dungeonMapArtTiles[1], theirs.dungeonMapBossMarkers, "bossName"
+end
+
+local SOURCES = { { find = journal }, { find = openMap } }
+inside.sources = SOURCES
+
+-- Its page shows a dungeon that we know: our marks lie on it and move with it. Returns the number of the dungeon.
+local function overlay(source)
+    local page, tile, theirs, label = source.find()
+    local host = source.host
+    local open = type(page) == "table" and type(tile) == "table" and world:IsOn("inside") and read(page.IsVisible, page) and read(tile.IsShown, tile)
     local width, height = open and number(read(page.GetWidth, page)), open and number(read(page.GetHeight, page))
-    if not (found and width and height and width > 0 and height > 0) then
+    local function away()
         if host then
             host:Hide()
             host.key = nil
         end
-        return
     end
+    if not (open and width and height and width > 0 and height > 0) then return away() end
+    local taken, sum = {}, 0
+    local own, left, top = number(read(page.GetEffectiveScale, page)) or 1, number(read(page.GetLeft, page)), number(read(page.GetTop, page))
+    for _, pin in ipairs(type(theirs) == "table" and theirs or {}) do
+        if read(pin.IsShown, pin) and left and top then
+            local x, y = read(pin.GetCenter, pin)
+            local k = (number(read(pin.GetEffectiveScale, pin)) or own) / own
+            if number(x) and number(y) then
+                local one = { math.floor(x * k - left + 0.5), math.floor(top - y * k + 0.5), badge = pin.questBadge and read(pin.questBadge.IsShown, pin.questBadge) or false }
+                one.name = ns:Readable(pin[label]) and type(pin[label]) == "string" and pin[label]:lower() or nil
+                taken[#taken + 1] = one
+                sum = sum + one[1] + one[2] * 7 + (one.badge and 100000 or 0)
+            end
+        end
+    end
+    local piece = number(read(tile.GetTextureFileID, tile)) or number(read(tile.GetTexture, tile))
+    local found = piece and known(piece)
+    if not found then
+        local seen = table.concat({ tostring(piece), #taken, sum, math.floor(width + 0.5) }, ":")
+        if source.seen ~= seen then source.seen, source.guess = seen, guess(taken, width, height) end
+        found = source.guess
+    end
+    if not found then return away() end
     if not host then
         host = CreateFrame("Frame", nil, page)
-        inside.host = host
+        source.host = host
         host.pins = {}
         host:EnableMouse(false)
         host:SetAllPoints(page)
     end
-    local taken = {}
-    local left, top = number(read(page.GetLeft, page)), number(read(page.GetTop, page))
-    for _, pin in ipairs(type(theirs.bossPins) == "table" and theirs.bossPins or {}) do
-        if read(pin.IsShown, pin) and left and top then
-            local x, y = read(pin.GetCenter, pin)
-            if number(x) and number(y) then taken[#taken + 1] = { math.floor(x - left + 0.5), math.floor(top - y + 0.5) } end
-        end
-    end
     local id, at = found[1], found[2]
-    local key = table.concat({ state(id), at, math.floor(width + 0.5), math.floor(height + 0.5), #taken, world:Color() }, ":")
+    local key = table.concat({ state(id), at, math.floor(width + 0.5), math.floor(height + 0.5), #taken, sum, world:Color() }, ":")
     if key ~= host.key then
         if host.stamp ~= ns.DungeonQuests.stamp then
             host.stamp = ns.DungeonQuests.stamp
@@ -379,6 +456,7 @@ local function overlay()
         put(host, marks(id, run and run.id == id and run.name or nil, at), width, height, taken)
     end
     host:Show()
+    return id
 end
 
 -- For its card: the quests of a dungeon with what is left
@@ -405,7 +483,20 @@ end
 ---------------------------------------------------------------------------
 
 function world:DungeonLook(view)
-    overlay()
+    local on
+    for i, source in ipairs(SOURCES) do
+        local id = overlay(source)
+        if i == 1 then on = id end
+    end
+    -- The map of Dungeon Journal lies over the world: ours stays away, and the card tells about the quests.
+    if view and on then
+        if root then
+            root:Hide()
+            root.back:Hide()
+        end
+        self.covered = self:Indoors() ~= nil and self:Indoors().id == on
+        return true
+    end
     local run = view and not view.other and self:Indoors()
     local all = run and floors(run.id)
     if not (WorldMapFrame and WorldMapFrame:IsShown()) then away, opened, mapAt = nil, nil, nil end

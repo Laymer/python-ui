@@ -4,7 +4,7 @@
 
 FOLDER holds, as CSV of the public tables of the game (wago.tools/db2/NAME/csv?build=...):
   mop_*  UiMap UiMapAssignment UiMapArtTile UiMapXMapArt UiMapGroupMember JournalEncounter JournalInstance (5.5.4)
-  fvr_*  Map DungeonEncounter (1.60.1)
+  fvr_*  Map DungeonEncounter AreaTrigger (1.60.1)
 and classic.sql.gz, the full database of cmangos/classic-db: spawn points in yards, and what a quest asks for.
 The table of assignments says which yards a picture shows, so a spawn point becomes a place on it. The journal has places
 of its own for some bosses; both agree within a few percent. Only facts are taken over: numbers and names.
@@ -19,6 +19,7 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parents[1] / 'PythonUI/Modules/Data/DungeonMaps.lua'
 MOST = 6        # so many places of one enemy or thing are still worth marks
 NEAR = .025     # closer than this it is the same place
+GROUP, DOTS = .035, 60  # enemies so near to each other are one mark; so many marks for one part of a quest
 OLD = 1000      # classic maps have lower numbers
 # One point on several floors: the right one, seen from its height and from the journal of later versions
 FLOOR = {33: {'Rethilgore': 310, 'Razorclaw the Butcher': 311, 'Odo the Blindwatcher': 316, 'Fenrus the Devourer': 313, 'Wolf Master Nandos': 314},
@@ -124,8 +125,37 @@ def main(folder):
             missing.append((where, name, len(places)))
 
     # What a quest asks for
-    quest_items = {r['entry'] for r in rows('item_template') if r['class'] == '12'}
-    drops = defaultdict(set)
+    all_items = {r['entry']: r for r in rows('item_template')}
+    asked = {q[f'ReqItemId{i}'] for q in rows('quest_template') for i in range(1, 5)}
+    quest_items = {i for i, r in all_items.items() if r['class'] == '12'}
+    # What lies in chests and the like counts for everything that is no trade good, but does not make it a quest of that dungeon.
+    chests = {i for i in asked - quest_items if i in all_items and (all_items[i]['class'] not in ('0', '3', '5', '7') or all_items[i]['bonding'] in ('4', '5'))}
+    # An item to use: the spell knows its target, or the kind of place where it works.
+    works = defaultdict(set)
+    for r in rows('spell_script_target'):
+        if r['type'] in ('0', '1'):
+            works[r['entry']].add(('enemy' if r['type'] == '1' else 'thing', r['targetEntry']))
+    focus = defaultdict(set)
+    for entry, r in things.items():
+        if r['type'] == '8':
+            focus[r['data0']].add(('thing', entry))
+    # Fires, anvils and the like stand everywhere: only a place that is found in one or two maps tells something.
+    focus = {k: v for k, v in focus.items() if len({p[0] for one in v for p in at.get(one, ())}) <= 2}
+    for r in rows('spell_template'):
+        if r['RequiresSpellFocus'] in focus:
+            works[r['Id']] |= focus[r['RequiresSpellFocus']]
+    # Who takes a quest back, and places that have only to be reached
+    ends, reach = defaultdict(set), defaultdict(list)
+    for kind, name in (('enemy', 'creature_involvedrelation'), ('thing', 'gameobject_involvedrelation')):
+        for r in rows(name):
+            ends[r['quest']].add((kind, r['id']))
+    triggers = {r['ID']: r for r in table('fvr_AreaTrigger')}
+    for r in rows('areatrigger_involvedrelation'):
+        t = triggers.get(r['id'])
+        if t and int(t['ContinentID']) in instances:
+            reach[r['quest']].append(('place', r['id']))
+            at['place', r['id']].append((int(t['ContinentID']), *(float(t[f'Pos_{k}']) for k in range(3))))
+    drops, lies = defaultdict(set), defaultdict(set)
     for kind, name, key, base in (('enemy', 'creature_loot_template', 'LootId', enemies), ('thing', 'gameobject_loot_template', 'data1', things)):
         by = defaultdict(set)
         for entry, r in base.items():
@@ -135,42 +165,92 @@ def main(folder):
             if r['item'] in quest_items or r['ChanceOrQuestChance'].startswith('-'):
                 for entry in by.get(r['entry'], ()):
                     drops[r['item']].add((kind, entry))
+            elif r['item'] in chests:
+                for entry in by.get(r['entry'], ()):
+                    lies[r['item']].add((kind, entry))
     areas = {r['AreaTableID']: number_ for number_, r in instances.items() if r['AreaTableID'] != '0'}
-    quests = defaultdict(dict)
+    quests, areas_of, ends_of = defaultdict(dict), defaultdict(dict), defaultdict(dict)
+    items = {i: r['name'] for i, r in all_items.items()}
+
+    def groups(places):
+        """Marks for enemies all over the dungeon, the largest group first"""
+        size = GROUP
+        while True:
+            marks = []
+            for p in places:
+                near = next((m for m in marks if m[0] == p[0] and abs(m[1] / m[3] - p[1]) < size and abs(m[2] / m[3] - p[2]) < size), None)
+                if near:
+                    near[1:] = [near[1] + p[1], near[2] + p[2], near[3] + 1]
+                else:
+                    marks.append([*p, 1])
+            if len(marks) <= DOTS:
+                return [(m[0], m[1] / m[3], m[2] / m[3]) for m in sorted(marks, key=lambda m: -m[3])]
+            size *= 1.3
     for q in rows('quest_template'):
         if not q['Title'].strip() or q['Title'].startswith(('<', 'zz', 'REUSE')):
             continue
-        targets = []
+        targets, more_ = [], []  # more_: only where the quest belongs anyway
         for i in range(1, 5):
             who, item = int(q[f'ReqCreatureOrGOId{i}'] or 0), q[f'ReqItemId{i}']
             if who:
-                targets.append({('enemy' if who > 0 else 'thing', str(abs(who)))})
+                targets.append((None, {('enemy' if who > 0 else 'thing', str(abs(who)))}))
             if item != '0':
-                targets.append(drops.get(item, set()))
+                targets.append((items.get(item), drops.get(item, set())))
+                if item in lies and item not in drops:
+                    more_.append((items.get(item), lies[item]))
+        for i in {q['SrcItemId'], *(q[f'ReqItemId{i}'] for i in range(1, 5))} & all_items.keys():
+            for k in range(1, 6):
+                used = works.get(all_items[i][f'spellid_{k}'])
+                if used:
+                    more_.append((None, used))
+        targets += [(None, {one}) for one in reach[q['entry']]]
         found = defaultdict(list)
         if q['ZoneOrSort'] in areas:
             found[areas[q['ZoneOrSort']]] = []
-        for target in targets:
+        wide = defaultdict(list)
+        for number_, (item, target) in enumerate(targets + more_):
             here = defaultdict(list)
             for kind, entry in sorted(target):
-                name = enemies[entry]['Name'] if kind == 'enemy' and entry in enemies else things[entry]['name'] if entry in things else None
+                name = 'Place to reach' if kind == 'place' else enemies[entry]['Name'] if kind == 'enemy' and entry in enemies else things[entry]['name'] if entry in things else None
+                if name and any(word in name for word in ('Trigger', 'Focus', 'Doodad', 'DND')):
+                    name = 'Place to use'  # a name that no player ever sees
                 for where, places in spots(kind, entry).items():
                     here[where].append((name, places))
             for where, list_ in here.items():
+                if number_ >= len(targets) and where not in found:
+                    continue
                 found[where] += []  # it belongs there even if the target is everywhere
                 boss = [n for n, _ in list_ if n in bosses[where]]
                 total = sum(len(p) for _, p in list_)
                 if boss and len(list_) <= 2:
                     found[where] += boss
                 elif total <= MOST and all(None not in p for _, p in list_):
-                    found[where] += [(n, *p) for n, places in list_ for p in places]
+                    for n, places in list_:
+                        for p in places:
+                            if not any(o[0] == n and o[1] == p[0] and abs(o[2] - p[1]) < GROUP and abs(o[3] - p[2]) < GROUP for o in found[where] if not isinstance(o, str)):
+                                found[where].append((n, *p))
+                else:
+                    known = [p for _, places in list_ for p in places if p]
+                    if known and (item or list_[0][0]):
+                        wide[where].append((item or list_[0][0], groups(known)))
+        for kind, entry in sorted(ends[q['entry']]):
+            for where, places in spots(kind, entry).items():
+                if where not in found:
+                    continue
+                name = (enemies.get(entry, {}).get('Name') if kind == 'enemy' else things.get(entry, {}).get('name'))
+                if name and None not in places and len(places) <= 2:
+                    ends_of[where].setdefault(int(q['entry']), []).extend((name, *p) for p in places)
         for where, list_ in found.items():
             if where in instances:
                 quests[where][int(q['entry'])] = list(dict.fromkeys(list_))
+                if wide[where]:
+                    areas_of[where][int(q['entry'])] = wide[where]
 
     out = ['-- Made by tools/dungeons.py. The maps of the dungeons (pictures of the game by their numbers, 4 x 3 of them), where the bosses',
            '-- stand and which quests lead there. A place: floor, from the left, from the top. More than one: the enemy stands at one of them.',
            '--   quests[id] = what it needs: the name of a boss, or a name and a place. Nothing: everywhere, or not known.',
+           '--   ends[id] = who takes the quest back inside.',
+           '--   areas[id] = what many enemies all over the dungeon have or are: a name and the places where they stand, the largest group first.',
            'local _, ns = ...', '', 'ns.DungeonMaps = {']
     for where in sorted(set(bosses) | set(quests)):
         floors = sorted(regions.get(where, {}))
@@ -194,6 +274,16 @@ def main(folder):
             for id_, list_ in sorted(quests[where].items()):
                 parts = [lua(p) if isinstance(p, str) else f'{{ {lua(p[0])}, {place(p[1:])} }}' for p in list_]
                 out.append(f'            [{id_}] = {{ {", ".join(parts)} }},' if parts else f'            [{id_}] = {{}},')
+            out.append('        },')
+        if ends_of[where]:
+            out.append('        ends = {')
+            for id_, list_ in sorted(ends_of[where].items()):
+                out.append(f'            [{id_}] = {{ {", ".join("{ " + lua(p[0]) + ", " + place(p[1:]) + " }" for p in list_)} }},')
+            out.append('        },')
+        if areas_of[where]:
+            out.append('        areas = {')
+            for id_, list_ in sorted(areas_of[where].items()):
+                out.append(f'            [{id_}] = {{ {", ".join("{ " + lua(n) + ", " + ", ".join(place(p) for p in marks) + " }" for n, marks in list_)} }},')
             out.append('        },')
         out.append('    },')
     out.append('}')

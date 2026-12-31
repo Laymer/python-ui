@@ -35,3 +35,5 @@ The decorations for the portrait dragon (`PortraitDress.tga`) are procedural for
 The patterns on the power bar, the combo points, soul shards and totem rings and the light around the need and greed buttons (`Media/Resources`, drawn by `resources.py`) are procedural for all 36 themes. The two lights follow the outline of the buttons of the game; no picture of the game is part of them.
 
 All 33 other themes, the eleven looks of enemies in the target frame (`monsters.py`) and the six shared textures retain their procedural artwork from the shape and material recipes in this directory. The installation ZIP contains only the runtime addon, including finished TGA files.
+
+The pieces and openings of the hearthstone effect (`Media/Resources/Homeward_*`, `Media/Shared/Open*` and `Rim*`, drawn by `homeward.py`) are procedural for all 27 specializations.

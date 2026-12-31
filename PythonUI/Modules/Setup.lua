@@ -13,7 +13,7 @@ local CHANGES = {
         portrait = STILL, targetFrame = STILL, focusFrame = STILL, frames = STILL, meters = STILL, loot = STILL,
         castBar = STILL, targetCast = STILL, scoreboard = STILL, matchSummary = STILL, runSummary = STILL, hud = STILL, wheel = { motion = false, crown = false }, buffReminder = STILL,
         party = STILL, pet = STILL, targetOfTarget = STILL, windows = { wrap = false, crest = false },
-        chatBar = STILL, chatWindow = { news = false }, tooltip = STILL, combat = STILL, moments = STILL,
+        chatBar = STILL, chatWindow = { news = false }, tooltip = STILL, combat = STILL, moments = STILL, homeward = { arrive = false },
     },
     minimal = {
         living = { blink = false, sleep = false, motion = false },
@@ -34,7 +34,7 @@ local CHANGES = {
         windows = { wrap = false, ring = false, crest = false },
         chatBar = { design = "slim", ornaments = false, emblem = false, smoke = false, haze = false, motion = false },
         chatWindow = { news = false },
-        moments = { motion = false, smoke = false, emblem = false },
+        moments = { motion = false, smoke = false, emblem = false }, homeward = OFF,
         resources = { power = false }, raid = { emblem = false }, combat = { motion = false, health = false },
         tooltip = { design = "slim", ornaments = false, sigil = false, crest = false, smoke = false, motion = false },
     },

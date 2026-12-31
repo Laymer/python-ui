@@ -18,6 +18,7 @@
 - `scene.py DIR [THEME_ID ...]` draws moving previews. It runs the addon's own `BarWrap.lua`, so layout mistakes show up here.
 - `hud.py DIR [--open] [THEME_ID ...]` draws the whole interface with the text of the stat window, from the addon's own Lua files.
 - `monsters.py [LOOK ...]` draws the target frames of enemies from the same parts and writes `PythonUI/Media/Monsters` and `PythonUI/Skins/MonsterThemes.lua`. `hud.py DIR --monsters` shows them all.
+- `homeward.py [--sheet FILE]` draws what flies around the player while the hearthstone is cast, and the shapes in which the dark opens after it.
 - `controller.py DIR [THEME_ID ...]` draws the controller bars. `pyart/pad.py` bends their art from the bar and button art of each theme.
 - `preview.py shapes DIR` draws quick silhouettes without building the addon.
 - Fixed seeds make builds repeatable. See `PROVENANCE.md` for the origin of the art.

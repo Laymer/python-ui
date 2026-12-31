@@ -1242,4 +1242,12 @@ ns.Words = {
     ["What to do next for the quest you follow, and how far it is."] = "Что делать дальше в задании, которому вы следуете, и как далеко это.",
     ["Arrow with the distance"] = "Стрелка с расстоянием",
     ["At the edge of the minimap. It points to the area of the quest you follow and tells how far its edge is. It is gone while you are in that area."] = "У края мини-карты. Она указывает на область задания, которому вы следуете, и показывает расстояние до её границы. Внутри области она исчезает.",
+    ["Hearthstone"] = "Камень возвращения",
+    ["Circle on the ground"] = "Круг на земле",
+    ["It turns around the middle of the screen while you cast."] = "Вращается вокруг середины экрана во время применения.",
+    ["Pieces that fly around you"] = "Частицы летают вокруг вас",
+    ["Leaves, blades, embers or feathers: each specialization has its own."] = "Листья, клинки, угли или перья: у каждой специализации свои.",
+    ["The dark opens on arrival"] = "Тьма открывается по прибытии",
+    ["The world gets dark when you leave and opens again in a shape of your specialization. Your bars and windows stay in sight."] = "Мир темнеет, когда вы уходите, и вновь открывается в форме, присущей вашей специализации. Панели и окна остаются на виду.",
+    ["Hearthstone is switched off in the settings."] = "«Камень возвращения» отключен в настройках.",
 }

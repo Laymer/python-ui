@@ -14,7 +14,7 @@ Menu.GROUPS = {
     { key = "quests", "questTracker", "questGuide", "worldMap", "mapMates", "questHelp" },
     { key = "windows", "windows", "menus", "loot" },
     { key = "stats", "specWindow", "professions" },
-    { key = "alerts", "combat", "buffReminder", "supplies", "town", "flight", "moments" },
+    { key = "alerts", "combat", "buffReminder", "supplies", "town", "flight", "moments", "homeward" },
     { key = "pvp", "battle", "scoreboard", "matchSummary" },
     { key = "dungeons", "dungeon", "readyList", "runSummary" },
 }

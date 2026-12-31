@@ -47,6 +47,7 @@
 	<Script file="Tooltip.lua"/>
 	<Script file="Notice.lua"/>
 	<Script file="Moments.lua"/>
+	<Script file="Homeward.lua"/>
 	<Script file="Raid.lua"/>
 	<Script file="RaidAuras.lua"/>
 	<Script file="ReadyCheck.lua"/>

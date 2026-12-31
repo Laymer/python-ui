@@ -201,7 +201,7 @@ ns.L = {
     momentWon = "Victory", momentRank = "PvP rank %d", momentRankText = "You have reached a new rank",
     momentExampleItem = "Krol Blade", momentExampleBoss = "Edwin VanCleef", momentQuestFar = "Ready to turn in  -  %s",
     momentZone = { danger = "too dangerous for you", hard = "hard for you", right = "right for you", easy = "easy for you", low = "too low for you" },
-    momentZoneText = "Level %d to %d, %s", momentsOff = "Big Moments is switched off in the settings.",
+    momentZoneText = "Level %d to %d, %s", momentsOff = "Big Moments is switched off in the settings.", homewardOff = "Hearthstone is switched off in the settings.",
     welcomeWindow = "What is new", welcomeTitle = "Python UI 2.0", welcomeHint = "New art for every class and specialization. Choose what you like:",
     welcomeNames = { blink = "Blinking eyes", motion = "Movement in the art", moments = "Banner for big moments", growing = "Art grows with my level" },
     welcomeNotes = {

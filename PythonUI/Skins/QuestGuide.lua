@@ -44,7 +44,7 @@ local SKULL = 11
 local CREST, CREST_WIDE = 13, math.rad(28) -- room for the emblem at the top of the ring
 local TURN = 2 * math.pi
 local TOGETHER = 7                       -- nearer than this two quests share one sign
-local MIDDLE, CLOSE = 20, 4              -- the middle of the map belongs to the arrow of the player: no sign comes nearer
+local OWN, LEAST = 8, 9                  -- the middle belongs to the arrow of the player: signs near it get smaller, down to this size
 local SIGNS = 10                         -- at most
 local BELOW, BESIDE, HEIGHT, WORDS = 5, 8, 20, 170 -- the line below the map: space, edges, height, longest text
 
@@ -148,8 +148,16 @@ local function Finish()
 	for i = root.count + 1, #root.signs do root.signs[i]:Hide() end
 end
 
+-- A sign always stands at its real place. Near the player it gets smaller instead of covering his arrow.
+local function Fit(size, reach)
+	size = math.min(size, 2 * (reach - OWN))
+	return size >= LEAST and math.floor(size) or nil
+end
+
 -- Quests at the same place share one sign, and its tooltip tells about all of them.
 local function Sign(quest, lit, x, y, s)
+	local size = Fit(lit and SIZE or SMALL, math.sqrt(x * x + y * y) / s)
+	if not size then return end
 	for i = 1, root.count do
 		local other = root.signs[i]
 		if (other.x - x) ^ 2 + (other.y - y) ^ 2 < (TOGETHER * s) ^ 2 then
@@ -177,7 +185,7 @@ local function Sign(quest, lit, x, y, s)
 	for i = #sign.quests, 1, -1 do sign.quests[i] = nil end
 	sign.quests[1] = quest
 	sign.x, sign.y = x, y
-	data:Dress(sign, quest, lit, (lit and SIZE or SMALL) * s, Skin.Color(theme, "glow"))
+	data:Dress(sign, quest, lit, size * s, Skin.Color(theme, "glow"))
 	sign.skull:SetShown(quest.kind == "body")
 	sign.skull:SetSize(SKULL * s, SKULL * s)
 	sign:SetFrameLevel(root:GetFrameLevel() + (lit and 3 or 1))
@@ -318,9 +326,6 @@ function guide:Draw()
 		if signReach > EDGE then
 			signAngle, signReach = angle, HOLD - low
 			if arrived then signs = false end
-		elseif signReach < MIDDLE * scale then
-			if arrived or signReach < CLOSE then signs = false end
-			signReach = MIDDLE * scale -- beside the player, on the right side of him
 		end
 		local signX, signY = math.sin(signAngle) * signReach * k, math.cos(signAngle) * signReach * k
 		if (db.arrow or all) and not arrived and yards > ARRIVED then
@@ -351,7 +356,7 @@ function guide:Draw()
 			if quest.kind == "quest" and quest ~= lead and spot and spot.world == world and not quest.failed then
 				up, right = (spot.north - north) * unit, (west - spot.west) * unit
 				local off = up * up + right * right
-				if off <= (EDGE * k) ^ 2 and off >= (MIDDLE * s) ^ 2 then Sign(quest, false, right * cos + up * sin, up * cos - right * sin, s) end
+				if off <= (EDGE * k) ^ 2 then Sign(quest, false, right * cos + up * sin, up * cos - right * sin, s) end
 			end
 		end
 	end

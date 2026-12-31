@@ -350,7 +350,7 @@ local one = signs()[1] assert(#signs() == 1 and at(72, 0, one) and root.arrow.sh
 facing = -math.pi / 2 part:Draw() assert(at(0, 59, one) and at(0, 77, root.arrow) and math.abs(root.arrow.turned) < .001) facing = nil
 C_Minimap.GetViewRadius = function() return c.secret end part:Draw() assert(#signs() == 0 and not root.arrow.shown) C_Minimap.GetViewRadius = function() return 60 end part:Draw()
 -- A larger view: all of them at their places, only one lit. The trail is there only for who wants it.
-C_Minimap.GetViewRadius = function() return 900 end part:Draw()
+C_Minimap.GetViewRadius = function() return 600 end part:Draw()
 do
     local lit = 0 for _, f in ipairs(signs()) do if f.lit then lit = lit + 1 end end
     assert(#signs() >= 3 and lit == 1 and root.arrow.shown and #shown("QuestChevron.tga") == 1 and at(62, 0, root.far), #signs() .. " " .. lit .. tostring(root.arrow.shown) .. #shown("QuestChevron.tga") .. #data.list)
@@ -365,8 +365,16 @@ do
     -- The same place: one sign for all of them, and its tooltip tells about each
     local kept = {} for _, q in ipairs(data.list) do if q.spot then kept[q] = { q.spot.north, q.spot.west } q.spot.north, q.spot.west = here[1] + 30, here[2] end end
     redraw() assert(#signs() == 1 and #signs()[1].quests >= 3)
-    for q in pairs(kept) do q.spot.north = here[1] + 4 end redraw() -- close to the player: beside his arrow, never over it
-    assert(math.abs(math.sqrt(signs()[1].x ^ 2 + signs()[1].y ^ 2) - 20) < .01 and at(0, 20, signs()[1]))
+    for q in pairs(kept) do q.spot.north = here[1] + 4 end redraw() -- so close that it would cover the arrow of the player: gone
+    assert(#signs() == 0)
+    -- On the way there it stays at its real place and gets smaller. It never walks along with the player.
+    local before for yards = 24, 1, -1 do
+        for q in pairs(kept) do q.spot.north = here[1] + yards end redraw()
+        local sign = signs()[1] local reach = yards / 60 * 99
+        if sign then assert(math.abs(sign.x) < .01 and math.abs(sign.y - reach) < .01 and sign.y - sign.size / 2 >= 7.99 and sign.size <= (before or 20), yards .. " " .. sign.y .. " " .. sign.size) before = sign.size
+        else assert(reach < 13, reach) end
+    end
+    assert(before and before < 20)
     -- The area counts, not a point in it: 100 to 200 yards to the east. The arrow and the line tell the way to its edge.
     local function again() local mine = data.outline part:ApplyTheme(ns.Neutral) data.outline = mine part:Draw() end
     local outline, lead = data.outline, data:First() local done, old = lead.done, here[2] lead.done = nil

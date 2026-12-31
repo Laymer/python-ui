@@ -1,6 +1,6 @@
 -- Component "questTracker": the quests of the player in a window in the art of the theme, instead of the list of the
 -- game and of Questie. Those two are only hidden and come back when this one is switched off. The smoke flows around
--- the window, never behind its text. A click on a quest leads there (QuestData.lua), a right click opens it.
+-- the window, never behind its text. A click on a quest opens it, a right click leads there (QuestData.lua).
 --
 -- The window is our own and may change in combat. The buttons for quest items are protected: they stand beside it, on
 -- their own, and wait for the end of a fight.
@@ -554,11 +554,11 @@ function tracker:Click(quest, button)
     if IsShiftKeyDown and IsShiftKeyDown() then
         data:Untrack(quest)
     elseif button == "RightButton" then
-        ns:Try("quests.open", openQuest, quest)
+        if quest.kind == "quest" then data:Focus(quest.id) end
     elseif quest.done and quest.auto and ShowQuestComplete then
         ns:Try("quests.done", ShowQuestComplete, quest.id)
-    elseif quest.kind == "quest" then
-        data:Focus(quest.id)
+    else
+        ns:Try("quests.open", openQuest, quest)
     end
 end
 
@@ -580,8 +580,8 @@ function tracker:Tip(part)
     if quest.spot and quest.spot.name then GameTooltip:AddLine(L.questsWhere:format(quest.spot.name), 1, 1, 1, true) end
     if quest.kind == "quest" then
         if not guided() then GameTooltip:AddLine(L.questsGuideHint, unpack(GRAY)) end
+        GameTooltip:AddLine(quest.done and quest.auto and L.questsClick or L.questsOpen, unpack(GRAY))
         GameTooltip:AddLine(quest.id == data.focus and L.questsLeadOff or L.questsLead, unpack(GRAY))
-        GameTooltip:AddLine(L.questsOpen, unpack(GRAY))
     end
     if quest.kind ~= "quest" or db.order == "tracked" then GameTooltip:AddLine(L.questsUntrack, unpack(GRAY)) end
     GameTooltip:Show()

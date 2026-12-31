@@ -76,6 +76,16 @@ def shared():
         + sign(1, 0, [(strap, .04, .8), (sack, .04, .9), (strap, 1, 0), (sack, 1, 0), ([(-5.2, .2), (5.2, .2), (5.2, .9), (-5.2, .9)], .3, 0)])
         + sign(0, 1, [(oval(0, -1.2, 5.4), .04, .9), (jaw, .04, .9), (oval(0, -1.2, 5.4), 1, 0), (jaw, 1, 0), (oval(-2.2, -.9, 1.5), .05, 0), (oval(2.2, -.9, 1.5), .05, 0), (slit(-1), .1, 0), (slit(1), .1, 0)])
         + sign(1, 1, [(up, .04, 1), (up, 1, 0)]))
+    # The bar above the minimap: a magnifier, and a page of the calendar with its band
+    box = lambda x, y, X, Y: [(x, y), (X, y), (X, Y), (x, Y)]
+    grip = [(1.4, 2.8), (2.8, 1.4), (6.6, 5.2), (5.2, 6.6)]
+    page = [(-6, -4.6), (-5.4, -5.2), (5.4, -5.2), (6, -4.6), (6, 5.8), (5.4, 6.4), (-5.4, 6.4), (-6, 5.8)]
+    band = [(-6, -4.6), (-5.4, -5.2), (5.4, -5.2), (6, -4.6), (6, -2.2), (-6, -2.2)]
+    rings = [box(x - .7, -6.8, x + .7, -4) for x in (-3, 3)]
+    out['MapBar'] = picture(128, 128,
+        sign(0, 0, [(oval(-1.6, -1.6, 4.7), .04, .9), (grip, .04, .9), (grip, 1, 0), (oval(-1.6, -1.6, 4.7), 1, 0), (oval(-1.6, -1.6, 3), .1, 0)])
+        + sign(1, 0, [(page, .04, .9), (page, 1, 0)])
+        + sign(0, 1, [(p, .04, .6) for p in rings] + [(band, 1, 0), (box(-6, -2.2, 6, -1.7), .2, 0)] + [(p, 1, 0) for p in rings]))
     # A bar with round ends, lit from above
     y, x = np.mgrid[0:32, 0:128] + .5
     r = np.hypot(np.maximum(np.maximum(16 - x, x - 112), 0), y - 16)

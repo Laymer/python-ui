@@ -13,6 +13,7 @@
 	<Script file="BarWrap.lua"/>
 	<Script file="Gamepad.lua"/>
 	<Script file="ActionBars.lua"/>
+	<Script file="MinimapBar.lua"/>
 	<Script file="Minimap.lua"/>
 	<Script file="MinimapButtons.lua"/>
 	<Script file="InfoPlate.lua"/>

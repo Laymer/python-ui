@@ -40,6 +40,7 @@
 	<Script file="Scoreboard.lua"/>
 	<Script file="QuestGuide.lua"/>
 	<Script file="ChatBar.lua"/>
+	<Script file="ChatWindow.lua"/>
 	<Script file="Tooltip.lua"/>
 	<Script file="Notice.lua"/>
 	<Script file="Moments.lua"/>

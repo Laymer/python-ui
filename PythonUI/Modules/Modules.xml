@@ -55,4 +55,6 @@
     <Script file="Gallery.lua"/>
     <Script file="GoldGoal.lua"/>
     <Script file="Town.lua"/>
+    <Script file="ChatText.lua"/>
+    <Script file="ChatHelp.lua"/>
 </Ui>

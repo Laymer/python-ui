@@ -133,12 +133,6 @@ local function PaintAura(entry)
 	entry.aura:Paint(theme, { motion = db.motion, smoke = db.smoke, plate = true })
 end
 
--- What is painted on the screen. The window itself also holds tabs, buttons and the edit box.
-local function ChatBox(window)
-	return window.background or window.backdrop or window.visuals and window.visuals.backgroundTex
-		or window.ScrollingMessagesWrapper or window.Background or window
-end
-
 -- Tabs and buttons around the box. Each gets a slim frame that runs into the border.
 local CHAT_BUTTONS = {
 	"ChatFrameChannelButton", "ChatFrameToggleVoiceDeafenButton", "ChatFrameToggleVoiceMuteButton",
@@ -266,7 +260,7 @@ local function UpdateShapes()
 end
 
 local function AddChat(window)
-	local entry, box = auras[window], ChatBox(window)
+	local entry, box = auras[window], ns.Chat.Box(window)
 	if entry and entry.box == box and entry.window then return end
 	if not entry then
 		entry = Surround(window, "chat", window, { CHAT_OUTSET, CHAT_OUTSET, CHAT_OUTSET, CHAT_OUTSET }, { smoke = 0.5, border = CHAT_BORDER, clear = CHAT_SMOKE })
@@ -280,21 +274,7 @@ local function AddChat(window)
 	UpdateShape(entry)
 end
 
-local function FindChat()
-	local host = ChattynatorHyperlinkHandler
-	if host then
-		for _, child in ipairs({ host:GetChildren() }) do
-			if child.ScrollingMessages and child.TabsBar then AddChat(child) end
-		end
-		return
-	end
-	-- The game's own list also has the windows that open for a whisper.
-	for _, name in ipairs(CHAT_FRAMES or {}) do
-		local window = _G[name]
-		-- Docked windows take turns, so only the visible one shows its art.
-		if window and window:IsShown() then AddChat(window) end
-	end
-end
+local function FindChat() ns.Chat.Each(AddChat) end
 
 ---------------------------------------------------------------------------
 -- Layout

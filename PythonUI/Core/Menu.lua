@@ -9,7 +9,7 @@ ns.Menu = Menu
 Menu.GROUPS = {
     { key = "bars", "actionBars", "castBar", "procs", "resources", "wheel", "living" },
     { key = "units", "portrait", "pet", "targetFrame", "targetOfTarget", "focusFrame", "targetCast", "party", "raid", "readyCheck" },
-    { key = "screen", "minimap", "frames", "chatBar", "tooltip", "hud", "meters" },
+    { key = "screen", "minimap", "frames", "chatWindow", "chatBar", "chatHelp", "tooltip", "hud", "meters" },
     { key = "quests", "questTracker", "questGuide", "worldMap" },
     { key = "windows", "windows", "menus", "loot" },
     { key = "stats", "specWindow", "professions" },
@@ -34,6 +34,14 @@ local PAGES = {
     chatBar = {
         { "art", "ornaments", "emblem", "smoke", "haze", "motion", "glow", "fill" },
         { "text", "textSize", "textColor" },
+    },
+    chatWindow = {
+        { "tabs", "tabs", "news", "tabColor" },
+        { "ground", "ground", "fill", "buttons" },
+    },
+    chatHelp = {
+        { "messages", "name", "words", "sound", "repeats", "whispers" },
+        { "ownChat", "hover", "web", "wheel" },
     },
     combat = {
         { "ready", "ready", "seconds", "big", "bigSeconds", "bigSize" },
@@ -70,6 +78,7 @@ local PLACE = { locked = true, movable = true, height = true }
 -- Without the first option the second one does nothing.
 local NEEDS = {
     actionBars = { textSize = "clearText" },
+    chatWindow = { fill = "ground", tabColor = "tabs", news = "tabs" },
     combat = { seconds = "ready", bigSeconds = "big", bigSize = "big", stunSize = "stun" },
     readyList = { wear = "gear", arrows = "ammo", slots = "bags" },
     supplies = { foodLow = "food", waterLow = "water", arrows = "ammo", reagentLow = "reagents", slots = "bags" },
@@ -109,6 +118,11 @@ Menu.SHORT = {
     },
     frames = { bags = "Bags", micro = "Micro menu", chat = "Chat windows", experience = "Experience and reputation", depth = "Shadow under bag buttons" },
     chatBar = { ornaments = "Large ornaments" },
+    chatWindow = { tabs = "Tabs in your spec's look", tabColor = "Keep the color of each tab", news = "Pulse on new messages", ground = "Background in spec color", fill = "Background strength", buttons = "Icons in your spec's color" },
+    chatHelp = {
+        name = "Highlight my name", words = "Highlight my words", sound = "Sound for name and words", repeats = "Hide repeated messages", whispers = "Whispers after a fight",
+        hover = "Item tooltips under mouse", web = "Copy web links", wheel = "Fast scrolling",
+    },
     tooltip = { ornaments = "Large ornaments", sigil = "Faint emblem inside", smoke = "Smoke" },
     hud = { tracker = "Quest tracker", buffs = "Buffs and debuffs", timers = "Breath and fatigue", alerts = "Loot and level messages", smoke = "Smoke" },
     windows = {

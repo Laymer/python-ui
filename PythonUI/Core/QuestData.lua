@@ -445,6 +445,22 @@ local function tell(changed)
     for key, fn in pairs(watchers) do ns:Try("quests." .. key, fn, changed) end
 end
 
+-- The game paints the area of a chosen quest white on the minimap, with a picture that no addon can change. The guide
+-- wants it in its own look (data.free): it keeps leading to the quest, and the game lets go of it. Whoever insists on
+-- the choice wins after a few times.
+local letGo = { id = nil, times = 0, at = 0 }
+local FEW, LONG = 3, 5 -- times, seconds between them
+local function release()
+    if not data.free or InCombatLockdown() then return end
+    local id = number(read(C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID))
+    if not id or id == 0 then return end
+    local now = GetTime()
+    if letGo.id ~= id or now - letGo.at > LONG then letGo.id, letGo.times = id, 0 end
+    if letGo.times >= FEW then return end
+    letGo.times, letGo.at = letGo.times + 1, now
+    read(C_SuperTrack.SetSuperTrackedQuestID, 0)
+end
+
 local function locate()
     data.position = readPosition()
     for _, quest in ipairs(data.list) do
@@ -467,6 +483,7 @@ function data:Read()
     sort()
     rank()
     sorted = GetTime()
+    release() -- also what was chosen before the login
     tell(true)
 end
 
@@ -550,10 +567,16 @@ end
 
 -- The player may choose a quest on the map of the game, too. After a quest was taken or given back the game chooses one
 -- itself, sometimes before it tells about the quest: that does not count.
+local picked -- by the player, kept until it is his way: the game may have let go of it by then
 local function superTracked()
-    if GetTime() - chosen < CHOICE then return end
+    local mine = picked
+    picked = nil
+    if GetTime() - chosen < CHOICE then return release() end
     local id = number(read(C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID))
     if id == 0 then id = nil end
+    if data.free then id = id or mine end
+    if not id and data.free then return end -- it was let go, the way stays
+    release()
     if id == data.focus then return end
     data.focus = id
     data:Soon()
@@ -567,6 +590,8 @@ local CHOOSES = { QUEST_ACCEPTED = true, QUEST_REMOVED = true, QUEST_TURNED_IN =
 
 local function onEvent(_, event, id)
     if event == "SUPER_TRACKING_CHANGED" then
+        local now = number(read(C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID))
+        if now and now > 0 then picked = now end
         C_Timer.After(CHOICE / 3, function() ns:Try("quests.focus", superTracked) end)
         return
     end

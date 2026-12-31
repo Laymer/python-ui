@@ -292,7 +292,11 @@ local before = log log = {} read() assert(W.root.shown == false and #data.near =
 -- The guide on the minimap
 ---------------------------------------------------------------------------
 Minimap = frames("Frame") Minimap:SetSize(198, 198) Minimap.GetWidth = function(self) return self.w end
-local blob = {} for _, name in ipairs({ "Inside", "Outside" }) do Minimap["SetQuestBlob" .. name .. "Alpha"] = function(_, a) blob[name] = a end end
+local blob, painted = {}, 0
+for _, kind in ipairs({ "Quest", "Task" }) do for _, name in ipairs({ "Inside", "Outside", "Ring" }) do
+    Minimap["Set" .. kind .. "Blob" .. name .. "Texture"] = function(_, path) painted = painted + 1 blob[kind .. name] = path end
+    Minimap["Set" .. kind .. "Blob" .. name .. "Alpha"] = function() error("the strength cannot be brought back") end
+end end
 C_Minimap = { GetViewRadius = function() return 150 end }
 local facing = nil
 GetCVarBool = function() return facing ~= nil end GetPlayerFacing = function() return facing end
@@ -302,29 +306,51 @@ local part
 local register = ns.Components.Register ns.Components.Register = function(_, p) part = p end
 assert(loadfile("PythonUI/Skins/QuestGuide.lua"))("PythonUI", ns) ns.Components.Register = register
 local options = {} for k, v in pairs(part.defaults) do options[k] = v end
-part:OnInitialize(options) part:SetScale(1) part:ApplyTheme(ns.Neutral) assert(#blob == 0 and blob.Inside == nil) -- off: nothing is touched
-part:SetEnabled(true) c:flush() assert(blob.Inside == 0 and blob.Outside == 0)
+part:OnInitialize(options) part:SetScale(1) part:ApplyTheme(ns.Neutral) assert(painted == 0) -- off: nothing is touched
+part:SetEnabled(true) c:flush() assert(painted == 0 and not data.free) -- no specialization: the areas of the game
+local look, mine = { colors = {} }, "Interface\\AddOns\\PythonUI\\Media\\Resources\\"
+part:ApplyTheme(look, "DRUID", "FERAL") c:flush()
+for _, kind in ipairs({ "Quest", "Task" }) do
+    assert(blob[kind .. "Inside"] == mine .. "Fill_DRUID_FERAL.tga" and blob[kind .. "Outside"] == mine .. "Area_DRUID_FERAL.tga" and blob[kind .. "Ring"] == mine .. "AreaNone.tga")
+end
+assert(painted == 6 and data.free) part:ApplyTheme(look, "DRUID", "FERAL") c:flush() assert(painted == 6)
+-- A quest that is chosen in the game: the guide leads to it and the choice is let go, never in a fight, and not against who insists.
+local gone, focus = 0, data.focus
+C_SuperTrack.SetSuperTrackedQuestID = function(id) assert(id == 0 and not c.combat) gone, super = gone + 1, 0 end
+InCombatLockdown = function() return c.combat or false end
+local function choose(id) super = id now = now + 5 read() end
+choose(102) assert(gone == 1 and super == 0) choose(102) assert(gone == 2)
+c.combat = true choose(103) assert(gone == 2 and super == 103) c.combat = nil read() assert(gone == 3)
+for _ = 1, 9 do super = 104 now = now + 0.1 data:Read() end assert(gone == 6 and super == 104) super = 0
+-- The player chooses one on the map, and it is let go before the guide has looked: it is his way all the same.
+local listens for _, f in ipairs(c.made) do if (f.watched or {}).SUPER_TRACKING_CHANGED then listens = f end end
+assert(listens) now = now + 60 data.focus = nil super = 105
+listens.scripts.OnEvent(listens, "SUPER_TRACKING_CHANGED") data:Read() assert(super == 0 and data.focus == nil)
+c:flush() assert(data.focus == 105) listens.scripts.OnEvent(listens, "SUPER_TRACKING_CHANGED") c:flush() assert(data.focus == 105) gone = 6
+options.chosen = false part:ApplyTheme(look, "DRUID", "FERAL") assert(not data.free) choose(102) assert(gone == 6) super = 0 options.chosen = true
+options.area = "none" part:ApplyTheme(look, "DRUID", "FERAL") c:flush() assert(blob.QuestOutside == mine .. "AreaNone.tga" and blob.QuestInside == mine .. "AreaNone.tga" and not data.free)
+options.area = "game" part:ApplyTheme(look, "DRUID", "FERAL") c:flush() assert(blob.QuestOutside == "Interface\\Minimap\\UI-QuestBlobMinimap-Outside" and blob.TaskRing == "Interface\\Minimap\\UI-BonusObjectiveBlob-MinimapRing")
+options.area = "spec" data.focus = focus part:ApplyTheme(ns.Neutral) c:flush() read()
 local function shown(path) local t = {} for _, f in ipairs(made) do if f.path == "M/" .. path and f.shown then t[#t + 1] = f end end return t end
 local root = Minimap for _, f in ipairs(made) do if f.parent == Minimap then root = f end end
 -- North of the player is up, 100 yards to the east lies the first quest, on the map.
 local function at(x, y, f) return math.abs(f.x - x) < 1 and math.abs(f.y - y) < 1 end
 base.SetPoint = base.SetPoint
 part:Draw()
-local mark, discs, trail = shown("QuestMark.tga"), shown("QuestNumber.tga"), shown("QuestChevron.tga")
-assert(byID(102).number == 1 and #mark == 1 and at(66, 0, mark[1]) and #discs == 2 and #trail == 3)
+local discs, trail = shown("QuestNumber.tga"), shown("QuestChevron.tga")
+assert(byID(102).number == 1 and at(66, 13, discs[1]) and #discs == 3 and #trail == 3) table.remove(discs, 1)
 assert(math.abs(trail[1].turned + math.pi / 2) < .001 and trail[1].x > 16 and math.abs(trail[1].y) < 1)
 -- The second one stands 200 yards to the north, outside: at the edge and a little lower, because of the emblem
 assert(discs[1].y > 60 and discs[1].y < 80 and math.abs(discs[1].x) < 1 and math.abs(discs[1].turned) < .001)
 assert(discs[2].y < -80 and math.abs(math.abs(discs[2].turned) - math.pi) < .001)
 -- The map turns: the player looks to the east, and the quest is ahead of him.
-facing = -math.pi / 2 part:Draw() mark = shown("QuestMark.tga") assert(at(0, 66, mark[1]))
-facing = c.secret part:Draw() assert(#shown("QuestMark.tga") == 0 and #shown("QuestChevron.tga") == 0) facing = nil part:Draw() assert(#shown("QuestMark.tga") == 1)
--- Without the corners its number stands at the place. Inside an area the way ends and only the number stays.
-options.mark = false part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestMark.tga") == 0 and #shown("QuestNumber.tga") == 3 and #shown("QuestChevron.tga") == 3)
-options.mark = true byID(102).inside = true part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestMark.tga") == 0 and #shown("QuestNumber.tga") == 3 and #shown("QuestChevron.tga") == 0)
-byID(102).inside = nil part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestMark.tga") == 1)
+facing = -math.pi / 2 part:Draw() assert(at(0, 79, shown("QuestNumber.tga")[1]))
+facing = c.secret part:Draw() assert(#shown("QuestNumber.tga") == 0 and #shown("QuestChevron.tga") == 0) facing = nil part:Draw() assert(#shown("QuestNumber.tga") == 3)
+-- Inside an area the way ends and only the number stays.
+byID(102).inside = true part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestNumber.tga") == 3 and #shown("QuestChevron.tga") == 0)
+byID(102).inside = nil part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestChevron.tga") == 3)
 -- Far away: the whole trail and three numbers
-C_Minimap.GetViewRadius = function() return 60 end part:Draw() assert(#shown("QuestMark.tga") == 0 and #shown("QuestNumber.tga") == 3 and #shown("QuestChevron.tga") == 7)
+C_Minimap.GetViewRadius = function() return 60 end part:Draw() assert(#shown("QuestNumber.tga") == 3 and #shown("QuestChevron.tga") == 7)
 C_Minimap.GetViewRadius = function() return c.secret end part:Draw() assert(#shown("QuestNumber.tga") == 0) C_Minimap.GetViewRadius = function() return 60 end part:Draw()
 -- Numbers in the same direction stand side by side.
 onMap[10][1].x, onMap[10][1].y = .8, .5 read() part:Draw() discs = shown("QuestNumber.tga") assert(math.abs(discs[1].y - discs[2].y) > 15)
@@ -337,7 +363,7 @@ W.guide.scripts.OnClick() c:flush() assert(part:IsOn() and root.shown and W.guid
 part:SetEnabled(false) W:Draw() assert(W.guide.icon.alpha == 0.6) W.guide.scripts.OnClick() c:flush() assert(wrote.enabled and root.shown)
 ns.Components.Set = set
 options.trail = false part:ApplyTheme(ns.Neutral) part:Draw() assert(#shown("QuestChevron.tga") == 0 and #shown("QuestNumber.tga") == 3)
-options.numbers, options.distance, options.mark = false, false, false part:ApplyTheme(ns.Neutral) assert(root.shown == false)
+options.numbers, options.distance = false, false part:ApplyTheme(ns.Neutral) assert(root.shown == false)
 options.numbers = true part:ApplyTheme(ns.Neutral) c:flush() assert(root.shown) part:SetEnabled(false) assert(root.shown == false)
 -- Both off: nothing listens any more.
 W:SetEnabled(false) assert(#data.list == 0) data:Soon() assert(c:flush() == 0)

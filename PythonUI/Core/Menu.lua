@@ -95,7 +95,7 @@ Menu.SHORT = {
     raid = { emblem = "Faint class emblem" },
     minimap = { force = "Use with minimap addons" },
     questTracker = { battle = "Hide in battlegrounds", items = "Quest item buttons", smoke = "Smoke" },
-    questGuide = { trail = "Trail to the nearest quest", numbers = "Numbers 1, 2 and 3", distance = "Distance on the map", mark = "Corners around the place", plain = "Hide the white quest area" },
+    questGuide = { ways = "Show the guide", trail = "Trail to the nearest quest", numbers = "Numbers 1, 2 and 3", distance = "Distance on the map", mark = "Corners around the place", plain = "Hide the white quest area" },
     frames = { bags = "Bags", micro = "Micro menu", chat = "Chat windows", experience = "Experience and reputation", depth = "Shadow under bag buttons" },
     chatBar = { ornaments = "Large ornaments" },
     tooltip = { ornaments = "Large ornaments", sigil = "Faint emblem inside", smoke = "Smoke" },

@@ -10,8 +10,9 @@ local Skin, Aura, data = ns.Skin, ns.Aura, ns.QuestData
 local guide = {
 	id = "questGuide",
 	title = "Quest Guide",
-	defaults = { enabled = true, scale = 1, trail = true, numbers = true, distance = true, mark = true, plain = true },
+	defaults = { enabled = true, scale = 1, ways = true, trail = true, numbers = true, distance = true, mark = true, plain = true },
 	options = {
+		{ key = "ways", label = "Show the guide on the minimap", type = "toggle", tooltip = "The same as the button in the title of the quest tracker." },
 		{ key = "trail", label = "Trail to the nearest quest", type = "toggle", tooltip = "Click a quest in the tracker to be led to that one." },
 		{ key = "numbers", label = "Numbers 1, 2, 3 for the nearest quests", type = "toggle" },
 		{ key = "distance", label = "Distance on the map", type = "toggle" },
@@ -212,7 +213,7 @@ end
 local function Refresh()
 	ns:RunOutOfCombat("questGuide.area", HideArea)
 	if not Minimap or not theme then return end
-	local on = enabled and (db.trail or db.numbers or db.distance or db.mark)
+	local on = enabled and db.ways and (db.trail or db.numbers or db.distance or db.mark)
 	if not root and not on then return end
 	if not root then
 		Create()
@@ -234,6 +235,19 @@ local function Refresh()
 end
 
 function guide:OnInitialize(saved) db = saved end
+
+-- For the button in the title of the quest tracker. The white area of the game stays hidden either way.
+function guide:IsOn() return enabled and db ~= nil and db.ways end
+
+function guide:Toggle()
+	local on = not self:IsOn()
+	if on and not enabled then
+		ns.Components:Set(self.id, "enabled", true)
+		enabled = true
+	end
+	ns.Components:Set(self.id, "ways", on)
+	Refresh() -- at once
+end
 
 function guide:ApplyTheme(now)
 	theme = now

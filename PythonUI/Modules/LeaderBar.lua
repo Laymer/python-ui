@@ -9,14 +9,17 @@ local MARKS, MARK, STEP = 8, 22, 30
 local WIDE, HIGH, GAP = 119, 21, 6
 local WIDTH = 2 * WIDE + GAP + 28
 local HEIGHT = 14 + MARK + 9 + 2 * HIGH + GAP + 14
-local TOP = 0.035 -- of the screen
+local TOP = 0.008 -- of the screen
 local OPTIONS = { design = "ornate", ornaments = true, dark = 0.94 }
 
 local Bar = {
     id = "leaderBar", title = "Raid Leader Bar",
-    defaults = { enabled = true, scale = 1, locked = false, party = true, seconds = 10 },
+    defaults = { enabled = true, scale = 1, locked = false, show = "inside", party = true, seconds = 10 },
     options = {
         { type = "toggle", key = "locked", label = L.locked, tooltip = "Otherwise you can drag the bar by its edge, outside of fights." },
+        { type = "select", key = "show", label = "When it shows",
+            choices = { { value = "inside", label = "In dungeons and raids" }, { value = "always", label = "Always while I lead" } },
+            tooltip = "Anywhere else, /pythonui leader shows it and hides it again." },
         { type = "toggle", key = "party", label = "Also when I lead a party of five", tooltip = "Off: only in raids, for the leader and the assistants." },
         { type = "slider", key = "seconds", label = "Seconds of the countdown before a pull", min = 3, max = 20, step = 1 },
     },
@@ -28,6 +31,16 @@ local function leads()
     local leader = Panel.Yes(UnitIsGroupLeader, "player")
     if Panel.Yes(IsInRaid) then return leader or Panel.Yes(UnitIsGroupAssistant, "player") end
     return leader and Bar.db.party
+end
+
+local INSIDE = { party = true, raid = true }
+-- called: what the player asked for with the command, until he goes somewhere else
+local function due()
+    if not leads() then return false end
+    if Bar.called ~= nil then return Bar.called end
+    if Bar.db.show == "always" then return true end
+    local ok, inside, kind = pcall(IsInInstance)
+    return ok and ns:Readable(inside) and ns:Readable(kind) and inside and INSIDE[kind] or false
 end
 
 local function tip(button, title, note)
@@ -119,7 +132,7 @@ end
 
 local function layout()
     local self = Bar
-    local shown = self.on and self.theme and (self.example or leads()) or false
+    local shown = self.on and self.theme and (self.example or due()) or false
     if not shown then
         if self.root then
             self:FinishDrag()
@@ -148,6 +161,15 @@ function Bar:Example()
     request()
 end
 
+-- The command
+function Bar:Toggle()
+    if not self.on then return ns:Report(L.raidOff:format(self.title)) end
+    if self.example then return self:Example() end
+    if not leads() then return ns:Report(L.raidNoLead) end
+    self.called = not due()
+    request()
+end
+
 function Bar:Reset()
     self.db.place = nil
     request()
@@ -161,6 +183,7 @@ Bar.actions = {
 local events = CreateFrame("Frame")
 events:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_REGEN_DISABLED" then return Bar:FinishDrag() end -- the last moment in which it may move
+    if event == "PLAYER_ENTERING_WORLD" or not Panel.Yes(IsInGroup) then Bar.called = nil end
     if Bar.on then request() end
 end)
 for _, event in ipairs({ "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED" }) do

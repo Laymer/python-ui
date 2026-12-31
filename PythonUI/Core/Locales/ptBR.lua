@@ -1226,4 +1226,9 @@ ns.Words = {
     ["Group on the Maps"] = "Grupo nos mapas",
     ["On the minimap"] = "No minimapa",
     ["On the world map"] = "No mapa-múndi",
+    ["When it shows"] = "Quando aparece",
+    ["In dungeons and raids"] = "Em masmorras e raides",
+    ["Always while I lead"] = "Sempre que eu liderar",
+    ["Anywhere else, /pythonui leader shows it and hides it again."] = "Em qualquer outro lugar, /pythonui leader a mostra e a oculta.",
+    ["You do not lead a group."] = "Você não lidera um grupo.",
 }

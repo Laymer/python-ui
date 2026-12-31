@@ -14,7 +14,7 @@ Every specialization has art of its own, drawn after its place in the lore of Wa
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 2.6.0 release notes](docs/release/2.6.0.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 2.6.1 release notes](docs/release/2.6.1.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
@@ -61,7 +61,7 @@ For manual installation, close WoW and copy the **PythonUI** directory into `_fo
 - The **Quest Helper** marks the best quest reward for your specialization and the one that sells for most. If you want, it also takes quests and gives them back by itself (both off at first), but it never picks a reward. `/pythonui cleanup` lists the quests in your log that are too low for you.
 - The **Flight Timer** counts down to your landing, and the minimap leads the way to your body.
 - **Town and Leveling** has the message about new spells at the trainer, selling gray items and repairing at vendors (both off at first), and a list of old spell ranks on your bars that you can update (`/pythonui ranks`).
-- **Raid and Healing** has six parts, each with a switch: a ring and sign for debuffs you can remove, your own heals with their seconds, **Healer Mana**, **Tanks and Targets**, the **Raid Check** (`/pythonui raidcheck`) and the **Raid Leader Bar**.
+- **Raid and Healing** has six parts, each with a switch: a ring and sign for debuffs you can remove, your own heals with their seconds, **Healer Mana**, **Tanks and Targets**, the **Raid Check** (`/pythonui raidcheck`) and the **Raid Leader Bar** (in dungeons and raids; elsewhere with `/pythonui leader`).
 - **Group on the Maps** draws party and raid members in the colors of their classes above all other marks, on the minimap and the world map.
 - The addon follows the language of the game: English, German, French, Spanish, Portuguese, Russian, Korean and Chinese. The long guides are in English.
 - **Raid Frames**, **Ready Check** and **Combat Signals** switch the art on raid frames, the list of who is not ready, the flash of a finished cooldown and its shortest cooldown, a big icon for long cooldowns, the smoke at low health and the strength of the red warning, and the art and size of the stun alert.

@@ -188,7 +188,7 @@ ns.L = {
     raidPlayers = "%d players", raidDeadCount = "%d dead", raidGoneCount = "%d offline", raidFar = "Too far away to see: %d",
     raidReady = "Ready check", raidPull = "Pull in %d", raidClear = "Clear marks",
     raidPullTip = "Right click: stop the countdown", raidMarkTip = "Marks your target. Click again to take the mark off.",
-    raidOff = "%s is switched off in the settings.", raidAlone = "You are not in a group.", raidFight = "The Raid Check opens after the fight.",
+    raidOff = "%s is switched off in the settings.", raidAlone = "You are not in a group.", raidNoLead = "You do not lead a group.", raidFight = "The Raid Check opens after the fight.",
     buffMissing = "Rebuff: %s", buffSoon = "Running out: %s", buffParty = "Buff %s: %s", buffPartySoon = "Running out on %s: %s", buffMany = "%d players", buffPoison = "Poison", buffMain = "%s on the main hand", buffOff = "%s on the off hand",
     lootUpgrade = "Upgrade", lootLater = "Upgrade at level %d", lootList = "On your gear list",
     lootGreed = "Greed: sells for %s", lootSell = "Sells for %s",

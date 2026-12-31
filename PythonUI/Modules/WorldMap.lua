@@ -1,0 +1,756 @@
+-- Component "worldMap": the route of QuestPage.lua on the world map. Stops with their level, a trail to the next one,
+-- and on the map of the game also flight points, dungeon entrances and the levels of the zones. WorldMapCard.lua is the
+-- window beside the map, WorldMapMore.lua the rest: OpenMap, settings of the game, the window of the map.
+--
+-- Everything stands on a layer of our own above the map. Nothing is put into the map itself: that can block buttons of
+-- the game. So the layer has to follow the map: it looks each frame while the map is open, and draws only after a change.
+-- With OpenMap the places come from its public interface (OpenMapAPI, major 1).
+local _, ns = ...
+local L, data = ns.L, ns.QuestData
+
+local world = {
+    id = "worldMap", title = "World Map",
+    defaults = { enabled = true, scale = 1, route = true, whole = false, card = true, cardSize = 1, loot = true, folded = false,
+        levels = true, flights = true, dungeons = true, coords = true, fade = true, move = true, mapSize = 1, smoke = true, motion = true },
+    options = {
+        { type = "toggle", key = "route", label = "Level route on the map", tooltip = "Where to quest at your level and where to go next. The arrows point straight at the next stop, not along the roads." },
+        { type = "toggle", key = "whole", label = "Show the whole route from level 1 to 60" },
+        { type = "toggle", key = "card", label = "\"Your way\" beside the map", tooltip = "What to do in your zone, how to get to the next one, other zones and dungeons for your level." },
+        { type = "slider", key = "cardSize", label = "Size of \"Your way\"", min = 0.7, max = 1.6, step = 0.05, percent = true },
+        { type = "toggle", key = "loot", label = "Upgrades for you in dungeons", tooltip = "At the dungeon entrances of the map, and with OpenMap on the maps of the dungeons." },
+        { type = "toggle", key = "levels", label = "Levels of the zones", tooltip = "At the bottom of the map, for the zone below your mouse. OpenMap shows its own." },
+        { type = "toggle", key = "flights", label = "Flight points", tooltip = "Gray: not learned yet. Visit a flight master once, so that they are known. OpenMap shows its own." },
+        { type = "toggle", key = "dungeons", label = "Dungeon entrances", tooltip = "OpenMap shows its own." },
+        { type = "toggle", key = "coords", label = "Coordinates of you and your mouse", tooltip = "A setting of the game. OpenMap has its own." },
+        { type = "toggle", key = "fade", label = "Fade the map while I walk", tooltip = "A setting of the game. OpenMap has its own." },
+        { type = "toggle", key = "move", label = "Drag the map by its title", tooltip = "Not in combat, in battlegrounds or while the map fills the screen. OpenMap has its own." },
+        { type = "slider", key = "mapSize", label = "Size of the map window", min = 0.6, max = 1.5, step = 0.05, percent = true, tooltip = "Not while the map fills the screen. With OpenMap, drag a corner of the map instead." },
+        { type = "toggle", key = "smoke", label = "Smoke around \"Your way\"" },
+        { type = "toggle", key = "motion", label = "Moving smoke" },
+    },
+}
+ns.WorldMap = world
+
+-- Whole names: the check of a release looks for them.
+local STOP = "Interface\\AddOns\\PythonUI\\Media\\Shared\\MapStop.tga"
+local POINT = "Interface\\AddOns\\PythonUI\\Media\\Shared\\MapDot.tga"
+local GATE = "Interface\\AddOns\\PythonUI\\Media\\Shared\\MapGate.tga"
+local PLATE = "Interface\\AddOns\\PythonUI\\Media\\Shared\\MapPlate.tga"
+local ARROW = "Interface\\AddOns\\PythonUI\\Media\\Shared\\QuestChevron.tga"
+local FLIGHT = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green"
+local SIZES = { done = 26, now = 44, next = 35, later = 30, flight = 18, gate = 26 }
+local STEP, DOT, CHEVRON = 21, 9, 17        -- between two marks of a way, and their sizes
+local PIECES, BOW = 48, 0.13                -- a way is a bow of so many pieces
+local MOST = 120                            -- marks of all ways together
+local BEFORE, AFTER = 3, 2                  -- stops beside the present and the next one
+local CLOSED = 0.15                         -- seconds between two looks while the map is closed
+local GOLD = { 1, 0.82, 0.24 }
+world.GOLD = GOLD
+
+local db, theme, class, spec
+local enabled = false
+local layer, driver
+local last = {}
+local names                                 -- number of a map -> our name of the zone
+
+---------------------------------------------------------------------------
+-- What the game tells
+---------------------------------------------------------------------------
+
+local function read(fn, ...)
+    if type(fn) ~= "function" then return end
+    local ok, a, b, c, d = pcall(fn, ...)
+    if ok then return a, b, c, d end
+end
+world.Read = read
+
+local function number(value) return ns:Readable(value) and type(value) == "number" and value == value and math.abs(value) < math.huge and value or nil end
+world.Number = number
+
+local function controller()
+    local on = read(function() return InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() end)
+    return ns:Readable(on) and on and true or false
+end
+
+function world:Battle()
+    local _, kind = read(GetInstanceInfo)
+    return ns:Readable(kind) and (kind == "pvp" or kind == "arena")
+end
+
+-- The interface of OpenMap, nil without it
+function world:OpenMap()
+    local api = OpenMapAPI
+    if type(api) == "table" and api.major == 1 and (number(api.version) or 0) >= 2 and type(api.CanvasFromWorldPos) == "function" then return api end
+end
+
+local function stitched(api) return read(api.IsStitched) and true or false end
+
+function world:Level() return number(read(UnitLevel, "player")) or 0 end
+
+-- Left, top, width and height in the measure of UIParent
+local function box(frame)
+    local own, all = number(read(frame.GetEffectiveScale, frame)), number(read(UIParent.GetEffectiveScale, UIParent))
+    local left, top = number(read(frame.GetLeft, frame)), number(read(frame.GetTop, frame))
+    local width, height = number(read(frame.GetWidth, frame)), number(read(frame.GetHeight, frame))
+    if not (own and all and left and top and width and height) or all <= 0 or own <= 0 or width <= 0 or height <= 0 then return end
+    local k = own / all
+    return left * k, top * k, width * k, height * k
+end
+world.Box = box
+
+local view = {}
+
+-- Where the map is now. nil: closed, or not a map for us
+function world:View()
+    local map = WorldMapFrame
+    if not map or not map:IsShown() or controller() or self:Battle() then return end
+    local scroll, canvas, id = map.ScrollContainer, read(map.GetCanvas, map), number(read(map.GetMapID, map))
+    if not (scroll and canvas and id) then return end
+    local api, strata, level = self:OpenMap(), map:GetFrameStrata(), nil
+    view.other = api ~= nil -- OpenMap shows the rest itself, on every map
+    if api and stitched(api) then
+        if self.dungeon then return end
+        local host = OpenMap
+        local module = type(host) == "table" and read(host.GetModule, host, "worldmap")
+        if type(module) == "table" and module.OwnCanvas then
+            local own, _, ownLevel, ownStrata = read(module.OwnCanvas) -- in a fight
+            if own then canvas, level, strata = own, (number(ownLevel) or 0) + 20, ownStrata or strata end
+        elseif InCombatLockdown() then
+            return
+        end
+        level = level or (number(read(api.ArtTopLevel)) or 2000) + 40
+    else
+        api = nil
+        level = (number(read(scroll.GetFrameLevel, scroll)) or 0) + 2600
+    end
+    local left, top, width, height = box(scroll)
+    local x, y, wide, high = box(canvas)
+    if not left or not x then return end
+    view.map, view.scroll, view.canvas, view.api, view.id, view.strata, view.level = map, scroll, canvas, api, id, strata, math.min(level, 9000)
+    view.left, view.top, view.width, view.height = left, top, width, height
+    view.x, view.y, view.wide, view.high = x - left, top - y, wide, high
+    view.alpha = number(read(map.GetAlpha, map)) or 1
+    return view
+end
+
+---------------------------------------------------------------------------
+-- Places
+---------------------------------------------------------------------------
+
+-- A place in yards on the open map, 0 to 1. It may lie outside.
+function world:Project(spot)
+    if view.api then
+        local x, y = read(view.api.CanvasFromWorldPos, spot.world, spot.north, spot.west)
+        return number(x), number(y)
+    end
+    if view.id ~= ns.Places.world then return data:Point(view.id, spot) end
+    local continent = ns.Places.continents[spot.world]
+    if not continent then return end
+    local x, y = data:Point(continent, spot)
+    local left, right, top, bottom = read(C_Map and C_Map.GetMapRectOnMap, continent, view.id)
+    if not (x and number(left) and number(right) and number(top) and number(bottom)) or right <= left then return end
+    return left + x * (right - left), top + y * (bottom - top)
+end
+
+-- On the layer: from its left upper corner to the right and down
+function world:At(spot)
+    local x, y = self:Project(spot)
+    if x and y then return view.x + x * view.wide, view.y + y * view.high end
+end
+
+function world:Name(map)
+    if not names then
+        names = {}
+        for name, id in pairs(ns.Places.maps) do names[id] = name end
+    end
+    return names[map]
+end
+
+function world:Town(zone, faction, town)
+    local place = ns.Quests.zones[zone]
+    return town or place[faction] or place.both
+end
+
+local function spotOf(zone, town)
+    return town and town[2] and data:World(ns.Places.maps[zone], town[2] / 100, town[3] / 100) or nil
+end
+world.SpotOf = spotOf
+
+-- The route of the player: { { zone, from, to, town, spot, state = "done", "now", "next" or "later" }, ... }
+function world:Stops()
+    local faction, race = ns:QuestSide()
+    local level = self:Level()
+    self.stops, self.now, self.faction, self.race = {}, nil, faction, race
+    if not faction or level < 1 then return self.stops end
+    for i, stop in ipairs(ns:QuestRoute(faction, race)) do
+        local town = self:Town(stop[1], faction, stop.town)
+        self.stops[i] = { zone = stop[1], from = stop[2], to = stop[3], town = town, spot = spotOf(stop[1], town),
+            state = level > stop[3] and "done" or level < stop[2] and "later" or "now" }
+        if self.stops[i].state == "now" then self.now = i end
+    end
+    local after = self.now and self.stops[self.now + 1]
+    if after then after.state = "next" end
+    return self.stops
+end
+
+function world:Way(from, to)
+    local ways = ns.Places.ways[self.faction] or {}
+    return ways[from.zone] and ways[from.zone][to.zone]
+end
+
+-- Red, orange, yellow, green, gray, as the game colors enemies
+function world:Tone(first, final)
+    local level = self:Level()
+    if first > level + 4 then return 1, 0.3, 0.25 end
+    if first > level + 1 then return 1, 0.6, 0.25 end
+    if final >= level - 1 then return 1, 0.86, 0.3 end
+    if final >= level - 7 then return 0.4, 0.88, 0.42 end
+    return 0.62, 0.62, 0.62
+end
+
+function world:Color()
+    local color = theme.colors.glow or theme.colors.accent
+    return color[1], color[2], color[3]
+end
+
+---------------------------------------------------------------------------
+-- Leading there: the guide on the minimap does it (Skins/QuestGuide.lua)
+---------------------------------------------------------------------------
+
+function world:Leads(title) return data.goal ~= nil and data.goal.title == title end
+
+function world:Lead(title, spot)
+    if not spot or self:Leads(title) then return data:Lead(nil) end
+    data:Lead({ id = "place", kind = "place", title = title, spot = spot, objectives = {} })
+    if ns.QuestGuide and not ns.QuestGuide:IsOn() then ns.QuestGuide:Toggle() end
+    local here = data.position
+    if here and here.world ~= spot.world then ns:Report(L.mapFar:format(title)) end
+end
+
+---------------------------------------------------------------------------
+-- Flight points. The game calls all of them found; what is really learned is told only at a flight master.
+---------------------------------------------------------------------------
+
+local LEARNED = { CURRENT = true, REACHABLE = true, UNREACHABLE = true }
+
+function world:TaxiOpened()
+    local count = number(read(NumTaxiNodes))
+    if not count then return end
+    local flights = type(ns.character.flights) == "table" and ns.character.flights or {}
+    ns.character.flights = flights
+    local found = {}
+    for i = 1, count do
+        local name, kind = read(TaxiNodeName, i), read(TaxiNodeGetType, i)
+        if ns:Readable(name) and type(name) == "string" and name ~= "" and ns:Readable(kind) then
+            if LEARNED[kind] then found[name] = true elseif kind == "DISTANT" and found[name] == nil then found[name] = false end
+        end
+    end
+    for name, learned in pairs(found) do flights[name] = learned end
+end
+
+local function short(name) return (name:gsub(",.*", ""):gsub("^The ", "")) end
+
+-- true, false, or nil: nobody knows, or there is none
+function world:Learned(town)
+    town = short(town)
+    for name, learned in pairs(type(ns.character.flights) == "table" and ns.character.flights or {}) do
+        if type(name) == "string" then
+            local other = short(name)
+            if other ~= "" and (town:find(other, 1, true) == 1 or other:find(town, 1, true) == 1) then return learned end
+        end
+    end
+end
+
+local flights
+function world:Flights()
+    if flights then return flights end
+    local list = {}
+    local side = Enum and Enum.FlightPathFaction or {}
+    local other = self.faction == "Alliance" and (side.Horde or 1) or side.Alliance or 2
+    for _, continent in pairs(ns.Places.continents) do
+        local nodes = read(C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap, continent)
+        for _, node in ipairs(ns:Readable(nodes) and type(nodes) == "table" and nodes or {}) do
+            local at = node.position
+            local x, y = at and number(at.x), at and number(at.y)
+            local spot = x and y and data:World(continent, x, y)
+            if spot and ns:Readable(node.name) and type(node.name) == "string" and ns:Readable(node.faction) and node.faction ~= other then
+                list[#list + 1] = { name = node.name, spot = spot }
+            end
+        end
+    end
+    if #list > 0 then flights = list end
+    return list
+end
+
+local gates
+function world:Gates()
+    if gates then return gates end
+    local list = {}
+    for _, dungeon in ipairs(ns.Quests.dungeons) do
+        local at = ns.Places.entrances[dungeon[1]]
+        local spot = at and (at.map and data:World(at.map, at[1], at[2]) or not at.map and { world = at[1], north = at[2], west = at[3] })
+        if spot then list[#list + 1] = { name = dungeon[1], dungeon = dungeon, spot = spot } end
+    end
+    gates = list
+    return list
+end
+
+-- The map of the game may have these itself.
+local function native(template)
+    local count = number(read(view.map.GetNumActivePinsByTemplate, view.map, template))
+    return count ~= nil and count > 0
+end
+
+---------------------------------------------------------------------------
+-- Drawing
+---------------------------------------------------------------------------
+
+local pools, used = { mark = {}, pin = {}, plate = {} }, {}
+
+local function take(kind, create)
+    used[kind] = used[kind] + 1
+    local part = pools[kind][used[kind]]
+    if not part then
+        part = create()
+        pools[kind][used[kind]] = part
+    end
+    part:Show()
+    return part
+end
+
+local function newPin()
+    local pin = CreateFrame("Button", nil, layer)
+    pin.icon = pin:CreateTexture(nil, "ARTWORK")
+    pin.icon:SetAllPoints()
+    pin.text = pin:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    pin.text:SetPoint("CENTER", 0, 0)
+    pin.check = pin:CreateTexture(nil, "OVERLAY")
+    pin.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    pin.check:SetPoint("CENTER", 0, 0)
+    -- The other buttons still belong to the map.
+    if pin.SetPassThroughButtons and not InCombatLockdown() then pcall(pin.SetPassThroughButtons, pin, "RightButton") end
+    pin:SetScript("OnEnter", function() world:Tip(pin) end)
+    pin:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    pin:SetScript("OnClick", function() world:Click(pin) end)
+    return pin
+end
+
+local function newPlate()
+    local plate = CreateFrame("Frame", nil, layer)
+    plate:EnableMouse(false)
+    plate.ground = plate:CreateTexture(nil, "BACKGROUND")
+    plate.ground:SetAllPoints()
+    plate.ground:SetTexture(PLATE)
+    plate.ground:SetTextureSliceMargins(16, 16, 16, 16)
+    plate.ground:SetVertexColor(0.04, 0.04, 0.05, 0.84)
+    plate.name = plate:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    plate.name:SetPoint("TOP", 0, -4)
+    plate.level = plate:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    plate.level:SetPoint("TOP", plate.name, "BOTTOM", 0, -1)
+    return plate
+end
+
+local function put(region, x, y, width, height)
+    region:ClearAllPoints()
+    region:SetPoint("CENTER", layer, "TOPLEFT", x, -y)
+    region:SetSize(width, height or width)
+end
+
+local function on(x, y, room) return x > -room and y > -room and x < view.width + room and y < view.height + room end
+
+-- A bow from one stop to the next one. now: arrows, otherwise dots
+local function way(x1, y1, x2, y2, now, r, g, b, alpha, from, to)
+    local s = db.scale
+    local cx, cy = (x1 + x2) / 2 - (y2 - y1) * BOW, (y1 + y2) / 2 + (x2 - x1) * BOW
+    local length, points = 0, {}
+    for i = 0, PIECES do
+        local t = i / PIECES
+        points[i] = { (1 - t) ^ 2 * x1 + 2 * (1 - t) * t * cx + t * t * x2, (1 - t) ^ 2 * y1 + 2 * (1 - t) * t * cy + t * t * y2 }
+        if i > 0 then length = length + math.sqrt((points[i][1] - points[i - 1][1]) ^ 2 + (points[i][2] - points[i - 1][2]) ^ 2) end
+    end
+    local step, at, passed = (now and STEP or STEP * 0.8) * s, from, 0
+    for i = 1, PIECES do
+        local a, c = points[i - 1], points[i]
+        local dx, dy = c[1] - a[1], c[2] - a[2]
+        local piece = math.sqrt(dx * dx + dy * dy)
+        if on(a[1], a[2], piece) or on(c[1], c[2], piece) then
+            while at <= passed + piece and at <= length - to do
+                local k = piece > 0 and math.max(0, at - passed) / piece or 0
+                local x, y = a[1] + dx * k, a[2] + dy * k
+                if on(x, y, 20) and used.mark < MOST then
+                    local mark = take("mark", function() return layer:CreateTexture(nil, "ARTWORK") end)
+                    mark:SetTexture(now and ARROW or POINT)
+                    mark:SetRotation(now and -math.atan2(dx, -dy) or 0)
+                    mark:SetVertexColor(r, g, b, alpha)
+                    mark.x, mark.y = x, y
+                    put(mark, x, y, (now and CHEVRON or DOT) * s)
+                end
+                at = at + step
+            end
+        elseif at < passed + piece then
+            at = at + math.ceil((passed + piece - at) / step) * step
+        end
+        passed = passed + piece
+    end
+end
+
+local taken = {}
+local function free(left, top, right, bottom, own)
+    for _, other in ipairs(taken) do
+        if other.own ~= own and left < other[3] and right > other[1] and top < other[4] and bottom > other[2] then return false end
+    end
+    return left > 2 and top > 2 and right < view.width - 2 and bottom < view.height - 2
+end
+
+local function plateOf(stop, x, y, size)
+    local plate = take("plate", newPlate)
+    plate:SetScale(1)
+    local gray = stop.state == "done"
+    local r, g, b = world:Color()
+    plate.name:SetText(stop.zone)
+    plate.level:SetText(L.mapLevel:format(stop.from .. "-" .. stop.to))
+    if gray then r, g, b = 0.75, 0.75, 0.75 end
+    plate.name:SetTextColor(r, g, b)
+    local width = math.max(number(plate.name:GetStringWidth()) or 60, number(plate.level:GetStringWidth()) or 40) + 16
+    local height = 34
+    -- Below, above, at the right or at the left: where it covers the fewest marks of the ways
+    local best, least
+    local up, side = size / 2 + 4 + height / 2, size / 2 + 5 + width / 2
+    for _, off in ipairs({ { 0, up }, { 0, -up }, { side, 0 }, { -side, 0 } }) do
+        local px, py = x + off[1], y + off[2]
+        local place = { px - width / 2, py - height / 2, px + width / 2, py + height / 2, own = stop, x = px, y = py }
+        if free(place[1], place[2], place[3], place[4], stop) then
+            local covered = 0
+            for i = 1, used.mark do
+                local mark = pools.mark[i]
+                if mark.x > place[1] - 8 and mark.x < place[3] + 8 and mark.y > place[2] - 8 and mark.y < place[4] + 8 then covered = covered + 1 end
+            end
+            if not least or covered < least then best, least = place, covered end
+        end
+    end
+    if best then
+        taken[#taken + 1] = best
+        return put(plate, best.x, best.y, width, height)
+    end
+    plate:Hide()
+    used.plate = used.plate - 1 -- no room: the tooltip says it
+end
+
+local function pin(kind, x, y, size, picture, info)
+    local part = take("pin", newPin)
+    part.kind, part.info = kind, info
+    put(part, x, y, size)
+    part.icon:SetTexture(picture)
+    part.icon:SetDesaturated(false)
+    part.icon:SetVertexColor(1, 1, 1)
+    part.icon:SetAlpha(1)
+    part.text:SetText("")
+    part.check:Hide()
+    return part
+end
+
+-- On the map of a single zone only the ways that begin or end there
+local function wanted(a, b)
+    if view.api or view.id == ns.Places.world then return true end
+    for _, continent in pairs(ns.Places.continents) do if view.id == continent then return true end end
+    return ns.Places.maps[a.zone] == view.id or ns.Places.maps[b.zone] == view.id
+end
+
+function world:Route()
+    local s, r, g, b = db.scale, self:Color()
+    local first, final = 1, #self.stops
+    if not db.whole then
+        first, final = (self.now or 0) - BEFORE, (self.now or -9) + 1 + AFTER
+    end
+    local shown = {}
+    for i, stop in ipairs(self.stops) do
+        if i >= first and i <= final and stop.spot then
+            local x, y = self:At(stop.spot)
+            if x then shown[i] = { stop = stop, x = x, y = y, size = SIZES[stop.state] * s } end
+        end
+    end
+    for i in ipairs(self.stops) do
+        local a, c = shown[i], shown[i + 1]
+        if a and c and wanted(a.stop, c.stop) then
+            local state = c.stop.state
+            local from, to = a.size / 2 + 8 * s, c.size / 2 + 6 * s
+            if state == "next" then
+                way(a.x, a.y, c.x, c.y, true, r, g, b, 1, from, to)
+            elseif state == "later" then
+                if db.whole then way(a.x, a.y, c.x, c.y, false, r, g, b, 0.75, from, to) end
+            else
+                way(a.x, a.y, c.x, c.y, false, 0.66, 0.66, 0.66, 0.8, from, to)
+            end
+        end
+    end
+    -- The most important ones first: they get the room for their names, and stand on top.
+    local order = {}
+    for _, one in pairs(shown) do if on(one.x, one.y, one.size) then order[#order + 1] = one end end
+    local weight = { now = 1, next = 2, later = 3, done = 4 }
+    table.sort(order, function(a, c)
+        local one, two = weight[a.stop.state], weight[c.stop.state]
+        if one ~= two then return one < two end
+        return a.stop.from < c.stop.from
+    end)
+    for _, one in ipairs(order) do
+        local half = one.size / 2
+        taken[#taken + 1] = { one.x - half, one.y - half, one.x + half, one.y + half, own = one.stop }
+    end
+    for i, one in ipairs(order) do
+        local stop = one.stop
+        local part = pin("stop", one.x, one.y, one.size, STOP, stop)
+        part:SetFrameLevel(view.level + 12 - math.min(10, i))
+        if stop.state == "done" then
+            part.icon:SetVertexColor(0.62, 0.62, 0.62)
+            part.check:SetSize(one.size * 0.8, one.size * 0.8)
+            part.check:SetDesaturated(true)
+            part.check:Show()
+        else
+            part.icon:SetVertexColor(r, g, b)
+            part.text:SetText(stop.from)
+        end
+        plateOf(stop, one.x, one.y, one.size)
+    end
+end
+
+function world:Extras()
+    if view.other or view.id == ns.Places.world then return end
+    local s = db.scale
+    if db.flights and not native("FlightPointPinTemplate") then
+        for _, flight in ipairs(self:Flights()) do
+            local x, y = self:At(flight.spot)
+            if x and on(x, y, 0) then
+                local part = pin("flight", x, y, SIZES.flight * s, FLIGHT, flight)
+                part:SetFrameLevel(view.level)
+                if self:Learned(flight.name) == false then
+                    part.icon:SetDesaturated(true)
+                    part.icon:SetVertexColor(0.7, 0.7, 0.7)
+                end
+            end
+        end
+    end
+    if db.dungeons and not native("DungeonEntrancePinTemplate") then
+        for _, gate in ipairs(self:Gates()) do
+            local x, y = self:At(gate.spot)
+            if x and on(x, y, 0) then
+                local part = pin("gate", x, y, SIZES.gate * s, GATE, gate)
+                part:SetFrameLevel(view.level + 1)
+                part.icon:SetVertexColor(self:Tone(gate.dungeon[2], gate.dungeon[3]))
+            end
+        end
+    end
+end
+
+-- The zone below the mouse with its levels
+function world:Hover()
+    local text = ""
+    if db.levels and not view.other then
+        local zone = self:Name(view.id)
+        local x, y = read(GetCursorPosition)
+        local scale = number(read(UIParent.GetEffectiveScale, UIParent))
+        if not zone and number(x) and number(y) and scale then
+            x, y = (x / scale - view.left - view.x) / view.wide, (view.top - y / scale - view.y) / view.high
+            if x > 0 and x < 1 and y > 0 and y < 1 then
+                local info = read(C_Map and C_Map.GetMapInfoAtPosition, view.id, x, y)
+                zone = ns:Readable(info) and type(info) == "table" and number(info.mapID) and self:Name(info.mapID)
+            end
+        end
+        if zone then
+            local place = ns.Quests.zones[zone]
+            text = zone .. "  " .. L.mapLevel:format(place[1] .. "-" .. place[2])
+            layer.zone.name:SetTextColor(self:Tone(place[1], place[2]))
+        end
+    end
+    if text == layer.zone.shown then return end
+    layer.zone.shown = text
+    layer.zone.name:SetText(text)
+    layer.zone:SetShown(text ~= "")
+    layer.zone:SetSize((number(layer.zone.name:GetStringWidth()) or 100) + 24, 24)
+end
+
+local function create()
+    layer = CreateFrame("Frame", nil, UIParent)
+    world.layer = layer
+    layer:EnableMouse(false)
+    layer:SetClipsChildren(true)
+    layer:Hide()
+    local zone = CreateFrame("Frame", nil, layer)
+    layer.zone = zone
+    zone:SetPoint("BOTTOM", 0, 8)
+    zone:EnableMouse(false)
+    zone.ground = zone:CreateTexture(nil, "BACKGROUND")
+    zone.ground:SetAllPoints()
+    zone.ground:SetTexture(PLATE)
+    zone.ground:SetTextureSliceMargins(12, 12, 12, 12)
+    zone.ground:SetVertexColor(0.04, 0.04, 0.05, 0.84)
+    zone.name = zone:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    zone.name:SetPoint("CENTER", 0, 0)
+    zone:Hide()
+end
+
+function world:Draw()
+    if not self.stops then self:Stops() end
+    layer:ClearAllPoints()
+    layer:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", view.left, view.top)
+    layer:SetSize(view.width, view.height)
+    layer:SetFrameStrata(view.strata)
+    layer:SetFrameLevel(view.level)
+    for kind in pairs(pools) do used[kind] = 0 end
+    taken = {}
+    if db.route then self:Route() end
+    self:Extras()
+    for kind, pool in pairs(pools) do for i = used[kind] + 1, #pool do pool[i]:Hide() end end
+end
+
+local WATCHED = { "id", "api", "strata", "level", "left", "top", "width", "height", "x", "y", "wide", "high" }
+
+function world:Look()
+    local shown = enabled and theme and self:View()
+    if self.card then self.card:Follow(shown and view or nil) end
+    if self.Window then self:Window() end
+    if not shown then
+        if layer then layer:Hide() end
+        last.id = nil
+        return
+    end
+    if not layer then create() end
+    local changed = not layer:IsShown()
+    for _, key in ipairs(WATCHED) do
+        if last[key] ~= view[key] then changed, last[key] = true, view[key] end
+    end
+    if changed then self:Draw() end
+    layer:SetAlpha(view.alpha)
+    layer:Show()
+    self:Hover()
+end
+
+function world:Tip(part)
+    if not GameTooltip then return end
+    local info, kind = part.info, part.kind
+    GameTooltip:SetOwner(part, "ANCHOR_RIGHT")
+    if kind == "stop" then
+        local place = ns.Quests.zones[info.zone]
+        GameTooltip:SetText(info.zone, self:Color())
+        GameTooltip:AddLine(L.mapLevel:format(info.from .. "-" .. info.to) .. (info.state == "done" and ", " .. L.mapDone:lower() or ""), 1, 1, 1)
+        GameTooltip:AddLine(place.how, 0.8, 0.8, 0.8, true)
+        if place.careful then GameTooltip:AddLine(L.mapCareful:format(place.careful), 1, 0.6, 0.35, true) end
+        if info.state == "next" then
+            local how = self:Way(self.stops[self.now], info)
+            if how then GameTooltip:AddLine(how, 0.45, 0.9, 0.5, true) end
+        end
+        GameTooltip:AddLine(self:Leads(info.town[1]) and L.mapClickStop or L.mapClickLead .. ", " .. info.town[1], unpack(GOLD))
+    elseif kind == "flight" then
+        local learned = self:Learned(info.name)
+        GameTooltip:SetText(info.name, unpack(GOLD))
+        GameTooltip:AddLine(learned == nil and L.mapFlight or learned and L.mapLearned or L.mapNotLearned, 1, 1, 1)
+        GameTooltip:AddLine(self:Leads(info.name) and L.mapClickStop or L.mapClickLead, unpack(GOLD))
+    else
+        local dungeon = info.dungeon
+        GameTooltip:SetText(info.name, self:Tone(dungeon[2], dungeon[3]))
+        GameTooltip:AddLine(L.mapLevel:format(dungeon[2] .. "-" .. dungeon[3]), 1, 1, 1)
+        local note = type(dungeon.note) == "table" and dungeon.note[self.faction] or type(dungeon.note) == "string" and dungeon.note
+        if note then GameTooltip:AddLine(note, 0.8, 0.8, 0.8, true) end
+        local lines = self:Upgrades(info.name)
+        if lines and #lines > 0 then
+            GameTooltip:AddLine(L.mapUpgrades, self:Color())
+            for _, line in ipairs(lines) do GameTooltip:AddLine(line, 1, 1, 1) end
+        end
+        GameTooltip:AddLine(self:Leads(info.name) and L.mapClickStop or L.mapClickLead, unpack(GOLD))
+    end
+    GameTooltip:Show()
+end
+
+function world:Click(part)
+    local info = part.info
+    self:Lead(part.kind == "stop" and info.town[1] or info.name, info.spot)
+    self:Tip(part)
+end
+
+---------------------------------------------------------------------------
+-- What a dungeon has for the player
+---------------------------------------------------------------------------
+
+local UPGRADES = 6
+
+function world:Upgrades(name, id)
+    local level = self:Level()
+    if not (db.loot and class and spec and spec ~= "DEFAULT" and level > 0) then return end
+    local dungeon = ns.DungeonLoot:Known(id, name)
+    if not dungeon then return end
+    local lines = {}
+    for i, item in ipairs(ns.DungeonLoot:Upgrades(dungeon, class, spec, level)) do
+        if i > UPGRADES then break end
+        local color = item.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[item.quality]
+        local text = color and color.hex and color.hex .. item.name .. "|r" or item.name
+        if item.level and item.level > level then text = L.mapAt:format(text, item.level) end
+        lines[#lines + 1] = item.boss and L.mapFrom:format(text, item.boss) or text
+    end
+    return lines
+end
+
+---------------------------------------------------------------------------
+-- Component
+---------------------------------------------------------------------------
+
+function world:IsOn(key) return enabled and (key == nil or db[key]) and true or false end
+
+-- For the switches in the menu of OpenMap and on the card: the part itself comes back with the first one
+function world:Switch(key, value)
+    if value and not enabled then ns.Components:Set(self.id, "enabled", true) end
+    ns.Components:Set(self.id, key, value)
+end
+
+function world:Refresh()
+    self.stops, last.id = nil, nil
+    self:Stops()
+    if self.card then self.card:Refresh(theme, enabled) end
+end
+
+local function onEvent(_, event)
+    if event == "TAXIMAP_OPENED" then world:TaxiOpened() end
+    if world.Connect then world:Connect() end -- OpenMap may load later
+    if event ~= "TAXIMAP_OPENED" or enabled then
+        flights = nil
+        if theme then world:Refresh() end
+    end
+end
+
+function world:OnInitialize(saved)
+    db = saved
+    self.db = saved
+    driver = CreateFrame("Frame")
+    self.driver = driver
+    driver:SetScript("OnEvent", function(...) ns:Try("worldMap.event", onEvent, ...) end)
+    for _, event in ipairs({ "TAXIMAP_OPENED", "PLAYER_LEVEL_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA" }) do
+        pcall(driver.RegisterEvent, driver, event)
+    end
+    if self.Connect then self:Connect() end
+end
+
+local wait = 0
+local function onUpdate(_, elapsed)
+    wait = wait + elapsed
+    if not last.id and wait < CLOSED then return end
+    wait = 0
+    ns:Try("worldMap", world.Look, world)
+end
+
+function world:SetEnabled(value)
+    enabled = value and true or false
+    driver:SetScript("OnUpdate", enabled and onUpdate or nil)
+    if theme then self:Refresh() end
+    self:Look()
+    if self.Game then self:Game() end
+end
+
+function world:SetScale()
+    last.id = nil
+end
+
+function world:ApplyTheme(now, newClass, newSpec)
+    theme, class, spec = now, newClass, newSpec
+    self:Refresh()
+    if self.Game then self:Game() end
+end
+
+ns.Components:Register(world)

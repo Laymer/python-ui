@@ -10,6 +10,7 @@
 --                                 "achievement", "recipe"), spot { north, west, world, name, radius }, distance in
 --                                 yards. radius: an area with many targets around its middle. inside: the player is there
 --   data.position                 { north, west, world } or nil, as in dungeons, where the game keeps it for itself
+--   data:Lead(goal)               leads to a place that is no quest, { title, spot }, until the player is there. nil: no more
 --   data:Focus(id)                leads there first, the same id again or nil: to the nearest one
 local _, ns = ...
 local L = ns.L
@@ -25,6 +26,7 @@ local CHOICE = 1.5         -- seconds in which the game chooses a quest by itsel
 local AREA, MOST = 70, 240   -- radius of an area in yards; so many places of a quest are looked at
 local ARRIVE, LEAVE = 10, 25 -- yards beyond the area where the player counts as being in it, or no longer
 local BETTER = 60            -- another area has to be so much nearer to be the new goal
+local THERE = 40             -- yards: the player has reached a place
 local TRIES = 3              -- so often Questie may fail before its places are left alone
 
 local watchers = {}
@@ -208,6 +210,14 @@ function data:World(map, x, y)
     end
     if not corner then return end
     return { north = corner.north + corner.down * y, west = corner.west + corner.right * x, world = corner.world }
+end
+
+-- The other way round: where a spot is on a map, 0 to 1. It may lie outside. nil: in another world
+function data:Point(map, spot)
+    self:World(map, 0, 0)
+    local corner = corners[map]
+    if not corner or corner.world ~= spot.world or corner.right == 0 or corner.down == 0 then return end
+    return (spot.west - corner.west) / corner.right, (spot.north - corner.north) / corner.down
 end
 
 local function readPosition()
@@ -409,6 +419,14 @@ local function rank()
         if quest.distance and not quest.failed then near[#near + 1] = quest end
     end
     table.sort(near, nearer)
+    if data.goal then
+        measure(data.goal)
+        if data.goal.distance and data.goal.distance < THERE then
+            data.goal, changed = nil, true
+        elseif data.goal.distance then
+            table.insert(near, 1, data.goal)
+        end
+    end
     for i = #near, NEAR + 1, -1 do near[i] = nil end
     for _, quest in ipairs(data.list) do
         local now
@@ -488,7 +506,15 @@ function data:Look()
     tell(changed)
 end
 
+function data:Lead(goal)
+    self.goal = goal
+    self.position = readPosition()
+    rank()
+    tell(true)
+end
+
 function data:Focus(id)
+    self.goal = nil
     if id == self.focus then id = nil end
     self.focus = id
     if self:Questie() then

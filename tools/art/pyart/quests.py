@@ -44,6 +44,22 @@ def shared():
         f = lambda r, w: (c + (r * np.sin(a) + w * np.cos(a)) * k, c + (-r * np.cos(a) + w * np.sin(a)) * k)
         parts.append([f(8.5, 0), f(15.5, 3.6), f(15.5, -3.6)])
     out['QuestMark'] = picture(128, 128, [(p, .04, 1.1 * k) for p in parts] + [(p, 1, 0) for p in parts])
+    # The world map: a stop of the route, a dot of the way that is done, the gate of a dungeon, the ground of a name
+    k = 128 / 32
+    out['MapStop'] = picture(128, 128, [(circle(c, c, 13 * k), .04, 1.4 * k), (circle(c, c, 13 * k), 1, 0), (circle(c, c, 10.2 * k), .06, 0)])
+    k = 64 / 12
+    out['MapDot'] = picture(64, 64, [(circle(32, 32, 4.8 * k), .04, 0), (circle(32, 32, 3.4 * k), 1, 0)])
+    k = 128 / 32
+
+    def gate(r, low):
+        t = np.linspace(np.pi, 2 * np.pi, 40)
+        return list(zip(c + r * k * np.cos(t), c - 1.5 * k + r * k * np.sin(t))) + [(c + r * k, c + low * k), (c - r * k, c + low * k)]
+    bars = [([(c + (x - .55) * k, c - 7 * k), (c + (x + .55) * k, c - 7 * k), (c + (x + .55) * k, c + 10 * k), (c + (x - .55) * k, c + 10 * k)], .62, 0) for x in (-2.6, 0, 2.6)]
+    out['MapGate'] = picture(128, 128, [(gate(10, 11), .04, 1.3 * k), (gate(10, 11), 1, 0), (gate(6.4, 11), .05, 0)] + bars)
+    m = Image.new('L', (256, 256))
+    ImageDraw.Draw(m).rounded_rectangle([4, 4, 251, 251], 56, fill=255)
+    a = np.asarray(m.resize((64, 64), Image.BOX), np.float32) / 255
+    out['MapPlate'] = np.dstack([np.ones((64, 64, 3)), a])
     # A bar with round ends, lit from above
     y, x = np.mgrid[0:32, 0:128] + .5
     r = np.hypot(np.maximum(np.maximum(16 - x, x - 112), 0), y - 16)

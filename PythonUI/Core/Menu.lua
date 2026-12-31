@@ -10,7 +10,7 @@ Menu.GROUPS = {
     { key = "bars", "actionBars", "castBar", "resources", "wheel", "living" },
     { key = "units", "portrait", "pet", "targetFrame", "targetOfTarget", "focusFrame", "targetCast", "party", "raid", "readyCheck" },
     { key = "screen", "minimap", "frames", "chatBar", "tooltip", "hud", "meters" },
-    { key = "quests", "questTracker", "questGuide" },
+    { key = "quests", "questTracker", "questGuide", "worldMap" },
     { key = "windows", "windows", "menus", "loot" },
     { key = "stats", "specWindow", "professions" },
     { key = "alerts", "combat", "buffReminder", "supplies", "town", "moments" },
@@ -51,6 +51,10 @@ local PAGES = {
     minimap = {
         { "art", "ornament", "crown", "smoke", "motion" },
         { "addons", "fadeAddonButtons", "force" },
+    },
+    worldMap = {
+        { "route", "route", "whole", "card", "cardSize", "loot" },
+        { "blizzard", "levels", "flights", "dungeons", "coords", "fade", "move", "mapSize" },
     },
     specWindow = { { "small", "miniGold", "miniXp", "miniHonor" } },
 }
@@ -96,6 +100,12 @@ Menu.SHORT = {
     minimap = { force = "Use with minimap addons" },
     questTracker = { battle = "Hide in battlegrounds", items = "Quest item buttons", smoke = "Smoke" },
     questGuide = { ways = "Show the guide", trail = "Trail to the nearest quest", numbers = "Numbers 1, 2 and 3", distance = "Distance on the map", mark = "Corners around the place", plain = "Hide the white quest area" },
+    worldMap = {
+        route = "Level route on the map", whole = "Show the whole route", card = "\"Your way\" beside the map", cardSize = "Size of \"Your way\"",
+        loot = "Upgrades in dungeons", levels = "Levels of the zones", flights = "Flight points", dungeons = "Dungeon entrances",
+        coords = "Coordinates", fade = "Fade while I walk", move = "Drag the map by its title", mapSize = "Size of the map window",
+        smoke = "Smoke around \"Your way\"",
+    },
     frames = { bags = "Bags", micro = "Micro menu", chat = "Chat windows", experience = "Experience and reputation", depth = "Shadow under bag buttons" },
     chatBar = { ornaments = "Large ornaments" },
     tooltip = { ornaments = "Large ornaments", sigil = "Faint emblem inside", smoke = "Smoke" },

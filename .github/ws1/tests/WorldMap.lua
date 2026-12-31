@@ -1,0 +1,294 @@
+-- The world map: the route with its marks, the card beside it, OpenMap through its interface, the extras on the map of the
+-- game, its settings and its window; closed, in battlegrounds, with a controller and with secret values nothing happens.
+local c, ns = ...
+local globals = {} -- the other suites run in the same game: nothing of this one may stay
+for name, value in pairs(_G) do globals[name] = value end
+local L, W, data = ns.L, ns.WorldMap, ns.QuestData
+local said = {}
+print = function(_, text) said[#said + 1] = text end
+GetTime = function() return 100 end
+
+local made, base = {}, getmetatable(CreateFrame()).__index
+local function child(parent)
+    local f = CreateFrame()
+    f.parent, made[#made + 1] = parent, f
+    f.CreateTexture, f.CreateFontString = child, child
+    f.IsShown = function(self) return self.shown ~= false end
+    f.SetTexture = function(self, t) self.path = t end
+    f.SetTextColor = function(self, r, g, b) self.color = { r, g, b } end
+    f.SetVertexColor = f.SetTextColor
+    f.SetRotation = function(self, r) self.turned = r end
+    f.SetAlpha = function(self, a) self.alpha = a end
+    f.SetDesaturated = function(self, on) self.gray = on end
+    f.SetFrameLevel, f.SetFrameStrata = function(self, l) self.level = l end, function(self, s) self.strata = s end
+    f.SetPoint = function(self, p, a, b, x, y) self.point = { p, a, b, x, y } return base.SetPoint(self, p, a, b, x, y) end
+    f.SetClipsChildren, f.SetGradient, f.SetSmoothing = function() end, function() end, function() end
+    return f
+end
+local source = CreateFrame
+CreateFrame = function(...) if select("#", ...) == 0 then return source() end local f = child((select(3, ...))) f.kind = ... return f end
+CreateColor = function(...) return { ... } end
+CreateVector2D = function(x, y) return { x = x, y = y } end
+UIParent.GetWidth = function(self) return self.w end
+UIParent:SetSize(1600, 900)
+local lines = {}
+GameTooltip = { SetOwner = function() lines = {} end, SetText = function(_, t) lines[1] = t end, AddLine = function(_, t) assert(type(t) == "string") lines[#lines + 1] = t end,
+    Show = function() end, Hide = function() end }
+local function tells(text) return table.concat(lines, "\n"):find(text, 1, true) ~= nil end
+local cursorX, cursorY = 0, 0
+GetCursorPosition = function() return cursorX, cursorY end
+
+---------------------------------------------------------------------------
+-- The world: left, right, top, bottom in yards
+---------------------------------------------------------------------------
+local rects = {
+    [1414] = { 1, 17066, -19733, 12799, -11733 }, [1415] = { 0, 18171, -22569, 11176, -15973 },
+    [1429] = { 0, 1535, -1935, -7939, -10254 }, [1436] = { 0, 3016, -483, -9400, -11733 }, [1433] = { 0, -1570, -3741, -8575, -10022 },
+    [1431] = { 0, 833, -1866, -9716, -11516 }, [1437] = { 0, -389, -4525, -2147, -4904 }, [1413] = { 1, 2622, -7510, 1612, -5143 },
+    [1453] = { 0, 1380, 36, -8278, -9175 },
+}
+local home = 1429
+local function info(map, x, y)
+    if map == 1415 then return x < .5 and { mapID = 1436 } or { mapID = 1433 } end
+end
+C_Map = {
+    GetBestMapForUnit = function() return home end,
+    GetWorldPosFromMapPos = function(map, at)
+        local r = rects[map]
+        if r then return r[1], { x = r[4] + (r[5] - r[4]) * at.y, y = r[2] + (r[3] - r[2]) * at.x } end
+    end,
+    GetMapRectOnMap = function(map, on) assert(on == 947) if map == 1414 then return 0, .5, 0, 1 elseif map == 1415 then return .5, 1, 0, 1 end end,
+    GetMapInfoAtPosition = info,
+}
+local here = { -9400, 0, 0, 0 }
+UnitPosition = function() return unpack(here) end
+C_QuestLog = { GetNumQuestLogEntries = function() return 0 end, GetInfo = function() end, GetMaxNumQuestsCanAccept = function() return 20 end }
+UnitFactionGroup = function() return "Alliance" end
+UnitRace = function() return "Human", "Human" end
+local place = "none"
+GetInstanceInfo = function() return "x", place end
+Enum.FlightPathFaction = { Neutral = 0, Horde = 1, Alliance = 2 }
+C_TaxiMap = { GetTaxiNodesForMap = function(map)
+    if map == 1415 then return { { name = "Sentinel Hill, Westfall", position = { x = .43, y = .79 }, faction = 2 }, { name = "Undercity, Tirisfal", position = { x = .4, y = .3 }, faction = 1 },
+        { name = "Lakeshire, Redridge", position = { x = .5, y = .75 }, faction = 2 } } end
+    return {}
+end }
+
+local map = child(UIParent)
+WorldMapFrame = map
+map.shown, map.id, map.large = false, 1415, false
+map.box = { 100, 800, 1000, 700 } -- left, top, width, height on the screen
+local function size(f, get)
+    f.GetLeft, f.GetTop = function() return get()[1] / f.scale end, function() return get()[2] / f.scale end
+    f.GetWidth, f.GetHeight = function() return get()[3] / f.scale end, function() return get()[4] / f.scale end
+end
+size(map, function() return map.box end)
+map.GetFrameStrata, map.GetMapID, map.IsMaximized = function() return "HIGH" end, function() return map.id end, function() return map.large end
+map.GetAlpha = function() return map.alpha or 1 end
+map.GetPoint = function() if map.point then local p = map.point if type(p[2]) == "table" then return unpack(p, 1, 5) end end return "CENTER", UIParent, "CENTER", 0, 0 end
+map.GetNumActivePinsByTemplate = function(_, template) return map.pins == template and 3 or 0 end
+local protected = map.SetPoint
+map.SetPoint = function(...) assert(not c.combat, "protected") return protected(...) end
+map.GetScale = function(self) return self.scale end
+map.SetScale = function(self, s) assert(not c.combat, "protected") self.scale = s end
+local scroll, canvas = child(map), child(map)
+map.ScrollContainer = scroll
+map.GetCanvas = function() return canvas end
+canvas.box = { 110, 750, 900, 600 }
+size(scroll, function() return { 110, 750, 900, 600 } end) size(canvas, function() return canvas.box end)
+local cvars = { worldMapShowPlayerCoords = "0", worldMapShowCursorCoords = "0", mapFade = "0" }
+C_CVar = { GetCVar = function(name) return cvars[name] end, SetCVar = function(name, value) assert(not c.combat and cvars[name]) cvars[name] = value end }
+
+c.level = 12
+PythonUIDB = nil
+c:event("ADDON_LOADED", "PythonUI")
+c:event("PLAYER_LOGIN")
+c:flush()
+local function look() for _ = 1, 3 do W.driver.scripts.OnUpdate(W.driver, 1) end c:flush() assert(#said == 0, said[1]) end
+local function visible(f) while f do if f.shown == false then return false end f = f.parent end return true end
+local function shown(path) local t = {} for _, f in ipairs(made) do if f.path and f.path:find(path, 1, true) and f.parent and visible(f) then t[#t + 1] = f end end return t end
+local function says(text) for _, f in ipairs(made) do if type(f.text) == "string" and f.text:find(text, 1, true) and visible(f) then return f end end end
+local function stops() local t = {} for _, f in ipairs(shown("MapStop.tga")) do t[f.parent.info.zone] = f.parent end return t end
+local db = W.db
+
+---------------------------------------------------------------------------
+-- Closed: nothing is made. Open: the route and the card
+---------------------------------------------------------------------------
+look() assert(not W.layer and not W.card.root)
+map.shown = true look()
+assert(W.layer.shown and W.layer.w == 900 and W.layer.point[4] == 110 and W.layer.point[5] == 750 and W.layer.strata == "HIGH")
+local all = stops()
+assert(all["Elwynn Forest"] and all["Westfall"] and all["Redridge Mountains"] and all["Duskwood"])
+assert(all["Westfall"].text.text == 10 and all["Westfall"].w > all["Redridge Mountains"].w and all["Elwynn Forest"].check.shown and all["Elwynn Forest"].text.text == "")
+-- Sentinel Hill lies where the continent has it.
+local spot = W.SpotOf("Westfall", ns.Quests.zones.Westfall.Alliance)
+local x = (spot.west - 18171) / (-22569 - 18171) * 900
+assert(math.abs(all["Westfall"].point[4] - x) < .01 and spot.world == 0)
+assert(#shown("QuestChevron.tga") > 0 or #shown("MapDot.tga") > 0)
+for _, mark in ipairs(shown("QuestChevron.tga")) do assert(type(mark.turned) == "number") end
+-- The card stands beside the map, at the right.
+local card = W.card
+assert(card.root.shown and card.root.point[4] == 1104 and card.root.point[5] == 800)
+assert(says("Your way, level 12") and says("Westfall") and says(ns.Quests.zones.Westfall.how) and says("Next, at level") and says("Lead me to Sentinel Hill") and says("Also fits your level"))
+assert(says("Redridge Mountains") and says(ns.Places.ways.Alliance.Westfall["Redridge Mountains"]) and not says("Horde"))
+assert(says("None yet. Hall of Thanes from level 13."))
+assert(not says(L.mapKnown) and not says(L.mapUnknown)) -- nobody knows yet
+assert(not says(L.mapHere)) home = 1436 look() assert(says(L.mapHere)) home = 1429 look() assert(not says(L.mapHere))
+-- Nothing new is made while nothing changes.
+local before = #made for _ = 1, 20 do look() end assert(#made == before)
+-- No room at the right: at the left. Nowhere: on the map.
+map.box = { 400, 800, 1000, 700 } look() assert(card.root.point[4] == 146)
+map.box = { 100, 800, 1450, 700 } look() assert(card.root.point[4] == 110 + 900 - 250 - 12)
+map.box = { 100, 800, 1000, 700 } look()
+card.fold.scripts.OnClick() c:flush() look() assert(db.folded and not says("Lead me to") and says("Your way, level 12")) card.fold.scripts.OnClick() c:flush() look() assert(says("Lead me to"))
+
+---------------------------------------------------------------------------
+-- Leading there
+---------------------------------------------------------------------------
+local button = says("Lead me to Sentinel Hill")
+button.run() look()
+assert(data.goal and data.goal.title == "Sentinel Hill" and W:Leads("Sentinel Hill") and says("Stop leading me"))
+data:Look() assert(data.near[1] == data.goal and data.goal.distance > 500)
+here[1], here[2] = spot.north, spot.west data:Look() assert(not data.goal and not data.near[1]) here[1], here[2] = -9400, 0 look() assert(says("Lead me to"))
+-- With the button of a stop, and its tooltip
+local westfall = stops()["Westfall"]
+westfall.scripts.OnEnter() assert(tells("Westfall") and tells("Level 10") and tells(L.mapClickLead))
+westfall.scripts.OnClick() assert(data.goal and tells(L.mapClickStop)) westfall.scripts.OnClick() assert(not data.goal)
+stops()["Redridge Mountains"].scripts.OnEnter() assert(tells(ns.Places.ways.Alliance.Westfall["Redridge Mountains"]))
+stops()["Elwynn Forest"].scripts.OnEnter() assert(tells("done"))
+data:Lead({ id = "place", title = "x", spot = { north = 0, west = 0, world = 0 }, objectives = {} }) data:Focus(5) assert(not data.goal) data:Focus(5)
+-- Another continent: a word about it
+W:Lead("Far", { north = 0, west = 0, world = 1 }) assert(#said == 1) said = {} data:Look() assert(data.goal and not data.near[1]) W:Lead("Far", data.goal.spot) assert(not data.goal)
+
+---------------------------------------------------------------------------
+-- The map of the game: flight points, dungeons, levels
+---------------------------------------------------------------------------
+local flights = shown("UI-Taxi-Icon-Green") assert(#flights == 2 and not flights[1].gray)
+NumTaxiNodes = function() return 3 end
+local nodes = { { "Sentinel Hill, Westfall", "CURRENT" }, { "Lakeshire, Redridge", "DISTANT" }, { "Sentinel Hill, Westfall", "DISTANT" } }
+TaxiNodeName, TaxiNodeGetType = function(i) return nodes[i][1] end, function(i) return nodes[i][2] end
+W.driver.scripts.OnEvent(W.driver, "TAXIMAP_OPENED") look()
+assert(ns.character.flights["Sentinel Hill, Westfall"] == true and ns.character.flights["Lakeshire, Redridge"] == false)
+flights = shown("UI-Taxi-Icon-Green") assert(#flights == 2 and not flights[1].gray and flights[2].gray and says(L.mapUnknown))
+flights[2].parent.scripts.OnEnter() assert(tells("Lakeshire") and tells(L.mapNotLearned))
+nodes[2][2] = "REACHABLE" W.driver.scripts.OnEvent(W.driver, "TAXIMAP_OPENED") look() assert(says(L.mapKnown))
+assert(W:Learned("Nowhere") == nil)
+local gates = shown("MapGate.tga") assert(#gates > 5)
+for _, gate in ipairs(gates) do gate.parent.scripts.OnEnter() assert(tells("Level ")) end
+map.pins = "DungeonEntrancePinTemplate" map.alpha = .5 W:Refresh() look() assert(#shown("MapGate.tga") == 0 and #shown("UI-Taxi-Icon-Green") == 2 and W.layer.alpha == .5 and card.root.alpha == .5)
+map.pins, map.alpha = nil, 1 W:Refresh() look()
+cursorX, cursorY = 300, 500 look() assert(says("Westfall  Level ")) cursorX = 900 look() assert(says("Redridge Mountains  Level ")) cursorX = 5 look() assert(not W.layer.zone.shown)
+-- The map of one zone: only what lies there. The world: the route, nothing else.
+map.id = 1436 look() all = stops() assert(all["Westfall"] and not all["Redridge Mountains"] and says("Westfall  Level ") and #shown("QuestChevron.tga") > 0 and #shown("UI-Taxi-Icon-Green") == 1)
+map.id = 947 look() all = stops() assert(all["Westfall"].point[4] > 450 and #shown("UI-Taxi-Icon-Green") == 0 and #shown("MapGate.tga") == 0)
+map.id = 9999 look() assert(not next(stops())) map.id = 1415 look()
+-- The whole route
+local count = 0 for _ in pairs(stops()) do count = count + 1 end
+says("Show my whole route").run() c:flush() look()
+local more = 0 for _ in pairs(stops()) do more = more + 1 end assert(more >= count and db.whole and says("Show only the next steps"))
+says("Show only the next steps").run() c:flush() look() assert(not db.whole)
+-- Zoomed in: the way is cut at the edge, and there are never too many marks.
+canvas.box = { -90000, 90000, 200000, 150000 } look() assert(#shown("QuestChevron.tga") + #shown("MapDot.tga") <= 120) canvas.box = { 110, 750, 900, 600 } look()
+
+---------------------------------------------------------------------------
+-- Every level of every race on both sides has its stop, the ways and entrances fit the route
+---------------------------------------------------------------------------
+for faction, starts in pairs(ns.Quests.start) do
+    UnitFactionGroup = function() return faction end
+    for race in pairs(starts) do
+        UnitRace = function() return race, race end
+        for level = 1, 60 do
+            c.level = level W:Refresh() look()
+            assert((W.now ~= nil) == (level < 60), race .. level)
+            if W.now and W.stops[W.now + 1] then assert(W:Way(W.stops[W.now], W.stops[W.now + 1]), race .. ": " .. W.stops[W.now].zone .. " to " .. W.stops[W.now + 1].zone) end
+        end
+        assert(says("You are level 60"))
+    end
+end
+for zone in pairs(ns.Quests.zones) do assert(ns.Places.maps[zone], zone) end
+for _, dungeon in ipairs(ns.Quests.dungeons) do assert(ns.Places.entrances[dungeon[1]], dungeon[1]) end
+for faction, froms in pairs(ns.Places.ways) do for from, tos in pairs(froms) do assert(ns.Places.maps[from]) for to, text in pairs(tos) do assert(ns.Places.maps[to] and #text < 130, faction) end end end
+UnitFactionGroup, UnitRace, c.level = function() return "Alliance" end, function() return "Human", "Human" end, 12 W:Refresh() look()
+-- The game does not tell the side or the level.
+UnitFactionGroup = function() return c.secret end W:Refresh() look() assert(says(L.questUnknown) and not next(stops())) UnitFactionGroup = function() return "Alliance" end
+c.level = c.secret W:Refresh() look() assert(says("Your way")) c.level = 12 W:Refresh() look()
+
+---------------------------------------------------------------------------
+-- Settings of the game: on, and back to what the player had
+---------------------------------------------------------------------------
+assert(cvars.worldMapShowPlayerCoords == "1" and cvars.mapFade == "1" and ns.character.mapSettings.mapFade == "0")
+ns.Components:Set("worldMap", "fade", false) c:flush() assert(cvars.mapFade == "0" and cvars.worldMapShowCursorCoords == "1" and ns.character.mapSettings.mapFade == nil)
+ns.Components:Set("worldMap", "fade", true) c:flush() assert(cvars.mapFade == "1")
+cvars.mapFade = "0" W:Game() c:flush() assert(cvars.mapFade == "0") -- the player's own change stays
+-- The window: untouched until somebody moves it
+assert(not map.point and map.scale == 1 and W.handle.shown and W.handle.w > 700)
+cursorX, cursorY = 500, 790 W.handle.scripts.OnDragStart() cursorX, cursorY = 600, 690 look() W.handle.scripts.OnDragStop() look()
+assert(map.point[1] == "TOPLEFT" and math.abs(map.point[4] - 200) < 1 and math.abs(map.point[5] + 200) < 1)
+map.point = nil look() assert(map.point) -- the game has put it back into its own place
+ns.Components:Set("worldMap", "mapSize", .8) c:flush() look() assert(map.scale == .8)
+map.large = true look() assert(map.scale == 1 and not W.handle.shown) map.large = false look() assert(map.scale == .8)
+map.point, c.combat = nil, true look() assert(not map.point and not W.handle.shown and W.layer.shown) c.combat = nil look() assert(map.point)
+db.mapPlace = { x = 0 / 0, y = 5 } map.point = nil look() assert(not map.point)
+W:ResetWindow() assert(#said == 1) said = {} c:flush() look() assert(map.scale == 1 and not db.mapPlace)
+ns.Components:Set("worldMap", "move", false) c:flush() look() assert(not W.handle.shown) ns.Components:Set("worldMap", "move", true) c:flush() look()
+C_AddOns = { IsAddOnLoaded = function(name) return name == "BlizzMove" end } look() assert(not W.handle.shown) C_AddOns = globals.C_AddOns look() assert(W.handle.shown)
+
+---------------------------------------------------------------------------
+-- Not in battlegrounds, not with a controller, not with secret measures
+---------------------------------------------------------------------------
+local function gone() look() assert(not W.layer.shown and not card.root.shown) end
+place = "pvp" gone() assert(not W.handle.shown) place = "none" look() assert(W.layer.shown and card.root.shown)
+InputUtil = { IsGamepadUIEnabled = function() return true end } gone() InputUtil = nil look() assert(W.layer.shown)
+local left = scroll.GetLeft scroll.GetLeft = function() return c.secret end gone() scroll.GetLeft = left look() assert(W.layer.shown)
+map.GetCanvas = nil gone() map.GetCanvas = function() return canvas end look()
+map.shown = false gone() map.shown = true look() assert(W.layer.shown)
+-- Each switch, and the one for everything
+ns.Components:Set("worldMap", "route", false) c:flush() look() assert(not next(stops()) and card.root.shown and #shown("MapGate.tga") > 0 and not says("Show my whole route"))
+ns.Components:Set("worldMap", "card", false) c:flush() look() assert(not card.root.shown)
+ns.Components:Set("worldMap", "dungeons", false) ns.Components:Set("worldMap", "flights", false) ns.Components:Set("worldMap", "levels", false) c:flush() look()
+assert(#shown("MapGate.tga") == 0 and #shown("UI-Taxi-Icon-Green") == 0)
+for _, key in ipairs({ "route", "card", "dungeons", "flights", "levels" }) do ns.Components:Set("worldMap", key, true) end c:flush() look() assert(next(stops()))
+db.mapSize = .7 look() assert(map.scale == .7)
+ns.Components:Set("worldMap", "enabled", false) c:flush() W:Look() assert(not W.layer.shown and not card.root.shown and map.scale == 1 and not W.handle.shown and cvars.worldMapShowPlayerCoords == "0")
+assert(W.driver.scripts.OnUpdate == nil)
+db.mapSize = 1 W:Switch("route", true) c:flush() look() assert(W:IsOn() and W.layer.shown)
+
+---------------------------------------------------------------------------
+-- OpenMap: its places, its menu, its dungeon card. What it shows itself is not shown again.
+---------------------------------------------------------------------------
+cvars.worldMapShowPlayerCoords = "0" ns.character.mapSettings = nil
+local menu, section, calls, asked = {}, nil, {}, 0
+local on = true
+OpenMapAPI = { major = 1, version = 7, IsStitched = function() return on end, ArtTopLevel = function() return 3000 end,
+    CanvasFromWorldPos = function(world, north, west) assert(world == 0 or world == 1) asked = asked + 1 return .5 - west / 40000, .5 - north / 40000 end,
+    RegisterMenuToggle = function(owner, spec) assert(owner == "PythonUI" and type(spec.label) == "string") menu[spec.id] = spec end, RefreshMenuToggles = function() end,
+    RegisterDungeonSection = function(_, fn) section = fn end, RegisterCallback = function(_, event, fn) calls[event] = fn end }
+W.driver.scripts.OnEvent(W.driver, "PLAYER_ENTERING_WORLD") look()
+assert(menu.route and menu.card and menu.loot and section and asked > 0)
+assert(math.abs(stops()["Westfall"].point[4] - (.5 - spot.west / 40000) * 900) < .01 and W.layer.level == 3040)
+assert(#shown("MapGate.tga") == 0 and #shown("UI-Taxi-Icon-Green") == 0 and not W.handle.shown and not W.layer.zone.shown and cvars.worldMapShowPlayerCoords == "0")
+assert(menu.route.get() == true) menu.route.set(false) c:flush() look() assert(menu.route.get() == false and not next(stops()) and card.root.shown) menu.route.set(true) c:flush() look() assert(next(stops()))
+calls.OpenMap_DungeonMapShown() gone() calls.OpenMap_DungeonMapHidden() look() assert(W.layer.shown)
+on = false look() assert(W.layer.shown and #shown("MapGate.tga") == 0) on = true look() -- on one of the maps of the game below OpenMap
+-- In a fight it has another canvas. Without it ours goes away.
+c.combat = true gone()
+local own = child(map) size(own, function() return { -490, 1150, 1800, 1200 } end)
+OpenMap = { GetModule = function(_, name) assert(name == "worldmap") return { OwnCanvas = function() return own, 1, 50, "DIALOG" end } end }
+look() assert(W.layer.shown and W.layer.strata == "DIALOG" and W.layer.level == 70 and math.abs(stops()["Westfall"].point[4] - ((.5 - spot.west / 40000) * 1800 - 600)) < .01)
+OpenMap = { GetModule = function() error("changed") end } gone() c.combat, OpenMap = nil, nil look() assert(W.layer.shown)
+-- Upgrades on its dungeon card
+local Loot, upgrades = ns.DungeonLoot, ns.DungeonLoot.Upgrades
+Loot.Upgrades = function(_, dungeon) assert(dungeon == "The Deadmines" or dungeon == "The Stockade") return { { name = "Cruel Barb", boss = "Edwin VanCleef", level = 19 }, { name = "Cape", level = 5 } } end
+W:ApplyTheme(W.theme or ns.Neutral, "ROGUE", "COMBAT")
+local title, list = section({ instances = { { name = "Deadmines" }, { name = "Deadmines" } } })
+assert(title == L.mapUpgrades and #list == 2 and list[1] == "Cruel Barb, level 19, from Edwin VanCleef" and list[2] == "Cape")
+menu.loot.set(false) c:flush() assert(section({ instances = { { name = "Deadmines" } } }) == nil) menu.loot.set(true) c:flush()
+assert(section({}) == nil and section(nil) == nil and section({ instances = { {}, { name = "Nowhere" } } }) == nil)
+Loot.Upgrades = upgrades
+assert(#said == 0, said[1])
+
+ns.Components:Set("worldMap", "enabled", false) c:flush()
+data.goal = nil
+for name in pairs(_G) do if globals[name] == nil then _G[name] = nil end end
+for name, value in pairs(globals) do _G[name] = value end
+Enum.FlightPathFaction, UIParent.GetWidth = nil, nil UIParent:SetSize(1024, 768)

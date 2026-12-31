@@ -44,6 +44,12 @@ function Loot:Known(id, name)
     return IDS[id]
 end
 
+-- The other way round: the number of the map of a dungeon
+function Loot:Map(name)
+    local known = self:Known(nil, name)
+    for id, dungeon in pairs(IDS) do if known and dungeon == known then return id end end
+end
+
 -- true and the boss if the lists name one, false: from somewhere else. Rewards of quests do not count.
 function Loot:From(source, dungeon)
     if HOME[source] == dungeon then return true, source end

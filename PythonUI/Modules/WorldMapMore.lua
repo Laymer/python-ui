@@ -18,7 +18,7 @@ function world:Connect()
     if not api or connected then return end
     connected = true
     if api.RegisterMenuToggle then
-        for _, one in ipairs({ { "route", L.mapRoute }, { "card", L.mapCard }, { "loot", L.mapLoot } }) do
+        for _, one in ipairs({ { "inside", L.mapInside }, { "route", L.mapRoute }, { "card", L.mapCard }, { "loot", L.mapLoot } }) do
             local key = one[1]
             pcall(api.RegisterMenuToggle, OWNER, { id = key, label = one[2], icon = ICON, section = "Python UI", tab = "show",
                 get = function() return self:IsOn(key) end, set = function(on) self:Switch(key, on and true or false) end })
@@ -33,10 +33,24 @@ function world:Connect()
             return title, lines
         end)
     end
+    self:Relist()
     if api.RegisterCallback then
         pcall(api.RegisterCallback, self, "OpenMap_DungeonMapShown", function() self.dungeon = true end)
         pcall(api.RegisterCallback, self, "OpenMap_DungeonMapHidden", function() self.dungeon = false end)
     end
+end
+
+-- The quests in the card of a dungeon. Saying it again makes OpenMap ask again.
+function world:Relist()
+    local api = self:OpenMap()
+    if not (api and api.RegisterDungeonSection) then return end
+    pcall(api.RegisterDungeonSection, OWNER .. "Quests", function(info)
+        local title, lines
+        ns:Try("worldMap.quests", function()
+            if self:IsOn("inside") then title, lines = self:QuestSection(info) end
+        end)
+        return title, lines
+    end)
 end
 
 -- A title and the lines for the card of a dungeon. Several wings: each item once

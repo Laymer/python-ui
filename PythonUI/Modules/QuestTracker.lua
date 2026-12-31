@@ -287,6 +287,8 @@ local function count(who, text)
     end
 end
 
+function tracker:Forget() known = {} end
+
 function tracker:Mates(id)
     if known[id] ~= nil then return known[id] end
     known[id] = false

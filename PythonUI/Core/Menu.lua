@@ -61,7 +61,7 @@ local PAGES = {
         { "addons", "zoomBack", "fadeAddonButtons", "force" },
     },
     worldMap = {
-        { "route", "area", "route", "whole", "card", "cardSize", "loot", "tidy" },
+        { "route", "inside", "area", "route", "whole", "card", "cardSize", "loot", "tidy" },
         { "blizzard", "levels", "flights", "dungeons", "coords", "fade", "move", "mapSize" },
     },
     specWindow = { { "small", "miniGold", "miniXp", "miniHonor" } },

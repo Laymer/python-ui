@@ -1,11 +1,11 @@
 """Art for the way home (Skins/Homeward.lua): the portal that closes over the screen while the hearthstone is
-cast, the pieces it pulls in, and the shapes that burst out of it as light.
+cast, the pieces it pulls in, and the wreath of its specialization around it.
 
 homeward.py [--out DIR] [--sheet FILE] [NAME ...]      DIR defaults to the repository's PythonUI folder.
 
 Media/Resources/Homeward_<theme>   four pieces side by side. Each stays within 0.34 of its cell: the addon turns them
-Media/Shared/Fold<Kind>            the portal: its energy, its ring, the dark behind it and streaks of light, all white
-Media/Shared/Burst<Shape>          a shape in light, filled with energy, white, the addon colors it
+Media/Shared/Fold<Kind>            the portal: its energy, the dark behind it and the sign of the hearth, all white
+Media/Shared/Sign<Shape>           the frame of the portal, a wreath of that shape, white, the addon colors it
 """
 import argparse
 import math
@@ -259,6 +259,13 @@ PIECES = {
 turned = lambda s, a, x=0, y=0: s.tf(T(x, y, a)).polys
 slash = lambda x, a, l=94, w=30, y=0: turned(taper([(7, -l), (-1, -l * .5), (-4, 0), (-1, l * .5), (7, l)], [1, w * .74, w, w * .74, 1]), a, x, y)
 rag = lambda n, r, d, seed: poly(*[(math.cos(t) * k, math.sin(t) * k) for t, k in zip(np.linspace(0, 2 * math.pi, n, endpoint=False), r + d * np.random.default_rng(seed).uniform(-1, 1, n))])
+def crescent():
+    a, b = np.linspace(-2.2, 2.2, 40), np.linspace(1.75, -1.75, 40)
+    out = np.stack([-86 * np.cos(a), 86 * np.sin(a)], 1)
+    x, y = out[-1]
+    return [np.vstack([out, np.stack([18 - 62 * np.cos(b), y * np.sin(b) / np.sin(1.75)], 1)])]
+
+
 OPENINGS = {
     'Cut': lambda: [slash(0, 38, 98, 34)],
     'Cross': lambda: [slash(0, 40, 96, 32), slash(0, -40, 96, 32)],
@@ -279,7 +286,7 @@ OPENINGS = {
     'Flake': lambda: [turned(poly((-13, 0), (-9, -52), (-26, -70), (-7, -66), (0, -96), (7, -66), (26, -70), (9, -52), (13, 0)), a) for a in range(0, 360, 60)] + [star(6, 44, 34).polys],
     'Portal': lambda: [rag(26, 70, 17, 3).polys],
     'Crack': lambda: [poly((-14, -96), (4, -52), (-22, -26), (-6, -16), (-52, 10), (-94, 4), (-48, 26), (-18, 22), (-24, 56), (-2, 94), (6, 52), (26, 30), (18, 14), (54, 6), (94, -22), (46, -14), (22, -24), (34, -48), (10, -58)).polys],
-    'Moon': lambda: [circle(0, 0, 60).polys] + [turned(star(4, 15, 5), 0, x, y) for x, y in ((-74, -50), (76, -42), (-66, 60), (70, 58))],
+    'Moon': lambda: [crescent()] + [turned(star(4, 20, 6), 0, 30, -6)],
     'Claws': lambda: [slash(-50, 24, 88, 26, 6), slash(0, 24, 98, 32), slash(50, 24, 88, 26, -6)],
     'Leaf': lambda: [leaf(188, 96, 10).tf(T(-4, 94)).polys],
 }
@@ -296,22 +303,95 @@ def pieces(name):
     return np.concatenate(out, 1)
 
 
-def opening(name):
-    """How far each pixel lies outside of the shape, in units of the picture."""
-    c = Canvas(OPEN, OPEN, 2)
-    k = OPEN / 2 * .72 / 100  # the light around it needs room
-    inside = np.zeros((OPEN * 2, OPEN * 2), bool)
-    for polys in OPENINGS[name]():
-        inside |= np.asarray(c.raster(Shape([np.asarray(q, float) * k for q in polys]))) > .5
-    inside = ndi.gaussian_filter(inside.astype(np.float32), 9) > .5  # no hard corners
+SMALL = {'Iris', 'Moon', 'Flake', 'Sun', 'Portal', 'Star', 'Gust', 'Crack'}  # as wide as high: fewer of them, and larger
+
+
+def distance(polys, size):
+    """How far each pixel lies outside of the shapes, in units of the finished picture."""
+    c = Canvas(size, size, 1)
+    inside = np.zeros((size, size), bool)
+    for q in polys: inside |= np.asarray(c.raster(Shape([q]))) > .5
+    inside = ndi.gaussian_filter(inside.astype(np.float32), 3) > .5  # no hard corners
     d = ndi.distance_transform_edt(~inside) - ndi.distance_transform_edt(inside)
-    return ndi.gaussian_filter(d.astype(np.float32), 1.2).reshape(OPEN, 2, OPEN, 2).mean((1, 3)) / 2
+    return ndi.gaussian_filter(d.astype(np.float32), 1) * OPEN / size
+
+
+def wreath(shapes, n, radius, high, size, lean=0):
+    """The shape n times around the middle, its top to the outside. radius, high: as a part of the picture."""
+    out = []
+    for i in range(n):
+        a = 2 * np.pi * (i + lean) / n
+        c, s_ = np.cos(a), np.sin(a)
+        for q in (q for polys in shapes for q in polys):
+            q = np.asarray(q, float) * high * size / 190
+            x, y = q[:, 0], q[:, 1] - radius * size
+            out.append(np.stack([x * c - y * s_, x * s_ + y * c], 1))
+    return distance(out, size)
+
+
+def sign(name):
+    """The frame of the portal: the shape of the specialization woven into a wreath of fine lines. Its middle
+    is empty."""
+    size = OPEN * 2
+    r, _ = polar(size)
+    width = np.ptp(np.concatenate([np.asarray(q, float) for polys in OPENINGS[name]() for q in polys])[:, 0]) / 190
+    v = np.zeros_like(r)
+
+    def lay(d, line, inner, fill):
+        nonlocal v
+        art = np.maximum(line * np.exp(-(d / .95) ** 2), inner * np.exp(-((d + 5) / .8) ** 2))
+        art = np.maximum(art, np.where(d < 0, fill, 0))
+        v = np.maximum(v * np.where(d < 0, .25, 1), art)
+
+    n = int(np.clip(round(2 * np.pi * .345 / (max(width, .36) * .185)), 8, 14))
+    lay(wreath(OPENINGS[name](), n, .33, .19 if name in SMALL else .235, size, .5), .3, 0, .08)  # behind, between the others
+    lay(wreath(OPENINGS[name](), n, .335, .15 if name in SMALL else .175, size), .95, .5, .2)
+    if name == 'Eye': lay(wreath([circle(0, 0, 30).polys], n, .335, .175, size), .95, .5, .45)
+    return v * np.clip((.497 - r) / .03, 0, 1)
+
+
+def runes():
+    """The circles of the portal with small runes between them. They turn against the wreath."""
+    r, u = polar()
+    v = np.zeros_like(r)
+
+    def ring(at, line, thick=.9):
+        nonlocal v
+        v = np.maximum(v, line * np.exp(-((r - at) * OPEN / thick) ** 2))
+
+    for at, line, thick in ((.2, .95, 1.3), (.212, .45, .7), (.247, .4, .7), (.425, .28, .7)): ring(at, line, thick)
+    n = 12
+    k = n * 4  # small runes: strokes and dots between the two inner circles
+    x = (u * k) % 1 - .5
+    kind = np.floor(u * k).astype(int) % 4
+    y = (r - .2295) * OPEN
+    across = x * 2 * np.pi * .2295 / k * OPEN
+    rune = np.where(kind == 0, np.hypot(across, y) - 1.6, np.where(kind == 2, np.abs(np.hypot(across, y) - 3.6), np.hypot(np.maximum(np.abs(y) - 4, 0), across + y * .45 * np.where(kind == 1, 1, -1))))
+    v = np.maximum(v, .6 * np.exp(-(np.maximum(rune, 0) / .9) ** 2))
+    dot = np.hypot((((u * n) % 1) - .5) * 2 * np.pi * .425 / n * OPEN, (r - .425) * OPEN)
+    v = np.maximum(v, .7 * np.exp(-(np.maximum(dot - 1.6, 0) / .9) ** 2))
+    return v * np.clip((.497 - r) / .03, 0, 1)
+
+
+def hearth():
+    """The sign of the hearth: one soft stroke that winds home into the middle, in a warm light."""
+    r, u = polar()
+    turns, far = 2.6, .3
+    best = np.zeros_like(r)
+    for k in range(-1, 4):
+        t = (u + k + .25) / turns  # 0 in the middle, 1 at the end of the stroke
+        at = far * np.clip(t, 0, 1) ** 1.15
+        half = .017 * np.sin(np.pi * np.clip(t, 0, 1) ** .75) ** .7 + 1e-4
+        d = np.abs(r - at) / half
+        best = np.maximum(best, np.where((t > 0) & (t < 1), 1 / (1 + np.exp(np.minimum((d - 1) * 5, 50))), 0))
+    glow = .5 * np.exp(-(r / .2) ** 2) * np.clip((.5 - r) / .2, 0, 1)
+    return np.maximum(best * .85, 0) * .9 + glow * (1 - best * .5)
 
 
 # --- the portal: energy that winds around a hole. The addon turns it and lets it flow into the middle --------------------
 # threads around the hole, how far they wind, how wild they are, how much of it is mist
-FOLDS = {'Flow': (9, .34, .5, .5), 'Wild': (12, .30, 1.1, .6), 'Ring': None, 'Dark': None, 'Rays': None}
-HOLE = {'Flow': .12, 'Wild': .12, 'Ring': .3, 'Dark': .26}  # its radius, as a part of the picture
+FOLDS = {'Flow': (9, .34, .5, .5), 'Wild': (12, .30, 1.1, .6), 'Hearth': None, 'Runes': None, 'Dark': None}
+HOLE = {'Flow': .12, 'Wild': .12, 'Dark': .26}  # its radius, as a part of the picture
 
 
 def polar(size=OPEN * 2):
@@ -338,57 +418,14 @@ def energy(name):
     return 1.35 * v * np.clip(w / .35, 0, 1) ** 1.5 * np.clip((.5 - r) / .22, 0, 1) ** 1.3
 
 
-def ring():
-    """The edge of the portal: a fine bright line, and light that is torn off it to the outside."""
-    r, u = polar()
-    out = (r - HOLE['Ring']) / HOLE['Ring']
-    wave = .012 * wool(u, 0 * u, 9, 1, 5) + .006 * wool(u, 0 * u, 23, 1, 6)
-    out = out + wave
-    u = u + .5 * np.log(np.maximum(1 + out, .1))
-    tongues = (.5 + .5 * wool(u, out, 26, 2, 7)) ** 2 + .6 * (1 - np.abs(wool(u, out, 40, 2, 8))) ** 6
-    line = np.exp(-(out / .018) ** 2)
-    halo = np.where(out > 0, np.exp(-out / .11) * (.22 + .75 * tongues) * .8, np.exp(out / .035) * .5)
-    return np.maximum(line, halo) * np.clip((.5 - r) / .08, 0, 1)
-
-
-def rays():
-    """Streaks of light that point to the middle, which stays empty. Soft, and pointed at both ends."""
-    rng = np.random.default_rng(11)
-    r, u = polar()
-    a, v = u * 2 * np.pi, np.zeros_like(r, np.float32)
-    for i in range(90):
-        at, near, long = (i + rng.uniform(-.45, .45)) / 90 * 2 * np.pi, rng.uniform(.13, .34), rng.uniform(.1, .28)
-        far = min(near + long, .495)
-        t = np.clip((r - near) / (far - near), 0, 1)
-        half = rng.uniform(.0012, .003) * np.sin(np.pi * t ** 1.5) ** .8 + 1e-5  # the thick end is outside
-        off = np.abs((a - at + np.pi) % (2 * np.pi) - np.pi) * r
-        v = np.maximum(v, np.exp(-(off / half) ** 2) * np.sin(np.pi * t) * rng.uniform(.35, 1) * ((r > near) & (r < far)))
-    return v
-
-
-def shine(name):
-    """A shape as light: a hot edge, flames torn off it to the outside, and energy inside."""
-    d = opening(name).repeat(2, 0).repeat(2, 1)
-    r, u = polar()
-    wild = u + .1 * np.log(np.maximum(r, .02))
-    reach = 5 + 26 * np.clip(.5 + .5 * wool(wild, r * 0, 34, 1, 31), 0, 1) ** 2.2 + 10 * np.clip(.5 + .5 * wool(wild, r * 0, 90, 1, 32), 0, 1) ** 3
-    out = np.exp(-np.clip(d, 0, None) / reach) * (.35 + .4 * np.exp(-np.clip(d, 0, None) / 9))
-    line = np.exp(-(d / 4) ** 2)
-    w = np.log(np.maximum(r, .01) / .12)
-    x = u + .3 * w + .05 * wool(u, w, 5, 1.6, 1)
-    veins = sum(k * (1 - np.abs(wool(x, w, n, m, n))) ** 7 for k, n, m in ((.5, 11, 1.2), (.35, 23, 1.8)))
-    v = np.where(d > 0, out, np.maximum(np.exp(np.minimum(d, 0) / 6) * .6, .34 + .3 * np.exp(np.minimum(d, 0) / 26) + veins * .6))
-    return np.maximum(line, v) * np.clip((.5 - r) / .09, 0, 1)
-
-
 def fold(name):
     if name == 'Dark':  # what lies behind it all: a hole with a soft edge, and solid from there on over the whole screen
         r, _ = polar(RIM)
-        t = np.clip((r / HOLE['Dark'] - 1) / .45, 0, 1)
+        t = np.clip((r / HOLE['Dark'] - 1) / .85, 0, 1)
         return flat((1, 1, 1), t * t * (3 - 2 * t))
-    v = rays() if name == 'Rays' else ring() if name == 'Ring' else energy(name)
+    v = hearth() if name == 'Hearth' else runes() if name == 'Runes' else energy(name)
     v = np.asarray(v, np.float32).clip(0, 1).reshape(OPEN, 2, OPEN, 2).mean((1, 3))
-    return flat((1, 1, 1), np.round(((v - .05) / .95).clip(0, 1) * 24) / 24)
+    return flat((1, 1, 1), np.round(((v - .05) / .95).clip(0, 1) * (n := 60 if name == 'Hearth' else 24)) / n)
 
 
 def job(a):
@@ -398,9 +435,8 @@ def job(a):
         a = np.asarray(soften(Image.fromarray(np.uint8(pieces(name).clip(0, 1) * 255 + .5), 'RGBA'), .88, .8, .9), np.float32) / 255
         write(out / 'Media/Resources' / f'Homeward_{name}.tga', tga(bleed(bold(a).astype(float))))
         return
-    v = np.asarray(shine(name), np.float32).clip(0, 1).reshape(OPEN, 2, OPEN, 2).mean((1, 3))
-    v = np.round(((v - .16) / .84).clip(0, 1) * 17) / 17  # few steps: the files stay small, and light in motion does not show them
-    write(out / 'Media/Shared' / f'Burst{name}.tga', tga(flat((1, 1, 1), v), 5))
+    v = np.asarray(sign(name), np.float32).clip(0, 1).reshape(OPEN, 2, OPEN, 2).mean((1, 3))
+    write(out / 'Media/Shared' / f'Sign{name}.tga', tga(flat((1, 1, 1), np.round(v * 11) / 11), 5))
 
 
 def sheet(out, path):
@@ -412,7 +448,7 @@ def sheet(out, path):
         o.paste(m, (i % 3 * 530, i // 3 * 146 + 14), m), t.text((i % 3 * 530 + 4, i // 3 * 146 + 2), k)
     for i, k in enumerate(OPENINGS):
         a = Image.new('RGB', (OPEN, OPEN), (8, 6, 4))
-        for f, c in (('Burst', (255, 150, 60)),): a.paste(c, mask=Image.open(out / 'Media/Shared' / f'{f}{k}.tga').split()[3].resize((OPEN, OPEN)))
+        for f, c in (('Sign', (255, 150, 60)),): a.paste(c, mask=Image.open(out / 'Media/Shared' / f'{f}{k}.tga').split()[3].resize((OPEN, OPEN)))
         o.paste(a.resize((180, 180)), (i % 8 * 190, 9 * 146 + i // 8 * 190)), t.text((i % 8 * 190 + 4, 9 * 146 + i // 8 * 190 + 3), k)
     o.save(path)
 

@@ -36,7 +36,6 @@ local TEXT, BESIDE = 60, 22              -- the distance: along the way and besi
 local PIN = 13                           -- how high a number stands over its place
 local CREST, CREST_WIDE = 13, math.rad(28) -- room for the emblem at the top of the ring
 local APART = math.rad(13)               -- between two numbers
-local STEP = 1 / 30
 local TURN = 2 * math.pi
 
 local db, theme
@@ -206,7 +205,8 @@ local TRIES, AGAIN = 4, 20               -- the game may still be loading the ar
 local MOST, FAR = 5, 2500                -- quests, yards
 local INNER, ROW = 97.5, 3                 -- the picture ends below the ring; height of a stripe of the ground
 local LINE, RIM = 3, 4.8               -- widths of the outline and of its dark edge
-local GROUND = 0.24                      -- strength of the ground
+local GROUND, DIM = 0.16, 0.76           -- strength of the ground; brightness of the colors
+local GLIDE = 1                          -- the finished picture moves along this far before it is drawn anew
 
 local zone, asker, tracer
 local areas = {}                         -- by quest: state, loops, tries, at
@@ -471,11 +471,18 @@ local function TraceStep()
 	drawn.north = nil
 end
 
+-- Not to the next whole pixel: that looks like shaking while the player walks.
+local function Float(region)
+	if region.SetSnapToPixelGrid then region:SetSnapToPixelGrid(false) end
+	if region.SetTexelSnappingBias then region:SetTexelSnappingBias(0) end
+	return region
+end
+
 local rows, sizes = {}, {}
 local function Stripe(n)
 	local texture = zone.ground[n]
 	if not texture then
-		texture = zone:CreateTexture(nil, "BACKGROUND")
+		texture = Float(zone:CreateTexture(nil, "BACKGROUND"))
 		zone.ground[n] = texture
 		texture:SetColorTexture(zone.r, zone.g, zone.b, GROUND)
 	end
@@ -485,7 +492,7 @@ end
 local function Stroke(n)
 	local pair = zone.lines[n]
 	if not pair then
-		pair = { zone:CreateLine(nil, "BORDER"), zone:CreateLine(nil, "ARTWORK") }
+		pair = { Float(zone:CreateLine(nil, "BORDER")), Float(zone:CreateLine(nil, "ARTWORK")) }
 		zone.lines[n] = pair
 		pair[1]:SetColorTexture(0.03, 0.02, 0.02, 1)
 		pair[2]:SetColorTexture(zone.r, zone.g, zone.b, 1)
@@ -497,10 +504,23 @@ local function DrawAreas()
 	local heading, view, width = Heading(), View(), Minimap:GetWidth()
 	local north, west, _, world = UnitPosition("player")
 	local lost = not heading or not view or Skin.IsSecret(width) or Skin.IsSecret(north) or Skin.IsSecret(west) or Skin.IsSecret(world) or not north or not west
-	if not lost and drawn.north == north and drawn.west == west and drawn.heading == heading and drawn.view == view and drawn.width == width then return end
+	if not lost and drawn.north and drawn.heading == heading and drawn.view == view and drawn.width == width then
+		if drawn.atNorth == north and drawn.atWest == west then return end
+		-- A small step: only the whole picture moves, in each frame and between the pixels.
+		local unit = width / 2 / view
+		local up, right = (drawn.north - north) * unit, (west - drawn.west) * unit
+		if up * up + right * right <= (GLIDE * width / 2 / RADIUS) ^ 2 then
+			local cos, sin = math.cos(heading), math.sin(heading)
+			drawn.atNorth, drawn.atWest = north, west
+			zone:SetPoint("CENTER", Minimap, "CENTER", right * cos + up * sin, up * cos - right * sin)
+			return
+		end
+	end
+	zone:SetPoint("CENTER", Minimap, "CENTER", 0, 0)
 	local stripes, strokes = 0, 0
 	if not lost then
 		drawn.north, drawn.west, drawn.heading, drawn.view, drawn.width = north, west, heading, view, width
+		drawn.atNorth, drawn.atWest = north, west
 		local k = width / 2 / RADIUS
 		local radius, step, unit = INNER * k, ROW * k, width / 2 / view
 		local half = math.floor(radius / step)
@@ -599,16 +619,13 @@ local function RefreshAreas()
 		zone:EnableMouse(false)
 		zone.ground, zone.lines, zone.stripes, zone.strokes = {}, {}, 0, 0
 		if not zone.CreateLine then asker = false end
-		local wait = 0
-		zone:SetScript("OnUpdate", function(_, elapsed)
+		zone:SetScript("OnUpdate", function()
 			ns:Try("questGuide.trace", TraceStep)
-			wait = wait + elapsed
-			if wait < STEP then return end
-			wait = 0
 			ns:Try("questGuide.areas", DrawAreas)
 		end)
 	end
-	zone.r, zone.g, zone.b = Skin.Color(theme, "glow")
+	local r, g, b = Skin.Color(theme, "glow")
+	zone.r, zone.g, zone.b = r * DIM, g * DIM, b * DIM
 	for _, texture in ipairs(zone.ground) do texture:SetColorTexture(zone.r, zone.g, zone.b, GROUND) end
 	for _, pair in ipairs(zone.lines) do pair[2]:SetColorTexture(zone.r, zone.g, zone.b, 1) end
 	drawn.north = nil
@@ -628,13 +645,7 @@ local function Refresh()
 	end
 	if not root then
 		Create()
-		local wait = 0
-		root:SetScript("OnUpdate", function(_, elapsed)
-			wait = wait + elapsed
-			if wait < STEP then return end
-			wait = 0
-			ns:Try("questGuide", guide.Draw, guide)
-		end)
+		root:SetScript("OnUpdate", function() ns:Try("questGuide", guide.Draw, guide) end) -- as smooth as the map
 	end
 	last.north = nil
 	Paint()

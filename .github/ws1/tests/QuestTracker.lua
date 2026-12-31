@@ -423,6 +423,12 @@ do
     local before = asked run(zone, 50) assert(asked == before)
     local x1, y1 = zone.lines[1][2].x1, zone.lines[1][2].y1
     facing = math.pi / 2 run(zone, 2) local l = zone.lines[1][2] assert(math.abs(l.x1 - y1) < 1 and math.abs(l.y1 + x1) < 1) facing = nil
+    -- A small step moves the whole picture and nothing in it; a larger one draws it anew. Both show the same place.
+    run(zone, 2) local line, places = zone.lines[1][2], 0 local x0, y0, set = line.x1, line.y1, line.SetStartPoint
+    line.SetStartPoint = function(...) places = places + 1 return set(...) end
+    here[1], here[2] = 501, 501 run(zone, 1) assert(places == 0 and line.x1 == x0 and math.abs(zone.x - unit) < .001 and math.abs(zone.y + unit) < .001)
+    here[1], here[2] = 504, 504 run(zone, 1) assert(places == 1 and zone.x == 0 and zone.y == 0 and math.abs(line.x1 - x0 - 4 * unit) < .01 and math.abs(line.y1 - y0 + 4 * unit) < .01)
+    here[1], here[2] = 500, 500
     here[1] = 5 run(zone, 2) assert(zone.strokes == 0 and zone.stripes == 0 and zone.lines[1][1].shown == false and zone.ground[1].shown == false) here[1] = 500
     -- In the middle of a large area: the ground fills the map, no outline.
     C_Minimap.GetViewRadius = function() return 10 end here[1], here[2] = 520, 420 run(zone, 2) assert(zone.strokes == 0 and zone.stripes == 65) here[1], here[2] = 500, 500

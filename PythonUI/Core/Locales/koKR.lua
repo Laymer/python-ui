@@ -1250,4 +1250,6 @@ ns.Words = {
     ["The dark opens on arrival"] = "도착하면 어둠이 열림",
     ["The world gets dark when you leave and opens again in a shape of your specialization. Your bars and windows stay in sight."] = "떠날 때 세상이 어두워지고 전문화 고유의 모양으로 다시 열립니다. 행동 단축바와 창은 계속 보입니다.",
     ["Hearthstone is switched off in the settings."] = "설정에서 귀환석이 꺼져 있습니다.",
+    ["The world folds together"] = "세상이 접혀 들어감",
+    ["In the last seconds of the cast, blades close from the edge of the screen and pull everything into the middle. Your bars and windows stay in sight."] = "시전 마지막 몇 초 동안 화면 가장자리에서 칼날이 닫히며 모든 것을 가운데로 끌어당깁니다. 행동 단축바와 창은 계속 보입니다.",
 }

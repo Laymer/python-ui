@@ -33,14 +33,12 @@ local function leads()
     return leader and Bar.db.party
 end
 
-local INSIDE = { party = true, raid = true }
 -- called: what the player asked for with the command, until he goes somewhere else
 local function due()
     if not leads() then return false end
     if Bar.called ~= nil then return Bar.called end
     if Bar.db.show == "always" then return true end
-    local ok, inside, kind = pcall(IsInInstance)
-    return ok and ns:Readable(inside) and ns:Readable(kind) and inside and INSIDE[kind] or false
+    return Panel.Inside()
 end
 
 local function tip(button, title, note)

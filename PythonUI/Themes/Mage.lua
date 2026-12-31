@@ -4,11 +4,11 @@ local _, ns = ...
 ns.Themes:Register("MAGE", "ARCANE", {
     name = "Arcane",
     colors = {
-        primary = { 0.353, 0.173, 0.706, 1 },
-        secondary = { 0.549, 0.502, 0.690, 1 },
-        accent = { 0.863, 0.549, 1.000, 1 },
+        primary = { 0.620, 0.160, 0.560, 1 },
+        secondary = { 0.780, 0.540, 0.780, 1 },
+        accent = { 1.000, 0.580, 0.920, 1 },
         text = { 0.973, 0.941, 1.000, 1 },
-        glow = { 0.863, 0.549, 1.000, 1 },
+        glow = { 1.000, 0.500, 0.900, 1 },
     },
     style = { smoke = 1.15, speed = 0.72, sway = 0.5, pulse = "breath", beat = 3.2, low = 0.31, high = 0.75, seconds = 1.5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {

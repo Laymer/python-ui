@@ -88,11 +88,11 @@ ns.Themes:Register("ROGUE", "COMBAT", {
 ns.Themes:Register("ROGUE", "SUBTLETY", {
     name = "Subtlety",
     colors = {
-        primary = { 0.478, 0.063, 0.094, 1 },
-        secondary = { 0.165, 0.149, 0.173, 1 },
-        accent = { 1.000, 0.227, 0.196, 1 },
+        primary = { 0.420, 0.040, 0.070, 1 },
+        secondary = { 0.250, 0.230, 0.285, 1 },
+        accent = { 0.920, 0.170, 0.160, 1 },
         text = { 0.984, 0.925, 0.918, 1 },
-        glow = { 1.000, 0.371, 0.345, 1 },
+        glow = { 0.860, 0.220, 0.220, 1 },
     },
     style = { smoke = 1.05, speed = 0.54, sway = 1.3, pulse = "heart", beat = 2.4, low = 0.2, high = 0.65, seconds = 0.85, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {

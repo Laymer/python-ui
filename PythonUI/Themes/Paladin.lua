@@ -4,11 +4,11 @@ local _, ns = ...
 ns.Themes:Register("PALADIN", "HOLY", {
     name = "Holy",
     colors = {
-        primary = { 0.722, 0.345, 0.424, 1 },
-        secondary = { 0.690, 0.549, 0.267, 1 },
-        accent = { 1.000, 0.847, 0.753, 1 },
+        primary = { 0.740, 0.540, 0.200, 1 },
+        secondary = { 0.940, 0.680, 0.220, 1 },
+        accent = { 1.000, 0.880, 0.580, 1 },
         text = { 1.000, 0.980, 0.965, 1 },
-        glow = { 0.957, 0.737, 0.533, 1 },
+        glow = { 0.980, 0.780, 0.400, 1 },
     },
     style = { smoke = 1.26, speed = 0.27, sway = 0.4, pulse = "breath", beat = 5, low = 0.36, high = 0.68, seconds = 4.5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {

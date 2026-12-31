@@ -4,11 +4,11 @@ local _, ns = ...
 ns.Themes:Register("WARLOCK", "AFFLICTION", {
     name = "Affliction",
     colors = {
-        primary = { 0.282, 0.125, 0.541, 1 },
-        secondary = { 0.361, 0.298, 0.471, 1 },
-        accent = { 0.659, 0.408, 0.941, 1 },
+        primary = { 0.340, 0.100, 0.420, 1 },
+        secondary = { 0.560, 0.490, 0.450, 1 },
+        accent = { 0.800, 0.480, 0.920, 1 },
         text = { 0.937, 0.894, 0.988, 1 },
-        glow = { 0.707, 0.492, 0.950, 1 },
+        glow = { 0.780, 0.500, 0.900, 1 },
     },
     style = { smoke = 1.1, speed = 0.45, sway = 1.3, pulse = "breath", beat = 4.4, low = 0.25, high = 0.55, seconds = 3.5, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {

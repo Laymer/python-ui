@@ -234,6 +234,8 @@ function BarWrap:SetBorderAlpha(alpha)
 	wrap.smoke:SetVeil(alpha)
 end
 
+local CAP_BELOW = 0.13     -- the statues stand at the foot of the bars: so much of their picture reaches below it
+
 local function PlaceCaps(width, height)
 	wrap.width, wrap.height = width, height
 	local rows = height / (PITCH * scale)
@@ -242,7 +244,7 @@ local function PlaceCaps(width, height)
 	for side, texture in ipairs(wrap.caps) do
 		local x = side == 1 and -CAP_EDGE * grown or width - (CAP - CAP_EDGE) * grown
 		texture:ClearAllPoints()
-		texture:SetPoint("TOPLEFT", wrap.frame, "TOPLEFT", x, (size - height) / 2)
+		texture:SetPoint("TOPLEFT", wrap.frame, "TOPLEFT", x, size * (1 - CAP_BELOW) - height)
 		texture:SetSize(size, size)
 		texture:SetTexCoord((side - 1) / 2, side / 2, 0, 1)
 	end

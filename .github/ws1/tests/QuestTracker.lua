@@ -337,8 +337,10 @@ local function signs() local t = {} for _, f in ipairs(root.signs) do if f.shown
 local function redraw() part:ApplyTheme(ns.Neutral) part:Draw() end
 local function line() return root.line.shown and root.line.goal.text .. " | " .. root.line.distance.text end
 -- The quest that is followed is lit and stands at its place. The others are off the map: nothing of them.
-local now102 = signs() assert(byID(102).number == 1 and #now102 == 1 and now102[1].lit and at(66, 0, now102[1]) and now102[1].quests[1] == byID(102) and not root.arrow.shown)
-assert(#shown("QuestChevron.tga") == 0 and line():find("100 yd", 1, true), line())
+local now102 = signs() assert(byID(102).number == 1 and #now102 == 1 and now102[1].lit and at(66, 0, now102[1]) and now102[1].quests[1] == byID(102))
+-- The arrow points there although the quest is on the map, and its distance stands clear of the sign.
+assert(root.arrow.shown and at(90, 0, root.arrow) and root.far.shown and root.far.text == "100 yd" and at(46, 0, root.far))
+assert(#shown("QuestChevron.tga") == 1 and line():find("100 yd", 1, true), line())
 -- The map turns: the player looks to the east, and the quest is ahead of him.
 facing = -math.pi / 2 part:Draw() assert(at(0, 66, signs()[1]))
 facing = c.secret part:Draw() assert(#signs() == 0) facing = nil part:Draw() assert(#signs() == 1)
@@ -351,8 +353,14 @@ C_Minimap.GetViewRadius = function() return c.secret end part:Draw() assert(#sig
 C_Minimap.GetViewRadius = function() return 900 end part:Draw()
 do
     local lit = 0 for _, f in ipairs(signs()) do if f.lit then lit = lit + 1 end end
-    assert(#signs() >= 3 and lit == 1 and not root.arrow.shown and #shown("QuestChevron.tga") == 0, #signs() .. " " .. lit .. tostring(root.arrow.shown) .. #shown("QuestChevron.tga") .. #data.list)
-    C_Minimap.GetViewRadius = function() return 60 end options.path = true redraw() assert(#shown("QuestChevron.tga") == 7, #shown("QuestChevron.tga")) -- six and the arrow
+    assert(#signs() >= 3 and lit == 1 and root.arrow.shown and #shown("QuestChevron.tga") == 1 and at(70, 0, root.far), #signs() .. " " .. lit .. tostring(root.arrow.shown) .. #shown("QuestChevron.tga") .. #data.list)
+    C_Minimap.GetViewRadius = function() return 60 end options.arrow = false redraw() assert(not root.arrow.shown and not root.far.shown) options.arrow = true
+    -- Once the player is there, it points to nothing.
+    local was = here[2] here[2] = byID(102).spot.west + 10 data:Look() redraw() assert(not root.arrow.shown and not root.far.shown) here[2] = was data:Look()
+    -- A long name is cut, what is done of it never
+    byID(102).objectives, was = { { text = "Pygmy Venom Web Spider slain", have = 9, need = 15 } }, byID(102).objectives local done = byID(102).done byID(102).done = nil redraw()
+    assert(root.line.goal.text == "Pygmy Venom Web Spider slain" and root.line.distance.text == "9/15   100 yd", line()) byID(102).objectives, byID(102).done = was, done
+    options.path = true redraw() assert(#shown("QuestChevron.tga") == 7, #shown("QuestChevron.tga")) -- six and the arrow
     byID(102).inside = true redraw() assert(#shown("QuestChevron.tga") == 1 and line():find(L.questsHere, 1, true), #shown("QuestChevron.tga") .. tostring(line())) byID(102).inside = nil options.path = false
     -- The same place: one sign for all of them, and its tooltip tells about each
     local kept = {} for _, q in ipairs(data.list) do if q.spot then kept[q] = { q.spot.north, q.spot.west } q.spot.north, q.spot.west = here[1] + 30, here[2] end end
@@ -490,7 +498,7 @@ do
     data.focus = nil CreateFrame = plain C_Minimap.GetViewRadius = function() return 60 end onMap[10][1].x, onMap[10][1].y = .8, .5 read()
     part:SetEnabled(true) c:flush()
 end
-options.numbers, options.distance, options.path = false, false, false part:ApplyTheme(ns.Neutral) assert(root.shown == false)
+options.numbers, options.distance, options.path, options.arrow = false, false, false, false part:ApplyTheme(ns.Neutral) assert(root.shown == false)
 options.numbers = true part:ApplyTheme(ns.Neutral) c:flush() assert(root.shown)
 -- As a ghost: only the way to the body, whole, even while the guide is off. The zone may not know it, the continent does.
 do

@@ -109,7 +109,7 @@ Menu.SHORT = {
     raid = { emblem = "Faint class emblem" },
     minimap = { force = "Use with minimap addons" },
     questTracker = { battle = "Hide in battlegrounds", items = "Quest item buttons", smoke = "Smoke" },
-    questGuide = { ways = "Show the guide", trail = "Trail to the nearest quest", numbers = "Numbers 1, 2 and 3", distance = "Distance on the map", mark = "Corners around the place", plain = "Hide the white quest area" },
+    questGuide = { ways = "Show the guide", trail = "Trail to the nearest quest", numbers = "Numbers 1, 2 and 3", distance = "Distance on the map", area = "Quest areas", chosen = "Also for the chosen quest" },
     worldMap = {
         route = "Level route on the map", whole = "Show the whole route", card = "\"Your way\" beside the map", cardSize = "Size of \"Your way\"",
         loot = "Upgrades in dungeons", levels = "Levels of the zones", flights = "Flight points", dungeons = "Dungeon entrances",

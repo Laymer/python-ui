@@ -1,23 +1,28 @@
 -- Component "questGuide": the way to the quests on the minimap. A trail of small arrows leads from the player to the
--- first quest, the numbers 1, 2 and 3 at the edge show where the nearest quests are. A quest within the map gets its
--- mark at its place. In an area with many targets the way ends: only its number stays. The quests come from Core/QuestData.lua; the numbers are the same as in the quest tracker.
+-- first quest, the numbers 1, 2 and 3 at the edge show where the nearest quests are. A quest within the map has its
+-- number at its place. In an area with many targets the way ends: only its number stays. The quests come from Core/QuestData.lua; the numbers are the same as in the quest tracker.
 --
--- The white area of the game around a quest is hidden, because it covers half of the map. The game has no way to ask
--- for its strength, and once it was changed the areas come back only with a reload.
+-- The area of a quest is drawn by the game, which knows its shape. It gets pictures of ours: an outline and a ground in
+-- the look of the specialization. Only the pictures change, never the strength: the game does not tell what it was.
+-- The game has one more picture, white, for the quest that is chosen in it, and no way to change that one. So the
+-- guide takes such a quest over and lets go of the choice, see data.free in Core/QuestData.lua.
 local _, ns = ...
 local Skin, Aura, data = ns.Skin, ns.Aura, ns.QuestData
 
 local guide = {
 	id = "questGuide",
 	title = "Quest Guide",
-	defaults = { enabled = true, scale = 1, ways = true, trail = true, numbers = true, distance = true, mark = true, plain = true },
+	defaults = { enabled = true, scale = 1, ways = true, trail = true, numbers = true, distance = true, area = "spec", chosen = true },
 	options = {
 		{ key = "ways", label = "Show the guide on the minimap", type = "toggle", tooltip = "The same as the button in the title of the quest tracker." },
 		{ key = "trail", label = "Trail to the nearest quest", type = "toggle", tooltip = "Click a quest in the tracker to be led to that one." },
 		{ key = "numbers", label = "Numbers 1, 2, 3 for the nearest quests", type = "toggle" },
 		{ key = "distance", label = "Distance on the map", type = "toggle" },
-		{ key = "mark", label = "Corners around the place of the quest", type = "toggle", tooltip = "Four corners show the place you are led to, once it is on the minimap. In a large area, such as a camp, they go away when you are inside." },
-		{ key = "plain", label = "Hide the white quest area of the game", type = "toggle", tooltip = "To see the area again, turn this off and type /reload." },
+		{ key = "area", label = "Quest areas on the minimap", type = "select", choices = {
+			{ value = "spec", label = "In the look of my spec" }, { value = "game", label = "As the game has them" }, { value = "none", label = "Hidden" },
+		}, tooltip = "The whole area where a quest takes place." },
+		{ key = "chosen", label = "Also for the quest chosen in the game", type = "toggle",
+			tooltip = "The game paints a chosen quest white and lets no addon change that. So the choice is taken off in the game, and the guide leads you there instead. Off: the choice stays, with the white area and the marker of the game in the world." },
 	},
 }
 ns.QuestGuide = guide
@@ -29,18 +34,20 @@ local SPARE = 24                         -- it ends this far before a place on t
 local NUMBER, SIZE = 81, 32              -- numbers: way from the middle, size of the picture
 local EDGE = 76                          -- a place within this radius is on the map
 local TEXT, BESIDE = 60, 22              -- the distance: along the way and beside it
-local MARK, PIN = 40, 13                 -- four corners around a place; how high a number stands over it
+local PIN = 13                           -- how high a number stands over its place
 local CREST, CREST_WIDE = 13, math.rad(28) -- room for the emblem at the top of the ring
 local APART = math.rad(13)               -- between two numbers
 local STEP = 1 / 30
 local TURN = 2 * math.pi
 
 local db, theme
-local enabled, plain = false, false
+local enabled = false
+local class, key
 local scale = 1
 local last = {}                           -- what the picture was drawn for
 local root
 local order = {}
+local Styled
 
 local function Create()
 	root = CreateFrame("Frame", nil, Minimap)
@@ -54,8 +61,6 @@ local function Create()
 		root.trail[i] = root:CreateTexture(nil, "ARTWORK")
 		root.trail[i]:SetTexture(Aura.MEDIA .. "QuestChevron.tga")
 	end
-	root.mark = root:CreateTexture(nil, "ARTWORK", nil, 1)
-	root.mark:SetTexture(Aura.MEDIA .. "QuestMark.tga")
 	for i = 1, 3 do
 		local disc = root:CreateTexture(nil, "ARTWORK", nil, 5 - i)
 		disc:SetTexture(Aura.MEDIA .. "QuestNumber.tga")
@@ -65,8 +70,6 @@ local function Create()
 		root.numbers[i] = { disc = disc, text = text }
 	end
 	root.distance = root:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	root.sign = root:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	root.sign:SetText("?")
 end
 
 local function Put(region, x, y)
@@ -94,8 +97,6 @@ local function Clear()
 		number.disc:Hide()
 		number.text:Hide()
 	end
-	root.mark:Hide()
-	root.sign:Hide()
 	root.distance:Hide()
 end
 
@@ -147,7 +148,6 @@ function guide:Draw()
 		local reach = yards / view * RADIUS
 		local inside = reach <= EDGE
 		order[i] = angle
-		local marked = i == 1 and inside and db.mark and not quest.inside
 		if i == 1 and not quest.inside then
 			if db.trail then
 				local ends = inside and reach - SPARE or TO
@@ -163,13 +163,6 @@ function guide:Draw()
 				end
 			end
 			local x, y = math.sin(angle) * reach * k, math.cos(angle) * reach * k
-			if marked then
-				Put(root.mark, x, y)
-				root.mark:SetSize(MARK * s, MARK * s)
-				root.mark:Show()
-				Put(root.sign, x, y)
-				root.sign:SetShown(quest.done and true or false)
-			end
 			if db.distance then
 				root.distance:SetText(data:Yards(yards))
 				if inside then
@@ -182,7 +175,7 @@ function guide:Draw()
 		end
 		if db.numbers then
 			if inside then
-				if not marked then Number(i, math.sin(angle) * reach * k, math.cos(angle) * reach * k + PIN * s, math.pi, s) end
+				Number(i, math.sin(angle) * reach * k, math.cos(angle) * reach * k + PIN * s, math.pi, s)
 			else
 				angle = Spread(angle, i - 1)
 				order[i] = angle
@@ -198,23 +191,48 @@ local function Paint()
 	local r, g, b = Skin.Color(theme, "glow")
 	for _, texture in ipairs(root.trail) do texture:SetVertexColor(r, g, b) end
 	for _, number in ipairs(root.numbers) do number.disc:SetVertexColor(r, g, b) end
-	root.mark:SetVertexColor(r, g, b)
 end
 
--- Each kind in a call of its own: a client without one of them keeps the others.
-local function HideArea()
-	if plain or not (enabled and db.plain) or not Minimap then return end
-	plain = true
-	for _, name in ipairs({ "SetQuestBlobInsideAlpha", "SetQuestBlobOutsideAlpha", "SetQuestBlobRingAlpha" }) do
-		if Minimap[name] then pcall(Minimap[name], Minimap, 0) end
+-- The pictures of the game: ground, outline, and the ring around the player while he is inside.
+local AREAS = {
+	Quest = { Inside = "UI-QuestBlobMinimap-Inside", Outside = "UI-QuestBlobMinimap-Outside", Ring = "UI-QuestBlob-MinimapRing" },
+	Task = { Inside = "UI-BonusObjectiveBlob-Inside", Outside = "UI-BonusObjectiveBlob-Outside", Ring = "UI-BonusObjectiveBlob-MinimapRing" },
+}
+local OWN = "Interface\\AddOns\\PythonUI\\Media\\Resources\\"
+local NONE = OWN .. "AreaNone.tga"
+local AREA, GROUND = OWN .. "Area_%s_%s.tga", OWN .. "Fill_%s_%s.tga"
+local painted -- nil: nothing was changed yet
+
+function Styled()
+	return enabled and db.area == "spec" and class and key and key ~= "DEFAULT" and theme ~= nil and theme ~= ns.Neutral
+end
+
+local function PaintArea()
+	if not Minimap then return end
+	local look = Styled() and class .. "_" .. key or enabled and db.area == "none" and "none" or nil
+	if look == painted then return end
+	painted = look
+	for kind, pictures in pairs(AREAS) do
+		for part, picture in pairs(pictures) do
+			picture = "Interface\\Minimap\\" .. picture
+			if look == "none" or look and part == "Ring" then picture = NONE
+			elseif look then picture = (part == "Inside" and GROUND or AREA):format(class, key) end
+			local set = Minimap["Set" .. kind .. "Blob" .. part .. "Texture"]
+			-- Each in a call of its own: a client without one of them keeps the others.
+			if set then pcall(set, Minimap, picture) end
+		end
 	end
 end
 
 local function Refresh()
-	ns:RunOutOfCombat("questGuide.area", HideArea)
+	ns:RunOutOfCombat("questGuide.area", PaintArea)
+	data.free = Styled() and db.chosen or nil
 	if not Minimap or not theme then return end
-	local on = enabled and db.ways and (db.trail or db.numbers or db.distance or db.mark)
-	if not root and not on then return end
+	local on = enabled and db.ways and (db.trail or db.numbers or db.distance)
+	if not root and not on then
+		data:Watch("guide", data.free and function() end or nil)
+		return
+	end
 	if not root then
 		Create()
 		local wait = 0
@@ -227,16 +245,16 @@ local function Refresh()
 	end
 	last.north = nil
 	Paint()
-	data:Watch("guide", on and function()
+	data:Watch("guide", (on or data.free) and function()
 		last.north = nil
-		root:SetShown(data.near[1] ~= nil and data.position ~= nil)
+		root:SetShown(on and data.near[1] ~= nil and data.position ~= nil)
 	end or nil)
 	if not on then root:Hide() end
 end
 
 function guide:OnInitialize(saved) db = saved end
 
--- For the button in the title of the quest tracker. The white area of the game stays hidden either way.
+-- For the button in the title of the quest tracker. The areas of the quests stay either way.
 function guide:IsOn() return enabled and db ~= nil and db.ways end
 
 function guide:Toggle()
@@ -249,8 +267,8 @@ function guide:Toggle()
 	Refresh() -- at once
 end
 
-function guide:ApplyTheme(now)
-	theme = now
+function guide:ApplyTheme(now, newClass, newKey)
+	theme, class, key = now, newClass, newKey
 	Refresh()
 end
 

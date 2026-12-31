@@ -37,7 +37,7 @@ local PAGES = {
     combat = {
         { "ready", "ready", "seconds", "big", "bigSeconds", "bigSize" },
         { "stun", "stun", "stunSize" },
-        { "health", "health", "motion" },
+        { "health", "health", "red", "motion" },
     },
     battle = {
         { "where", "wsg", "ab", "av", "ds" },
@@ -112,7 +112,7 @@ Menu.SHORT = {
     professions = { note = "Tell me at the skill limit" },
     combat = {
         ready = "Flash on the button", seconds = "Cooldown in seconds, at least", big = "Big icon", bigSeconds = "Cooldown in seconds, at least", bigSize = "Size of the icon",
-        stun = "Art around the alert", stunSize = "Size in percent", health = "Smoke around the screen",
+        stun = "Art around the alert", stunSize = "Size in percent", health = "Smoke around the screen", red = "Red warning in percent",
     },
     buffReminder = { height = "Distance from the top", party = "Party needs my buffs", raid = "Raid needs my buffs", hold = "Stay until it is back" },
     supplies = {

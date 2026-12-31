@@ -60,6 +60,8 @@ cooldowns = {[1]={60}, [2]={8}, [4]={60, true}}
 away:Hide()
 
 LowHealthFrame = new(nil, "Frame") LowHealthFrame:SetSize(1600, 900) LowHealthFrame:Hide()
+local redLight = new(LowHealthFrame, "texture") redLight.alpha = 1
+function LowHealthFrame:GetRegions() return redLight end
 LossOfControlFrame = new(UIParent, "Frame") LossOfControlFrame:SetSize(256, 58)
 for _, name in ipairs({"blackBg", "RedLineTop", "RedLineBottom", "Icon"}) do LossOfControlFrame[name] = new(LossOfControlFrame, "texture") end
 LossOfControlFrame.blackBg.alpha = 0.6
@@ -159,7 +161,14 @@ for i, t in ipairs(smoke.textures) do
     assert(t.path == "s" and #t.coords == 8, i)
     for n = 2, 8, 2 do assert(t.coords[n] >= 0 and t.coords[n] <= 1) end
 end
-assert(math.abs(smoke.textures[1].h - 153) < 1 and math.abs(smoke.textures[3].w - 153) < 1)
+-- A thin rim that is never strong, also with the strongest style, and behind all other art
+assert(smoke.level == 0 and math.abs(smoke.textures[1].h - 58.5) < 1 and math.abs(smoke.textures[3].w - 58.5) < 1)
+theme.style.smoke = 1.26 part:SetScale(1)
+for _, t in ipairs(smoke.textures) do assert(t.alpha > 0.1 and t.alpha <= 0.51, t.alpha) end
+theme.style.smoke = .8 part:SetScale(1)
+-- The red of the game: half as strong, as the player wants it, and back again
+assert(redLight.alpha == 0.5) db.red = 80 part:SetScale(1) assert(redLight.alpha == 0.8)
+db.red = 100 part:SetScale(1) assert(redLight.alpha == 1) db.red = 50 part:SetScale(1) assert(redLight.alpha == 0.5)
 assert(smoke.textures[1].points.BOTTOMLEFT[3] < 0 and smoke.textures[2].points.TOPLEFT[3] > 0 and smoke.textures[3].points.TOPLEFT[2] < 0 and smoke.textures[4].points.TOPRIGHT[2] > 0)
 -- The roots lie at the edge of the screen: lower row of the picture below, above, left and right.
 local function v(i, corner) return smoke.textures[i].coords[corner * 2] end -- upper left, lower left, upper right, lower right
@@ -193,7 +202,7 @@ db.stunSize = 100 part:SetScale(1) assert(near(alert.scale, 1.2)) db.stunSize = 
 alert:UpdateSystemSettingSize(1) assert(near(alert.scale, 0.4)) -- the player changes it in the Edit Mode
 db.stunSize = 70 part:SetEnabled(false) assert(near(alert.scale, 1)) part:SetEnabled(true) assert(near(alert.scale, 0.7))
 part:ApplyTheme({textures={}, colors={}}) assert(not art.shown and not smoke.shown and alert.blackBg.alpha == 0.6)
-part:ApplyTheme(theme) part:SetEnabled(false) assert(not art.shown and not smoke.shown)
+part:ApplyTheme(theme) part:SetEnabled(false) assert(not art.shown and not smoke.shown and redLight.alpha == 1)
 
 ---------------------------------------------------------------------------
 -- The message

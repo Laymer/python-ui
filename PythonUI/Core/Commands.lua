@@ -33,6 +33,8 @@ SlashCmdList.PYTHONUI = function(message)
         ns.BattleWindow:NextPreview()
     elseif message:lower():match("^%s*dungeon%s*$") and ns.started then
         ns.DungeonWindow:Example(true)
+    elseif message:lower():match("^%s*raidcheck%s*$") and ns.started then
+        ns.RaidCheck:Toggle()
     elseif message:lower():match("^%s*record%s*$") and ns.started then
         ns.BattleRecord:Toggle()
     elseif ns.category then

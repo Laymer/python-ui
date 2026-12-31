@@ -140,6 +140,8 @@ local function EachHost(visit)
 	end
 end
 
+ns.RaidFrames = { Each = EachHost } -- also for RaidAuras.lua
+
 local repaint = false -- an option has changed: paint all of them again
 
 local function Layout()

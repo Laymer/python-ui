@@ -315,6 +315,20 @@ local handlers = {
 	QUEST_FINISHED = Clear,
 }
 
+-- DialogueUI puts an arrow on every reward with a higher item level, also on cloth for a bear. It lets one addon answer
+-- in its place: this one, unless Pawn does it already.
+local asked = false
+local function Answer()
+	local add = DialogueUIAPI and DialogueUIAPI.AddItemEvaluator
+	if asked or type(add) ~= "function" or PawnShouldItemLinkHaveUpgradeArrow then return end
+	asked = true
+	ns:Try("questHelp.dialogue", add, "Python UI", function(link)
+		if not (enabled and theme and db.reward) then return false, true end
+		local verdict, wait = ns:JudgeLoot(link, class, key, Read(UnitLevel, "player"))
+		return verdict ~= nil and verdict.kind == "upgrade", not wait
+	end)
+end
+
 local function Refresh()
 	local on = enabled and theme ~= nil
 	if not events then
@@ -325,6 +339,7 @@ local function Refresh()
 	for event in pairs(handlers) do
 		if on then pcall(events.RegisterEvent, events, event) else events:UnregisterEvent(event) end
 	end
+	if on and db.reward then Answer() end
 	if not on or not (db.reward or db.price) then return Clear() end
 	if plates and plates:IsShown() then Later() end
 end

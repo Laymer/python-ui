@@ -29,7 +29,7 @@ end}
 local function flush() local n = #timers for _ = 1, n do table.remove(timers, 1)() end end
 local part, grows = nil, false
 local theme = {textures={buttonBorder="b"}, colors={glow={.1, .2, .3, 1}}}
-local ns = {L=(function() local l = {} assert(loadfile("PythonUI/Core/Locale.lua"))("PythonUI", l) return l.L end)(), Themes={STEPS={[20]={}, [40]={}, [60]={}}},
+local ns = {Say=function(text) return text end, L=(function() local l = {} assert(loadfile("PythonUI/Core/Locale.lua"))("PythonUI", l) return l.L end)(), Themes={STEPS={[20]={}, [40]={}, [60]={}}},
     Growing=function() return grows end, Components={Register=function(_, it) part = it end}, RunOutOfCombat=function(_, _, fn) fn() end, Try=function(_, _, fn, ...) fn(...) end,
     Report=function(_, a, b) said[#said + 1] = b or a end, Readable=function(_, v) return not rawequal(v, c.secret) end,
     Plaque={New=function(root) return {frame=new(root), Paint=function() end, SetShown=function() end} end},

@@ -32,6 +32,12 @@
     <Script file="MatchSummary.lua"/>
     <Script file="QuestTracker.lua"/>
     <Script file="GearPage.lua"/>
+    <Script file="RaidPanel.lua"/>
+    <Script file="MapMates.lua"/>
+    <Script file="HealerMana.lua"/>
+    <Script file="TankTargets.lua"/>
+    <Script file="RaidCheck.lua"/>
+    <Script file="LeaderBar.lua"/>
     <Script file="Runs.lua"/>
     <Script file="RunSummary.lua"/>
     <Script file="ReadyList.lua"/>

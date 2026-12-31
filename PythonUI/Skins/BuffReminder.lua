@@ -122,6 +122,8 @@ local function readBuffs(unit)
     return list, hidden
 end
 
+Reminder.Read, Reminder.Name = readBuffs, nameOf -- also for RaidCheck.lua
+
 -- Whether none of these can be among the hidden buffs
 local function neverHidden(rule)
     local secret = C_Secrets and C_Secrets.ShouldSpellAuraBeSecret

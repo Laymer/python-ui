@@ -209,7 +209,10 @@ stops()["Redridge Mountains"].scripts.OnEnter() assert(tells(ns.Places.ways.Alli
 stops()["Elwynn Forest"].scripts.OnEnter() assert(tells("done"))
 data:Lead({ id = "place", title = "x", spot = { north = 0, west = 0, world = 0 }, objectives = {} }) data:Focus(5) assert(not data.goal) data:Focus(5)
 -- The way there is on the map as well: from the player to the place, and no other way beside it.
-canvas.box = { -2650, 4090, 7200, 4800 } W:Lead("Sentinel Hill", spot) look()
+canvas.box = { -2650, 4090, 7200, 4800 }
+    -- So close that the zone fills the map: nothing stands over its town
+    ns.Components:Set("worldMap", "enabled", true) c:flush() look() assert(not stops()["Westfall"])
+    canvas.box = { -1045, 2270, 3600, 2400 } W:Lead("Sentinel Hill", spot) look()
 local way = shown("QuestChevron.tga") assert(#way > 3 and #shown("MapDot.tga") == 0)
 local px, py = (here[2] - 18171) / (-22569 - 18171) * 7200 - 2760, (here[1] - 11176) / (-15973 - 11176) * 4800 - 3340
 local gx, gy = (spot.west - 18171) / (-22569 - 18171) * 7200 - 2760, (spot.north - 11176) / (-15973 - 11176) * 4800 - 3340
@@ -245,7 +248,9 @@ map.pins = "DungeonEntrancePinTemplate" map.alpha = .5 W:Refresh() look() assert
 map.pins, map.alpha = nil, 1 W:Refresh() look()
 cursorX, cursorY = 300, 500 look() assert(says("Westfall  Level ")) cursorX = 900 look() assert(says("Redridge Mountains  Level ")) cursorX = 5 look() assert(not W.layer.zone.shown)
 -- The map of one zone: only what lies there. The world: the route, nothing else.
-map.id = 1436 look() all = stops() assert(all["Westfall"] and not all["Redridge Mountains"] and says("Westfall  Level ") and #shown("QuestChevron.tga") > 0 and #shown("UI-Taxi-Icon-Green") == 1)
+map.id = 1436 look() all = stops()
+-- The map of the zone itself: no mark and no name over its town, only the way out of it
+assert(not next(all) and says("Westfall  Level ") and #shown("QuestChevron.tga") > 0 and #shown("UI-Taxi-Icon-Green") == 1)
 map.id = 947 look() all = stops() assert(all["Westfall"].point[4] > 450 and #shown("UI-Taxi-Icon-Green") == 0 and #shown("MapGate.tga") == 0)
 map.id = 9999 look() assert(not next(stops())) map.id = 1415 look()
 -- The whole route
@@ -368,6 +373,9 @@ ns.Components:Set("worldMap", "enabled", false) c:flush()
 do
     map.shown, map.id, OpenMapAPI, W.dungeon = true, 1415, nil, nil
     canvas.box = { -2650, 4090, 7200, 4800 }
+    -- So close that the zone fills the map: nothing stands over its town
+    ns.Components:Set("worldMap", "enabled", true) c:flush() look() assert(not stops()["Westfall"])
+    canvas.box = { -1045, 2270, 3600, 2400 }
     for key, value in pairs({ enabled = true, route = true }) do ns.Components:Set("worldMap", key, value) end c:flush() W:Refresh() look()
     local stop = stops()["Westfall"] local x, y = stop.point[4], stop.point[5] assert(x > 0 and x < 900 and y < 0)
     local size, count = stop.w, #shown("MapPlate.tga")

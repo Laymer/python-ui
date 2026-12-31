@@ -158,7 +158,7 @@ part:ApplyTheme(ns.Neutral, "WARLOCK", "DEFAULT")
 assert(not shard.shown and not next(shard.events) and not power.shown)
 
 -- Every class and specialization has its pictures.
-dofile_ns = {}
+dofile_ns = {SayAll=function() end}
 assert(loadfile("PythonUI/Core/ClassSpecs.lua"))("PythonUI", dofile_ns)
 for class, specs in pairs(dofile_ns.Classes) do
     local keys = {"DEFAULT"}

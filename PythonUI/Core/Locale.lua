@@ -104,7 +104,7 @@ ns.L = {
     bigOff = "Switch on the big icon for long cooldowns first.",
     menuGroups = {
         bars = "Bars and Casting", units = "Unit Frames", screen = "Minimap and Chat", quests = "Quests",
-        windows = "Windows and Loot", stats = "Stats and Professions", alerts = "Alerts and Reminders",
+        raid = "Raid and Healing", windows = "Windows and Loot", stats = "Stats and Professions", alerts = "Alerts and Reminders",
         pvp = "PvP", dungeons = "Dungeons", more = "More",
     },
     menuHeads = {
@@ -182,6 +182,13 @@ ns.L = {
     andMore = "%s and %d more",
     vendorSold = "Sold gray items for %s.", vendorRepaired = "Repaired everything for %s.", vendorPoor = "Repairs cost %s, more than you have.",
     readyCount = "Ready: %d of %d", readyAll = "Everyone is ready", readyNot = "Not ready: %s", readyWait = "Waiting for: %s", readyAway = "No answer: %s",
+    raidHealers = "Healers", raidHealersAll = "Healers  %d%%", raidDead = "Dead", raidGone = "Offline", raidDrinks = "Drinking",
+    raidTanks = "Tanks", raidAttacks = "attacks %s", raidNoTarget = "No target",
+    raidCheck = "Raid check", raidMissing = "%d missing", raidAll = "All", raidUnknown = "Not known", raidBlessing = "A blessing", raidFood = "Well fed",
+    raidPlayers = "%d players", raidDeadCount = "%d dead", raidGoneCount = "%d offline", raidFar = "Too far away to see: %d",
+    raidReady = "Ready check", raidPull = "Pull in %d", raidClear = "Clear marks",
+    raidPullTip = "Right click: stop the countdown", raidMarkTip = "Marks your target. Click again to take the mark off.",
+    raidOff = "%s is switched off in the settings.", raidAlone = "You are not in a group.", raidFight = "The Raid Check opens after the fight.",
     buffMissing = "Rebuff: %s", buffSoon = "Running out: %s", buffParty = "Buff %s: %s", buffPartySoon = "Running out on %s: %s", buffMany = "%d players", buffPoison = "Poison", buffMain = "%s on the main hand", buffOff = "%s on the off hand",
     lootUpgrade = "Upgrade", lootLater = "Upgrade at level %d", lootList = "On your gear list",
     lootGreed = "Greed: sells for %s", lootSell = "Sells for %s",

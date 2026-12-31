@@ -109,7 +109,7 @@ function Mover:ShowExample()
 		example.ground:SetColorTexture(0.04, 0.04, 0.05, 0.92)
 		example.text = example:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 		example.text:SetPoint("TOP", example, "TOP", 0, -8)
-		example.text:SetText(self.title .. "\nDrag me to a new place")
+		example.text:SetText(ns.Say(self.title) .. "\n" .. ns.Say("Drag me to a new place"))
 		example.handle = self:Handle(example, example:GetFrameLevel())
 		example.handle:EnableMouse(true)
 		example.handle:SetScript("OnDragStart", function() self:Start() end)
@@ -117,7 +117,7 @@ function Mover:ShowExample()
 		example.done:SetFrameLevel(example:GetFrameLevel() + 3)
 		example.done:SetSize(90, 20)
 		example.done:SetPoint("BOTTOM", example, "BOTTOM", 0, 6)
-		example.done:SetText("Done")
+		example.done:SetText(ns.Say("Done"))
 		example.done:SetScript("OnClick", function() example:Hide() end)
 	end
 	if self.paint then self.paint(example) end
@@ -133,6 +133,6 @@ end
 
 -- The two buttons in the settings
 function Mover:Actions(list)
-	list[#list + 1] = { title = self.title, label = "Move", run = function() self:ShowExample() end }
-	list[#list + 1] = { title = self.title, label = ns.L.reset, run = function() if self.db then self:Reset() end end }
+	list[#list + 1] = { title = ns.Say(self.title), label = ns.Say("Move"), run = function() self:ShowExample() end }
+	list[#list + 1] = { title = ns.Say(self.title), label = ns.L.reset, run = function() if self.db then self:Reset() end end }
 end

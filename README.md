@@ -14,7 +14,7 @@ Everything is carved anew: stone, wood, iron and gold, inlaid with the color of 
 
 ## Installation and controls
 
-[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 3.0.0 release notes](docs/release/3.0.0.md)
+[Python UI on CurseForge](https://www.curseforge.com/wow/addons/python-ui) · [Version 3.0.1 release notes](docs/release/3.0.1.md)
 
 For manual installation, close WoW and copy the **PythonUI** directory into `_forever_\Interface\AddOns\`. Check that `PythonUI.toc` sits directly inside `AddOns\PythonUI`. Enable Python UI at character selection.
 
@@ -27,7 +27,7 @@ For manual installation, close WoW and copy the **PythonUI** directory into `_fo
 - Drag the need, greed and pass windows by a free spot, the loot window by its title, and the messages about won items and achievements anywhere to move them. The page **Loot and Rolls** shows an example of each to drag, and puts them back.
 - Key names on the ability buttons are short: C1 for c-1, M4 for Mouse Button 4. The page **Action Bars** switches that off, hides the key names, or gives them the color of your specialization.
 - `/pythonui welcome` opens the window that shows what is new and offers its choices again.
-- **Your Legend** is [a book of your journey](tools/art/preview/ZM_legend_3.0.jpg): a page with a picture and a story for every zone and dungeon you visit, the path of your specialization, and cards in four degrees of rarity for what you did there. Open it with `/pythonui book`. New cards lie face down until you turn them over. While you play, a great moment shows its card for a few seconds, never in a fight and without sound. The page **Your Legend** has a switch for each part.
+- **Your Legend** is [a book of your journey](tools/art/preview/ZM_legend_3.0.jpg): a page with a picture and a story for every zone and dungeon you visit, the path of your specialization, and cards in four degrees of rarity for what you did there. A small book beside the menu of the game opens it. Open it with `/pythonui book`. New cards lie face down until you turn them over. While you play, a great moment shows its card for a few seconds, never in a fight and without sound. The page **Your Legend** has a switch for each part.
 - **Smoke, snow and embers** on the page **Action Bars** is the air of your specialization around the bars. **Full detail** off means fewer layers for laptops; below 40 pictures a second this happens by itself.
 - **Big Moments** shows a banner for a new level, an epic or better item, a dungeon or raid boss, a won battleground and a new rank. Never in combat and without sound. Each kind has a switch, and the banner can be moved.
 - **Hearthstone** takes you home in one calm movement (also with the Astral Recall of the shamans): from the first moment on, the air of your specialization winds from the edges of the screen into the middle: a snowstorm for Frost, black smoke and raven feathers for Subtlety, real flames for Fire, a storm with rain and lightning for Elemental, light through mist for Holy. A wreath of its shape turns in it around the portal, like a carved circle of runes. When the portal has closed, the warm sign of the hearth lights up in it, and after the arrival it opens again. All 27 specializations have their own. Nothing is drawn on your character, it lies below your bars and windows, and it never plays in combat. The page **Hearthstone** has a switch for each part and an example. See [all of them](tools/art/preview/ZH_hearthstone.jpg).

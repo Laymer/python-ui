@@ -1477,7 +1477,6 @@ ns.Words = {
     ["Pages and cards move"] = "책장과 카드가 움직임",
     ["Off: no page turns, no drifting fog."] = "끄면 책장 넘김과 안개가 없습니다.",
     ["Sound of turning pages"] = "책장 넘기는 소리",
-    ["New cards can be moved"] = "새 카드를 옮길 수 있음",
     ["Smoke, snow and embers"] = "연기, 눈, 불씨",
     ["The air of your specialization drifts slowly around the action bars. It needs the pulsing light behind the bars."] = "전문화의 공기가 행동 단축바 둘레를 천천히 흐릅니다. 단축바 뒤의 맥동하는 빛이 필요합니다.",
     ["Your Legend is switched off in the settings."] = "당신의 전설이 설정에서 꺼져 있습니다.",
@@ -1509,4 +1508,8 @@ ns.Words = {
     ["Show new cards"] = "새 카드 보기",
     ["A book of your journey, with cards to collect. /pythonui book"] = "당신의 여정을 담은 책과 모으는 카드. /pythonui book",
     ["They drift slowly around your action bars. Slower computers get less of it."] = "행동 단축바 둘레를 천천히 떠다닙니다. 느린 컴퓨터에서는 줄어듭니다.",
+    ["Book button"] = "책 버튼",
+    ["A small book beside the menu of the game. A click opens the book, and a number shows how many new cards wait in it. Drag it wherever you like."] = "게임 메뉴 옆의 작은 책입니다. 클릭하면 책이 열리고, 숫자는 기다리는 새 카드의 수를 보여 줍니다. 원하는 곳으로 끌어 옮기세요.",
+    ["Button and cards can be moved"] = "버튼과 카드를 옮길 수 있음",
+    ["Click to open the book. Drag to move this button."] = "클릭하면 책이 열립니다. 끌면 버튼이 움직입니다.",
 }

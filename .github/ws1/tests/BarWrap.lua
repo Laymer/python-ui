@@ -52,7 +52,13 @@ local function split(length, margin, inner, period, size, expected)
     for _, part in ipairs(parts) do assert(part[3] >= 0 and part[4] <= 1 and part[3] < part[4]) end
 end
 split(562, 68.2, 1, 5, 1024, 4)   -- 12 buttons: corners and two repeats
-split(280, 68.2, 1, 5, 1024, 3)   -- 6 buttons
+do -- 6 buttons: too short for a whole repeat, so two parts of it in their own size
+    local parts = wrap.Split(280, 68.2, 1, 5, 1024)
+    assert(#parts == 4 and near(parts[2][1] + parts[2][2], parts[3][1]) and near(parts[2][2], parts[3][2]))
+    local corner = parts[1][2] / (parts[1][4] - parts[1][3])
+    assert(math.abs(parts[2][2] / (parts[2][4] - parts[2][3]) / corner - 1) < 0.02, "pressed together")
+    assert(near(parts[1][4], parts[2][3]) and near(parts[3][4], parts[4][3]) and near(parts[4][1] + parts[4][2], 280 + 68.2))
+end
 split(45, 68.2, 1, 5, 1024, 2)    -- a standing bar
 split(45, 69.4, 0.5, 1, 512, 2)   -- one row
 split(147, 69.4, 0.5, 1, 512, 4)  -- three bars

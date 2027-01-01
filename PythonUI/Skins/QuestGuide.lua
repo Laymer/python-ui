@@ -340,7 +340,7 @@ function guide:Draw()
 			local r = FAR_IN - low - 8 * math.abs(math.sin(angle)) -- beside the arrow the text needs more room than below it
 			local x, y = math.sin(angle) * k, math.cos(angle) * k
 			if signs and (x * r - signX) ^ 2 + (y * r - signY) ^ 2 < (ROOM * s) ^ 2 then
-				r = signReach > 60 and FAR_LOW - low or signReach - ROOM
+				r = signReach > 60 and FAR_LOW - low - 12 * math.abs(math.sin(angle)) or signReach - ROOM
 			end
 			Put(root.far, x * r, y * r)
 			local far = data:Yards(yards)

@@ -60,3 +60,20 @@ VINES = {
     'DRUID_BALANCE': ((.20, .36, .46), 5.2, False), 'ROGUE_ASSASSINATION': ((.13, .30, .11), 5.4, True),
 }
 SNOW = {'MAGE_FROST'}
+
+# How bright the finished frames of a look are (mean of their stone and metal). What is brighter than CALM comes half of the way
+# back to it, so bright looks do not dazzle and still are the brighter ones. Looks that are not here are dark enough.
+CALM = .34
+BRIGHT = {
+    'PRIEST_HOLY': .692, 'PRIEST_DEFAULT': .650, 'MAGE_FROST': .601, 'PRIEST_DISCIPLINE': .589, 'PALADIN_HOLY': .586,
+    'PALADIN_DEFAULT': .563, 'MAGE_DEFAULT': .560, 'SHAMAN_RESTORATION': .553, 'WARRIOR_PROTECTION': .531, 'DRUID_BALANCE': .512,
+    'ROGUE_DEFAULT': .502, 'HUNTER_BEASTMASTERY': .498, 'DRUID_RESTORATION': .497, 'DRUID_DEFAULT': .494, 'PALADIN_PROTECTION': .490,
+    'MAGE_ARCANE': .488, 'HUNTER_MARKSMANSHIP': .487, 'WARRIOR_ARMS': .487, 'WARRIOR_DEFAULT': .470, 'SHAMAN_ENHANCEMENT': .466,
+    'HUNTER_DEFAULT': .466, 'WARLOCK_DEFAULT': .465, 'PALADIN_RETRIBUTION': .456, 'SHAMAN_ELEMENTAL': .450, 'ROGUE_COMBAT': .450,
+    'SHAMAN_DEFAULT': .435, 'MAGE_FIRE': .434, 'HUNTER_SURVIVAL': .429, 'DRUID_FERAL': .405, 'ROGUE_ASSASSINATION': .403,
+    'WARLOCK_DEMONOLOGY': .373,
+}
+
+
+def light(look):
+    m = .5 if 'MONSTER' in look else BRIGHT.get(look, CALM); return (CALM + (m - CALM) / 2) / m

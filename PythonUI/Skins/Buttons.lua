@@ -562,9 +562,12 @@ function ButtonSkin.SetCalm(light)
 	for _, state in pairs(states) do Shade(state) end
 end
 
+local EMPTY = 0.6 -- an empty slot is darker than the frames, so the abilities stand out
+
 local function Theme(button, state)
 	Shade(state)
 	PaintOwn(state.backdrop, Skin.Texture(config.theme, "buttonBackdrop"), state.options.backdrop ~= false and not config.db.hideGround)
+	state.backdrop:SetVertexColor(EMPTY, EMPTY, EMPTY)
 	PaintOwn(state.border, Skin.Texture(config.theme, "buttonBorder"), not state.options.covered)
 	state.depth:Paint(Skin.Texture(config.theme, "buttonBorder"),
 		config.db.depth and not state.options.covered and Skin.Texture(config.theme, "buttonBorder") ~= nil)

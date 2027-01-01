@@ -23,8 +23,8 @@ ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().paren
 SPECS = dict(WARRIOR='ARMS FURY PROTECTION', PALADIN='HOLY PROTECTION RETRIBUTION', HUNTER='BEASTMASTERY MARKSMANSHIP SURVIVAL',
              ROGUE='ASSASSINATION COMBAT SUBTLETY', PRIEST='DISCIPLINE HOLY SHADOW', SHAMAN='ELEMENTAL ENHANCEMENT RESTORATION',
              MAGE='ARCANE FIRE FROST', WARLOCK='AFFLICTION DEMONOLOGY DESTRUCTION', DRUID='BALANCE FERAL RESTORATION')
-COLOR = .06
-SHARED = ('Halo', 'DragonGlow', 'BarsGap', 'BarsFade', 'PadGround', 'ButtonDepth', 'SmokeFill', 'BarGlow', 'QuestChevron', 'QuestNumber', 'QuestMark', 'QuestBar', 'QuestGround', 'MapStop', 'MapDot', 'MapGate', 'MapPlate', 'MapSigns', 'MapBar', 'RaidRing', 'RaidSigns', 'DriftSmoke', 'DriftFog', 'AirMask') + tuple(f'Sign{n}' for n in homeward.OPENINGS) + tuple(f'Fold{n}' for n in homeward.FOLDS if n != 'Hearth')
+COLOR = .045  # .06 until 3.0. The bright looks were calmed by up to a quarter since, and differences shrink with the light
+SHARED = ('Halo', 'DragonGlow', 'BarsGap', 'BarsFade', 'PadGround', 'ButtonDepth', 'SmokeFill', 'BarGlow', 'QuestChevron', 'QuestNumber', 'QuestMark', 'QuestBar', 'QuestGround', 'MapStop', 'MapDot', 'MapGate', 'MapPlate', 'MapSigns', 'MapBar', 'RaidRing', 'RaidSigns', 'DriftSmoke', 'DriftFog', 'AirMask', 'RingFade') + tuple(f'Sign{n}' for n in homeward.OPENINGS) + tuple(f'Fold{n}' for n in homeward.FOLDS if n != 'Hearth')
 STYLE = {'smoke', 'speed', 'sway', 'low', 'high', 'seconds', 'sigils', 'motes', 'add'}
 PREFIX = 'Interface\\AddOns\\PythonUI\\'
 
@@ -221,7 +221,7 @@ def check(item):
         err.append(f'padWrap has gaps ({(near > .3).mean():.2f})')
     b = A['padButton'][:, :128, 3]
     y, x = np.mgrid[0:128, 0:128] - 63.5
-    if b[np.hypot(x, y) < HALF - 1].any() or b[(np.hypot(x, y) > HALF) & (np.hypot(x, y) < HALF + 6)].mean() < .3:
+    if b[np.hypot(x, y) < HALF - 1].any() or b[np.hypot(x, y) > 67].mean() > .08 or b[(np.hypot(x, y) > HALF) & (np.hypot(x, y) < HALF + 6)].mean() < .3:
         err.append('padButton is not a round frame')
     if A['frameBorder'][64:192, 64:192, 3].max() > .05:
         err.append('frameBorder is not hollow')

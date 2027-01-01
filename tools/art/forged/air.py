@@ -73,6 +73,13 @@ def mask():
     y, x = np.mgrid[-1:1:128j, -1:1:256j]; return np.dstack([np.ones((128, 256, 3)), sm((1 - np.abs(x)) / .34) * sm((y + 1) / .5) * sm((1 - y) / .22)]).astype(np.float32)
 
 
+
+def fade():
+    """For the ring around the picture of a window: its ornaments end softly where the window begins, below and to the right"""
+    n = 256; y, x = np.mgrid[:n, :n].astype(np.float32) - 127.5; a = np.degrees(np.arctan2(y, x))  # 0: right, 90: down
+    return np.dstack([np.ones((n, n, 3)), sm((np.where(a < 45, -a, a - 90) - 2) / 38)]).astype(np.float32)
+
+
 if __name__ == '__main__':
     from build import tga
-    for name, a in (('DriftSmoke', drifting('Smoke')), ('DriftFog', drifting('Fog')), ('AirMask', mask())): (ROOT / f'Media/Shared/{name}.tga').write_bytes(tga(a, 2))
+    for name, a in (('DriftSmoke', drifting('Smoke')), ('DriftFog', drifting('Fog')), ('AirMask', mask()), ('RingFade', fade())): (ROOT / f'Media/Shared/{name}.tga').write_bytes(tga(a, 2))

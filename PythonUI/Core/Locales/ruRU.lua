@@ -1477,7 +1477,6 @@ ns.Words = {
     ["Pages and cards move"] = "Страницы и карты движутся",
     ["Off: no page turns, no drifting fog."] = "Выкл.: без перелистывания и тумана.",
     ["Sound of turning pages"] = "Звук перелистывания",
-    ["New cards can be moved"] = "Новые карты можно двигать",
     ["Smoke, snow and embers"] = "Дым, снег и искры",
     ["The air of your specialization drifts slowly around the action bars. It needs the pulsing light behind the bars."] = "Воздух вашей специализации медленно плывет вокруг панелей команд. Ему нужен пульсирующий свет за панелями.",
     ["Your Legend is switched off in the settings."] = "Твоя легенда выключена в настройках.",
@@ -1509,4 +1508,8 @@ ns.Words = {
     ["Show new cards"] = "Показывать карты",
     ["A book of your journey, with cards to collect. /pythonui book"] = "Книга твоего пути и карты для коллекции. /pythonui book",
     ["They drift slowly around your action bars. Slower computers get less of it."] = "Медленно плывут вокруг панелей. На слабых компьютерах их меньше.",
+    ["Book button"] = "Кнопка книги",
+    ["A small book beside the menu of the game. A click opens the book, and a number shows how many new cards wait in it. Drag it wherever you like."] = "Маленькая книга рядом с меню игры. Щелчок открывает книгу, а число показывает, сколько новых карт в ней ждёт. Перетащите её куда угодно.",
+    ["Button and cards can be moved"] = "Кнопку и карты можно двигать",
+    ["Click to open the book. Drag to move this button."] = "Щёлкните, чтобы открыть книгу. Перетащите, чтобы передвинуть кнопку.",
 }

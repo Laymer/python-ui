@@ -52,6 +52,7 @@
 	<Script file="Legend.lua"/>
 	<Script file="LegendCard.lua"/>
 	<Script file="LegendBook.lua"/>
+	<Script file="LegendButton.lua"/>
 	<Script file="Homeward.lua"/>
 	<Script file="Raid.lua"/>
 	<Script file="RaidAuras.lua"/>

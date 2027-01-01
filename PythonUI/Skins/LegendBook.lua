@@ -454,6 +454,7 @@ function Book:Count()
     local new = Legend:Unseen()
     self.heading:SetText(new > 0 and ns.Say(Legend.title) .. "  ·  " .. L.legendNew:format(new) or ns.Say(Legend.title))
     self.all:SetShown(new > 1)
+    if ns.LegendButton then ns.LegendButton:Count() end
 end
 
 function Book:Fill()

@@ -1461,7 +1461,6 @@ ns.Words = {
     ["Pages and cards move"] = "Seiten und Karten bewegen sich",
     ["Off: no page turns, no drifting fog."] = "Aus: kein Umblättern, kein ziehender Nebel.",
     ["Sound of turning pages"] = "Geräusch beim Umblättern",
-    ["New cards can be moved"] = "Neue Karten verschiebbar",
     ["Smoke, snow and embers"] = "Rauch, Schnee und Funken",
     ["The air of your specialization drifts slowly around the action bars. It needs the pulsing light behind the bars."] = "Die Luft deiner Spezialisierung zieht langsam um die Aktionsleisten. Sie braucht das pulsierende Licht hinter den Leisten.",
     ["Your Legend is switched off in the settings."] = "Deine Legende ist in den Einstellungen ausgeschaltet.",
@@ -1494,4 +1493,8 @@ ns.Words = {
     ["Show new cards"] = "Neue Karten zeigen",
     ["A book of your journey, with cards to collect. /pythonui book"] = "Ein Buch deiner Reise, mit Karten zum Sammeln. /pythonui book",
     ["They drift slowly around your action bars. Slower computers get less of it."] = "Sie ziehen langsam um deine Aktionsleisten. Langsamere Computer zeigen weniger davon.",
+    ["Book button"] = "Knopf für das Buch",
+    ["A small book beside the menu of the game. A click opens the book, and a number shows how many new cards wait in it. Drag it wherever you like."] = "Ein kleines Buch neben dem Spielmenü. Ein Klick öffnet das Buch, und eine Zahl zeigt, wie viele neue Karten darin warten. Ziehe es, wohin du willst.",
+    ["Button and cards can be moved"] = "Knopf und Karten verschiebbar",
+    ["Click to open the book. Drag to move this button."] = "Klicke, um das Buch zu öffnen. Ziehe, um den Knopf zu verschieben.",
 }

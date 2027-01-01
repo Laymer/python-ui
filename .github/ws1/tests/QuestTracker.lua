@@ -97,6 +97,7 @@ PythonUIDB = nil
 c:event("ADDON_LOADED", "PythonUI")
 c:event("PLAYER_LOGIN")
 c:flush()
+ns.Components.byID.questTracker.db.sorting = "near" W:ApplyTheme(ns.Neutral) c:flush()
 local function visible(f)
     while f do if f.shown == false then return false end f = f.parent end
     return true
@@ -154,6 +155,20 @@ local db = ns.Components.byID.questTracker.db
 db.order = "all" W:ApplyTheme(ns.Neutral) c:flush() assert(#data.list == 5 and says("Not followed"))
 db.order = "zone" W:ApplyTheme(ns.Neutral) c:flush() assert(#data.list == 5)
 db.order = "tracked" W:ApplyTheme(ns.Neutral) c:flush() assert(#data.list == 4)
+-- As Questie does it: a fixed order, zones that fold up, colors by difficulty, and a new quest is followed once
+local zoneNow, colored = "Wetlands", nil
+GetRealZoneText = function() return zoneNow end GetQuestDifficultyColor = function(level) colored = level return { r = 1, g = 0, b = 0 } end
+local function ids() local s = "" for _, q in ipairs(data.list) do s = s .. q.id .. " " end return s end
+db.sorting = "fixed" W:ApplyTheme(ns.Neutral) c:flush() assert(ids() == "105 106 101 102 " and colored, ids())
+here = { 110, 500, 0, 1 } now = now + 20 data:Look() data:Focus(102) assert(ids() == "105 106 101 102 ") data:Focus(102) here = { 500, 500, 0, 1 }
+zoneNow = "Duskwood" read() assert(ids() == "101 102 105 106 ")
+W:Fold("Duskwood") assert(says("+ Duskwood (2)") and not says("The Legend") and says("Ooze")) W:Fold("Duskwood") assert(says("The Legend") and not says("+ Duskwood"))
+ns.character.followed = nil
+C_QuestLog.AddQuestWatch = function(id) watched[id] = 0 return true end read() read() assert(byID(103))
+data:Untrack(byID(103)) c:flush() read() assert(not byID(103) and not watched[103]) -- a no stays a no
+C_QuestLog.AddQuestWatch = nil
+InputUtil = { IsGamepadUIEnabled = function() return true end } W:Draw() assert(W.root.shown == false) db.pad = true W:Draw() assert(says("The Legend")) db.pad = false InputUtil = nil
+GetRealZoneText, GetQuestDifficultyColor = nil, nil db.sorting = "near" W:ApplyTheme(ns.Neutral) c:flush()
 db.most = 3 W:Draw() assert(says("+ 1 more") and not says("Far away")) W:Scroll(1) assert(says("Far away") and not says("The Legend")) W:Scroll(5) W:Scroll(-9) assert(says("The Legend")) db.most = 8 W:Draw()
 db.minimized = true W:Draw() assert(not says("The Legend") and says("5/20")) db.minimized = false W:Draw()
 -- Shift and click

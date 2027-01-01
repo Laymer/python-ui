@@ -46,6 +46,8 @@ OTHERS = {'Battle': ('plains', '#e0a090', .75), 'Treasure': ('coast', '#ffcf80',
 ALL = {**ZONES, **DUNGEONS, **PATHS, **OTHERS}
 # what stands there (marks.py)
 MARKS = dict(ElwynnForest='castle', DunMorogh='forge', Teldrassil='tree', ZephrasIsle='lighthouse', Durotar='totem', Mulgore='tents', TirisfalGlades='graves', Westfall='windmill', LochModan='bridge', Darkshore='ruins', TheBarrens='bones', SilverpineForest='castle', RedridgeMountains='bridge', StonetalonMountains='spires', Duskwood='graves', Ashenvale='tree', Wetlands='tower', HillsbradFoothills='farm', ThousandNeedles='spires', AlteracMountains='castle', ArathiHighlands='tower', Desolace='bones', StranglethornVale='pyramid', DustwallowMarsh='dead', Badlands='obelisk', SwampOfSorrows='pyramid', Feralas='ruins', TheHinterlands='pyramid', Tanaris='dome', SearingGorge='forge', Azshara='ruins', Felwood='mushrooms', UnGoroCrater='crystals', BlastedLands='portal', BurningSteppes='volcano', WesternPlaguelands='farm', EasternPlaguelands='mushrooms', Winterspring='tree', Silithus='obelisk', Riverglades='dock', D33='castle', D34='tower', D36='dock', D43='mushrooms', D47='totem', D48='ruins', D70='dome', D90='forge', D109='pyramid', D129='bones', D189='castle', D209='pyramid', D229='tower', D230='forge', D249='bones', D289='graves', D309='pyramid', D329='castle', D349='crystals', D389='totem', D409='volcano', D429='dome', D469='tower', D509='obelisk', D531='spires', D533='pyramid', Deep='dead', WarriorArms='tents', WarriorFury='volcano', WarriorProtection='bridge', PaladinHoly='dome', PaladinProtection='castle', PaladinRetribution='tower', HunterBeastmastery='bones', HunterMarksmanship='lighthouse', HunterSurvival='farm', RogueAssassination='dead', RogueCombat='dock', RogueSubtlety='castle', PriestDiscipline='obelisk', PriestHoly='castle', PriestShadow='spires', ShamanElemental='totem', ShamanEnhancement='forge', ShamanRestoration='totem', MageArcane='tower', MageFire='portal', MageFrost='crystals', WarlockAffliction='graves', WarlockDemonology='portal', WarlockDestruction='castle', DruidBalance='dome', DruidFeral='tree', DruidRestoration='tree', Battle='castle', Treasure='dock', Start='farm')
+SOFT = ('tree', 'volcano', 'bones', 'tents', 'spires')  # neither stone nor boards
+BOARDS = ('windmill', 'farm', 'dock', 'totem')
 rgb = lambda s: np.array([int(s[i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)
 sm = lambda t: (lambda q: q * q * (3 - 2 * q))(np.clip(t, 0, 1))
 
@@ -64,14 +66,18 @@ def rock(edge, a, seed, bricks):
     return a * (1 - shadow) * (1 - k) + stone * light[..., None] * (.75 + .5 * fine[..., None]) * k
 
 
-def ink(a, strong=.75):
-    """The picture as a painting: washes with soft borders, grain of the paper, and lines of ink where shapes end"""
-    n = [fractal(900 + i, 6, .55, 24)[:H, :W] - .5 for i in range(3)]; y, x = np.mgrid[:H, :W].astype(np.float32)
-    b = np.stack([ndi.map_coordinates(ndi.median_filter(a[..., i], 7), [y + n[0] * 9, x + n[1] * 9], order=1, mode='nearest') for i in range(3)], -1)
-    lum = b.mean(2); steps = np.floor(lum * 13 + n[2] * .9 + .5) / 13; b = b * (.55 + .45 * np.clip(steps / np.maximum(lum, .02), .5, 1.6))[..., None]
-    f = ndi.gaussian_filter(lum, 1.); e = np.hypot(ndi.sobel(f, 0), ndi.sobel(f, 1)); wide = ndi.gaussian_filter(np.hypot(ndi.sobel(ndi.gaussian_filter(lum, 3), 0), ndi.sobel(ndi.gaussian_filter(lum, 3), 1)), 1)
-    line = np.clip((e - .10) * 5, 0, 1) * (.6 + .8 * (fractal(907, 5, .6, 40)[:H, :W])); b = b * (1 - strong * np.clip(line, 0, 1))[..., None] * (1 - .22 * np.clip(wide * 2.4, 0, 1))[..., None]
-    grain = fractal(911, 7, .85, 90)[:H, :W] - .5; return b * (1 + .30 * grain)[..., None]
+def finish(a):
+    """Clear air and a little grain, nothing else: the land itself is the picture"""
+    grain = fractal(911, 7, .85, 90)[:H, :W] - .5; lum = a.mean(2, keepdims=True); a = lum + (a - lum) * 1.10
+    return a * (1 + .10 * grain)[..., None]
+
+
+def path(a, x0, y0, seed):
+    """A trodden way from the reader to what stands there"""
+    y, x = np.mgrid[:H, :W].astype(np.float32); t = np.clip((y - y0) / (H - y0), 0, 1); r = np.random.default_rng(seed + 9); side = r.choice((-1, 1))
+    mid = x0 + (W * .5 - x0) * t ** 1.5 + side * 70 * np.sin(t * np.pi * 1.35) * (.35 + t); wide = 5 + 62 * t ** 1.3; n = fractal(seed + 77, 6, .6, 26)[:H, :W] - .5
+    m = sm((wide - np.abs(x - mid) + n * (8 + 46 * t)) / (4 + 16 * t)) * sm((y - y0 - 2) / 8); near = a[int(H * .7):].mean((0, 1)); c = (a * .45 + near * .75 + .05) * np.array((1.12, 1.0, .84)) * (1 + .5 * n)[..., None]
+    return a * (1 - .62 * m[..., None]) + c * .62 * m[..., None]
 
 
 def landmark(a, name, seed, inside):
@@ -80,10 +86,16 @@ def landmark(a, name, seed, inside):
     im = Image.new('L', (W * k, H * k), 0); warm = Image.new('L', im.size, 0); on = Image.new('L', im.size, 0); d, dw, do = (ImageDraw.Draw(i) for i in (im, warm, on)); flip = r.choice((-1, 1)) if MARKS[name] not in ('windmill',) else 1
     for pts, tone in getattr(marks, MARKS[name])(seed):
         p = [((x0 + x * size * flip) * k, (y0 + y * size) * k) for x, y in pts]; do.polygon(p, fill=255); d.polygon(p, fill=int(min(tone, 1) * 255)); dw.polygon(p, fill=255 if tone == 2 else 0)
-        d.line(p + p[:1], fill=12, width=4)
+        d.line(p + p[:1], fill=int(min(tone, 1) * 110), width=3)
     im, warm, on = (np.asarray(i.resize((W, H), Image.BOX), np.float32) / 255 for i in (im, warm, on)); y, x = np.mgrid[:H, :W]
     sky, ground = a[int(H * .1):int(H * .36), 200:-200].mean((0, 1)), a[int(H * .62):int(H * .8), 200:-200].mean((0, 1)); base = ground * .75 + .10 * sky + .03; n = fractal(seed + 60, 6, .6, 20)[:H, :W]
-    c = (base * .22 + (base * 1.35 + sky * .55 + .05) * im[..., None]) * (.8 + .4 * n)[..., None]; c = c * .84 + sky * .16; low = sm((y0 - y) / 26)[..., None]; c = c * (.62 + .38 * low); c = c * (1 - warm[..., None]) + np.array((1., .74, .34)) * warm[..., None] * (1.05 if a.mean() < .3 else .8)
+    c = (base * .22 + (base * 1.35 + sky * .55 + .05) * im[..., None]) * (.8 + .4 * n)[..., None]; c = c * .86 + sky * .14
+    # courses of stone, or boards, and light from above on every edge
+    if MARKS[name] not in SOFT:
+        tall = 9. if MARKS[name] not in BOARDS else 6.; row = np.floor((y + n * 3) / tall); v = (y + n * 3) % tall; u = (x + (row % 2) * tall) % (tall * 2); joint = np.minimum(v, tall - v) if MARKS[name] in BOARDS else np.minimum(np.minimum(v, tall - v), np.minimum(u, tall * 2 - u))
+        c = c * (.72 + .28 * sm(joint / 1.6))[..., None] * (1 + .16 * np.sin(row * 12.99 + (0 if MARKS[name] in BOARDS else np.floor((x + (row % 2) * tall) / (tall * 2)) * 78.2)))[..., None]
+    lit = ndi.gaussian_filter(im * on, 1.1); edge = lit - np.roll(lit, (3, 3), (0, 1)); c = c * (1 + np.clip(edge * 1.3, -.45, .7))[..., None]; low = sm((y0 - y) / 26)[..., None]; c = c * (.62 + .38 * low); c = c * (1 - warm[..., None]) + np.array((1., .74, .34)) * warm[..., None] * (1.05 if a.mean() < .3 else .8)
+    a = path(a, x0, y0, seed) if not inside and ALL[name][0] in ('night', 'forest', 'plains', 'gold', 'dusk', 'snow', 'desert', 'fel') else a
     foot = np.exp(-((x - x0) / size / .75) ** 2 - ((y - y0 - 4) / 12.) ** 2)[..., None]; a = a * (1 - .45 * foot); on = on[..., None]; a = a * (1 - on) + c * on
     return a + ndi.gaussian_filter(warm, 9)[..., None] * np.array((.5, .3, .1)) * .55
 
@@ -113,7 +125,7 @@ def paint(name):
         else:
             spikes = fractal(seed + 31, 4, .6, 16)[int(seed) % 300, :W] ** 3; lim = .33 - .24 * spikes - .05; floor = .33 + .12 * fractal(seed + 32, 5, .5, 5)[5, :W]
             edge = np.maximum(np.maximum(-v - lim[None], v - floor[None]), np.abs(u) - r.uniform(.72, .84) + n * .45) * H + n * 14; a = rock(edge, a, seed, False)
-    a = ink(np.clip(a, 0, 1.2)); a = a / (1 + (a / .95) ** 5) ** .2; dim = 1 - .30 * np.clip(np.hypot(u * .9, v * 1.2) - .42, 0, 1)[..., None]
+    a = finish(np.clip(a, 0, 1.2)); a = a / (1 + (a / .95) ** 5) ** .2; dim = 1 - .30 * np.clip(np.hypot(u * .9, v * 1.2) - .42, 0, 1)[..., None]
     return (a * dim).clip(0, 1).astype(np.float32)
 
 

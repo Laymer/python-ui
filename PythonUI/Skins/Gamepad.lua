@@ -15,7 +15,7 @@ ns.GamepadSkin = GamepadSkin
 
 -- The texture shows more than the group: measures from tools/art/pyart/pad.py.
 local COVER_X, COVER_Y = 320 / 266, 160 / 86
-local SMOKE, SMOKE_INSET = 0.42, 7
+local SMOKE, SMOKE_INSET = 0.16, 9 -- four groups stand close together: more of it and they run into each other
 local FRAME_OUTSET, GLOW_OUTSET = 1, 6
 local EMPTY_ALPHA = 0.55
 local COUNT_SIZE = 13

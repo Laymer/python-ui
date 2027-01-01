@@ -303,7 +303,7 @@ local function Create()
 	for _, target in ipairs({ MicroMenu or false, BagsBar or false }) do
 		local entry = target and auras[target]
 		if entry and not entry.update then
-			entry.update = function() entry.aura:SetShown(Wanted(entry.group) and not BarWrap.Embraces(target)) end
+			entry.update = function() entry.aura:SetShown(Wanted(entry.group) and not entry.empty and not BarWrap.Embraces(target)) end
 			for _, event in ipairs({ "OnSizeChanged", "OnShow", "OnHide" }) do
 				target:HookScript(event, BarWrap.NeighborChanged)
 			end
@@ -317,12 +317,25 @@ local function MenuAway()
 	return MicroMenu ~= nil and MicroMenu:GetParent() ~= MicroMenuContainer
 end
 
+-- With a controller the game hides the menu and the bags, but not what we hang our frame on.
+local function Empty(target)
+	for _, name in ipairs(target == MicroMenu and MICRO or BAGS) do
+		local button = _G[name]
+		if button and button:IsVisible() then
+			local alpha = button:GetEffectiveAlpha()
+			if Skin.IsSecret(alpha) or alpha > 0.05 then return false end
+		end
+	end
+	return true
+end
+
 -- The art of the main bar runs around menu and bags that lie beside it: no second frame then.
 local function UpdateNeighbors()
 	for _, target in ipairs({ MicroMenu or false, BagsBar or false }) do
 		local entry = target and auras[target]
 		if entry then
-			local away = target == MicroMenu and MenuAway()
+			entry.empty = Empty(target)
+			local away = entry.empty or target == MicroMenu and MenuAway()
 			local wanted = Wanted(entry.group) and not away
 			entry.aura:SetShown(wanted and not BarWrap.Embraces(target))
 			BarWrap.SetNeighbor(target, wanted, entry.update)
@@ -373,6 +386,12 @@ local function InstallHooks()
 			if active and db.chat then UpdateShapes() end
 		end
 		if wait < CHAT_CHECK then return end
+		if active then
+			for _, target in ipairs({ MicroMenu or false, BagsBar or false }) do
+				local entry = target and auras[target]
+				if entry and entry.empty ~= Empty(target) then UpdateNeighbors() break end
+			end
+		end
 		wait = 0
 		if active and db.chat and not InCombatLockdown() then FindChat() end
 	end)

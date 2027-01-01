@@ -12,7 +12,7 @@ import zipfile
 RESOURCES = {'Totems.tga', 'RollNeed.tga', 'RollGreed.tga'}
 POINTS = {'ROGUE', 'DRUID', 'WARLOCK'}  # combo points and soul shards
 
-BOOK = {'Card1', 'Card2', 'Card3', 'Card4', 'CardBack', 'Paper', 'Leather', 'Patch', 'Ribbon'}
+BOOK = {'Card1', 'Card2', 'Card3', 'Card4', 'Paper', 'Leather'}
 
 
 def git(*args):
@@ -61,7 +61,7 @@ def check_install(root, version):
                         textures.add(root / f'Media/Resources/Point_{owner}_{key}.tga')
     actual = {p for p in root.rglob('*') if p.is_file()}
     require(actual == files | textures, f'Unexpected or missing installation files: {actual ^ (files | textures)}')
-    require(len(textures) == 1635, f'Unexpected texture count {len(textures)}')
+    require(len(textures) == 1632, f'Unexpected texture count {len(textures)}')
 
 
 def verify(path, ref):

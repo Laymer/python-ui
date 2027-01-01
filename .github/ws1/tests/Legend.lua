@@ -50,7 +50,7 @@ local ns = { character = {}, Neutral = {}, Say = function(text) return text end,
     WorldMap = { Name = function(_, id) return ({ "Duskwood", "Westfall", "Nowhere", "Elwynn Forest" })[id] end }, Runs = { List = function() return runs end },
     Battle = { MAPS = { { title = "Arathi Basin" }, { title = "Warsong Gulch" } } } }
 assert(loadfile("PythonUI/Core/Locale.lua"))("PythonUI", ns)
-for _, file in ipairs({ "Skins/Util", "Skins/Movers", "Skins/LegendData", "Skins/Legend", "Skins/LegendCard", "Skins/LegendBook" }) do assert(loadfile("PythonUI/" .. file .. ".lua"))("PythonUI", ns) end
+for _, file in ipairs({ "Skins/Util", "Skins/Movers", "Skins/LegendData", "Skins/Legend", "Skins/LegendCard", "Skins/LegendBook", "Skins/LegendButton" }) do assert(loadfile("PythonUI/" .. file .. ".lua"))("PythonUI", ns) end
 local db, Legend, Card, Book = {}, ns.Legend, ns.LegendCard, ns.LegendBook
 for _, option in ipairs(part.options) do assert(part.defaults[option.key] ~= nil, option.key) end
 for k, v in pairs(part.defaults) do db[k] = v end
@@ -137,6 +137,13 @@ Book:TurnAll() read(2) assert(Legend:Unseen() == 0 and not Book.all.shown)
 local at = Book.at on("PLAYER_LEVEL_UP", 40) assert(Book.at == at and Legend:Unseen() == 1)
 Book:Toggle() assert(not Book.root.shown) play(8)
 
+-- The button beside the menu of the game: a click opens and closes the book, the number tells of new cards
+local knob = ns.LegendButton.root
+assert(knob.shown and knob.count.text == "1" and knob.book.path:find("SignQuests"))
+knob.scripts.OnClick() assert(Book.root.shown) knob.scripts.OnClick() assert(not Book.root.shown)
+Legend:Open() Book:TurnAll() read(2) assert(knob.count.text == "") Book.root:Hide()
+db.button = false part:SetEnabled(true) assert(not knob.shown) db.button = true part:SetEnabled(true) assert(knob.shown)
+
 -- Every kind of card has its words, and every step is rare to its own degree
 for kind, rule in pairs(ns.LegendData.cards) do
     for n in pairs(rule.at or { [1] = 1 }) do
@@ -152,5 +159,5 @@ local clean = Legend:Book() assert(#clean.cards == 1 and #clean.order == 1 and c
 Legend:Open() Book.root:Hide()
 db.cards = false assert(not Legend:Takes("level", 50) and not Legend:Item(900, "x", 5, "i") and has("item:900").r == 4)
 part:SetEnabled(false) local quiet = #clean.cards Legend:Item(901, "x", 5, "i") Legend:Victory("y") assert(#clean.cards == quiet and not Legend:Takes("boss"))
-Legend:Open() Card:Example() assert(said == 2 and not Book.root.shown and next(watch.events) == nil)
+assert(not knob.shown) Legend:Open() Card:Example() assert(said == 2 and not Book.root.shown and next(watch.events) == nil)
 for name in NAMES:gmatch("%S+") do _G[name] = kept[name] end

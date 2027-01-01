@@ -153,6 +153,8 @@ end
 -- Back, front and end pieces
 ---------------------------------------------------------------------------
 
+local SQUEEZE = 0.85      -- a pattern pressed together more than this looks wrong
+
 -- Splits one axis into { offset, length, texture start, texture end }.
 -- inner: buttons in a corner piece, period: buttons in the repeating middle.
 -- open: cut the ground behind the buttons off the rim. Those pieces have a fifth value.
@@ -167,8 +169,14 @@ local function Split(length, margin, inner, period, textureSize, open, size)
 	local parts = { { -margin * scale, outer, 0, rimEdge } }
 	if corner > rim then parts[2] = { rim, corner - rim, rimEdge, edge, true } end
 	local middle = length - 2 * corner
-	if middle > 0.5 then
-		local count = math.max(1, math.floor(middle / (period * PITCH * scale) + 0.5))
+	local tile = period * PITCH * scale
+	if middle > 0.5 and middle < SQUEEZE * tile then
+		-- Too short for a whole repeat: its beginning and its end, in their own size
+		local part = (middle / 2 / tile) * (1 - 2 * edge)
+		parts[#parts + 1] = { corner, middle / 2, edge, edge + part, true }
+		parts[#parts + 1] = { corner + middle / 2, middle / 2, 1 - edge - part, 1 - edge, true }
+	elseif middle > 0.5 then
+		local count = math.max(1, math.floor(middle / tile + 0.5))
 		local step = middle / count
 		for i = 1, count do
 			parts[#parts + 1] = { corner + (i - 1) * step, step, edge, 1 - edge, true }
@@ -236,7 +244,7 @@ function BarWrap:SetBorderAlpha(alpha)
 	wrap.air:SetVeil(alpha)
 end
 
-local CAP_BELOW = 0.13     -- the statues stand at the foot of the bars: so much of their picture reaches below it
+local CAP_BELOW = 0.03     -- the statues stand at the foot of the bars. Lower, and the experience bar would cover their base
 
 local function PlaceCaps(width, height)
 	wrap.width, wrap.height = width, height

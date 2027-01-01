@@ -339,7 +339,7 @@ local function line() return root.line.shown and root.line.goal.text .. " | " ..
 -- The quest that is followed is lit and stands at its place. The others are off the map: nothing of them.
 local now102 = signs() assert(byID(102).number == 1 and #now102 == 1 and now102[1].lit and at(66, 0, now102[1]) and now102[1].quests[1] == byID(102))
 -- The arrow points there although the quest is on the map, and its distance stands clear of the sign.
-assert(root.arrow.shown and at(90, 0, root.arrow) and root.far.shown and root.far.text == "100 yd" and at(50, 0, root.far))
+assert(root.arrow.shown and at(90, 0, root.arrow) and root.far.shown and root.far.text == "100 yd" and at(38, 0, root.far)) -- beside the sign, which is wide
 assert(#shown("QuestChevron.tga") == 1 and line():find("100 yd", 1, true), line())
 -- The map turns: the player looks to the east, and the quest is ahead of him.
 facing = -math.pi / 2 part:Draw() assert(at(0, 66, signs()[1]))

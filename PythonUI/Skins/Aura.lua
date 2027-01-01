@@ -34,6 +34,7 @@ local BAND, WIDE_BAND = { 27, 38 }, { 8, 25 }
 local SLIM = 2.6          -- the line around a single tab or button
 local FLANK_OUT = 12      -- middle of an emblem outside the rectangle
 local PLATE_SCALE, PLATE_SLICE, PLATE_RIM = 0.5, 32, 16
+local FAINT = 0.35        -- smoke around a hollow frame: more of it looks like a dirty edge
 local STEP = 1 / 20       -- small, slow smoke does not need more pictures than this
 
 local moves = setmetatable({}, { __mode = "k" }) -- animation group -> its animation
@@ -200,10 +201,9 @@ function Aura.New(parent, style)
 	local self = setmetatable({ frame = frame, style = style, base = base, scale = 1, time = math.random() * 60, wait = math.random() * STEP }, Aura)
 
 	self.smoke = ns.Smoke.New(frame, style.edge ~= nil)
-	if style.clear then
-		self.smoke.outside = true
-		self.smoke:SetCalm(style.clear)
-	end
+	self.faint = (style.border or style.plate) and FAINT or 1
+	if style.clear then self.smoke.outside = true end
+	self.smoke:SetCalm((style.clear or 1) * self.faint)
 	if style.plate then self.plate = CreateSliced(frame, PLATE_SCALE, PLATE_RIM, PLATE_SLICE, "BORDER") end
 	if style.border then self.border = CreateBorder(frame, style.border) end
 
@@ -325,7 +325,7 @@ end
 function Aura:SetCalm(light, smoke)
 	self.light = light
 	for _, pool in pairs(self.edge or {}) do ns.BarWrap.Shade(pool, light) end
-	self.smoke:SetCalm(smoke)
+	self.smoke:SetCalm(smoke * self.faint)
 end
 
 -- Everything but a plate and what others have put into the frame

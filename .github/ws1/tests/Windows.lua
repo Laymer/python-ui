@@ -158,7 +158,7 @@ part:ApplyTheme(theme)
 
 local border = WorldMapFrame.BorderFrame
 for _, host in ipairs({CharacterFrame, QuestFrame, GossipFrame, border}) do
-    assert(metal(host) == 0 and find(host, "p") == 1 and find(host, "r") == 4 and find(host, "c") == 1 and find(host, "o") == 0)
+    assert(metal(host) == 0 and find(host, "p") == 1 and find(host, "r") == 6 and find(host, "c") == 1 and find(host, "o") == 0)
     assert(host.NineSlice.alpha == 1) -- other addons copy the pieces, not the frame
 end
 assert(divider.alpha == 0)
@@ -288,7 +288,7 @@ events.scripts.OnEvent()
 assert(metal(PlayerSpellsFrame) == 8)
 fighting = false
 waiting()
-assert(metal(PlayerSpellsFrame) == 0 and find(PlayerSpellsFrame, "r") == 4)
+assert(metal(PlayerSpellsFrame) == 0 and find(PlayerSpellsFrame, "r") == 6)
 
 -- So do talents (the same window), professions, legacy and collections: each in its own size, tabs outside stay on top.
 PlayerSpellsFrame.width, PlayerSpellsFrame.height = 1218, 708
@@ -315,7 +315,7 @@ for name, it in pairs(late) do
     _G[name] = window
     events.scripts.OnEvent()
     back, front = wraps(window, window)
-    assert(metal(window) == 0 and find(window, "p") == 1 and find(window, "r") == 4 and find(window, "c") == 1 and find(window, "m") == 2, name)
+    assert(metal(window) == 0 and find(window, "p") == 1 and find(window, "r") == 6 and find(window, "c") == 1 and find(window, "m") == 2, name)
     assert(back.level < window.level and front.level > window.NineSlice.level)
     covers(back, it[1], -40, 40)
     covers(front, it[1], 49, 3)
@@ -433,7 +433,7 @@ local function blizzards() -- everything of the game is back and nothing of ours
     for _, host in ipairs({social, menu, popup, taxi, guild, party, LFGBrowseFrame}) do assert(ours(host) == 0) end
 end
 local function dressed()
-    assert(metal(social) == 0 and find(social, "r") == 4 and framed(pool[1], true) and framed(pool[2]))
+    assert(metal(social) == 0 and find(social, "r") == 6 and framed(pool[1], true) and framed(pool[2]))
     assert(metal(social.IgnoreListFrame) == 0 and find(social.IgnoreListFrame, "r") == 0) -- it has no picture
     assert(edges(social.BattleNetBroadcastFrame.Border) == 0 and find(social.BattleNetBroadcastFrame, "w") == 0)
     -- The game menu: large art, a plate behind its title instead of a crest, our ground.

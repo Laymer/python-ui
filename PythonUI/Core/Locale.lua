@@ -202,7 +202,7 @@ ns.L = {
     momentExampleItem = "Krol Blade", momentExampleBoss = "Edwin VanCleef", momentQuestFar = "Ready to turn in  -  %s",
     momentZone = { danger = "too dangerous for you", hard = "hard for you", right = "right for you", easy = "easy for you", low = "too low for you" },
     momentZoneText = "Level %d to %d, %s", momentsOff = "Big Moments is switched off in the settings.", homewardOff = "Hearthstone is switched off in the settings.",
-    legendOff = "Your Legend is switched off in the settings.", legendExample = "Show a card", legendLevel = "Level %d",
+    legendOff = "Your Legend is switched off in the settings.", legendExample = "Show a card", legendButton = "Click to open the book. Drag to move this button.", legendLevel = "Level %d",
     legendRare = { "Common", "Rare", "Epic", "Legendary" }, legendNew = "New cards: %d", legendAll = "Turn over all new cards", legendBack = "Page back", legendNext = "Next page",
     legendSections = { path = "My Path", land = "Lands", dungeon = "Dungeons", battle = "Battles", treasure = "Treasures" },
     legendEmpty = { land = "No page yet. Go outside and have a look around.", dungeon = "No page yet. The first dungeon you enter begins this chapter." },

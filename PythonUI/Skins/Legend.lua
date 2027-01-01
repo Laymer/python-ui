@@ -13,12 +13,13 @@ local Data = ns.LegendData
 
 local Legend = {
     id = "legend", title = "Your Legend",
-    defaults = { enabled = true, scale = 1, cards = true, motion = true, sound = true, movable = true },
+    defaults = { enabled = true, scale = 1, button = true, cards = true, motion = true, sound = true, movable = true },
     options = {
+        { key = "button", type = "toggle", label = "Book button", tooltip = "A small book beside the menu of the game. A click opens the book, and a number shows how many new cards wait in it. Drag it wherever you like." },
         { key = "cards", type = "toggle", label = "Show new cards while I play", tooltip = "A new card turns over for a few seconds after a fight, in place of the banner for the same moment. Off: it waits in the book." },
         { key = "motion", type = "toggle", label = "Pages and cards move", tooltip = "Off: no page turns, no drifting fog." },
         { key = "sound", type = "toggle", label = "Sound of turning pages" },
-        { key = "movable", type = "toggle", label = "New cards can be moved" },
+        { key = "movable", type = "toggle", label = "Button and cards can be moved" },
     },
 }
 ns.Legend = Legend
@@ -75,6 +76,7 @@ function Legend:Card(id)
 end
 
 function Legend:Changed()
+    if ns.LegendButton then ns.LegendButton:Count() end
     if ns.LegendBook then ns.LegendBook:Changed() end
 end
 
@@ -399,10 +401,12 @@ function Legend:SetEnabled(on)
         if ns.LegendBook then ns.LegendBook:Close() end
     end
     if ns.LegendCard then ns.LegendCard:Update(self.db, enabled) end
+    if ns.LegendButton then ns.LegendButton:Update(self.db, enabled) end
 end
 
 function Legend:ApplyTheme(theme)
     self.theme = theme
+    if ns.LegendButton then ns.LegendButton:Paint(theme) end
     if ns.LegendCard then ns.LegendCard:Paint() end
     if ns.LegendBook then ns.LegendBook:Paint() end
 end

@@ -18,12 +18,12 @@ import kit
 import fit
 from build import tga
 from kit import BODY, HOLE, METAL, Forge, finish, over, recast, sm
-from looks import LOOKS, SNOW, STONE, VINES
+from looks import LOOKS, SNOW, STONE, VINES, light
 from motif import KIND
 from plain import pattern
 from pyart import pad
 from pyart.wrap import ICON
-from rims import rim
+from rims import rim, round_
 
 kit.motif = lambda look, u, v: pattern(look, KIND, u, v)  # a band is named by the look, not by the motif
 PX = 2.2
@@ -235,10 +235,10 @@ class Look:
         out['EyeLids'] = s.cast('EyeLids', 2.2, .50, 4); return out
 
     def pads(s):
-        f = s.F(256, 128, PX, 16); rim(s, f, (63.5 - 128) / PX)
-        c = (191.5 - 128) / PX; f.hoop(c, 0, 20.3, 1.9, 5.5)
-        for k in range(4): f.stud(c + np.sin(k * np.pi / 2) * 20.3, -np.cos(k * np.pi / 2) * 20.3, 2.1, 6.4)
-        return dict(PadButton=s.done(f, .45), PadWrap=s.padwrap())
+        """The round button on the left, on the right its light when it is pressed or ready"""
+        f = s.F(256, 128, PX, 16); round_(s, f, (63.5 - 128) / PX); a = s.done(f, .45); glow = s.tinted('PadButton')
+        if glow is not None: a[:, 128:] = glow[:, 128:]
+        return dict(PadButton=a, PadWrap=s.padwrap())
 
     def padwrap(s):
         z = 1.6; f = s.F(512, 256, z, 17); d = pad.field(f.X, f.Y).astype(np.float32); wide = 11.; k = np.minimum(d, wide - d) + f.rough * (.5 * f.n1 + .3 * f.n2); slim = 0
@@ -255,13 +255,19 @@ class Look:
     def all(s, groups=None):
         if s.id.startswith('MONSTER'): groups = [g for g in groups or s.GROUPS if g in ('smoke', 'frame', 'small', 'portrait', 'minimap')]
         have = {p.stem for p in (Path(s.old) / folder(s.id)).glob('*.tga')}; out = {}
-        for g in groups or s.GROUPS: out.update({k: v for k, v in getattr(s, g)().items() if v is not None and k in have})
+        for g in s.GROUPS if groups is None else groups: out.update({k: v for k, v in getattr(s, g)().items() if v is not None and k in have})
         return out
+
+
+LIGHTS = {'ButtonGlow', 'ButtonHover', 'ButtonPressed', 'MinimapSigils'}  # no stone or metal
 
 
 def job(a):
     old, out, look, groups = a; d = Path(out) / folder(look); d.mkdir(parents=True, exist_ok=True)
-    for name, picture in Look(look, old).all(groups).items(): (d / f'{name}.tga').write_bytes(tga(fit.fit(name, picture, look)))
+    for name, picture in Look(look, old).all(groups).items():
+        picture = fit.fit(name, picture, look)
+        if name not in LIGHTS: picture[..., :3] *= light(look)
+        (d / f'{name}.tga').write_bytes(tga(picture))
     return look
 
 

@@ -61,7 +61,7 @@ local function event(name)
     return Borders.alpha
 end
 local function gone(value)
-    assert(chat.border.holder.alpha == value and chat.flankHolder.alpha == value and chat.smoke.opacity == (value == 0 and 0 or chat.smoke.strength))
+    assert(chat.border.holder.alpha == value and chat.flankHolder.alpha == value and chat.smoke.opacity == (value == 0 and 0 or chat.smoke.strength * chat.smoke.calm) and chat.smoke.calm < 0.5)
     local shown = 0
     for _, pool in pairs(bar.edge) do for _, texture in ipairs(pool) do shown = shown + 1; assert((texture.color[4] or 1) == value) end end
     assert(shown > 0 and math.abs(unit.frame.alpha - .7 * value) < .001)

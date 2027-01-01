@@ -35,7 +35,7 @@ local SCALE = 0.5
 local PICTURE, BAG_PICTURE, NO_PICTURE = { 26, -22, 1 }, { 14, -17, 36 / 62 }, { 0, 0, 0 }
 local RING = 120           -- the opening of portraitRing then has the size of the circle
 local ROUND = 72           -- the same for the plain ring of padButton
-local BODY = 72            -- diameter of the ring without its ornaments
+local BODY = 62            -- diameter of the ring without its ornaments
 local TOP_START, LEFT_START = 23, 17 -- the border begins below the ring, this far from the middle of the picture
 local TITLE, TITLE_START, LINE_START = 21, 14, 32
 local LINE = 0.36          -- the line below the title, compared with the texture
@@ -333,6 +333,19 @@ local function CreateRing(entry)
 	mask:SetSize(BODY * k, BODY * k)
 	mask:SetPoint("CENTER", entry.front, "TOPLEFT", x, y)
 	quarters[4]:AddMaskTexture(mask)
+	-- Beside that quarter the ornaments end softly. The ring itself is drawn there once more, so that it stays whole.
+	local fade = entry.front:CreateMaskTexture()
+	fade:SetTexture("Interface\\AddOns\\PythonUI\\Media\\Shared\\RingFade.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	fade:SetPoint("CENTER", entry.front, "TOPLEFT", x, y)
+	entry.fade, entry.body = fade, mask
+	for i = 1, 3 do quarters[i]:AddMaskTexture(fade) end
+	for i, q in ipairs({ { 0.5, 0 }, { 0, 0.5 } }) do
+		local texture = entry.front:CreateTexture(nil, "ARTWORK")
+		texture:SetTexCoord(q[1], q[1] + 0.5, q[2], q[2] + 0.5)
+		texture:SetPoint((q[2] == 0 and "BOTTOM" or "TOP") .. (q[1] == 0 and "RIGHT" or "LEFT"), entry.front, "TOPLEFT", x, y)
+		texture:AddMaskTexture(mask)
+		quarters[4 + i] = texture
+	end
 	entry.round = entry.front:CreateTexture(nil, "ARTWORK")
 	entry.round:SetTexCoord(0, 0.5, 0, 1) -- its right half is a glow
 	entry.round:SetSize(ROUND * k, ROUND * k)
@@ -493,6 +506,10 @@ local function Paint(entry)
 	entry.line:SetHeight((band[2] - band[1]) * LINE)
 	local ring = db.ring and Skin.Texture(theme, "portraitRing")
 	local size = RING / 2 * entry.k * (Skin.Style(theme).ring or 1)
+	if entry.fade then
+		entry.fade:SetSize(2 * size, 2 * size)
+		entry.body:SetSize(2 * size * BODY / RING, 2 * size * BODY / RING)
+	end
 	for _, texture in ipairs(entry.quarters) do
 		if ring then texture:SetTexture(ring) end
 		texture:SetSize(size, size)

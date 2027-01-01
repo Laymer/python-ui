@@ -1477,7 +1477,6 @@ ns.Words = {
     ["Pages and cards move"] = "书页和卡牌会动",
     ["Off: no page turns, no drifting fog."] = "关闭：没有翻页，也没有飘动的雾。",
     ["Sound of turning pages"] = "翻页声音",
-    ["New cards can be moved"] = "新卡牌可以移动",
     ["Smoke, snow and embers"] = "烟、雪与余烬",
     ["The air of your specialization drifts slowly around the action bars. It needs the pulsing light behind the bars."] = "你的专精的气息在动作条周围缓缓飘动。它需要动作条后方的脉动光芒。",
     ["Your Legend is switched off in the settings."] = "你的传说已在设置中关闭。",
@@ -1509,4 +1508,8 @@ ns.Words = {
     ["Show new cards"] = "显示新卡牌",
     ["A book of your journey, with cards to collect. /pythonui book"] = "一本记录旅程的书，还有可收集的卡牌。/pythonui book",
     ["They drift slowly around your action bars. Slower computers get less of it."] = "它们在动作条周围缓缓飘动。较慢的电脑会显示得少一些。",
+    ["Book button"] = "书本按钮",
+    ["A small book beside the menu of the game. A click opens the book, and a number shows how many new cards wait in it. Drag it wherever you like."] = "游戏菜单旁的一本小书。点击即可打开，数字显示有多少张新卡牌在等你。可以拖到任何位置。",
+    ["Button and cards can be moved"] = "按钮和卡牌可以移动",
+    ["Click to open the book. Drag to move this button."] = "点击打开书本。拖动可移动此按钮。",
 }

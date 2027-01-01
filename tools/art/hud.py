@@ -567,7 +567,7 @@ def hud(tid, opened=False, size=(W, H), ui_scale=1, with_dragon=True, other='DRU
         d.text((8 * Z, (8 + n * 17) * Z), s, fill=((230, 180, 180), (70, 230, 90), (150, 160, 255), (60, 200, 60))[n], font=font('GameFontNormal', Z))
     view[:] = np.asarray(p, np.float32) / 255
     # damage meter, as in Meters.lua: around the rows and the title of 20 units above them
-    x, y, w, h = W - 390 * Z, H - 330 * Z, 200 * Z, 130 * Z
+    x, y, w, h = W - 352 * Z, H - 345 * Z, 200 * Z, 130 * Z
     aura(im, A, c, x - 2.5 * Z, y - 2.5 * Z, w + 5 * Z, h + 5 * Z, .5, border=.4, Z=Z, flanks=46)
     view = im[int(y):int(y + h), int(x):int(x + w)]
     view[:] = view * .35

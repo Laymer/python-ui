@@ -94,21 +94,21 @@ local LOOKS = {
 	ROGUE = { first = "COMBAT",
 		ASSASSINATION = { "Drop", air = "Smoke", { 0.36, 0.72, 0.20 }, { 0.24, 0.36, 0.18 }, weather = "Dust", color = { 0.62, 1, 0.32 } },
 		COMBAT = { "Cut", air = "Smoke", { 0.80, 0.76, 0.72 }, { 0.58, 0.42, 0.28 }, weather = "Embers", color = { 1, 0.80, 0.42 } },
-		SUBTLETY = { "Wings", air = "Smoke", { 0.36, 0.34, 0.37 }, { 0.55, 0.05, 0.06 }, weather = "Dust", color = { 0.80, 0.16, 0.14 }, things = { 8 } } },
+		SUBTLETY = { "Wings", air = "Smoke", { 0.24, 0.22, 0.26 }, { 0.42, 0.03, 0.05 }, weather = "Dust", color = { 0.80, 0.16, 0.14 }, things = { 8 } } },
 	PRIEST = { first = "HOLY",
 		DISCIPLINE = { "Shield", air = "Fog", { 0.86, 0.84, 0.94 }, { 0.58, 0.52, 0.76 }, weather = "Dust", color = { 0.92, 0.88, 1 }, light = { 0.70, 0.64, 0.92 }, things = { 6 } },
 		HOLY = { "Star", air = "Fog", { 1, 0.96, 0.86 }, { 0.86, 0.76, 0.56 }, weather = "Dust", color = { 1, 0.97, 0.85 }, light = { 1, 0.93, 0.74 }, things = { 6, 7 } },
-		SHADOW = { "Eye", air = "Smoke", { 0.42, 0.24, 0.66 }, { 0.24, 0.20, 0.30 }, weather = "Dust", color = { 0.68, 0.42, 1 } } },
+		SHADOW = { "Eye", air = "Smoke", { 0.38, 0.18, 0.66 }, { 0.20, 0.12, 0.34 }, weather = "Dust", color = { 0.68, 0.42, 1 } } },
 	SHAMAN = { first = "ENHANCEMENT",
 		ELEMENTAL = { "Bolt", air = "Smoke", { 0.52, 0.62, 0.80 }, { 0.32, 0.37, 0.48 }, weather = "Rain", color = { 0.66, 0.80, 1 }, bolts = { 0.58, 0.76, 1 } },
 		ENHANCEMENT = { "Gust", air = "Smoke", { 0.62, 0.69, 0.78 }, { 0.50, 0.36, 0.28 }, weather = "Embers", color = { 1, 0.60, 0.28 }, bolts = { 0.62, 0.80, 1 } },
 		RESTORATION = { "Drop", air = "Fog", { 0.42, 0.74, 0.80 }, { 0.26, 0.50, 0.62 }, weather = "Rain", color = { 0.62, 0.92, 1 }, light = { 0.26, 0.56, 0.66 } } },
 	MAGE = { first = "FROST",
-		ARCANE = { "Diamond", air = "Fog", { 0.66, 0.44, 0.94 }, { 0.38, 0.34, 0.76 }, weather = "Dust", color = { 0.90, 0.72, 1 }, bolts = { 0.72, 0.46, 1 } },
+		ARCANE = { "Diamond", air = "Fog", { 0.62, 0.42, 0.95 }, { 0.42, 0.26, 0.70 }, weather = "Dust", color = { 0.86, 0.72, 1 }, bolts = { 0.76, 0.48, 1 } },
 		FIRE = { "Flame", air = "Smoke", { 0.44, 0.35, 0.31 }, { 0.72, 0.26, 0.08 }, weather = "Embers", color = { 1, 0.66, 0.28 }, fire = { 1, 1, 1 } },
 		FROST = { "Flake", air = "Fog", { 0.86, 0.94, 1 }, { 0.56, 0.72, 0.90 }, weather = "Snow", color = { 0.95, 0.98, 1 } } },
 	WARLOCK = { first = "DESTRUCTION",
-		AFFLICTION = { "Eye", air = "Fog", { 0.46, 0.24, 0.62 }, { 0.26, 0.32, 0.24 }, weather = "Dust", color = { 0.66, 0.88, 0.42 } },
+		AFFLICTION = { "Eye", air = "Fog", { 0.31, 0.13, 0.39 }, { 0.18, 0.09, 0.23 }, weather = "Dust", color = { 0.72, 0.42, 0.86 } },
 		DEMONOLOGY = { "Portal", air = "Smoke", { 0.34, 0.35, 0.30 }, { 0.28, 0.72, 0.12 }, weather = "Embers", color = { 0.55, 1, 0.24 }, fire = { 0.42, 1, 0.18 }, plain = true },
 		DESTRUCTION = { "Crack", air = "Smoke", { 0.28, 0.24, 0.24 }, { 0.78, 0.15, 0.05 }, weather = "Embers", color = { 1, 0.42, 0.16 }, fire = { 1, 0.62, 0.45 } } },
 	DRUID = { first = "FERAL",
@@ -671,11 +671,19 @@ function Home:SetEnabled(on)
 end
 
 -- Below level 10 there is no specialization yet: the best known one of the class then lends its look.
+local function LookOf(now, class, key)
+	local own = now ~= ns.Neutral and class and LOOKS[class]
+	key = own and (own[key] and key ~= "first" and key or own.first)
+	return key and own[key] or nil
+end
+
+-- For the air around the action bars (BarAir.lua)
+Home.LookOf = LookOf
+ns.Homeward = Home
+
 function Home:ApplyTheme(now, class, key)
 	theme = now
-	local own = theme ~= ns.Neutral and class and LOOKS[class]
-	key = own and (own[key] and key ~= "first" and key or own.first)
-	look = key and own[key] or nil
+	look = LookOf(now, class, key)
 	if not look then self:Stop() elseif phase then
 		Hide() -- the next look may have less in the air
 		self:Paint()

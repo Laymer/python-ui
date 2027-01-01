@@ -8,6 +8,9 @@ local function new(parent)
     return setmetatable({parent=parent, level=parent and parent.level or 1, scale=1, scripts={}, textures={}, points={}}, object)
 end
 function object:EnableMouse() end
+function object:CreateMaskTexture() return new(self) end
+function object:AddMaskTexture(m) self.mask = m end
+function object:SetAlpha(v) self.alpha = v end
 function object:CreateTexture(_, layer) local t = new(self); t.layer = layer; self.textures[#self.textures+1] = t; return t end
 function object:Show() self.shown = true end
 function object:Hide() self.shown = false end
@@ -35,6 +38,7 @@ CreateColor = function(r, g, b, a) return {r=r, g=g, b=b, a=a} end
 local ns = {}
 assert(loadfile("PythonUI/Skins/Util.lua"))("PythonUI", ns)
 assert(loadfile("PythonUI/Skins/Smoke.lua"))("PythonUI", ns)
+assert(loadfile("PythonUI/Skins/BarAir.lua"))("PythonUI", ns)
 assert(loadfile("PythonUI/Skins/BarWrap.lua"))("PythonUI", ns)
 local wrap = ns.BarWrap
 
@@ -173,6 +177,34 @@ do
 	kb = collectgarbage("count") - kb
 	collectgarbage("restart")
 	assert(kb < 1, "smoke makes garbage: " .. kb .. " KB")
+end
+
+-- The air behind the bars: two layers of smoke and the weather, one layer on a slow computer, nothing without its option.
+do
+    local read, frames = GetFramerate, 60
+    ns.Readable = function() return true end
+    GetFramerate = function() return frames end
+    local look = { air = "Smoke", weather = "Embers", color = {1, .5, .2}, {.1, .1, .1}, {.2, .2, .2}, {.3, .3, .3} }
+    ns.Homeward = { LookOf = function() return look end, WEATHER = { Embers = { file = "AirEmbers.blp" } } }
+    local themes = ns.Themes
+    ns.Themes = { GetActive = function() return theme, "MAGE", "FIRE" end }
+    local air = ns.BarAir.New(new())
+    air:Draw(1) -- before it has a place or a look
+    air:Paint(theme, true, true) air:Place(562, 147, 1)
+    local first, second, weather = air.smoke[1], air.smoke[2], air.weather
+    local function seen() return (first.shown and 1 or 0) + (second.shown and 1 or 0) + (weather.shown and 1 or 0) end
+    assert(seen() == 3 and first.mask == air.mask and weather.wrapMode == "REPEAT" and near(first.w, 562 + 184))
+    air:Draw(10) local x = first.coords[1]
+    air:Draw(11) assert(first.coords[1] ~= x and math.abs(first.coords[1] - x) < .02, "it drifts slowly")
+    frames = 25 air:Draw(20) assert(seen() == 1 and air.lean)
+    frames = 45 air:Draw(30) assert(seen() == 1) -- not back and forth
+    frames = 70 air:Draw(40) assert(seen() == 3)
+    air:SetCalm(.4) local calm = first.alpha air:SetCalm(1) assert(near(calm, first.alpha * .4))
+    air:SetVeil(0) assert(first.alpha == 0) air:SetVeil(1)
+    air:Paint(theme, true, false) frames = 200 air:Draw(50) assert(seen() == 1, "without full detail it stays light")
+    air:Paint(theme, false, true) assert(seen() == 0)
+    look = nil air:Paint(theme, true, true) assert(seen() == 0)
+    ns.Homeward, ns.Themes, GetFramerate = nil, themes, read
 end
 
 -- In a fight: darker art, fainter smoke, also after a new layout. Then all of it comes back.

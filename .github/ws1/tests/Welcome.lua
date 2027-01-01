@@ -1,12 +1,12 @@
--- The window after the update to 2.0, and art that grows with the player.
+-- The window after the update to 3.0, and art that grows with the player.
 local c, ns, start = ...
 local function load(space)
     for _, name in ipairs({"Util"}) do assert(loadfile("PythonUI/Skins/" .. name .. ".lua"))("PythonUI", space) end
     for _, name in ipairs({"Warrior", "Rogue"}) do assert(loadfile("PythonUI/Themes/" .. name .. ".lua"))("PythonUI", space) end
     space.Plaque = {New=function() return {frame=CreateFrame(), Paint=function(_, theme) space.painted = theme end, SetShown=function() end} end}
-    for _, id in ipairs({"living", "moments"}) do
+    for _, id in ipairs({"living", "moments", "legend", "actionBars"}) do
         local defaults, options = {enabled=true, scale=1}, {}
-        for _, key in ipairs({"blink", "sleep", "motion", "smoke", "emblem"}) do defaults[key], options[#options + 1] = true, {key=key, type="toggle", label=""} end
+        for _, key in ipairs({"air", "wrap", "sideArt", "hideGround", "endCaps", "blink", "sleep", "motion", "smoke", "emblem"}) do defaults[key], options[#options + 1] = true, {key=key, type="toggle", label=""} end
         space.Components:Register({id=id, title=id, defaults=defaults, options=options,
             OnInitialize=function() end, SetScale=function() end, SetEnabled=function() end, ApplyTheme=function(_, theme) space.seen = theme end})
     end
@@ -17,11 +17,12 @@ UISpecialFrames = {}
 PythonUIDB = {characters={player1={components={}}}}
 c:event("ADDON_LOADED", "PythonUI") c:event("PLAYER_LOGIN") c:flush()
 local W = ns.Welcome
-assert(W.root.shown and not ns.Setup.root and PythonUIDB.welcome == 2 and ns.painted)
+assert(W.root.shown and not ns.Setup.root and PythonUIDB.welcome == 3 and ns.painted)
 local function row(key) return W.rows[key] end
 local function db(id) return ns.Components.byID[id].db end
 assert(row("blink").check.shown and row("motion").check.shown and row("moments").check.shown and not row("growing").check.shown)
 row("blink").scripts.OnClick() assert(not db("living").blink and not row("blink").check.shown and db("living").motion)
+row("air").scripts.OnClick() assert(not db("actionBars").air and db("actionBars").enabled) row("legend").scripts.OnClick() assert(not db("legend").enabled)
 row("moments").scripts.OnClick() assert(not db("moments").enabled) row("moments").scripts.OnClick() assert(db("moments").enabled)
 ns.Components:Set("living", "enabled", false) W:Paint() assert(not row("motion").check.shown)
 row("blink").scripts.OnClick() assert(db("living").enabled and db("living").blink and row("blink").check.shown) -- the switch means what it says
@@ -86,6 +87,6 @@ c, ns = start() load(ns)
 PythonUIDB = nil
 c:event("ADDON_LOADED", "PythonUI") c:event("PLAYER_LOGIN") c:flush()
 assert(ns.Setup.root.shown and not ns.Welcome.root)
-ns.Setup.root.scripts.OnHide(ns.Setup.root) assert(ns.Welcome.root.shown and PythonUIDB.welcome == 2)
+ns.Setup.root.scripts.OnHide(ns.Setup.root) assert(ns.Welcome.root.shown and PythonUIDB.welcome == 3)
 ns.Welcome.root:Hide() ns.Setup.root.scripts.OnHide(ns.Setup.root) assert(not ns.Welcome.root.shown)
 UISpecialFrames = nil

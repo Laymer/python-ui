@@ -17,6 +17,8 @@ SlashCmdList.PYTHONUI = function(message)
         ns.Welcome:Open()
     elseif message:lower():match("^%s*profiles?%s*$") and ns.started then
         ns.ProfileWindow:Open()
+    elseif message:lower():match("^%s*book%s*$") and ns.started then
+        ns.LegendBook:Toggle()
     elseif message:lower():match("^%s*ranks%s*$") and ns.started then
         ns.OldRanks:Open()
     elseif message:lower():match("^%s*cleanup%s*$") and ns.started then

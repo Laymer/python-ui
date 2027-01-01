@@ -154,6 +154,7 @@ function Dungeon:Finish()
     local run = self.run
     if not run or not self.listed or run.done then return end
     local killed, all = self:Count()
+    if killed == all and ns.Legend then ns:Try("legend", ns.Legend.Cleared, ns.Legend, run) end
     local entry = killed == all and ns.Runs:Note(run, true)
     if not entry then return end
     run.done = true

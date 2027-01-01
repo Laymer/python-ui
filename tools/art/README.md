@@ -24,6 +24,10 @@
 - `preview.py shapes DIR` draws quick silhouettes without building the addon.
 - Fixed seeds make builds repeatable. See `PROVENANCE.md` for the origin of the art.
 
+## 3.0: carved frames and the book
+
+`forged/` draws every frame of 3.0 as a height map with light from the upper left. `looks.py` has material and colors of each specialization, `pieces.py` the parts, `rims.py` the button borders, `fit.py` keeps every opening free, `air.py` the drifting smoke, `put.py` copies the result into the addon. `legend/` draws the pictures of the book: `scenes.py OUT [NAMES]` the landscapes, `cards.py OUT [NAMES]` cards, paper and signs.
+
 ## Crownforged II
 
 Run these commands from `tools/art` with the pinned environment above.

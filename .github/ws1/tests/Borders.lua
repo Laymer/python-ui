@@ -12,7 +12,7 @@ UnitPlayerControlled = function(unit) assert(unit == "target"); return player en
 UnitCanAttack = function() return hostile end
 InCombatLockdown = function() return false end
 local ns = {}
-for _, file in ipairs({"Util", "Borders", "Smoke", "Outline", "Aura", "BarWrap", "UnitArt"}) do assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", ns) end
+for _, file in ipairs({"Util", "Borders", "Smoke", "BarAir", "Outline", "Aura", "BarWrap", "UnitArt"}) do assert(loadfile("PythonUI/Skins/" .. file .. ".lua"))("PythonUI", ns) end
 local Borders = ns.Borders
 local theme = {colors={}, textures={}}
 for _, key in ipairs({"frameBorder", "barSmoke", "barBack", "barFront", "minimapFlanks", "portraitRing"}) do theme.textures[key] = key end

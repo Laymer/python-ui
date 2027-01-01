@@ -1,12 +1,12 @@
--- The window that shows once after the update to 2.0, for each account: what is new, and a switch for each of it.
+-- The window that shows once after the update to 3.0, for each account: what is new, and a switch for each of it.
 -- On a fresh installation it follows the window of the first start (Setup.lua).
 local _, ns = ...
 local L = ns.L
 
-local Welcome = { VERSION = 2 }
+local Welcome = { VERSION = 3 }
 ns.Welcome = Welcome
 
-local WIDTH, HEIGHT = 480, 356
+local WIDTH, HEIGHT = 480, 446
 local INSET, ROW, STEP = 30, 40, 45
 local NAME = "PythonUIWelcomeFrame" -- the game closes frames of this list with Escape
 
@@ -21,6 +21,8 @@ local function option(id, key)
 end
 
 local ROWS = {
+    { "legend", option("legend", "enabled") },
+    { "air", option("actionBars", "air") },
     { "blink", option("living", "blink") },
     { "motion", option("living", "motion") },
     { "moments", option("moments", "enabled") },

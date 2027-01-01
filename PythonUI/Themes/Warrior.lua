@@ -4,11 +4,11 @@ local _, ns = ...
 ns.Themes:Register("WARRIOR", "ARMS", {
     name = "Arms",
     colors = {
-        primary = { 0.361, 0.361, 0.549, 1 },
-        secondary = { 0.235, 0.251, 0.282, 1 },
-        accent = { 0.847, 0.769, 0.549, 1 },
+        primary = { 0.520, 0.130, 0.100, 1 },
+        secondary = { 0.600, 0.580, 0.570, 1 },
+        accent = { 0.940, 0.740, 0.600, 1 },
         text = { 0.965, 0.957, 0.980, 1 },
-        glow = { 0.847, 0.769, 0.549, 1 },
+        glow = { 0.880, 0.500, 0.380, 1 },
     },
     style = { smoke = 1.26, speed = 0.41, sway = 0.5, pulse = "breath", beat = 5, low = 0.3, high = 0.55, seconds = 5, sigils = false, motes = false, add = false, rim = 0, ring = 1.324, reach = 50 },
     textures = {
@@ -46,11 +46,11 @@ ns.Themes:Register("WARRIOR", "ARMS", {
 ns.Themes:Register("WARRIOR", "FURY", {
     name = "Fury",
     colors = {
-        primary = { 0.549, 0.110, 0.078, 1 },
-        secondary = { 0.165, 0.141, 0.149, 1 },
-        accent = { 0.941, 0.502, 0.416, 1 },
+        primary = { 0.600, 0.090, 0.060, 1 },
+        secondary = { 0.270, 0.250, 0.270, 1 },
+        accent = { 0.980, 0.440, 0.340, 1 },
         text = { 0.980, 0.925, 0.910, 1 },
-        glow = { 0.941, 0.502, 0.416, 1 },
+        glow = { 0.980, 0.400, 0.300, 1 },
     },
     style = { smoke = 1.26, speed = 0.72, sway = 0.9, pulse = "heart", beat = 1.8, low = 0.3, high = 0.6, seconds = 3, sigils = false, motes = false, add = false, rim = 0, ring = 1.324, reach = 50 },
     textures = {
@@ -88,11 +88,11 @@ ns.Themes:Register("WARRIOR", "FURY", {
 ns.Themes:Register("WARRIOR", "PROTECTION", {
     name = "Protection",
     colors = {
-        primary = { 0.549, 0.235, 0.094, 1 },
-        secondary = { 0.173, 0.165, 0.173, 1 },
-        accent = { 0.941, 0.627, 0.376, 1 },
+        primary = { 0.220, 0.380, 0.600, 1 },
+        secondary = { 0.620, 0.670, 0.740, 1 },
+        accent = { 0.680, 0.840, 1.000, 1 },
         text = { 0.973, 0.941, 0.918, 1 },
-        glow = { 0.941, 0.627, 0.376, 1 },
+        glow = { 0.500, 0.720, 0.960, 1 },
     },
     style = { smoke = 1.26, speed = 0.27, sway = 0.4, pulse = "breath", beat = 6.5, low = 0.28, high = 0.5, seconds = 6, sigils = false, motes = false, add = false, rim = 0, ring = 1.324, reach = 50 },
     textures = {

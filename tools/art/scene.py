@@ -52,7 +52,11 @@ function region:GetRect() return unpack(self.rect) end
 function CreateColor(r, g, b, a) return {r=r, g=g, b=b, a=a} end
 local frame
 function CreateFrame() frame = new("frame"); return frame end
-return function(source, name, ns) assert(loadstring(source, name))("PythonUI", ns) end,
+local function still() end
+return function(source, name, ns)
+    ns.BarAir = {New = function() return {Paint=still, Place=still, SetCalm=still, SetVeil=still, Draw=still} end} -- it only drifts in the game
+    assert(loadstring(source, name))("PythonUI", ns)
+end,
     function(x, y, w, h) local bar = new("bar"); bar.rect = {x, y, w, h}; return {bar=bar, container=new("frame")} end,
     list, function(dt) frame.scripts.OnUpdate(frame, dt) end, function() return frame end
 '''

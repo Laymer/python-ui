@@ -104,7 +104,7 @@ local LOOKS = {
 		ENHANCEMENT = { "Gust", air = "Smoke", { 0.62, 0.69, 0.78 }, { 0.50, 0.36, 0.28 }, weather = "Embers", color = { 1, 0.60, 0.28 }, bolts = { 0.62, 0.80, 1 } },
 		RESTORATION = { "Drop", air = "Fog", { 0.42, 0.74, 0.80 }, { 0.26, 0.50, 0.62 }, weather = "Rain", color = { 0.62, 0.92, 1 }, light = { 0.26, 0.56, 0.66 } } },
 	MAGE = { first = "FROST",
-		ARCANE = { "Diamond", air = "Fog", { 0.74, 0.42, 0.92 }, { 0.42, 0.26, 0.70 }, weather = "Dust", color = { 0.95, 0.72, 1 }, bolts = { 0.86, 0.48, 1 } },
+		ARCANE = { "Diamond", air = "Fog", { 0.62, 0.42, 0.95 }, { 0.42, 0.26, 0.70 }, weather = "Dust", color = { 0.86, 0.72, 1 }, bolts = { 0.76, 0.48, 1 } },
 		FIRE = { "Flame", air = "Smoke", { 0.44, 0.35, 0.31 }, { 0.72, 0.26, 0.08 }, weather = "Embers", color = { 1, 0.66, 0.28 }, fire = { 1, 1, 1 } },
 		FROST = { "Flake", air = "Fog", { 0.86, 0.94, 1 }, { 0.56, 0.72, 0.90 }, weather = "Snow", color = { 0.95, 0.98, 1 } } },
 	WARLOCK = { first = "DESTRUCTION",

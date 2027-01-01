@@ -12,6 +12,8 @@ import zipfile
 RESOURCES = {'Totems.tga', 'RollNeed.tga', 'RollGreed.tga'}
 POINTS = {'ROGUE', 'DRUID', 'WARLOCK'}  # combo points and soul shards
 
+BOOK = {'Card1', 'Card2', 'Card3', 'Card4', 'CardBack', 'Paper', 'Leather', 'Patch', 'Ribbon'}
+
 
 def git(*args):
     return subprocess.check_output(['git', *args], text=True).strip()
@@ -44,7 +46,10 @@ def check_install(root, version):
         if script.suffix == '.lua':
             code = script.read_text().replace('\\\\', '/')
             textures.update(root / name for name in re.findall(r'"Interface/AddOns/PythonUI/(Media/[^"%]+\.(?:tga|blp))"', code))  # %s: a pattern
-            if script.parent.name == 'Skins':
+            if script.name == 'LegendData.lua':  # the pictures of the book, Skins/LegendBook.lua and LegendCard.lua
+                book = set(re.findall(r'picture = "(\w+)"', code)) | {'Sign' + s for s in re.findall(r'sign = "(\w+)"', code)}
+                textures.update(root / f'Media/Legend/{name}.blp' for name in book | BOOK)
+            if script.parent.name == 'Skins' and not script.name.startswith('Legend'):
                 textures.update(root / ('Media/Resources' if name in RESOURCES else 'Media/Shared') / name for name in re.findall(r'"(\w+\.(?:tga|blp))"', code))
             if script.parent.name == 'Themes':  # Skins/Resources.lua puts these names together
                 for owner, key in re.findall(r'ns\.Themes:Register\("(\w+)", "(\w+)"', code):
@@ -56,7 +61,7 @@ def check_install(root, version):
                         textures.add(root / f'Media/Resources/Point_{owner}_{key}.tga')
     actual = {p for p in root.rglob('*') if p.is_file()}
     require(actual == files | textures, f'Unexpected or missing installation files: {actual ^ (files | textures)}')
-    require(len(textures) == 1512, f'Unexpected texture count {len(textures)}')
+    require(len(textures) == 1634, f'Unexpected texture count {len(textures)}')
 
 
 def verify(path, ref):

@@ -209,8 +209,10 @@ ns.L = {
     legendNone = "No cards here yet.", legendTime = "%d h %d min", legendCame = "You came here at level %d.", legendQuests = "Quests done here: %d", legendFalls = "Times you fell here: %d",
     legendStay = "Time you spent here: %s", legendRuns = "Finished runs: %d", legendQuestsAll = "Quests done: %d", legendFallsAll = "Times you fell: %d", legendLands = "Lands visited: %d", legendCards = "Cards on these pages: %d",
     welcomeWindow = "What is new", welcomeTitle = "Python UI 3.0", welcomeHint = "New art for every class and specialization. Choose what you like:",
-    welcomeNames = { blink = "Blinking eyes", motion = "Movement in the art", moments = "Banner for big moments", growing = "Art grows with my level" },
+    welcomeNames = { legend = "Your Legend", air = "Smoke, snow and embers", blink = "Blinking eyes", motion = "Movement in the art", moments = "Banner for big moments", growing = "Art grows with my level" },
     welcomeNotes = {
+        legend = "A book of your journey, with cards to collect. /pythonui book",
+        air = "They drift slowly around your action bars. Slower computers get less of it.",
         blink = "Figures with eyes blink now and then, and close them while you rest.",
         motion = "Slow snow, dripping venom or drifting embers, for each specialization.",
         moments = "New level, epic item, boss or PvP victory. Never in a fight, no sound.",

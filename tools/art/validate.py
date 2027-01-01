@@ -24,7 +24,7 @@ SPECS = dict(WARRIOR='ARMS FURY PROTECTION', PALADIN='HOLY PROTECTION RETRIBUTIO
              ROGUE='ASSASSINATION COMBAT SUBTLETY', PRIEST='DISCIPLINE HOLY SHADOW', SHAMAN='ELEMENTAL ENHANCEMENT RESTORATION',
              MAGE='ARCANE FIRE FROST', WARLOCK='AFFLICTION DEMONOLOGY DESTRUCTION', DRUID='BALANCE FERAL RESTORATION')
 COLOR = .06
-SHARED = ('Halo', 'DragonGlow', 'BarsGap', 'BarsFade', 'PadGround', 'ButtonDepth', 'SmokeFill', 'BarGlow', 'QuestChevron', 'QuestNumber', 'QuestMark', 'QuestBar', 'QuestGround', 'MapStop', 'MapDot', 'MapGate', 'MapPlate', 'MapSigns', 'MapBar', 'RaidRing', 'RaidSigns') + tuple(f'Sign{n}' for n in homeward.OPENINGS) + tuple(f'Fold{n}' for n in homeward.FOLDS if n != 'Hearth')
+SHARED = ('Halo', 'DragonGlow', 'BarsGap', 'BarsFade', 'PadGround', 'ButtonDepth', 'SmokeFill', 'BarGlow', 'QuestChevron', 'QuestNumber', 'QuestMark', 'QuestBar', 'QuestGround', 'MapStop', 'MapDot', 'MapGate', 'MapPlate', 'MapSigns', 'MapBar', 'RaidRing', 'RaidSigns', 'DriftSmoke', 'DriftFog', 'AirMask') + tuple(f'Sign{n}' for n in homeward.OPENINGS) + tuple(f'Fold{n}' for n in homeward.FOLDS if n != 'Hearth')
 STYLE = {'smoke', 'speed', 'sway', 'low', 'high', 'seconds', 'sigils', 'motes', 'add'}
 PREFIX = 'Interface\\AddOns\\PythonUI\\'
 
@@ -375,7 +375,7 @@ def main():
         gap = file.endswith(('/BarsGap.tga', '/BarsFade.tga'))  # solid at its edge, which goes on outside, and clear inside
         shape = Path(file).name.startswith('Sign')  # of the hearthstone effect: light, and nothing goes on outside
         portal = Path(file).name.startswith('Fold')  # clear in the middle, and nothing or the plain dark goes on outside
-        expected = (512, 512, 4) if shape else (2048, 2048, 4) if 'FoldRunes' in file else (64, 512, 4) if file.endswith('/BarGlow.tga') else (32, 128, 4) if file.endswith('/QuestBar.tga') else (64, 64, 4) if file.endswith(('/MapDot.tga', '/MapPlate.tga')) else (128, 128, 4) if '/Quest' in file or '/Map' in file or '/Raid' in file else (64, 128, 4) if gap else (128 if smoke else 256, 512 if smoke or file.endswith(('/PadGround.tga', '/ButtonDepth.tga')) else 256, 4)
+        expected = (512, 512, 4) if shape or '/Drift' in file else (128, 256, 4) if file.endswith('/AirMask.tga') else (2048, 2048, 4) if 'FoldRunes' in file else (64, 512, 4) if file.endswith('/BarGlow.tga') else (32, 128, 4) if file.endswith('/QuestBar.tga') else (64, 64, 4) if file.endswith(('/MapDot.tga', '/MapPlate.tga')) else (128, 128, 4) if '/Quest' in file or '/Map' in file or '/Raid' in file else (64, 128, 4) if gap else (128 if smoke else 256, 512 if smoke or file.endswith(('/PadGround.tga', '/ButtonDepth.tga')) else 256, 4)
         if decode(ROOT / file).shape != expected:
             bad.append(f'{file}: wrong size')
         elif shape:
@@ -448,6 +448,18 @@ def main():
                 c = e[y:y + 128, x:x + 128]
                 if name.endswith('EyeLids.tga') and (max(c[0].max(), c[-1].max(), c[:, 0].max(), c[:, -1].max()) > 0 or c.max() < .9):
                     bad.append(f'{name}: a lid is cut off or missing')
+    book = {p for p in have if p.startswith('Media/Legend/')}  # the pictures of Skins/LegendBook.lua, see tools/art/legend
+    have -= book
+    told = (ROOT / 'Skins/LegendData.lua').read_text('utf-8')
+    want = set(re.findall(r'picture = "(\w+)"', told)) | {'Sign' + s for s in re.findall(r'sign = "(\w+)"', told)}
+    want |= {'Card1', 'Card2', 'Card3', 'Card4', 'CardBack', 'Paper', 'Leather', 'Patch', 'Ribbon'}
+    if book != {f'Media/Legend/{n}.blp' for n in want}:
+        bad.append(f'wrong pictures for the book: {sorted(book ^ {f"Media/Legend/{n}.blp" for n in want})[:6]}')
+    for name in book:
+        head = (ROOT / name).read_bytes()[:20]
+        w, h = int.from_bytes(head[12:16], 'little'), int.from_bytes(head[16:20], 'little')
+        if head[:4] != b'BLP2' or w & w - 1 or h & h - 1 or not w or not h:
+            bad.append(f'{name}: not a picture the game can read')
     if used != have:
         bad.append(f'file mismatch: {sorted(used ^ have)[:6]}')
     with ProcessPoolExecutor(WORKERS) as p:
@@ -473,10 +485,10 @@ def main():
     code = (ROOT / 'Skins/Gamepad.lua').read_text('utf-8')
     if f'COVER_X, COVER_Y = {pad.COVER[0]} / {pad.BAR[0]}, {pad.COVER[1]} / {pad.BAR[1]}\n' not in code:
         bad.append('Gamepad.lua and pyart/pad.py disagree on the size of the art')
-    size = sum((ROOT / f).stat().st_size for f in have | common | enemies | own | alive | young | figures) / 1e6
+    size = sum((ROOT / f).stat().st_size for f in have | common | enemies | own | alive | young | figures | book) / 1e6
     if size > 200:
         bad.append(f'{size:.1f} MB is over 200 MB')
-    print(f'{len(reg)} themes, {len(have)} theme + {len(common)} shared + {len(enemies)} monster + {len(own)} resource textures, {size:.1f} MB, lowest text contrast {min(d[1] for *_, d in res if d):.1f}:1')
+    print(f'{len(reg)} themes, {len(have)} theme + {len(common)} shared + {len(enemies)} monster + {len(own)} resource + {len(book)} book textures, {size:.1f} MB, lowest text contrast {min(d[1] for *_, d in res if d):.1f}:1')
     print('\n'.join('FAIL ' + b for b in bad) or 'All checks passed.')
     return bool(bad)
 

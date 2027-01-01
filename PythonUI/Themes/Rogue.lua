@@ -92,7 +92,7 @@ ns.Themes:Register("ROGUE", "SUBTLETY", {
         secondary = { 0.250, 0.230, 0.285, 1 },
         accent = { 0.920, 0.170, 0.160, 1 },
         text = { 0.984, 0.925, 0.918, 1 },
-        glow = { 0.860, 0.220, 0.220, 1 },
+        glow = { 0.950, 0.380, 0.360, 1 },
     },
     style = { smoke = 1.05, speed = 0.54, sway = 1.3, pulse = "heart", beat = 2.4, low = 0.2, high = 0.65, seconds = 0.85, sigils = false, motes = false, add = false, ring = 1.324, reach = 50 },
     textures = {

@@ -89,7 +89,7 @@ ns.Themes:Register("PRIEST", "SHADOW", {
     name = "Shadow",
     colors = {
         primary = { 0.320, 0.150, 0.560, 1 },
-        secondary = { 0.420, 0.290, 0.640, 1 },
+        secondary = { 0.340, 0.260, 0.580, 1 },
         accent = { 0.780, 0.500, 1.000, 1 },
         text = { 0.988, 0.933, 1.000, 1 },
         glow = { 0.720, 0.440, 1.000, 1 },

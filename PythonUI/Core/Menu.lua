@@ -14,7 +14,7 @@ Menu.GROUPS = {
     { key = "quests", "questTracker", "questGuide", "worldMap", "mapMates", "questHelp" },
     { key = "windows", "windows", "menus", "loot" },
     { key = "stats", "specWindow", "professions" },
-    { key = "alerts", "combat", "buffReminder", "supplies", "town", "flight", "moments", "homeward" },
+    { key = "alerts", "combat", "buffReminder", "supplies", "town", "flight", "moments", "legend", "homeward" },
     { key = "pvp", "battle", "scoreboard", "matchSummary" },
     { key = "dungeons", "dungeon", "readyList", "runSummary" },
 }
@@ -22,7 +22,7 @@ Menu.GROUPS = {
 -- Pages with headings of their own. What is not named stays at the top.
 local PAGES = {
     actionBars = {
-        { "art", "wrap", "sideArt", "endCaps", "platesMainOnly", "hideGround", "motion", "calm" },
+        { "art", "wrap", "sideArt", "endCaps", "platesMainOnly", "hideGround", "motion", "air", "rich", "calm" },
         { "buttons", "depth", "glow", "rangeTint", "newRanks" },
         { "text", "clearText", "textSize", "shortKeys", "keyColor", "hideKeys", "macroNames" },
         { "others", "gamepad", "force" },
@@ -166,6 +166,7 @@ Menu.SHORT = {
     questHelp = { reward = "Mark the best reward", price = "Mark what sells for most", accept = "Take quests by itself", turnIn = "Give quests back by itself" },
     flight = { landed = "Tell me new flight times" },
     moments = { smoke = "Smoke", emblem = "Emblems", quest = "Quest ready to turn in", zone = "New zone and its levels" },
+    legend = { cards = "Show new cards", motion = "Pages and cards move" },
     infoPlate = { gear = "State of my gear", bags = "Free room in my bags" },
     readyList = { wear = "Below, in percent", buffs = "Buffs, poisons, blessings", arrows = "Less than", slots = "Free slots, less than" },
 }

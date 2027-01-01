@@ -15,12 +15,15 @@ from PIL import Image
 from scipy import ndimage as ndi
 import air
 import kit
+import fit
 from build import tga
 from kit import BODY, HOLE, METAL, Forge, finish, over, recast, sm
 from looks import LOOKS, SNOW, STONE, VINES
 from motif import KIND
 from plain import pattern
 from pyart import pad
+from pyart.wrap import ICON
+from rims import rim
 
 kit.motif = lambda look, u, v: pattern(look, KIND, u, v)  # a band is named by the look, not by the motif
 PX = 2.2
@@ -28,6 +31,7 @@ HW, HH = 164.5, 47.0
 OWN_CREST = {'MAGE_ARCANE', 'PRIEST_SHADOW', 'WARLOCK_AFFLICTION'}  # their old medallions looked like others
 folder = lambda i: ('Monsters/' if i.startswith('MONSTER') else '') + (lambda a, b: b.title() if a == 'MONSTER' else f'{a.title()}/{b.title()}')(*i.split('_', 1))
 CELLS = {'ROGUE_SUBTLETY': 10}  # so many cells of the pattern in the part that repeats: feathers fit five times
+DARKER = {'WARLOCK_AFFLICTION': .62, 'PRIEST_SHADOW': .88}  # figures in the color of the night
 OLD_HUE = {'WARRIOR_ARMS': .72, 'PALADIN_PROTECTION': .61}  # the old color that turns into the new one, if it is not the strongest
 
 
@@ -71,8 +75,9 @@ class Look:
         a = load(s.old, s.id, name)
         if a is None: return None
         # soft haze of the old picture stays out: only the figure itself is cast
-        a = a.copy(); a[..., 3] = np.where(a[..., 3] < .66, a[..., 3] * sm((a[..., 3] - .36) / .28), a[..., 3])
-        return recast(rehue(a, s.hue, s.jewel) if hue else a, s.look, z, s.seed, lift, keep, s.jewel)
+        a = a.copy()
+        if name != 'PortraitDress' or (a[..., 3] > .5).mean() > .06: a[..., 3] = np.where(a[..., 3] < .66, a[..., 3] * sm((a[..., 3] - .36) / .28), a[..., 3])
+        a = recast(rehue(a, s.hue, s.jewel) if hue else a, s.look, z, s.seed, lift, keep, s.jewel); a[..., :3] *= DARKER.get(s.id, 1); return a
 
     def tinted(s, name):
         """A picture of light, in the new color"""
@@ -105,7 +110,7 @@ class Look:
         for side in (0, 1):
             half = a[:, side * 256:side * 256 + 256, 3]; rows = np.where((half > .5).sum(1) > 3)[0]; foot = min(rows.max(), 231); cols = np.where((half[max(foot - 26, 0):foot + 1] > .5).any(0))[0]
             c = (cols.min() + cols.max()) / 2 + side * 256; x, y = (c - 256) / PX, (foot - 128) / PX
-            w = 25; x = np.clip(x, (side - 1) * 116.3 + w + 5, side * 116.3 - w - 5)
+            w = 25; room = (ICON - 20) / PX - 7; w = min(w, (116.3 - 5 + room) / 2); x = np.clip(x, -116.3 + w + 5, room - w) if side == 0 else np.clip(x, w - room, 116.3 - w - 5)
             f.body(x - w, y - 4, x + w, y + 3.5, 8, 2, .6, joint=0); f.body(x - w - 3.5, y + 1.5, x + w + 3.5, y + 9, 6, 2, .6, joint=0); f.bar(x - w + 1, y - 2.4, x + w - 1, y - 2.4, 1.2, 8)
             for k in (-1, 0, 1): f.carve(x + k * 13, y + 5.6, 2.7, s.seed + k + side * 3, .7)
         return dict(BarCaps=over(s.done(f), a))
@@ -116,6 +121,7 @@ class Look:
         return dict(BarPlate=s.done(f, .4))
 
     def sunk(s, f, x0, y0, x1, y1, tone=.42, deep=2.2):
+        tone *= min(1, .52 / max(s.base))  # light texts stand on it
         q = f.box(x0, y0, x1, y1, 0); d = np.minimum(np.minimum(f.X[q] - x0, x1 - f.X[q]), np.minimum(f.Y[q] - y0, y1 - f.Y[q])); on = d > 0
         f.a[q] = np.where(on, deep + 1.6 * (1 - sm(d / 2)) + .4 * f.n1[q] + .25 * f.n2[q], f.a[q]); f.m[q] = np.where(on, BODY, f.m[q]); f.tone[q] = np.where(on, tone, f.tone[q])
         if s.kind == 'wood': f.dark = getattr(f, 'dark', np.zeros_like(f.a)); f.dark[q] = np.where(on, 1 - tone, f.dark[q])
@@ -123,9 +129,7 @@ class Look:
 
     # --- buttons -------------------------------------------------------------------------------------------
     def buttons(s):
-        f = s.F(128, 128, PX, 5); r = 25.2; f.rail(-r, -r, r, r, 1.75, 5.5, 3.5)
-        for x in (-1, 1):
-            for y in (-1, 1): f.stud(x * (r - .7), y * (r - .7), 2.1, 6.4)
+        f = s.F(128, 128, PX, 5); rim(s, f, 0)
         g = s.F(128, 128, PX, 6); g.body(-24.6, -24.6, 24.6, 24.6, 5, 3, .5, joint=0); s.sunk(g, -23, -23, 23, 23, .34)
         q = g.box(-19, -19, 19, 19, 0); m = kit.motif(s.id, g.X[q] / 15 / 3.24, g.Y[q] / 15) * (np.hypot(g.X[q], g.Y[q]) < 18) * (abs(g.X[q]) < 23); g.a[q] += 1.7 * m
         out = dict(ButtonBorder=s.done(f, .45), ButtonBackdrop=s.done(g, 0))
@@ -221,7 +225,7 @@ class Look:
         for n in ('', '1', '20', '40'):
             a = s.cast('PortraitRing' + n, 1.6 if n else 3.2, .46, 9)
             if a is not None:
-                p = a.shape[0]; z = p / 160.; f = s.F(p, p, z, 15); r = 88.5 / 512 * 160
+                p = a.shape[0]; z = p / 160.; f = s.F(p, p, z, 15); r = 88.5 / 512 * 160 * (512 / 448 if n in ('1', '20') else 1)  # these two are drawn smaller by the addon
                 if 'DEFAULT' in s.id and 'MONSTER' not in s.id: f.ring(0, 0, r + .5, r + 17, 6.5, n=0); f.hoop(0, 0, r + 15.6, 1.2, 6.4)
                 f.hoop(0, 0, r + .9, 1.5, 8); (f.rope(0, 0, r + 3.4, .95, 7.4, 76) if s.kind == 'wood' else f.beads(0, 0, r + 3.3, .82, 7.6, 84) if s.kind == STONE else f.hoop(0, 0, r + 3.1, .7, 7.4))
                 b = s.done(f, .4); out['PortraitRing' + n] = over(b, a) if 'DEFAULT' in s.id and 'MONSTER' not in s.id else over(a, b)
@@ -231,9 +235,7 @@ class Look:
         out['EyeLids'] = s.cast('EyeLids', 2.2, .50, 4); return out
 
     def pads(s):
-        f = s.F(256, 128, PX, 16); x, r = (63.5 - 128) / PX, 25.2; f.rail(x - r, -r, x + r, r, 1.75, 5.5, 3.5)
-        for i in (-1, 1):
-            for j in (-1, 1): f.stud(x + i * (r - .7), j * (r - .7), 2.1, 6.4)
+        f = s.F(256, 128, PX, 16); rim(s, f, (63.5 - 128) / PX)
         c = (191.5 - 128) / PX; f.hoop(c, 0, 20.3, 1.9, 5.5)
         for k in range(4): f.stud(c + np.sin(k * np.pi / 2) * 20.3, -np.cos(k * np.pi / 2) * 20.3, 2.1, 6.4)
         return dict(PadButton=s.done(f, .45), PadWrap=s.padwrap())
@@ -259,7 +261,7 @@ class Look:
 
 def job(a):
     old, out, look, groups = a; d = Path(out) / folder(look); d.mkdir(parents=True, exist_ok=True)
-    for name, picture in Look(look, old).all(groups).items(): (d / f'{name}.tga').write_bytes(tga(picture))
+    for name, picture in Look(look, old).all(groups).items(): (d / f'{name}.tga').write_bytes(tga(fit.fit(name, picture, look)))
     return look
 
 

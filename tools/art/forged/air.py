@@ -1,5 +1,8 @@
 """Soft smoke and fog around bars, frames and the minimap. The colors and what floats in it are those of the way home
 (Skins/Homeward.lua), so that all effects of a specialization belong together."""
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import re
 from functools import lru_cache
 import numpy as np
@@ -55,3 +58,21 @@ def pictures(look, colors, seed, old):
         body, wisp = cloud(x + 200, y + 200, seed * 7 + 90, None, curl, 1.); alpha = shape * np.clip(.1 + .62 * body + .3 * np.clip(wisp - .4, 0, 1), 0, 1) * k * .85
         out['MinimapSmoke'] = np.dstack([second + (first - second) * body[..., None], alpha]).astype(np.float32)
     return out
+
+
+def drifting(kind):
+    """White smoke or fog that repeats at all four edges, for the air around the action bars"""
+    n = 512; y, x = np.mgrid[:n, :n].astype(np.float32) + .5; w = (n, n); s = dict(Smoke=11, Fog=57)[kind]; curl, tall = (70, 1.) if kind == 'Smoke' else (26, .5)
+    a, b = fbm(x, y, 128, 128, s, w), fbm(x, y, 128, 128, s + 1, w)
+    big, fine = fbm(x + a * curl, y + b * curl, 170, 170 * tall, s + 2, w, 5), fbm(x + a * curl * 1.5, y + b * curl * 1.5, 85, 64 * tall, s + 3, w, 5)
+    alpha = sm(.42 + .75 * big + .30 * fine) * .8 + .2 * np.clip(1 - np.abs(fine) * 3, 0, 1) * sm(.5 + big)
+    return np.dstack([np.ones((n, n, 3), np.float32) * (.74 + .26 * sm(.5 + fine))[..., None], np.clip(alpha, 0, 1)]).astype(np.float32)
+
+
+def mask():
+    y, x = np.mgrid[-1:1:128j, -1:1:256j]; return np.dstack([np.ones((128, 256, 3)), sm((1 - np.abs(x)) / .34) * sm((y + 1) / .5) * sm((1 - y) / .22)]).astype(np.float32)
+
+
+if __name__ == '__main__':
+    from build import tga
+    for name, a in (('DriftSmoke', drifting('Smoke')), ('DriftFog', drifting('Fog')), ('AirMask', mask())): (ROOT / f'Media/Shared/{name}.tga').write_bytes(tga(a, 2))

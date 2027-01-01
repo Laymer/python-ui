@@ -25,7 +25,7 @@ local ActionBars = {
 	title = "Action Bars",
 	defaults = {
 		enabled = true, scale = 1, glow = true, depth = true, rangeTint = true, platesMainOnly = false,
-		endCaps = true, wrap = true, sideArt = true, hideGround = false, motion = true, calm = true, gamepad = true, clearText = true, textSize = 1, shortKeys = true, hideKeys = false, keyColor = "white", macroNames = false, newRanks = true, force = false,
+		endCaps = true, wrap = true, sideArt = true, hideGround = false, motion = true, air = true, rich = true, calm = true, gamepad = true, clearText = true, textSize = 1, shortKeys = true, hideKeys = false, keyColor = "white", macroNames = false, newRanks = true, force = false,
 	},
 	options = {
 		{ key = "depth", label = "Shadow and bright rim on the buttons", type = "toggle" },
@@ -36,6 +36,8 @@ local ActionBars = {
 		{ key = "sideArt", label = "Border and smoke around side bars and other bars", type = "toggle" },
 		{ key = "hideGround", label = "Remove the solid background behind the buttons", type = "toggle" },
 		{ key = "motion", label = "Pulsing light behind the bars", type = "toggle" },
+		{ key = "air", label = "Smoke, snow and embers", type = "toggle", tooltip = "The air of your specialization drifts slowly around the action bars. It needs the pulsing light behind the bars." },
+		{ key = "rich", label = "Full detail", type = "toggle", tooltip = "Off: fewer layers of smoke, snow and fire, for laptops and slower computers. When the game runs slowly, this happens by itself." },
 		{ key = "calm", label = "Calm the art around the bars in combat", type = "toggle" },
 		{ key = "gamepad", label = "Themed controller bars", type = "toggle" },
 		{ key = "endCaps", label = "Themed end caps", type = "toggle" },

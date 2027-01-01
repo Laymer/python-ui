@@ -235,6 +235,7 @@ end
 
 function Moments:Level(level)
 	if not ns:Readable(level) or type(level) ~= "number" then return end
+	if ns.Legend and ns.Legend:Takes("level", level) then return end
 	local grown = ns:Growing() and ns.Themes.STEPS[level]
 	self:Add("level", L.momentLevel:format(level), grown and L.momentGrown[level] or L.momentLevelText)
 end
@@ -251,13 +252,14 @@ function Moments:Item(link, try)
 	for _, value in ipairs({ name, quality, class, icon }) do if not ns:Readable(value) then return end end
 	if type(quality) ~= "number" or quality < EPIC or PLAIN[class] then return end
 	seen[id] = true
+	if ns.Legend and ns.Legend:Item(id, name, quality, icon) then return end -- its card comes instead
 	local color = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
 	self:Add("item", quality > EPIC and L.momentLegend or L.momentEpic, name, icon, color and { color.r, color.g, color.b } or nil)
 end
 
 local patterns
 function Moments:Loot(text)
-	if not ns:Readable(text) or type(text) ~= "string" or not db.item then return end
+	if not ns:Readable(text) or type(text) ~= "string" or not (enabled and db.item or ns.Legend and ns.Legend.on) then return end
 	if not patterns then
 		patterns = {}
 		for _, name in ipairs({ "LOOT_ITEM_SELF_MULTIPLE", "LOOT_ITEM_SELF", "LOOT_ITEM_PUSHED_SELF", "LOOT_ITEM_CREATED_SELF" }) do
@@ -274,6 +276,7 @@ end
 function Moments:Boss(name, success)
 	if not (ns:Readable(success) and (success == 1 or success == true)) then return end
 	if not ns:Readable(name) or type(name) ~= "string" then return end
+	if ns.Legend and ns.Legend:Takes("boss") then return end
 	self:Add("boss", L.momentBoss, name)
 end
 
@@ -401,6 +404,7 @@ end
 
 function Moments:SetEnabled(on)
 	enabled = on and true or false
+	self.on = enabled
 	for event in pairs(handlers) do
 		if enabled then pcall(events.RegisterEvent, events, event) else events:UnregisterEvent(event) end
 	end

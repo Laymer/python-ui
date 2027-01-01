@@ -225,6 +225,7 @@ function BarWrap.SetCalm(light, smoke)
 	Shade(wrap.front, light)
 	Shade(wrap.caps, light)
 	wrap.smoke:SetCalm(smoke)
+	wrap.air:SetCalm(smoke)
 end
 
 function BarWrap:SetBorderAlpha(alpha)
@@ -232,6 +233,7 @@ function BarWrap:SetBorderAlpha(alpha)
 	Shade(wrap.front, calm)
 	Shade(wrap.caps, calm)
 	wrap.smoke:SetVeil(alpha)
+	wrap.air:SetVeil(alpha)
 end
 
 local CAP_BELOW = 0.13     -- the statues stand at the foot of the bars: so much of their picture reaches below it
@@ -265,6 +267,7 @@ local function OnUpdate(_, elapsed)
 	if wait < STEP then return end
 	wait = wait % STEP
 	wrap.smoke:Draw(time)
+	wrap.air:Draw(time)
 end
 
 ---------------------------------------------------------------------------
@@ -287,7 +290,7 @@ function BarWrap.Layout(bar, container, artScale)
 	frame:EnableMouse(false)
 	Skin.ToGround(frame)
 	frame:Hide()
-	wrap = { frame = frame, back = {}, front = {}, caps = {}, smoke = ns.Smoke.New(frame, true) }
+	wrap = { frame = frame, back = {}, front = {}, caps = {}, smoke = ns.Smoke.New(frame, true), air = ns.BarAir.New(frame) }
 	for side = 1, 2 do
 		wrap.caps[side] = frame:CreateTexture(nil, "OVERLAY")
 		if ns.Living then ns.Living.Attach(wrap.caps[side], "OVERLAY", 1, side == 2) end
@@ -312,8 +315,10 @@ local function Place(outline, own, level)
 	end
 	PlaceCaps(width, height)
 	wrap.smoke:Place(width, height, scale)
+	wrap.air:Place(width, height, scale)
 	UpdateCaps()
 	wrap.smoke:Draw(time)
+	wrap.air:Draw(time)
 	placed = true
 end
 
@@ -401,6 +406,7 @@ function BarWrap.Paint(theme, db)
 		wrap.smoke:SetStyle(Skin.Style(theme))
 		wrap.smoke:SetGlow(Skin.Color(theme, "glow"))
 		wrap.smoke.still = not moving
+		wrap.air:Paint(theme, db.air and moving, db.rich)
 		if wrap.width then PlaceCaps(wrap.width, wrap.height) end -- the player may have grown
 		UpdateCaps()
 	end

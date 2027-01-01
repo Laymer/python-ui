@@ -3,14 +3,17 @@
 --   local card = ns.LegendCard.New(parent)
 --   card:Set(entry, theme)     entry: a card of the record, or a goal that is still missing
 --   card:Turn(k)               1: its face, 0: from the side, -1: its back
+--   ns.LegendCard.Edge, .Font  the frame and the letters, for the book, too
 local _, ns = ...
 local L, Skin = ns.L, ns.Skin
 local Data = ns.LegendData
 
 local MEDIA = "Interface\\AddOns\\PythonUI\\Media\\Legend\\"
-local WIDTH, HEIGHT = 176, 256
-local HOLE = { x = 72.6, top = 12, bottom = 121 }     -- the picture, from the middle and from the top
-local PLATE, TEXT, FOOT = 147, 164, 14                -- middle of the plate with the name, top of the text, bottom line
+local WIDTH, HEIGHT = 150, 210
+local RIM = 0.24                                      -- size of the player's frame around a card
+local IN, SPLIT = 9, 126                              -- where the picture begins, and where the parchment follows
+local MIDDLE, PLATE, TEXT, FOOT, ROOM = 65, 127.5, 143, 13, 40 -- of the sign and the name; top of the text, bottom line, height for the text
+local INK, PALE = { 0.17, 0.09, 0.03 }, { 1, 0.91, 0.74 }
 local TONES = { { 0.82, 0.84, 0.88 }, { 0.42, 0.70, 1 }, { 0.82, 0.56, 1 }, { 1, 0.72, 0.28 } }
 
 local Card = {}
@@ -25,9 +28,92 @@ local function Chance(id)
     return value / 9973
 end
 
-local function Line(parent, font)
-    local line = parent:CreateFontString(nil, "OVERLAY", font)
-    line:SetJustifyH("CENTER")
+-- The font of the game for this, so that every language has its letters, in a size of our own
+function Cards.Font(line, name, size)
+    local object = _G[name]
+    local file = object and object.GetFont and object:GetFont() or line.GetFont and line:GetFont()
+    if file then line:SetFont(file, size, "") end
+end
+
+---------------------------------------------------------------------------
+-- The frame of the player's specialization around anything: the one of the windows, in any size. Its corners keep their
+-- shape, its sides are laid out in whole repeats of the pattern.
+--   local edge = Cards.Edge(parent, 0.3)   edge:Paint(path or nil)   edge:Fit(width, height, size, wide)
+---------------------------------------------------------------------------
+
+local WHOLE, OUTSIDE, CORNER, BEAT, MOST = 512, 42, 128, 32, 8 -- of the picture: free edge, corner, one repeat, repeats in it
+local Edge = {}
+Edge.__index = Edge
+
+function Cards.Edge(parent, scale, layer, sub)
+    return setmetatable({ parent = parent, scale = scale, layer = layer or "ARTWORK", sub = sub or 0, parts = {} }, Edge)
+end
+
+function Edge:Paint(path)
+    self.path = path
+    for i, part in ipairs(self.parts) do
+        part:SetTexture(path)
+        part:SetShown(path ~= nil and i <= (self.used or 0))
+    end
+end
+
+-- From one end to the other: { where, how long, from, to in the picture }
+local function Cuts(length, scale)
+    local corner = CORNER * scale
+    local rest = length - 2 * corner
+    local beats = math.max(1, math.floor(rest / (BEAT * scale) + 0.5))
+    local cuts, at = { { 0, corner, 0, CORNER / WHOLE } }, corner
+    local pieces = math.ceil(beats / MOST)
+    for i = 1, pieces do
+        local own = math.floor(beats * i / pieces) - math.floor(beats * (i - 1) / pieces)
+        cuts[#cuts + 1] = { at, rest * own / beats, CORNER / WHOLE, (CORNER + own * BEAT) / WHOLE }
+        at = at + rest * own / beats
+    end
+    cuts[#cuts + 1] = { at, corner, 1 - CORNER / WHOLE, 1 }
+    return cuts
+end
+
+-- size: of everything; wide: 1, or less for a card that is seen from the side
+function Edge:Fit(width, height, size, wide)
+    local scale, used = self.scale * (size or 1), 0
+    size, wide = size or 1, wide or 1
+    local out = OUTSIDE * scale
+    local across, down = width * size + 2 * out, height * size + 2 * out
+    local function Put(x, y)
+        used = used + 1
+        local part = self.parts[used]
+        if not part then
+            part = self.parent:CreateTexture(nil, self.layer, nil, self.sub)
+            part:SetTexture(self.path)
+            self.parts[used] = part
+        end
+        part:ClearAllPoints()
+        part:SetPoint("TOPLEFT", self.parent, "TOP", (x[1] - across / 2) * wide, out - y[1])
+        part:SetSize(x[2] * wide, y[2])
+        part:SetTexCoord(x[3], x[4], y[3], y[4])
+        part:SetShown(self.path ~= nil)
+    end
+    local columns, rows = Cuts(across, scale), Cuts(down, scale)
+    for _, column in ipairs(columns) do
+        Put(column, rows[1])
+        Put(column, rows[#rows])
+    end
+    for i = 2, #rows - 1 do
+        Put(columns[1], rows[i])
+        Put(columns[#columns], rows[i])
+    end
+    self.used = used
+    for i = used + 1, #self.parts do self.parts[i]:Hide() end
+end
+
+---------------------------------------------------------------------------
+-- One card
+---------------------------------------------------------------------------
+
+local function Line(parent, font, size, align)
+    local line = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    Cards.Font(line, font, size)
+    line:SetJustifyH(align or "CENTER")
     return line
 end
 
@@ -35,20 +121,27 @@ function Cards.New(parent)
     local frame = CreateFrame("Button", nil, parent)
     local self = setmetatable({ frame = frame, turn = 1 }, Card)
     frame:SetSize(WIDTH, HEIGHT)
-    local function Layer(layer, sub)
-        local texture = frame:CreateTexture(nil, layer, nil, sub)
-        return texture
-    end
-    self.picture, self.shade = Layer("BACKGROUND", 0), Layer("BACKGROUND", 1)
-    self.shade:SetColorTexture(0, 0, 0, 0.28)
-    self.sign = Layer("BORDER", 0)
-    self.border = Layer("ARTWORK", 0)
-    self.back, self.crest = Layer("ARTWORK", 1), Layer("ARTWORK", 2)
-    self.back:SetTexture(MEDIA .. "CardBack.blp")
-    self.mark = Line(frame, "GameFontNormalHuge")
-    self.name, self.text, self.foot = Line(frame, "GameFontNormal"), Line(frame, "GameFontHighlight"), Line(frame, "GameFontHighlightSmall")
+    local function Layer(layer, sub) return frame:CreateTexture(nil, layer, nil, sub) end
+    self.picture, self.shade, self.sign = Layer("BACKGROUND", 0), Layer("BACKGROUND", 1), Layer("BACKGROUND", 2)
+    self.shade:SetColorTexture(0, 0, 0, 0.2)
+    self.paper, self.back, self.crest = Layer("BACKGROUND", 3), Layer("BACKGROUND", 4), Layer("BACKGROUND", 5)
+    self.paper:SetTexture(MEDIA .. "Paper.blp")
+    self.back:SetTexture(MEDIA .. "Leather.blp")
+    self.edge = Cards.Edge(frame, RIM, "ARTWORK", 0)
+    self.border = Layer("ARTWORK", 1)
+    self.mark, self.name = Line(frame, "QuestTitleFont", 58), Line(frame, "GameFontNormal", 12)
+    self.text, self.foot = Line(frame, "QuestFont", 11), Line(frame, "QuestFont", 9)
+    for _, line in ipairs({ self.name, self.text, self.foot }) do line:SetShadowColor(0, 0, 0, 0) end
     self.name:SetWordWrap(false)
     return self
+end
+
+-- As large as there is room for it
+local function Shrink(line, font, most, least, fits)
+    for size = most, least, -1 do
+        Cards.Font(line, font, size)
+        if size == least or fits(line) then return end
+    end
 end
 
 -- The picture of a place or a path
@@ -65,8 +158,8 @@ function Cards.Path()
     return Data.paths[tostring(class) .. "_" .. tostring(key)] or Data.paths.DEFAULT
 end
 
-function Card:Set(entry, theme, small)
-    self.entry, self.small = entry, small
+function Card:Set(entry, theme)
+    self.entry = entry
     local rule, goal = Data.cards[entry.kind], entry.goal
     local title, line
     if goal then
@@ -75,90 +168,88 @@ function Card:Set(entry, theme, small)
     else
         title, line = ns.Legend:Words(entry)
     end
-    local tone = TONES[entry.r]
-    self.border:SetTexture(MEDIA .. "Card" .. (goal and 1 or entry.r) .. ".blp")
-    self.border:SetDesaturated(goal and true or false)
-    self.border:SetVertexColor(goal and 0.55 or 1, goal and 0.55 or 1, goal and 0.55 or 1)
+    self.border:SetTexture(MEDIA .. "Card" .. entry.r .. ".blp")
     self.picture:SetTexture(Cards.Picture(entry))
-    self.picture:SetDesaturated(goal and true or false)
-    self.picture:SetVertexColor(goal and 0.30 or 1, goal and 0.28 or 1, goal and 0.25 or 1)
     self.from = 0.02 + 0.36 * Chance(entry.kind .. tostring(entry.n) .. tostring(entry.chapter))
     -- What stands in front of it: a sign, the item, or for a level a piece of the player's own art
     local sign, art = rule.sign, entry.kind == "level" and Skin.Texture(theme, Data.levelArt[entry.n]) or nil
     self.half = art and (Data.levelArt[entry.n] == "barCaps" or Data.levelArt[entry.n] == "minimapFlanks") or false
-    self.signSize = art and 104 or entry.icon and 58 or 78
+    self.signSize = art and 112 or entry.icon and 62 or 92
     self.signOn = not goal and (art or entry.icon or sign) and true or false
     if self.signOn then self.sign:SetTexture(art or entry.icon or MEDIA .. "Sign" .. sign .. ".blp") end
-    self.shaded = self.signOn
     self.name:SetText(goal and "" or title)
-    self.name:SetTextColor(tone[1], tone[2], tone[3])
+    self.name:SetTextColor(PALE[1], PALE[2], PALE[3])
+    Shrink(self.name, "GameFontNormal", 12, 8, function(text) return text:GetStringWidth() <= WIDTH - 20 end)
     self.mark:SetText(goal and "?" or "")
-    self.mark:SetTextColor(0.62, 0.56, 0.46)
-    self.text:SetText(small and not goal and "" or line)
-    self.text:SetTextColor(goal and 0.72 or 0.94, goal and 0.68 or 0.92, goal and 0.6 or 0.88)
+    self.mark:SetTextColor(0.72, 0.58, 0.40)
+    local ink = goal and { 0.84, 0.72, 0.54 } or INK
+    self.text:SetTextColor(ink[1], ink[2], ink[3])
+    self.text:SetWidth(WIDTH - 32)
+    self.text:SetText(line)
+    Shrink(self.text, "QuestFont", 12, 8, function(text) return text:GetStringHeight() <= (goal and ROOM * 1.6 or ROOM) end)
     local foot = goal and "" or L.legendRare[entry.r]
     if not goal and entry.level then foot = L.legendLevel:format(entry.level) .. "  ·  " .. foot end
     self.foot:SetText(foot)
-    self.foot:SetTextColor(tone[1] * 0.8, tone[2] * 0.8, tone[3] * 0.8)
+    self.foot:SetTextColor(0.42, 0.24, 0.10)
     self.crest:SetTexture(Skin.Texture(theme, "windowCrest"))
     self.crested = Skin.Texture(theme, "windowCrest") ~= nil
+    self.edge:Paint(Skin.Texture(theme, "windowWrap"))
     local r, g, b = Skin.Color(theme, "accent")
-    self.back:SetVertexColor(0.45 + 0.5 * r, 0.45 + 0.5 * g, 0.45 + 0.5 * b)
+    local light = goal and 0.55 or 1
+    self.back:SetVertexColor((0.34 + 0.40 * r) * light, (0.32 + 0.38 * g) * light, (0.30 + 0.38 * b) * light)
     self:Turn(self.turn)
 end
 
 -- Everything keeps its height and gets narrower toward the middle, as a card that turns.
 function Card:Turn(turn)
     self.turn = turn
-    local frame, scale, wide = self.frame, self.scale or 1, math.max(0.02, math.abs(turn))
-    local front = turn > 0
-    frame:SetSize(WIDTH * scale, HEIGHT * scale)
-    local function Fit(texture, left, right, top, bottom, shown)
+    local frame, wide = self.frame, math.max(0.02, math.abs(turn))
+    local goal = self.entry and self.entry.goal
+    local front = turn > 0 and not goal
+    local function Fit(texture, half, top, bottom, shown)
         texture:ClearAllPoints()
-        texture:SetPoint("TOPLEFT", frame, "TOP", left * wide * scale, -top * scale)
-        texture:SetSize((right - left) * wide * scale, (bottom - top) * scale)
-        texture:SetShown(shown)
+        texture:SetPoint("TOPLEFT", frame, "TOP", -half * wide, -top)
+        texture:SetSize(2 * half * wide, bottom - top)
+        texture:SetShown(shown and true or false)
     end
-    Fit(self.border, -WIDTH / 2 * 1.07, WIDTH / 2 * 1.07, -HEIGHT * 0.051, HEIGHT * 1.051, front)
-    Fit(self.back, -WIDTH / 2 * 1.07, WIDTH / 2 * 1.07, -HEIGHT * 0.051, HEIGHT * 1.051, not front)
-    Fit(self.crest, -40, 40, HEIGHT / 2 - 40, HEIGHT / 2 + 40, not front and self.crested or false)
-    Fit(self.picture, -HOLE.x, HOLE.x, HOLE.top, HOLE.bottom + 12, front)
-    Fit(self.shade, -HOLE.x, HOLE.x, HOLE.top, HOLE.bottom + 12, front and self.shaded or false)
+    local half = WIDTH / 2 - IN
+    Fit(self.picture, half, IN, SPLIT, front)
+    Fit(self.shade, half, IN, SPLIT, front and self.signOn)
+    Fit(self.paper, half, SPLIT, HEIGHT - IN, front)
+    Fit(self.back, half, IN, HEIGHT - IN, not front)
+    Fit(self.crest, 42, HEIGHT / 2 - 42, HEIGHT / 2 + 42, turn <= 0 and self.crested)
+    Fit(self.border, WIDTH / 2 + 5, -15, HEIGHT + 15, front) -- its picture shows a little more than the card
+    self.edge:Fit(WIDTH, HEIGHT, 1, wide)
     self.picture:SetTexCoord(self.from or 0, (self.from or 0) + 0.6, 0.02, 0.98)
-    local size, middle = (self.signSize or 78) / 2, (HOLE.top + HOLE.bottom) / 2 + 2
-    Fit(self.sign, -size, size, middle - size, middle + size, front and self.signOn or false)
+    self.paper:SetTexCoord(0.16, 0.84, 0.3, 0.68)
+    self.back:SetTexCoord(0, 0.66, 0, 0.96)
+    local size = (self.signSize or 92) / 2
+    Fit(self.sign, size, MIDDLE - size, MIDDLE + size, front and self.signOn)
     if self.half then self.sign:SetTexCoord(0, 0.5, 0, 1) else self.sign:SetTexCoord(0, 1, 0, 1) end
     local words = turn > 0.96
-    local goal = self.entry and self.entry.goal
     for _, line in ipairs({ self.name, self.text, self.foot, self.mark }) do
         line:SetShown(words)
         line:ClearAllPoints()
     end
-    self.name:SetPoint("CENTER", frame, "TOP", 0, -PLATE * scale)
-    self.name:SetWidth((WIDTH - 26) * scale)
-    self.mark:SetPoint("CENTER", frame, "TOP", 0, -middle * scale)
-    self.text:SetPoint(self.small and "CENTER" or "TOP", frame, "TOP", 0, -(self.small and 198 or TEXT + 4) * scale)
-    self.text:SetWidth((WIDTH - 40) * scale)
-    self.foot:SetPoint("BOTTOM", frame, "BOTTOM", 0, (self.small and goal and FOOT or self.small and 44 or FOOT + 4) * scale)
-    self.foot:SetWidth((WIDTH - 36) * scale)
-end
-
-function Card:SetScale(scale, fonts)
-    self.scale = scale
-    if fonts then for key, font in pairs(fonts) do self[key]:SetFontObject(font) end end
-    self:Turn(self.turn)
+    self.name:SetPoint("CENTER", frame, "TOP", 0, -PLATE)
+    self.name:SetWidth(WIDTH - 16)
+    self.mark:SetPoint("CENTER", frame, "TOP", 0, -72)
+    self.text:SetPoint("TOP", frame, "TOP", 0, goal and -114 or -TEXT)
+    self.foot:SetPoint("BOTTOM", frame, "BOTTOM", 0, FOOT)
+    self.foot:SetWidth(WIDTH - 24)
 end
 
 ---------------------------------------------------------------------------
 -- The new card
 ---------------------------------------------------------------------------
 
-local COME, WAIT, FLIP, STAY, GO = 0.45, 0.35, 0.5, 4.2, 0.6
+local COME, WAIT, FLIP, STAY, GO = 0.5, 0.35, 0.5, 4.2, 0.6
+local SIZE, FROM = 1.25, 240      -- its size while the player plays, and how far from the right it comes
 local PLACE = 0.66                -- its middle, as a part of the height of the screen
 local PAUSE, OLD, LINE = 0.6, 300, 6
 
 local queue, showing, clock = {}, nil, 0
-local mover = Skin.NewMover({ key = "position", title = "Your Legend", width = WIDTH, height = HEIGHT, x = 0.5, y = PLACE,
+local mover = Skin.NewMover({ key = "position", title = "Your Legend", width = WIDTH * SIZE, height = HEIGHT * SIZE, x = 0.5, y = PLACE,
     arrange = function(anchor)
         local root = Cards.root
         if not root then return false end
@@ -169,6 +260,26 @@ local mover = Skin.NewMover({ key = "position", title = "Your Legend", width = W
 
 local function smooth(t) t = math.max(0, math.min(1, t)) return t * t * (3 - 2 * t) end
 
+local function Move(card, x, y, size)
+    card.frame:SetScale(size)
+    card.frame:ClearAllPoints()
+    card.frame:SetPoint("CENTER", Cards.root, "CENTER", x / size, y / size)
+end
+
+-- From the card to the book beside the menu, or a little down when its button is switched off
+local function Way()
+    local root, button = Cards.root, ns.LegendButton and ns.LegendButton.root
+    if button and button:IsShown() and button.GetCenter and root.GetCenter then
+        local x, y = button:GetCenter()
+        local a, b = root:GetCenter()
+        local own, its = root:GetEffectiveScale(), button:GetEffectiveScale()
+        if type(x) == "number" and type(y) == "number" and type(a) == "number" and type(b) == "number" and type(own) == "number" and type(its) == "number" then
+            return x * its / own - a, y * its / own - b, 0.12
+        end
+    end
+    return 0, -60, 0.8
+end
+
 local function Step(_, passed)
     clock = clock + passed
     local card, time = Cards.new, clock
@@ -176,18 +287,20 @@ local function Step(_, passed)
     if showing.over and time < out then time = out clock = out end
     if time < COME then
         Cards.root:SetAlpha(smooth(time / COME))
-        card.frame:SetPoint("CENTER", Cards.root, "CENTER", 0, -36 * (1 - smooth(time / COME)))
+        Move(card, FROM * (1 - smooth(time / COME)), 0, SIZE)
     elseif time < COME + WAIT + FLIP then
         Cards.root:SetAlpha(1)
-        card.frame:SetPoint("CENTER", Cards.root, "CENTER", 0, 0)
+        Move(card, 0, 0, SIZE)
         card:Turn(math.max(-1, math.min(1, -math.cos(math.pi * smooth((time - COME - WAIT) / FLIP)))))
     elseif time < out then
         if card.turn ~= 1 then card:Turn(1) end
         if card.frame.IsMouseOver and card.frame:IsMouseOver() then clock = math.min(clock, out - 1) end -- it waits while it is read
     elseif time < out + GO then
         local gone = smooth((time - out) / GO)
-        Cards.root:SetAlpha(1 - gone)
-        card.frame:SetPoint("CENTER", Cards.root, "CENTER", 0, -50 * gone)
+        if not showing.way then showing.way = { Way() } end
+        local x, y, small = showing.way[1], showing.way[2], showing.way[3]
+        Cards.root:SetAlpha(1 - smooth(gone * 2 - 1))
+        Move(card, x * gone, y * gone, SIZE * (1 - (1 - small) * gone))
     else
         Cards.root:Hide()
         showing = nil
@@ -201,7 +314,7 @@ function Cards:Create()
     local root = CreateFrame("Frame", nil, UIParent)
     self.root = root
     root:Hide()
-    root:SetSize(WIDTH, HEIGHT)
+    root:SetSize(WIDTH * SIZE, HEIGHT * SIZE)
     root:SetFrameStrata("HIGH")
     self.new = Cards.New(root)
     self.new.frame:SetPoint("CENTER", root, "CENTER", 0, 0)
@@ -227,6 +340,7 @@ function Cards:Next()
     self.new.turn = ns.Legend.db.motion and -1 or 1
     if not ns.Legend.db.motion then clock = COME + WAIT + FLIP end
     self.new:Set(item.card, ns.Legend.theme)
+    Move(self.new, 0, 0, SIZE)
     self.root:SetAlpha(ns.Legend.db.motion and 0 or 1)
     self.root:Show()
 end

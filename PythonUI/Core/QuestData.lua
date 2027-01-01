@@ -13,6 +13,9 @@
 --   data.body                     as a ghost: { title, spot, distance } of the body, then it is the only one in data.near
 --   data:Lead(goal)               leads to a place that is no quest, { title, spot }, until the player is there. nil: no more
 --   data:Focus(id)                leads there first, the same id again or nil: to the nearest one
+--   data.sorting                  "fixed": the player's zone first, then by name, lowest level first; the list stands still.
+--                                 Otherwise the nearest first
+--   data.follows                  true: a quest that is new in the log is followed by itself, as Questie does it
 --   data:First()                  the quest that is followed: the focused one, otherwise the nearest one. nil: none
 --   data:NewIcon(parent), data:Dress(icon, quest, lit, size, r, g, b)   the sign of a quest as the game draws it
 local _, ns = ...
@@ -351,6 +354,16 @@ local function item(index, done)
     if text(link) and icon and (not done or whenDone) then return { link = link, icon = icon, id = tonumber(link:match("item:(%d+)")) } end
 end
 
+-- Questie follows every quest until the player says no. The game forgets some, and those before the addon was there.
+local function follow(id)
+    if not data.follows or data.order ~= "tracked" or type(Questie) == "table" or not ns.character then return end
+    if type(ns.character.followed) ~= "table" then ns.character.followed = {} end
+    local known = ns.character.followed
+    if known[id] then return end
+    known[id] = true
+    if read(C_QuestLog.GetQuestWatchType, id) == nil then read(C_QuestLog.AddQuestWatch, id) end
+end
+
 local function wanted(quest, map)
     if data.order == "all" or quest.id == data.focus then return true end
     if data.order == "zone" then return quest.onMap or map and onMap(map)[quest.id] ~= nil end
@@ -372,6 +385,7 @@ local function readLog()
                 count = count + 1
                 local quest = { kind = "quest", id = id, title = title, level = number(info.difficultyLevel) or number(info.level), zone = zone or L.questsOther,
                     onMap = yes(info.isOnMap), auto = yes(info.isAutoComplete), index = index }
+                follow(id)
                 if wanted(quest, map) then
                     quest.done = yes(read(C_QuestLog.IsComplete, id)) or yes(read(C_QuestLog.ReadyForTurnIn, id))
                     quest.failed = yes(read(C_QuestLog.IsFailed, id))
@@ -464,7 +478,22 @@ local function nearer(a, b)
     return a.id < b.id
 end
 
+local function steady(a, b)
+    if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) < (b.level or 0) end
+    if a.title ~= b.title then return a.title < b.title end
+    return a.id < b.id
+end
+
 local function sort()
+    if data.sorting == "fixed" then
+        local here = text(read(GetRealZoneText))
+        return table.sort(data.list, function(a, b)
+            if (a.kind == "quest") ~= (b.kind == "quest") then return a.kind == "quest" end
+            if a.zone == b.zone then return steady(a, b) end
+            if (a.zone == here) ~= (b.zone == here) then return a.zone == here end
+            return a.zone < b.zone
+        end)
+    end
     local zones = {}
     for _, quest in ipairs(data.list) do
         local best = zones[quest.zone]
@@ -645,9 +674,12 @@ function data:Untrack(quest)
     self:Soon()
 end
 
-function data:SetOrder(order)
-    if self.order == order then return end
-    self.order = order
+function data:SetOrder(order, sorting, follows)
+    if self.order == order and self.sorting == sorting and (self.follows or not follows) then
+        self.follows = follows
+        return
+    end
+    self.order, self.sorting, self.follows = order, sorting, follows
     self:Soon()
 end
 
@@ -688,7 +720,10 @@ local function onEvent(_, event, id)
         return
     end
     if CHOOSES[event] then chosen = GetTime() end
-    if (event == "QUEST_REMOVED" or event == "QUEST_TURNED_IN") and number(id) then spots[id], asked[id], areas[id] = nil, nil, nil end
+    if (event == "QUEST_REMOVED" or event == "QUEST_TURNED_IN") and number(id) then
+        spots[id], asked[id], areas[id] = nil, nil, nil
+        if ns.character and type(ns.character.followed) == "table" then ns.character.followed[id] = nil end
+    end
     if event == "QUEST_LOG_UPDATE" then
         for quest in pairs(asked) do asked[quest] = math.min(asked[quest], GetTime() + 1) end -- another part may be next
     end

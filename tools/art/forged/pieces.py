@@ -17,7 +17,7 @@ import air
 import kit
 import fit
 from build import tga
-from kit import BODY, HOLE, METAL, Forge, finish, over, recast, sm
+from kit import BODY, HOLE, JEWEL, METAL, Forge, finish, over, recast, sm
 from looks import LOOKS, SNOW, STONE, VINES, light
 from motif import KIND
 from plain import pattern
@@ -241,12 +241,14 @@ class Look:
         return dict(PadButton=a, PadWrap=s.padwrap())
 
     def padwrap(s):
-        z = 1.6; f = s.F(512, 256, z, 17); d = pad.field(f.X, f.Y).astype(np.float32); wide = 11.; k = np.minimum(d, wide - d) + f.rough * (.5 * f.n1 + .3 * f.n2); slim = 0
-        f._body((slice(None), slice(None)), np.where(d > 0, k, -1), f.X, d, False, 6, 0, f.rough * .8)
-        for at, w in ((1.3, 1.5), (wide - 1.2, 1.2)): f.rod((slice(None), slice(None)), d - at, w, 5.8)
-        on = (d > 3.2) & (d < wide - 2.8); m = kit.motif(s.id, f.X / 13 - .5, (d - wide / 2 - .2) / 2.8) * (abs(f.Y) > 24)
-        f.a = np.where(on & (m > .05), 6 + 2.2 * m, f.a); f.m = np.where(on & (m > .05), METAL, f.m)
-        return s.done(f)
+        """A slim rim close to the eight buttons. The groups of the game stand side by side: a wider one runs into its neighbor."""
+        z = 1.6; f = s.F(512, 256, z, 17); d = pad.field(f.X, f.Y).astype(np.float32) + 1.6; wide = 4.4; all_ = (slice(None), slice(None)); k = np.minimum(d, wide - d) + f.rough * .12 * f.n1
+        f._body(all_, np.where(d > 0, k, -1), f.X, d, False, 5, 0, f.rough * .4)
+        for at, w in ((.7, .8), (wide - .9, 1.05)): f.rod(all_, d - at, w, 5.6)
+        for x in (pad.WAIST[0] - 6 * n for n in range(-1, 2)) if s.id.split('_')[1] in LONG else (pad.WAIST[0],):   # a jewel or three where both halves meet
+            y = np.linspace(8, 40, 400); y = y[np.argmin(np.abs(pad.field(np.full(400, float(x)), y) + 1.6 - wide / 2))]
+            for v in (-y, y): f.stud(x, v, 2.5 if x == pad.WAIST[0] else 1.8, 6.4); f.stud(x, v, 1.6 if x == pad.WAIST[0] else 1.1, 8.2, JEWEL)
+        return s.done(f, .4)
 
     def smoke(s): return air.pictures(s.id, s.look, s.seed, load(s.old, s.id, 'MinimapSmoke'))
 
@@ -259,6 +261,7 @@ class Look:
         return out
 
 
+LONG = {'ARMS', 'HOLY', 'BEASTMASTERY', 'ASSASSINATION', 'DISCIPLINE', 'ELEMENTAL', 'ARCANE', 'AFFLICTION', 'BALANCE'}
 LIGHTS = {'ButtonGlow', 'ButtonHover', 'ButtonPressed', 'MinimapSigils'}  # no stone or metal
 
 

@@ -452,7 +452,7 @@ def main():
     have -= book
     told = (ROOT / 'Skins/LegendData.lua').read_text('utf-8')
     want = set(re.findall(r'picture = "(\w+)"', told)) | {'Sign' + s for s in re.findall(r'sign = "(\w+)"', told)}
-    want |= {'Card1', 'Card2', 'Card3', 'Card4', 'CardBack', 'Paper', 'Leather', 'Patch', 'Ribbon'}
+    want |= {'Card1', 'Card2', 'Card3', 'Card4', 'Paper', 'Leather'}
     if book != {f'Media/Legend/{n}.blp' for n in want}:
         bad.append(f'wrong pictures for the book: {sorted(book ^ {f"Media/Legend/{n}.blp" for n in want})[:6]}')
     for name in book:

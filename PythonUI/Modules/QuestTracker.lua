@@ -9,12 +9,15 @@ local L, data = ns.L, ns.QuestData
 
 local tracker = {
     id = "questTracker", title = "Quest Tracker",
-    defaults = { enabled = true, scale = 1, locked = false, minimized = false, order = "tracked", most = 8, wide = 290, text = 1.2,
+    defaults = { enabled = true, scale = 1, locked = false, minimized = false, order = "tracked", sorting = "fixed", pad = false, most = 8, wide = 290, text = 1.2,
         distance = true, items = true, party = true, battle = true, smoke = true, motion = true },
     options = {
         { type = "toggle", key = "locked", label = L.locked },
-        { type = "select", key = "order", label = "Which quests", tooltip = "Followed: what you have ticked in your quest log or in Questie.", choices = {
+        { type = "select", key = "order", label = "Which quests", tooltip = "New quests are followed by themselves. Shift and click takes one off the list.", choices = {
             { value = "tracked", label = "Quests I follow" }, { value = "zone", label = "Quests in this zone" }, { value = "all", label = "All quests" },
+        } },
+        { type = "select", key = "sorting", label = "Order of the quests", tooltip = "By zone: your own zone first, lowest level on top. The list stands still while you walk.", choices = {
+            { value = "fixed", label = "By zone and level" }, { value = "near", label = "Nearest first" },
         } },
         { type = "slider", key = "most", label = "Quests at the same time", min = 3, max = 20, step = 1, tooltip = "Turn the mouse wheel over the window to see the others." },
         { type = "slider", key = "wide", label = "Width of the window", min = 200, max = 520, step = 10 },
@@ -23,6 +26,7 @@ local tracker = {
         { type = "toggle", key = "items", label = "Buttons for quest items", tooltip = "They stand beside the window. New ones appear after a fight." },
         { type = "toggle", key = "party", label = "Who in my party has the quest", tooltip = "Their names in the colors of their classes, with their progress as far as the game tells it." },
         { type = "toggle", key = "battle", label = "Hide in battlegrounds" },
+        { type = "toggle", key = "pad", label = "Also with a controller", tooltip = "Off: the list of the game stays, which you can walk through with the controller." },
         { type = "toggle", key = "smoke", label = "Smoke around the window" },
         { type = "toggle", key = "motion", label = "Moving smoke" },
     },
@@ -155,6 +159,7 @@ local function newZone(frame)
     part.line = frame:CreateTexture(nil, "ARTWORK")
     part.line:SetTexture("Interface\\Buttons\\WHITE8X8")
     part.line:SetPoint("BOTTOMLEFT", 0, 3)
+    frame:SetScript("OnClick", function() tracker:Fold(part.zone) end)
     return part
 end
 
@@ -191,11 +196,38 @@ local function light()
     return color[1], color[2], color[3]
 end
 
-function tracker:Zone(title)
-    local part, r, g, b = take("zone", newZone), light()
+-- A click on a zone folds it up, another one opens it again.
+function tracker:Fold(zone)
+    if example or not zone then return end
+    db.folded = type(db.folded) == "table" and db.folded or {}
+    db.folded[zone] = not db.folded[zone] or nil
+    self:Draw()
+end
+
+local function folded(zone) return not example and type(db.folded) == "table" and db.folded[zone] == true end
+
+-- What stands in the window: the quests, and one row for every zone that is folded up
+local function rows()
+    local list, last = {}, nil
+    for _, quest in ipairs(example or data.list) do
+        if not folded(quest.zone) then
+            list[#list + 1] = quest
+        elseif last and last.zone == quest.zone then
+            last.hidden = last.hidden + 1
+        else
+            last = { zone = quest.zone, hidden = 1 }
+            list[#list + 1] = last
+        end
+    end
+    return list
+end
+
+function tracker:Zone(title, hidden)
+    local part, r, g, b = take("zone", newZone, "Button"), light()
+    part.zone = title
     put(part.frame, 0, self.at, self.content, ZONE * ts)
     part.text:SetWidth(self.content)
-    part.text:SetText(title)
+    part.text:SetText(hidden and "+ " .. title .. " (" .. hidden .. ")" or title)
     part.text:SetTextColor(r, g, b)
     part.line:SetSize(self.content * 0.8, 1.6)
     part.line:SetGradient("HORIZONTAL", CreateColor(r, g, b, 0.75), CreateColor(r, g, b, 0)) -- it thins out
@@ -303,6 +335,13 @@ function tracker:Mates(id)
     return known[id]
 end
 
+-- The colors of the game: from gray for easy to red for too hard
+local function difficulty(quest)
+    local color = not example and quest.level and GetQuestDifficultyColor and ask(GetQuestDifficultyColor, quest.level)
+    if type(color) == "table" and color.r and color.g and color.b then return { color.r, color.g, color.b } end
+    return GOLD
+end
+
 function tracker:Quest(quest)
     local part = take("quest", newQuest, "Button")
     put(part.frame, 0, self.at, self.content, QUEST * ts)
@@ -311,7 +350,7 @@ function tracker:Quest(quest)
     part.text:SetPoint("LEFT", 17 * ts, 0)
     part.text:SetWidth(self.content - (17 + (not quest.done and db.distance and SIDE or 0)) * ts)
     part.text:SetText((quest.level and "[" .. quest.level .. "] " or "") .. quest.title)
-    tint(part.text, quest.failed and RED or quest.done and GREEN or GOLD)
+    tint(part.text, quest.failed and RED or quest.done and GREEN or difficulty(quest))
     tint(part.side, GRAY)
     part.icon:ClearAllPoints()
     part.icon:SetPoint("CENTER", part.frame, "LEFT", 6 * ts, 0)
@@ -329,8 +368,6 @@ function tracker:Quest(quest)
     if with then self:Line({ text = with }, GRAY) end
     self.at = self.at + GAP * ts
 end
-
-local function quests() return example or data.list end
 
 function tracker:Create()
     local root = CreateFrame("Frame", nil, UIParent)
@@ -452,7 +489,7 @@ function tracker:Title()
 end
 
 function tracker:Scroll(turn)
-    first = math.max(0, math.min(first + turn, #quests() - db.most))
+    first = math.max(0, math.min(first + turn, #rows() - db.most))
     self:Draw()
 end
 
@@ -461,8 +498,9 @@ local function inBattle()
     return ns:Readable(kind) and (kind == "pvp" or kind == "arena")
 end
 
--- With a controller the game walks through its own list, which ours cannot offer.
+-- With a controller the game walks through its own list, which ours cannot offer: ours stays away unless it is wanted.
 local function controller()
+    if db and db.pad then return false end
     local ok, on = pcall(function() return InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() end)
     return ok and ns:Readable(on) and on and true or false
 end
@@ -482,7 +520,7 @@ function tracker:Draw()
     end
     resize()
     if not self.root then self:Create() end
-    local all, open = quests(), not db.minimized
+    local all, open = rows(), not db.minimized
     self.content = db.wide - 2 * RIM
     self:Title()
     self.body:SetSize(self.content, 1)
@@ -503,9 +541,9 @@ function tracker:Draw()
             local quest = all[i]
             if quest.zone ~= zone then
                 zone = quest.zone
-                self:Zone(zone)
+                self:Zone(zone, quest.hidden)
             end
-            self:Quest(quest)
+            if quest.hidden then self.at = self.at + GAP * ts else self:Quest(quest) end
         end
         self:Ways()
         local hidden = #all - db.most
@@ -854,7 +892,7 @@ end
 function tracker:SetEnabled(on)
     enabled = on and true or false
     if not enabled then example = nil end
-    data:SetOrder(db.order)
+    data:SetOrder(db.order, db.sorting, enabled)
     data:Watch("tracker", enabled and changed or nil)
     listen()
     self:Draw()
@@ -864,7 +902,7 @@ function tracker:ApplyTheme(now)
     theme = now
     known = {}
     listen()
-    data:SetOrder(db.order)
+    data:SetOrder(db.order, db.sorting, enabled)
     if self.root then self:Paint() end
     self:Draw()
 end

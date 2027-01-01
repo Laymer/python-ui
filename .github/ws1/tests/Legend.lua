@@ -9,6 +9,15 @@ for name in ([[SetMovable SetClampedToScreen StartMoving StopMovingOrSizing Regi
 function object:SetText(t) assert(type(t) == "string" and not t:find("%%[sd%%]"), tostring(t)) self.text = t end
 function object:CreateFontString() return new(self, "text") end
 function object:GetHeight() return self.h end
+function object:GetWidth() return self.w end
+function object:GetFont() return "font", 12 end
+function object:SetFont(file, size) assert(file == "font" and size >= 8) self.size = size end
+function object:SetRotation(r) self.turned = r end
+function object:GetStringWidth() return #(self.text or "") * (self.size or 12) * .5 end
+function object:GetStringHeight() return math.max(1, math.ceil(self:GetStringWidth() / math.max(1, self.w or 1e9))) * (self.size or 12) * 1.2 end
+function object:GetCenter() return 800, 300 end
+function object:GetEffectiveScale() return 1 end
+for _, name in ipairs({ "SetNormalTexture", "SetPushedTexture", "SetDisabledTexture", "SetHighlightTexture" }) do object[name] = function() end end
 function object:SetWidth(w) self.w = w end
 function object:SetEnabled(v) self.enabled = v end
 function object:IsMouseOver() return false end
@@ -42,7 +51,7 @@ C_QuestLog = { GetAllCompletedQuestIDs = function() return done end }
 SOUNDKIT, PlaySound = { IG_ABILITY_PAGE_TURN = 1, IG_QUEST_LOG_OPEN = 2 }, function() end
 
 local part
-local theme = { name = "Raven", colors = { primary = {.1, .1, .1}, secondary = {.2, .2, .2}, accent = {.5, .1, .1}, glow = {.6, .2, .2}, text = {1, 1, 1} }, textures = { frameBorder = "f", windowCrest = "c", barCaps = "b" } }
+local theme = { name = "Raven", colors = { primary = {.1, .1, .1}, secondary = {.2, .2, .2}, accent = {.5, .1, .1}, glow = {.6, .2, .2}, text = {1, 1, 1} }, textures = { frameBorder = "f", windowCrest = "c", windowWrap = "w", barCaps = "b" } }
 local runs = { { id = 36, name = "Todesminen", last = "VanCleef", killed = 6, all = 6, own = 0, group = 0, began = 50 }, { id = 36, name = "Todesminen", last = "x", killed = 2, all = 6, own = 1, group = 0, began = 60 } }
 local ns = { character = {}, Neutral = {}, Say = function(text) return text end, Components = { Register = function(_, it) part = it end }, RunOutOfCombat = function(_, _, fn) fn() end,
     Try = function(_, _, fn, ...) fn(...) return true end, Report = function() said = said + 1 end, Readable = function(_, v) return not rawequal(v, c.secret) end,
@@ -117,12 +126,12 @@ for _, motion in ipairs({ true, false }) do
     Legend:Open()
     assert(Book.root.shown and Book.pages[Book.at].section == "path" and #Book.pages > 20)
     for i = 1, #Book.pages + 1 do
-        Book:Go(i) read(.6)
+        Book:Go(i) read(.9)
         local page = Book.pages[Book.at]
-        assert(Book.title.text ~= "" and Book.story.text ~= "" and Book.at == math.min(i, #Book.pages) and not Book.leaf.shown, page.section)
+        assert(Book.title.text ~= "" and (Book.story.text ~= "" or Book.lead.text ~= "") and #Book.cards == 6 and Book.at == math.min(i, #Book.pages) and not Book.leaf.shown, page.section)
         for _, card in ipairs(Book.cards) do if card.frame.shown then assert(card.entry.goal or card.entry.seen or card.turn == -1) end end
     end
-    for _, card in pairs(Book.ribbons) do card.scripts.OnClick() read(.2) end -- faster than a page turns
+    for _, card in pairs(Book.tabs) do card.scripts.OnClick() read(.2) end -- faster than a page turns
     Book.root:Hide() assert(not Book.turning)
 end
 db.motion = true
@@ -133,7 +142,21 @@ Book.root.scripts.OnMouseWheel(nil, 1) read(1)
 for _, card in ipairs(Book.cards) do if card.frame.shown and card.turn == -1 then fresh = card end end
 assert(fresh) fresh.frame.scripts.OnClick() read(1) assert(fresh.turn == 1 and fresh.entry.seen)
 Book.large:Hide() fresh.frame.scripts.OnClick() assert(Book.large.shown) Book.large.scripts.OnClick() assert(not Book.large.shown)
-Book:TurnAll() read(2) assert(Legend:Unseen() == 0 and not Book.all.shown)
+-- New cards: five at a time, each turned over by the player, then into the book and the next five
+local unseen, rounds = Legend:Unseen(), 0
+assert(unseen > 5 and Book.all.shown)
+Book:Deal()
+while Book.table.shown do
+    rounds = rounds + 1
+    local stage = Book.table
+    Book:Uncover(stage.hand[1]) assert(stage.hand[1].turn == -1) -- still on the way
+    read(1.2) assert(stage.count == math.min(5, unseen) and not stage.put.shown)
+    for i = 1, stage.count do stage.hand[i].frame.scripts.OnClick() read(.2) end
+    read(1.2) unseen = unseen - stage.count
+    assert(stage.put.shown and Legend:Unseen() == unseen and stage.hand[1].turn == 1)
+    stage.put:Hide() Book:Put() read(1)
+end
+assert(rounds > 1 and Legend:Unseen() == 0 and not Book.all.shown)
 local at = Book.at on("PLAYER_LEVEL_UP", 40) assert(Book.at == at and Legend:Unseen() == 1)
 Book:Toggle() assert(not Book.root.shown) play(8)
 
@@ -141,7 +164,7 @@ Book:Toggle() assert(not Book.root.shown) play(8)
 local knob = ns.LegendButton.root
 assert(knob.shown and knob.count.text == "1" and knob.book.path:find("SignQuests"))
 knob.scripts.OnClick() assert(Book.root.shown) knob.scripts.OnClick() assert(not Book.root.shown)
-Legend:Open() Book:TurnAll() read(2) assert(knob.count.text == "") Book.root:Hide()
+db.motion = false Legend:Open() Book:Deal() Book:Uncover(Book.table.hand[1]) assert(Book.table.put.shown) Book:Put() db.motion = true assert(not Book.table.shown and knob.count.text == "") Book.root:Hide()
 db.button = false part:SetEnabled(true) assert(not knob.shown) db.button = true part:SetEnabled(true) assert(knob.shown)
 
 -- Every kind of card has its words, and every step is rare to its own degree
